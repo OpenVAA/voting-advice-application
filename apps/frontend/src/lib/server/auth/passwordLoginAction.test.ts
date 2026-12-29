@@ -18,6 +18,7 @@ import { buildRoute } from '#lib/routes/index.ts';
 import { safeRedirectTarget as validateRedirectTarget } from '#lib/routes/loginRedirectTarget.ts';
 import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { passwordLoginAction } from './passwordLoginAction';
+import type { SessionWriter } from '#lib/api/base/sessionWriter.type.ts';
 import type { GrantClaim, StoredGrantClaim } from '#lib/auth/index.ts';
 
 const {
@@ -62,7 +63,7 @@ type FakeEvent = {
 
 const fakeFetch = vi.fn() as unknown as typeof fetch;
 /** The auth surface of the request's own client, which every fake event carries. */
-const requestAuth = { signInWithPassword: vi.fn() };
+const requestAuth = { signInWithPassword: vi.fn(), signOut: vi.fn(async () => ({ error: null })) };
 
 const POSTED_ADDRESS = '  Someone@Example.test ';
 const POSTED_PASSWORD = ' a pass phrase ';
@@ -174,11 +175,12 @@ describe.each([
       expect(logLabel).toBe(options.logLabel);
     });
 
-    it("hands over this request's own auth surface and session reader", async () => {
+    it("hands over a session writer on this request's own client, and its session reader", async () => {
       const event = makeEvent();
       await signIn(event).catch(() => undefined);
       const { context } = handedOver();
-      expect(context.auth).toBe(requestAuth);
+      await (context.auth as SessionWriter).signOut();
+      expect(requestAuth.signOut).toHaveBeenCalledTimes(1);
       expect(context.getSession).toBe(event.locals.safeGetSession);
     });
 
@@ -222,7 +224,7 @@ describe.each([
         await context.claimInvitations();
         expect(createDataWriter).toHaveBeenCalledExactlyOnceWith({
           fetch: event.fetch,
-          client: { auth: requestAuth },
+          locals: event.locals,
           projectId: null
         });
         expect(claimAdminInvitations).toHaveBeenCalledTimes(1);

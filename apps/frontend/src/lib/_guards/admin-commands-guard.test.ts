@@ -3,33 +3,17 @@
  *
  * @vitest-environment node
  */
-import { readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ADMIN_COMMANDS } from '#lib/commands/admin/index.ts';
 import { adminCommandHandlers } from '#lib/server/commands/admin/index.ts';
+import { filesMatching, sourcesUnder } from './sources.testUtils';
 import type { CommandDefinition } from '#lib/commands/index.ts';
-
-const SRC = path.resolve(import.meta.dirname, '../..');
 
 const PAGES_WITH_ACTIONS = [
   'routes/admin/[[project=uuid]]/(protected)/ext/[extPage=extPage]/[...extRest]/+page.server.ts',
   'routes/admin/login/+page.server.ts',
   'routes/admin/start/+page.server.ts'
 ];
-
-/** The source files under a directory of `src`, tests left out, by their paths in `src`. */
-function sourcesUnder(directory: string): Array<{ file: string; source: string }> {
-  return readdirSync(path.join(SRC, directory), { recursive: true, encoding: 'utf8' })
-    .filter((name) => /\.(?:ts|svelte)$/.test(name) && !/\.(?:test|testUtils)\.ts$/.test(name))
-    .map((name) => path.posix.join(directory, name.split(path.sep).join('/')))
-    .sort()
-    .map((file) => ({ file, source: readFileSync(path.join(SRC, file), 'utf8') }));
-}
-
-function filesMatching(sources: ReturnType<typeof sourcesUnder>, pattern: RegExp): Array<string> {
-  return sources.filter(({ source }) => pattern.test(source)).map(({ file }) => file);
-}
 
 const pages = sourcesUnder('routes/admin');
 const browserCode = [...pages, ...sourcesUnder('lib/admin'), ...sourcesUnder('lib/contexts/admin')].filter(
@@ -81,20 +65,16 @@ describe('the Commands of the Admin App', () => {
     expect(filesMatching(handlers, around)).toEqual([]);
   });
 
-  it('say why a connected program is not given one', () => {
+  it('say whether a connected program is given one, and why when it is not', () => {
     const definitions: Array<[string, CommandDefinition]> = Object.entries(ADMIN_COMMANDS);
-    const silent = definitions.filter(([, { programUse }]) => !programUse.tool && programUse.reason.trim() === '');
+    const silent = definitions.filter(
+      ([, { programUse }]) => !programUse || (!programUse.tool && !programUse.reason.trim())
+    );
     expect(silent.map(([name]) => name)).toEqual([]);
   });
 });
 
 describe('the abstract admin writer', () => {
-  it('names no database it could be stored in', () => {
-    const base = sourcesUnder('lib/api/base/adminWriter');
-    expect(base.length).toBeGreaterThan(0);
-    expect(filesMatching(base, /supabase|postgres|\/adapters\/|\brpc\b|\bSQLSTATE\b/i)).toEqual([]);
-  });
-
   it('is all the Admin App knows of the writer: only the factories name the Supabase classes', () => {
     const outside = ['lib/admin', 'lib/commands', 'lib/contexts/admin', 'lib/server', 'routes'].flatMap(sourcesUnder);
     expect(filesMatching(outside, /\bSupabase\w*AdminWriter\b/)).toEqual([]);

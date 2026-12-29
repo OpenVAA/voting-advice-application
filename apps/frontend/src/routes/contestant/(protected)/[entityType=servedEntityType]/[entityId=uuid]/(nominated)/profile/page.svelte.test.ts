@@ -19,7 +19,6 @@ import { log } from '@openvaa/app-shared';
 import { DataRoot, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StorageFullError } from '#lib/api/base/storageFullError.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { hasActiveNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { hasNomination, taskStateOf } from '#lib/contestant/tasks/taskState.ts';
@@ -1154,8 +1153,8 @@ describe('profile page — the outcomes of a save', () => {
     expect(document.activeElement).toBe(submitOf(target));
   });
 
-  it('stays and says that there is no room for the image when the store rejects for it', async () => {
-    save.mockRejectedValue(new StorageFullError());
+  it('stays and says that there is no room for the image when the store answers so', async () => {
+    save.mockResolvedValue({ type: 'storageFull' });
     const target = render({ selectedEntity: PARTY, current: partyData() });
 
     await pressSave(target);

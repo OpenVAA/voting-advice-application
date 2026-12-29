@@ -6,7 +6,6 @@ import {
   SERVED_ENTITY_TYPES
 } from '@openvaa/app-shared';
 import { COLUMN_MAP, PROPERTY_MAP } from '@openvaa/supabase-types';
-import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { parseRetryAfter, TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 // Imported from the module rather than the `#lib/auth` barrel on purpose: the barrel also re-exports `getUserData`, which reaches `#lib/api/dataWriter` and back to this file.
@@ -22,7 +21,6 @@ import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { toHexColor } from '#lib/utils/color/toHexColor.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
-import { isSessionGone } from '../sessionGone';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { questionOutsideLimitOf } from '../utils/answerOutsideLimit';
 import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
@@ -52,6 +50,7 @@ import {
 import { isRefusal } from '../utils/refusalCodes';
 import { parseRpcAnswer } from '../utils/rpcAnswer';
 import { parseSetEntityNominationsAnswer } from '../utils/setEntityNominationsAnswer';
+import { StorageFullError } from '../utils/storageFullError';
 import { toDataObject } from '../utils/toDataObject';
 import { parseCallerAccountState, parseRegisteredOrganization, parseUserEntities } from '../utils/userEntities';
 import type { EntityNotices, LocalizedString, ServedEntityType } from '@openvaa/app-shared';
@@ -101,7 +100,8 @@ import type {
   UserEntity,
   UserRole,
   UserSettings,
-  WithUserSettings
+  WithUserSettings,
+  WrittenProps
 } from '#lib/api/base/dataWriter.type.ts';
 import type { GrantClaim } from '#lib/auth/roles.ts';
 import type { AddressState } from '#lib/contestant/utils/identityProviderAccount.ts';
@@ -157,7 +157,7 @@ const ENTITY_PROPERTY_COLUMNS = {
 /**
  * The editable properties of either served type, read by name once {@link writableColumnsOf} has checked them against the target type.
  */
-type AnyEditableProps = CandidateEditableProps & OrganizationEditableProps;
+type AnyEditableProps = WrittenProps<CandidateEditableProps & OrganizationEditableProps>;
 
 /**
  * The stored properties of either served type, collected by name as they are read back.
@@ -194,15 +194,6 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   ////////////////////////////////////////////////////////////////////
   // AUTH METHODS
   ////////////////////////////////////////////////////////////////////
-
-  protected async _login({ username, password }: { username: string; password: string }) {
-    const { error } = await this.supabase.auth.signInWithPassword({
-      email: username,
-      password
-    });
-    if (error) throw new Error(error.message);
-    return { type: 'success' as const };
-  }
 
   protected async _logout() {
     // In the browser, call the server-side logout endpoint to clear httpOnly cookies.
@@ -244,14 +235,6 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       if (event === 'SIGNED_OUT') handler(signOutsRunningHere > 0 ? 'here' : 'elsewhere');
     });
     return () => subscription.unsubscribe();
-  }
-
-  /**
-   * Tell whether this writer's client holds no session any more, by the one rule both apps decide on after a failure.
-   * @returns `true` when the client answers no session and no error, and `false` otherwise.
-   */
-  protected async _isSessionGone(): Promise<boolean> {
-    return isSessionGone(this.supabase);
   }
 
   /**
@@ -668,7 +651,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     // Every file uploaded for this write, removed again when the write does not land.
     const uploaded: Array<string> = [];
 
-    const { data, error } = await this.#removingUploadsUnlessStored(uploaded, async () => {
+    const written = await this.#removingUploadsUnlessStored(uploaded, async () => {
       for (const [questionId, answer] of Object.entries(answers)) {
         if (answer === null) {
           processedAnswers[questionId] = null;
@@ -700,10 +683,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
         p_expected_version: expectedVersion,
         p_overwrite: overwrite
       });
-    });
+    }).catch(nullWhenStorageFull);
+    if (!written) return { type: 'storageFull' };
+    const { data, error } = written;
     if (error) {
-      // The lock's refusal is an error of its own, which a page shows as the lock. Its raised text names the function and is not passed on.
-      if (isRefusal(error, 'answersLocked')) throw new AnswersLockedError();
+      if (isRefusal(error, 'answersLocked')) return { type: 'answersLocked' };
       // A write over a newer row, or with an answer to a question made a draft since it was read, stored nothing; the caller keeps what it sent and reads the entity, or the questions, again.
       if (isRefusal(error, 'rowChanged')) return { type: 'changed' };
       if (isRefusal(error, 'questionDraft')) return { type: 'questionsChanged' };
@@ -764,7 +748,14 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     } else if (image && imageColumn) {
       const file = typeof File !== 'undefined' && image.file instanceof File ? image.file : undefined;
       if (!file) throw new Error('updateEntityProperties: the image carries no file');
-      const path = await uploadEntityImage({ client: this.supabase, projectId: this.projectId, table, id, file });
+      const path = await uploadEntityImage({
+        client: this.supabase,
+        projectId: this.projectId,
+        table,
+        id,
+        file
+      }).catch(nullWhenStorageFull);
+      if (path === null) return { type: 'storageFull' };
       uploaded.push(path);
       updateFields[imageColumn] = { path };
     }
@@ -780,9 +771,9 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       })
     );
     if (error) {
-      // A name or version refusal is a result the caller shows in its own words, and the lock is thrown as the answer setters throw it. The raised text names the row and both values, and is not returned.
+      // A refusal is a result the caller shows in its own words. The raised text names the row and both values, and is not returned.
       if (isRefusal(error, 'nameImmutable')) return { type: 'nameRefused' };
-      if (isRefusal(error, 'answersLocked')) throw new AnswersLockedError();
+      if (isRefusal(error, 'answersLocked')) return { type: 'answersLocked' };
       if (isRefusal(error, 'rowChanged')) return { type: 'changed' };
       throw new Error(`updateEntityProperties: ${error.message}`);
     }
@@ -1033,6 +1024,15 @@ function entityNominationOf(row: EntityNominationRow, localeOptions: Required<Pi
  */
 function entityTableOf(type: EntityType): EntityTable {
   return ENTITY_TABLES[servedEntityType(type)];
+}
+
+/**
+ * Take the failure of a write's upload: `null` when there was no room for the file.
+ * @throws The error itself when it is any other.
+ */
+function nullWhenStorageFull(error: unknown): null {
+  if (error instanceof StorageFullError) return null;
+  throw error;
 }
 
 /**

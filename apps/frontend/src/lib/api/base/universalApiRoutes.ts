@@ -16,6 +16,9 @@ export const UNIVERSAL_API_ROUTES = {
   logout: `${API_ROOT}/auth/logout`,
   identityProviderRegistration: `${API_ROOT}/contestant/identity-provider`,
 
+  // One Command of the Contestant App.
+  contestantAppCommand: `${API_ROOT}/contestant/commands/[command]`,
+
   // One Command of the Admin App. The optional `project` segment is as in the job routes below.
   adminCommand: `${API_ROOT}/admin/[[project=uuid]]/commands/[command]`,
 

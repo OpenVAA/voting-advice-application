@@ -1,13 +1,14 @@
 import { log } from '@openvaa/app-shared';
 import { json } from '@sveltejs/kit';
+import { createSessionWriter } from '#lib/api/sessionWriter.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 
 /**
- * Server-side logout endpoint for Supabase auth.
+ * Server-side logout endpoint.
  *
- * Calls `signOut` on the server Supabase client so that httpOnly session cookies are cleared via the `setAll` callback in `createSupabaseServerClient`. Client-side `signOut` alone cannot remove httpOnly cookies.
+ * Signs out on the request's own client, so that the httpOnly session cookies are cleared on this response. A sign-out in the browser alone cannot remove them.
  *
  * The scope is deliberately local: this clears the session on this device only and leaves the user's other sessions alone.
  *
@@ -19,7 +20,7 @@ import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
  */
 export async function POST(event: RequestEvent): Promise<Response> {
   withdrawLogoutDeadline(event);
-  const { error } = await event.locals.supabase.auth.signOut({ scope: 'local' });
+  const { error } = await createSessionWriter(event).signOut();
   if (error) {
     log.error(`[auth/logout] sign-out failed: ${error.name}`);
     return json({ ok: false, type: 'failure' } as DataApiActionResult, { status: 502 });

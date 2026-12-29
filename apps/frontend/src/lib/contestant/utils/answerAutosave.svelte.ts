@@ -1,6 +1,5 @@
 import { getCustomData, isMultiChoiceCountValid, log } from '@openvaa/app-shared';
 import { isEmptyValue, isMultipleChoiceCategoricalQuestion, isPreferenceOrderQuestion } from '@openvaa/data';
-import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant } from '@openvaa/data';
@@ -121,9 +120,11 @@ export function createAnswerAutosave({
       const result = await save([questionId]);
       if (result.type === 'success') return 'saved';
       if (result.type === 'changed' || result.type === 'answerOutsideLimit') return result.type;
-      log.error(`Autosave of question ${questionId} failed: the write was not verified`);
+      if (result.type === 'answersLocked') refusedByLock.set(questionId, true);
+      log.error(
+        `Autosave of question ${questionId} failed: ${result.type === 'failure' ? 'the write was not verified' : result.type}`
+      );
     } catch (e) {
-      refusedByLock.set(questionId, e instanceof AnswersLockedError);
       log.error(`Autosave of question ${questionId} failed: ${e instanceof Error ? e.name : 'unknown error'}`);
     }
     return 'failed';

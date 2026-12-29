@@ -46,7 +46,7 @@ ENV BUILD_SHA=${BUILD_SHA}
 
 RUN yarn workspace @openvaa/frontend build
 
-# The largest request body the server accepts, above adapter-node's 512K default so the Admin App's largest question import and its largest branding form, a light and a dark poster, fit.
+# The largest request body the server accepts, above adapter-node's 512K default so the Admin App's largest question import and its largest branding form, a light and a dark poster, fit. A candidate's or an organization's image is sent through the server too, so the limit also caps those.
 ENV BODY_SIZE_LIMIT=16M
 
 EXPOSE 3000

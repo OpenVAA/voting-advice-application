@@ -1,5 +1,6 @@
 import { log } from '@openvaa/app-shared';
 import { admitSession } from './sessionAdmission';
+import type { SessionWriter } from '#lib/api/base/sessionWriter.type.ts';
 import type { GrantShape } from './roles';
 import type { SessionAdmissionContext, SessionAdmissionOutcome } from './sessionAdmission';
 
@@ -41,7 +42,7 @@ export async function passwordLogin({
   allowedGrants: ReadonlyArray<GrantShape>;
   logLabel: string;
 }): Promise<PasswordLoginOutcome> {
-  const signInError = await signIn({ context, email, password });
+  const { error: signInError } = await context.auth.signInWithPassword({ email, password });
   if (signInError) {
     log.error(`${logLabel} failed: ${signInError.message}`);
     if (signInError.status === 429) return { ok: false, status: 429, reason: 'rateLimited' };
@@ -53,20 +54,9 @@ export async function passwordLogin({
 
 /**
  * The slice of the caller's request context this helper acts through: what an admission needs, and the sign-in.
- *
- * Described structurally rather than imported. The backend client's own types are banned outside the adapter directory, and naming them here would hard-wire today's backend into this helper's contract — which is precisely what the single sign-in function below exists to avoid.
  */
 export type PasswordLoginContext = SessionAdmissionContext & {
-  auth: {
-    /**
-     * Issue the sign-in on this request's client.
-     * @param credentials - The submitted e-mail and password.
-     * @returns The backend's error, or an object carrying `null`.
-     */
-    signInWithPassword(credentials: { email: string; password: string }): Promise<{
-      error: { message: string; status?: number } | null;
-    }>;
-  };
+  auth: Pick<SessionWriter, 'signInWithPassword'>;
 };
 
 /**
@@ -78,25 +68,3 @@ export type PasswordLoginOutcome =
   | SessionAdmissionOutcome
   | { ok: false; status: 400; reason: 'invalidCredentials' }
   | { ok: false; status: 429; reason: 'rateLimited' };
-
-/**
- * The ONE place a backend sign-in is issued.
- *
- * Isolated so its body can be swapped — for a call through the data-writer interface, say — without touching this module's contract or any caller. Returns only the error's message and HTTP status rather than the error object, so nothing vendor-shaped escapes into the outcome, and returns nothing at all on success so the credentials cannot ride along.
- * @param options.context - This request's own auth surface.
- * @param options.email - The submitted e-mail.
- * @param options.password - The submitted password.
- * @returns The backend's error message and status, or `undefined` when the sign-in succeeded.
- */
-async function signIn({
-  context,
-  email,
-  password
-}: {
-  context: PasswordLoginContext;
-  email: string;
-  password: string;
-}): Promise<{ message: string; status?: number } | undefined> {
-  const { error } = await context.auth.signInWithPassword({ email, password });
-  return error ? { message: error.message, status: error.status } : undefined;
-}

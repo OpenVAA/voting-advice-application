@@ -645,7 +645,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
   `${ADAPTER_DIR}/supportWriter/supabaseSupportWriter.ts`,
   `${ADAPTER_DIR}/pageSize.ts`,
-  `${ADAPTER_DIR}/sessionGone.ts`,
+  `${ADAPTER_DIR}/sessionWriter/supabaseSessionWriter.ts`,
   `${ADAPTER_DIR}/utils/answerOutsideLimit.ts`,
   `${ADAPTER_DIR}/utils/convertFilterValue.ts`,
   `${ADAPTER_DIR}/utils/edgeRuntimeRefusal.ts`,
@@ -670,6 +670,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/refusalCodes.ts`,
   `${ADAPTER_DIR}/utils/rpcAnswer.ts`,
   `${ADAPTER_DIR}/utils/setEntityNominationsAnswer.ts`,
+  `${ADAPTER_DIR}/utils/storageFullError.ts`,
   `${ADAPTER_DIR}/utils/storageIsFull.ts`,
   `${ADAPTER_DIR}/utils/storageUrl.ts`,
   `${ADAPTER_DIR}/utils/toDataObject.ts`,
@@ -1006,7 +1007,7 @@ const INVOKE_RE = /[!?]?\.\s*functions\s*[!?]?\.\s*invoke\s*(?:\?\.\s*|!\s*)?\(/
  */
 function isRetried(text, start, end) {
   return (
-    /\binvokeWithEdgeRuntimeRetry\(\s*\(\)\s*=>\s*[\w$.!?\s]*$/.test(text.slice(0, start)) &&
+    /\binvokeWithEdgeRuntimeRetry\(\s*\(\)\s*=>\s*[\w$#.!?\s]*$/.test(text.slice(0, start)) &&
     /^\s*,?\s*\)/.test(text.slice(end))
   );
 }

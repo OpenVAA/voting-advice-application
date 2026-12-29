@@ -2,9 +2,9 @@
  * The writer's calls over the entities beyond their rows: the files uploaded with a save and removed when it does not land, the members of an alliance, and whether voters see an entity.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { StorageFullError } from '#lib/api/base/storageFullError.ts';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { SupabaseAdminWriter } from './supabaseAdminWriter';
+import { StorageFullError } from '../utils/storageFullError';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
 vi.mock('#lib/utils/publicEnv.ts', () => ({

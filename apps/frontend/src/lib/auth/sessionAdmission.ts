@@ -1,6 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import { hasAnyGrant } from './roles';
 import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
+import type { SessionWriter } from '#lib/api/base/sessionWriter.type.ts';
 import type { GrantClaim, GrantShape } from './roles';
 
 /**
@@ -51,11 +52,11 @@ export async function admitSession({
     return undefined;
   });
   if (!grants) {
-    await context.auth.signOut({ scope: 'local' });
+    await context.auth.signOut();
     return { ok: false, status: 500, reason: 'grantsUnread' };
   }
   if (!hasAnyGrant(grants, allowedGrants)) {
-    await context.auth.signOut({ scope: 'local' });
+    await context.auth.signOut();
     log.debug(`${logLabel}: unauthorized user rejected at the app entry gate`);
     return { ok: false, status: 403, reason: 'grantNotAllowed' };
   }
@@ -87,23 +88,10 @@ export async function claimAndRefresh({
 
 /**
  * The slice of the caller's request context an admission acts through.
- *
- * Described structurally rather than imported, as `PasswordLoginContext` is: the backend client's own types are banned outside the adapter directory. The claim's result is the data writer's backend-neutral contract type.
  */
 export type SessionAdmissionContext = {
-  auth: {
-    /**
-     * Reissue this request's session, so its access token lists the grants the user holds now.
-     * @returns The backend's error, or an object carrying `null`.
-     */
-    refreshSession(): Promise<{ error: { message: string } | null }>;
-    /**
-     * Drop the session this request just established, locally only.
-     * @param options - Scope of the sign-out.
-     * @returns Whatever the backend returns; the result is not read.
-     */
-    signOut(options: { scope: 'local' }): Promise<unknown>;
-  };
+  /** The session writer built over this request's own client: the refresh after the claim, and the sign-out of a session the gate refuses. */
+  auth: Pick<SessionWriter, 'refreshSession' | 'signOut'>;
   /**
    * Read the session this request holds, verified server side. Called after the claim and the refresh.
    * @returns The session and user, either of which may be `null`.

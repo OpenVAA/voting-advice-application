@@ -89,10 +89,6 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._claimAdminInvitations();
   }
 
-  login(opts: { username: string; password: string }): DWReturnType<DataApiActionResult> {
-    return this._login(opts);
-  }
-
   async logout(): DWReturnType<DataApiActionResult> {
     const [clientResult, backendResult] = await Promise.all([
       (await this.post({
@@ -122,10 +118,6 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
 
   getBasicUserData(): DWReturnType<BasicUserData> {
     return this._getBasicUserData();
-  }
-
-  isSessionGone(): Promise<boolean> {
-    return this._isSessionGone();
   }
 
   getProjectGrants(): DWReturnType<Array<GrantClaim>> {
@@ -223,10 +215,8 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   }): DWReturnType<DataApiActionResult>;
   protected abstract _claimInvitations(): DWReturnType<InvitationClaimResult>;
   protected abstract _claimAdminInvitations(): DWReturnType<InvitationClaimResult>;
-  protected abstract _login(opts: { username: string; password: string }): DWReturnType<DataApiActionResult>;
   protected abstract _logout(): DWReturnType<DataApiActionResult>;
   protected abstract _getBasicUserData(): DWReturnType<BasicUserData>;
-  protected abstract _isSessionGone(): Promise<boolean>;
   protected abstract _getProjectGrants(): DWReturnType<Array<GrantClaim>>;
   protected abstract _onSignOut(handler: (origin: SignOutOrigin) => void): () => void;
   protected abstract _setPassword(opts: { password: string }): DWReturnType<DataApiActionResult>;

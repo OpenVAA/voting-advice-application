@@ -1,11 +1,11 @@
 import { fetchAllRows } from '@openvaa/app-shared';
 import { z } from 'zod';
-import { StorageFullError } from '#lib/api/base/storageFullError.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { reportAnswerFailure, reportRpcFailure } from './adminRpcOutcome';
 import { SupabaseStructureAdminWriter } from './supabaseStructureAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
+import { StorageFullError } from '../utils/storageFullError';
 import { parseStoredImage } from '../utils/storageUrl';
 import type {
   CollectionName,

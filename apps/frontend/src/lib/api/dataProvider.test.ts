@@ -157,7 +157,28 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
       expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, projectId: null }).projectId).toBeNull();
     });
 
-    it('never yields a `null` project from the `locals` arm', () => {
+    it("takes an explicit `null` project beside `locals`, over the request's own client", () => {
+      const client = fakeClient('r');
+      const config = resolveAdapterConfig({
+        fetch: globalThis.fetch,
+        locals: { supabase: client, projectId: undefined },
+        projectId: null
+      });
+      expect(config.projectId).toBeNull();
+      expect(config.client).toBe(client);
+    });
+
+    it('builds no adapter for a `locals` source given an `undefined` project beside a request with none', () => {
+      expect(() =>
+        resolveAdapterConfig({
+          fetch: globalThis.fetch,
+          locals: { supabase: fakeClient('r'), projectId: undefined },
+          projectId: undefined
+        })
+      ).toThrow('No project for this request');
+    });
+
+    it('builds no adapter for a `locals` source whose request names a `null` project and which does not ask for one', () => {
       expect(() =>
         resolveAdapterConfig({
           fetch: globalThis.fetch,

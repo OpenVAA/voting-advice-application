@@ -45,7 +45,7 @@ async function request(cookieHeader: string, host = 'localhost') {
     cookies
   } as unknown as RequestEvent;
   const resolve = vi.fn(async () => new Response('ok'));
-  await logoutDeadlineHandle(() => signOut({ scope: 'local' }))({ event, resolve });
+  await logoutDeadlineHandle(() => signOut())({ event, resolve });
   return { cookies, resolve };
 }
 
@@ -69,7 +69,6 @@ describe('logoutDeadlineHandle', () => {
     const { cookies, resolve } = await request(RUN_OUT);
 
     expect(signOut).toHaveBeenCalledTimes(1);
-    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(cookies.set).toHaveBeenCalledTimes(1);
     expect(cookies.set).toHaveBeenCalledWith(COOKIE.logoutPending, LOGOUT_DEADLINE_SETTLED, {
       path: '/',

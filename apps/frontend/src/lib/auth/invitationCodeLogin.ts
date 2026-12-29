@@ -45,8 +45,6 @@ export async function invitationCodeLogin({
 
 /**
  * The slice of the caller's request context this helper acts through: what an admission needs, and the code sign-in.
- *
- * Described structurally rather than imported, as `PasswordLoginContext` is.
  */
 export type InvitationCodeLoginContext = SessionAdmissionContext & {
   /**

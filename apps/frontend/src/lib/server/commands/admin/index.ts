@@ -81,7 +81,7 @@ export type CommandForProgram = { name: AdminCommandName } & Pick<CommandDefinit
  */
 export function listCommandsForPrograms(): Array<CommandForProgram> {
   return Object.entries<CommandDefinition>(ADMIN_COMMANDS)
-    .filter(([, { programUse }]) => programUse.tool)
+    .filter(([, { programUse }]) => programUse?.tool)
     .map(([name, { description, effect }]) => ({
       name: name as AdminCommandName,
       description,
@@ -102,7 +102,7 @@ export async function runCommandForProgram(
   context: AdminCommandContext
 ): Promise<CommandResult> {
   const { programUse, effect }: CommandDefinition = ADMIN_COMMANDS[name];
-  if (!programUse.tool || effect !== 'read') return commandResult(forbidden());
+  if (!programUse?.tool || effect !== 'read') return commandResult(forbidden());
   return carryOut(name, context, payload);
 }
 

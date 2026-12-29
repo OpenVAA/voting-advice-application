@@ -1,6 +1,6 @@
 import { log } from '@openvaa/app-shared';
-import { invokeWithEdgeRuntimeRetry } from '#lib/api/adapters/supabase/utils/edgeRuntimeRefusal.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { createSessionWriter } from '#lib/api/sessionWriter.ts';
 import { constants } from '#lib/server/constants.ts';
 
 /** How long a visit waits to be counted before it is let in uncounted. */
@@ -10,7 +10,7 @@ const COUNT_TIMEOUT_MS = 2500;
 let saidUncounted = false;
 
 /**
- * Count one visit to the request's project through the `voter-session` Edge Function, which answers this server alone, and ask whether it may go on.
+ * Count one visit to the request's project and ask whether it may go on.
  *
  * A signed-in caller who may read the project's entities works on it and is not counted. While `IDENTITY_CALLBACK_SERVER_SECRET` is unset no visit is counted, which is logged once.
  *
@@ -36,16 +36,11 @@ export async function countVoterSession({
     const { user } = await locals.safeGetSession();
     if (user && (await createAdminWriter({ fetch, locals }).callerMayOnProject('project.read_entities'))) return true;
 
-    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
-      locals.supabase.functions.invoke('voter-session', {
-        // The function's `SERVER_CREDENTIAL_HEADER`.
-        headers: { 'x-identity-callback-secret': secret },
-        body: { project_id: projectId },
-        timeout: COUNT_TIMEOUT_MS
-      })
-    );
-    if (error) throw error;
-    return (data as { admitted?: unknown } | null)?.admitted !== false;
+    return await createSessionWriter({ locals }).countVisit({
+      serverSecret: secret,
+      projectId,
+      timeoutMs: COUNT_TIMEOUT_MS
+    });
   } catch (e) {
     log.error('The visit could not be counted', { reason: e instanceof Error ? e.message : String(e) });
     return true;

@@ -1656,7 +1656,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `requireVerifyClaimBinding`, § 6) and `IDENTITY_CALLBACK_SERVER_SECRET`, the server's
      credential, which the frontend server holds too (`#lib/server/constants.ts`) and sends in
      `x-identity-callback-secret` (the route `apps/frontend/src/routes/api/oidc/callback/+server.ts`
-     reads the secret, and `apps/frontend/src/lib/server/auth/identityCallback.ts` makes the call;
+     reads the secret, and `apps/frontend/src/lib/api/adapters/supabase/sessionWriter/supabaseSessionWriter.ts`
+     makes the call;
      `apps/supabase/supabase/functions/identity-callback/flowConformance.test.ts` reads both files); it is read only for a request that carries the header, so an
      anonymous call is refused before any configuration is read. No `PUBLIC_PROJECT_ID` and no
      `SITE_URL`: the project is the request's, and the sign-in token is handed to the caller, not

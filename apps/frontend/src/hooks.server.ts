@@ -2,6 +2,7 @@
 import { configureLogger, log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
+import { createSessionWriter } from '#lib/api/sessionWriter.ts';
 import { logoutDeadlineHandle } from '#lib/auth/logoutDeadlineHandle.ts';
 import { HTML_DEFAULT_LOCALE_ATTRIBUTE, HTML_LOCALES_ATTRIBUTE } from '#lib/i18n/strategy.ts';
 import { getLocale, isLocale } from '#lib/paraglide/runtime.js';
@@ -210,7 +211,7 @@ export const handle: Handle = sequence(
   inFlightHandle,
   projectResolutionHandle,
   supabaseHandle,
-  logoutDeadlineHandle((event) => event.locals.supabase.auth.signOut({ scope: 'local' })),
+  logoutDeadlineHandle((event) => createSessionWriter(event).signOut()),
   namedProjectHandle,
   projectLocalesHandle,
   localePrefixRedirectHandle,
