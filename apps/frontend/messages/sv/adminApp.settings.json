@@ -260,7 +260,9 @@
         "processors": "Övriga personuppgiftsbiträden",
         "processorsHint": "Företagen som behandlar uppgifterna åt dig, till exempel för drift, e-post och analys, och var de gör det.",
         "aiProcessing": "AI-verktyg behandlar kandidaternas texter",
-        "aiProcessingHint": "Slå på detta innan du använder AI-verktygen. Kandidatappens integritetssida berättar då om det."
+        "aiProcessingHint": "Slå på detta innan du använder AI-verktygen. Kandidatappens integritetssida berättar då om det.",
+        "deleteContestantDataOn": "Radera kandidaternas konton och kontaktuppgifter den",
+        "deleteContestantDataOnHint": "Från och med den här dagen raderas kandidaternas och partiernas inloggningskonton, inbjudningar, meddelanden som skickats till dem och responsen. Publicerade svar finns kvar. Lämna tomt för att behålla allt."
       },
       "answerSaving": {
         "prompt": "Fråga väljarna om svaren ska sparas",
@@ -424,6 +426,7 @@
     "errors": {
       "number": "Skriv ett heltal.",
       "tooSmall": "Talet måste vara minst {min}.",
+      "date": "Skriv ett datum, till exempel 2027-06-30.",
       "email": "Skriv en e-postadress, till exempel name@example.org.",
       "url": "Skriv en adress som börjar med https://.",
       "senderName": "Namnet kan inte användas på e-post. Använd bokstäver, siffror och mellanslag och håll det kort.",

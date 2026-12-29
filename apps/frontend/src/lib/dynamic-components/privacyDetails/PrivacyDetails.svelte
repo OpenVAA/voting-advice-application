@@ -29,10 +29,14 @@ The sections of a privacy page that the app generates from the project's setting
 
   const { settings, audience, analyticsActive }: PrivacyDetailsProps = $props();
 
-  const { t, translate } = getComponentContext();
+  const { t, translate, locale } = getComponentContext();
 
   const details = $derived(privacyDetails({ settings, audience, analyticsActive }));
   const ownProcessors = $derived(translate(details.ownProcessors));
+  const deletionDate = $derived(
+    details.deletionDate &&
+      new Date(`${details.deletionDate}T00:00:00Z`).toLocaleDateString(locale, { dateStyle: 'long', timeZone: 'UTC' })
+  );
 </script>
 
 {#if details.controllerName || details.contactEmail || details.dataProtectionOfficer}
@@ -60,6 +64,12 @@ The sections of a privacy page that the app generates from the project's setting
     <p class="mt-md whitespace-pre-line">{ownProcessors}</p>
   {/if}
 </section>
+{#if deletionDate}
+  <section data-testid="privacy-details-deletion">
+    <h2 class="mt-lg mb-md">{t('privacy.details.deletionTitle')}</h2>
+    <p>{t('privacy.details.deletion', { date: deletionDate })}</p>
+  </section>
+{/if}
 <section data-testid="privacy-details-rights">
   <h2 class="mt-lg mb-md">{t('privacy.details.rightsTitle')}</h2>
   <p>{t('privacy.details.rights')}</p>

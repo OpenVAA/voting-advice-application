@@ -112,6 +112,8 @@
       "analytics": "Un service de mesure d’audience reçoit les données d’utilisation décrites sur cette page.",
       "identity": "Lorsque vous vous connectez par identification bancaire, un service d’identification confirme qui vous êtes. L’application reçoit de ce service votre nom et votre date de naissance et les conserve avec votre compte.",
       "ai": "Un modèle de langage (intelligence artificielle) traite les questions et les commentaires que les candidats et les partis ajoutent à leurs réponses, afin de rédiger des projets de résumés. Une personne relit chaque résumé avant qu’il soit affiché.",
+      "deletionTitle": "Quand les données personnelles sont supprimées",
+      "deletion": "À partir du {date}, l’éditeur supprime les comptes de connexion des candidats et des partis, les invitations et les messages qui leur ont été envoyés, ainsi que les commentaires donnés via cette application. Les réponses publiées restent.",
       "rightsTitle": "Vos droits",
       "rights": "Vous pouvez demander une copie de vos données personnelles, les faire rectifier ou effacer, et limiter leur utilisation ou vous y opposer, en écrivant à l’adresse ci-dessus.",
       "authority": "Vous pouvez aussi introduire une réclamation auprès de l’autorité de protection des données : {authority}.",

@@ -260,7 +260,9 @@
         "processors": "Autres sous-traitants",
         "processorsHint": "Les entreprises qui traitent les données pour vous, par exemple pour l’hébergement, le courrier électronique et la mesure d’audience, et où elles le font.",
         "aiProcessing": "Des outils d’IA traitent les textes des candidats",
-        "aiProcessingHint": "Activez ceci avant d’utiliser les outils d’IA. La page de confidentialité de l’application des candidats l’indique alors."
+        "aiProcessingHint": "Activez ceci avant d’utiliser les outils d’IA. La page de confidentialité de l’application des candidats l’indique alors.",
+        "deleteContestantDataOn": "Supprimer les comptes et les coordonnées des candidats le",
+        "deleteContestantDataOnHint": "À partir de ce jour, les comptes de connexion des candidats et des partis, leurs invitations, les messages qui leur ont été envoyés et les commentaires sont supprimés. Leurs réponses publiées restent. Laissez vide pour tout conserver."
       },
       "answerSaving": {
         "prompt": "Demander aux électeurs s’ils veulent enregistrer leurs réponses",
@@ -424,6 +426,7 @@
     "errors": {
       "number": "Écrivez un nombre entier.",
       "tooSmall": "Le nombre doit être au moins {min}.",
+      "date": "Écrivez une date, par exemple 2027-06-30.",
       "email": "Écrivez une adresse e-mail, par exemple name@example.org.",
       "url": "Écrivez une adresse commençant par https://.",
       "senderName": "Ce nom ne peut pas être utilisé dans les e-mails. Utilisez des lettres, des chiffres et des espaces, et restez bref.",

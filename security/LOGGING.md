@@ -26,12 +26,14 @@ It runs only in a repository that sets the variables `LOG_COPY_ROLE_ARN`, `LOG_C
 
 The server writes one warning line with the message `security-event` for each of these. The line names the event and the entry point (the Contestant App or the Admin App), and the log adds the project.
 
-| `event`               | When                                                                               |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| `sign-in-failed`      | A password sign-in the backend refused                                             |
-| `sign-in-throttled`   | A password sign-in refused at the backend's rate limit                             |
-| `sign-in-not-allowed` | A correct password whose account holds no grant that opens the app it was tried in |
-| `code-sign-in-failed` | A sign-in with an invitation code that was refused                                 |
+| `event`                   | When                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `sign-in-failed`          | A password sign-in the backend refused                                               |
+| `sign-in-throttled`       | A password sign-in refused at the backend's rate limit                               |
+| `sign-in-not-allowed`     | A correct password whose account holds no grant that opens the app it was tried in   |
+| `code-sign-in-failed`     | A sign-in with an invitation code that was refused                                   |
+| `second-factor-failed`    | A second-factor code the auth service refused, reported by the Admin App's page      |
+| `second-factor-throttled` | A second-factor code refused at the auth service's rate limit, reported the same way |
 
 ## What watches the logs
 
@@ -44,7 +46,7 @@ The server writes one warning line with the message `security-event` for each of
 ## Not covered yet
 
 - The copy of Supabase's logs is a day behind and has never run against a hosted project: its first run is the workflow's dry run, which shows whether the platform's log query answers as the script expects. A line Supabase drops before the daily run is not copied. A live log drain is a paid add-on of Supabase and is not set up.
-- A second factor is checked between the browser and Supabase Auth, so a wrong code is in Supabase's auth log and not among the `security-event` lines. The same holds for a refused database request.
+- A second factor is checked between the browser and Supabase Auth. The Admin App's page reports a refused code to the server, which writes the `security-event` line; a caller who talks to the auth service directly leaves the refusal only in Supabase's auth log, which the daily copy keeps. A refused database request is in Supabase's logs alone.
 - No alarm covers a change of grants, a sign-in from a new place or the throttle of the mailing functions.
 - CloudFront writes no access log, so no log of the deployment's own holds a viewer's address per request. The load balancer's log covers every request that reaches the origin, not one CloudFront answers from its cache or refuses.
 - The log bucket, its trail and the two alarms have passed Terraform's tests against mock providers. None has been applied to an AWS account.

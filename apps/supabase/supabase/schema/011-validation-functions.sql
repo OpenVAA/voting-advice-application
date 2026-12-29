@@ -19,6 +19,7 @@
 -- - enforce_entity_immutability() - gate the entity confirmation flag and freeze a confirmed entity's name and short name
 -- - validate_entity_type_list() - refuse an entity type filter that is not null or a JSON array of entity types
 -- - validate_entity_color() - refuse an entity colour that is not null or an object of hex colours under normal and dark
+-- - enforce_entity_admin_columns() - refuse a change of an entity's custom data by anyone but an administrator
 -- - validate_entity_size() - refuse an entity row whose names, info, custom data or answers are over their size limits
 -- - private.blank_trimmed(text), private.blank_collapsed(text) - a text with its blanks of any kind trimmed, and also with its inner runs of blanks collapsed
 --------------------------------------------------------------------------------
@@ -878,6 +879,27 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
+-- enforce_entity_admin_columns: the column of an entity only an administrator changes
+--
+-- `custom_data` has no fixed shape and the apps read it to decide how an entity is shown, so the entity's own editor does not write it: a change to it by an `authenticated` caller who does not hold `entity.edit_immutable` on the row is refused with SQLSTATE 42501, whether or not the entity is confirmed. The role guard and SECURITY INVOKER are those of `enforce_entity_immutability`, for the same reasons. 71-write-limits.test.sql asserts both outcomes.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.enforce_entity_admin_columns () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF current_user = 'authenticated'
+     AND NEW.custom_data IS DISTINCT FROM OLD.custom_data
+     AND NOT public.user_can('entity', NEW.id, 'entity.edit_immutable', left(TG_TABLE_NAME, -1)::public.entity_type) THEN
+    RAISE EXCEPTION 'entity_admin_column: custom_data of %.% row % is changed by an administrator only',
+      TG_TABLE_SCHEMA, TG_TABLE_NAME, NEW.id
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+--------------------------------------------------------------------------------
 -- validate_entity_type_list: the shape of the entity type filter of a question and of a question category
 --
 -- `entity_type` on `questions` and `question_categories` is a filter list: null or an empty array addresses every entity type, and any other value addresses the types it names. The data model compares a member with an entity type by equality, so a member that names no entity type matches nothing, and the row disappears for every contestant and from every voter list that asks by type. A constraint could refuse such a value as widely; a trigger can also say which member was wrong.
@@ -1055,7 +1077,7 @@ service_role;
 --
 -- An entity's own editor writes these columns through the API, and every voter of the constituency downloads the row, so one oversized row slows the results for all of them. The limits hold for every writer and read no role and no grant.
 --
--- Limits, in bytes of the value's text form: `first_name` and `last_name` 400 each; `name`, `short_name`, `color` and `image` 4096 each; `info` and `custom_data` 65536 each; `answers` 1048576 in all and 65536 for one answer. A column is judged only when the write changes it, so a row stored before the limits can still be written elsewhere. A table that lacks a column is not judged for it.
+-- Limits, in bytes of the value's text form: `first_name` and `last_name` 400 each; `name`, `short_name`, `color`, `image` and `subtype` 4096 each; `info` and `custom_data` 65536 each; `answers` 1048576 in all and 65536 for one answer. A column is judged only when the write changes it, so a row stored before the limits can still be written elsewhere. A table that lacks a column is not judged for it.
 --
 -- Each refusal starts with `entity_too_large:` and names the table, the column, the answer's question where there is one, and the limit; SQLSTATE 22001. 69-entity-size.test.sql asserts each limit beside an accepted value.
 --
@@ -1076,7 +1098,7 @@ BEGIN
     FROM (
       VALUES
         ('first_name', 400), ('last_name', 400),
-        ('name', 4096), ('short_name', 4096), ('color', 4096), ('image', 4096),
+        ('name', 4096), ('short_name', 4096), ('color', 4096), ('image', 4096), ('subtype', 4096),
         ('info', 65536), ('custom_data', 65536), ('answers', 1048576)
     ) AS limits (col, max_bytes)
   LOOP

@@ -158,7 +158,7 @@ const CLASS_NAMES = {
 // ── The classification table ──
 // One row per local key: its class, the hosted group and key where there is one, the comparison, and a `why` that a
 // finding prints. Comparisons: `same`, `inverted`, `set` (a local list against a comma-separated hosted string, as a
-// set), `list` (the same, in order), `maxRows` (three ways), `atMost`, `atLeast`, `durationAtLeast`, `requirements`,
+// set), `list` (the same, in order), `maxRows` (three ways), `atMost`, `atLeast`, `durationAtLeast`, `hoursAtMost`, `requirements`,
 // `origin` and `redirects`.
 
 const agree = (table, key, group, hostedKey, compare, why) => ({
@@ -394,6 +394,20 @@ const ROWS = [
     'a mailed sign-in or recovery link is a bearer credential, and this bounds how long one can be used'
   ),
   stricter(
+    'auth.sessions',
+    'timebox',
+    'sessions_timebox',
+    'hoursAtMost',
+    'a session that outlives the tested limit stays usable on a lost or shared device'
+  ),
+  stricter(
+    'auth.sessions',
+    'inactivity_timeout',
+    'sessions_inactivity_timeout',
+    'hoursAtMost',
+    'a session that outlives the tested limit stays usable on a lost or shared device'
+  ),
+  stricter(
     'auth.email',
     'max_frequency',
     'smtp_max_frequency',
@@ -536,6 +550,8 @@ const KNOWN_HOSTED_KEYS = {
     'mailer_otp_length',
     'mailer_otp_exp',
     'smtp_max_frequency',
+    'sessions_timebox',
+    'sessions_inactivity_timeout',
     'hook_custom_access_token_enabled',
     'hook_custom_access_token_uri',
     'hook_send_email_enabled',
@@ -1395,6 +1411,16 @@ function compareRow(row, local, hosted, pageSize) {
       return hosted >= seconds
         ? null
         : `hosted ${name} ${hosted} s is weaker than the local ${local} (${seconds} s); it must be at least the local value`;
+    }
+    case 'hoursAtMost': {
+      const seconds = durationSeconds(local);
+      if (seconds === null)
+        return `the local ${show(local)} is not a duration of hours, minutes and seconds this guard can read`;
+      if (typeof hosted !== 'number' || hosted <= 0)
+        return `hosted ${name} ${show(hosted)} must be a number of hours above 0; 0 means no limit`;
+      return hosted * 3600 <= seconds
+        ? null
+        : `hosted ${name} ${hosted} h is weaker than the local ${local}; it must be at most the local value`;
     }
     case 'requirements':
       if (typeof local !== 'string' || typeof hosted !== 'string')

@@ -83,6 +83,7 @@ describe('a form of settings', () => {
     ['questions', 'questions.autoAdvance', 'yes', 'invalid'],
     ['questions', 'questions.resultsPreview.electionId', 'election-9', 'unknown'],
     ['contact', 'admin.email', 'nobody', 'invalid'],
+    ['privacy', 'privacy.deleteContestantDataOn', '30.6.2027', 'invalid'],
     ['contact', 'mail.senderName', 'a\r\nBcc: x', 'invalid'],
     ['survey', 'survey.linkTemplate', 'javascript:alert(1)', 'invalid'],
     ['results', 'results.sections', [], 'missing'],

@@ -260,7 +260,9 @@
         "processors": "Øvrige databehandlere",
         "processorsHint": "De virksomheder, der behandler oplysningerne for dig, f.eks. til hosting, e-mail og analyse, og hvor de gør det.",
         "aiProcessing": "AI-værktøjer behandler kandidaternes tekster",
-        "aiProcessingHint": "Slå dette til, før du bruger AI-værktøjerne. Kandidatappens privatlivsside fortæller det så."
+        "aiProcessingHint": "Slå dette til, før du bruger AI-værktøjerne. Kandidatappens privatlivsside fortæller det så.",
+        "deleteContestantDataOn": "Slet kandidaternes konti og kontaktoplysninger den",
+        "deleteContestantDataOnHint": "Fra denne dag slettes kandidaternes og partiernes loginkonti, invitationer, de beskeder, der er sendt til dem, og feedbacken. Offentliggjorte svar bliver stående. Lad feltet stå tomt for at beholde alt."
       },
       "answerSaving": {
         "prompt": "Spørg vælgerne, om deres svar skal gemmes",
@@ -424,6 +426,7 @@
     "errors": {
       "number": "Skriv et helt tal.",
       "tooSmall": "Tallet skal være mindst {min}.",
+      "date": "Skriv en dato, for eksempel 2027-06-30.",
       "email": "Skriv én e-mailadresse, f.eks. name@example.org.",
       "url": "Skriv en adresse, der begynder med https://.",
       "senderName": "Navnet kan ikke bruges på e-mails. Brug bogstaver, tal og mellemrum, og hold det kort.",

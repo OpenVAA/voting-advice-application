@@ -8,7 +8,7 @@
 --
 -- `program_client_id` and `program_name` name the program that acted for the actor, and are added in 115-connected-programs.sql, whose functions are their defaults.
 --
--- No automatic retention: the rows of a project go with the project, and those of an account with the account. The row-level security, which lets each row be read by whoever may manage what it records, is in 302-rls.sql, because its policy calls user_can (301-auth-functions.sql).
+-- The rows of a project go with the project, and those of an account with the account; a deployment that sets `audit_log_days` (524-retention.sql) also removes a row that many days after it was written. The row-level security, which lets each row be read by whoever may manage what it records, is in 302-rls.sql, because its policy calls user_can (301-auth-functions.sql).
 CREATE TABLE public.admin_audit_log (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   project_id uuid REFERENCES public.projects (id) ON DELETE CASCADE,

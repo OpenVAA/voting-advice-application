@@ -1485,37 +1485,51 @@ FROM
 
 -- Note: the cleanup triggers need supabase_url and secret_key in storage_config. seed.sql writes the local stack's values, and the bootstrap script `infra/scripts/bootstrap.sql` writes a deployment's.
 -- =====================================================================
--- Upload slots: the limits on a stored object and on where a row names it
+-- Upload limits: the limits on a stored object and on where a row names it
 -- =====================================================================
 --------------------------------------------------------------------------------
 -- private.enforce_upload_slot: BEFORE INSERT OR UPDATE trigger on storage.objects
 --
--- Refuses an object stored at a slot's path that is larger than the slot's limit or is not declared as one of the six image types. Storage writes the row as its own role, past the row-level policies: first with the declared `contentLength` and `mimetype`, then with the stored `size`. Each write is judged by the larger figure it carries, so the limit is held here: with the row refused, Storage serves no object at the path.
+-- Refuses an object of the two buckets that is larger than its limit or of a type that is not allowed. Storage writes the row as its own role, past the row-level policies: first with the declared `contentLength` and `mimetype`, then with the stored `size`. Each write is judged by the larger figure it carries, so an upload is refused before its bytes are kept wherever Storage declares the length first. The type is the one the uploader declares, without its parameters.
 --
--- A path with no slot is not judged: an administrator's upload has none.
+-- At a slot's path the limit is the slot's and the type one of the five raster image types. At every other path, an administrator's upload or the service role's, the type decides the limit: a raster image 20 MiB, an SVG image 1 MiB, a WOFF2 font 2 MiB, WebVTT captions 1 MiB, a PDF 50 MiB, an MP4 or WebM video 500 MiB, and any other type is refused. There a row is judged only when the write sets or changes its metadata, so an object stored earlier can still be moved or read.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.enforce_upload_slot () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
   v_max bigint;
+  v_type text := lower(btrim(split_part(COALESCE(NEW.metadata ->> 'mimetype', ''), ';', 1)));
+  v_raster boolean := v_type IN ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif');
+  v_slot boolean;
 BEGIN
   IF NEW.metadata IS NULL OR NEW.bucket_id NOT IN ('public-assets', 'private-assets') THEN
     RETURN NEW;
   END IF;
 
   SELECT s.max_bytes INTO v_max FROM private.upload_slots s WHERE s.path = NEW.name;
+  v_slot := FOUND;
 
-  IF v_max IS NULL THEN
-    RETURN NEW;
+  IF NOT v_slot THEN
+    IF TG_OP = 'UPDATE' AND NEW.metadata IS NOT DISTINCT FROM OLD.metadata THEN
+      RETURN NEW;
+    END IF;
+    v_max := CASE
+      WHEN v_raster THEN 20971520
+      WHEN v_type = 'image/svg+xml' THEN 1048576
+      WHEN v_type = 'font/woff2' THEN 2097152
+      WHEN v_type = 'text/vtt' THEN 1048576
+      WHEN v_type = 'application/pdf' THEN 52428800
+      WHEN v_type IN ('video/mp4', 'video/webm') THEN 524288000
+    END;
+  END IF;
+
+  IF (v_slot AND NOT v_raster) OR v_max IS NULL THEN
+    RAISE EXCEPTION 'The file is not of an allowed type' USING ERRCODE = '22023';
   END IF;
 
   IF COALESCE((NEW.metadata ->> 'size')::bigint, (NEW.metadata ->> 'contentLength')::bigint, 0) > v_max THEN
-    RAISE EXCEPTION 'The file is larger than the % bytes its field allows', v_max USING ERRCODE = '22023';
-  END IF;
-
-  IF COALESCE(NEW.metadata ->> 'mimetype', '') NOT IN ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif') THEN
-    RAISE EXCEPTION 'The file is not an image of an allowed type' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'The file is larger than the % bytes allowed', v_max USING ERRCODE = '22023';
   END IF;
 
   RETURN NEW;

@@ -196,6 +196,7 @@ function readSetting(
     case 'text':
     case 'url':
     case 'email':
+    case 'date':
     case 'senderName': {
       if (posted !== null && typeof posted !== 'string') return { code: 'invalid' };
       const text = posted?.trim() ?? '';
@@ -205,6 +206,7 @@ function readSetting(
         type === 'text' ||
         (type === 'url' && /^https?:\/\/\S+$/i.test(text)) ||
         (type === 'email' && EmailSchema.safeParse(text).success) ||
+        (type === 'date' && z.iso.date().safeParse(text).success) ||
         (type === 'senderName' && isMailSenderName(text));
       return valid ? { value: text } : { code: 'invalid' };
     }

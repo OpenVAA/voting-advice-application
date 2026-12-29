@@ -332,7 +332,8 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
           .max(2000)
           .optional(),
         processors: LocalizedStringSchema.optional(),
-        aiProcessing: z.boolean().optional()
+        aiProcessing: z.boolean().optional(),
+        deleteContestantDataOn: z.iso.date().optional()
       })
       .optional(),
     /**

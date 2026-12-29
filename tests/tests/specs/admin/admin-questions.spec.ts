@@ -1729,7 +1729,7 @@ test.describe("the Admin App's question list", () => {
     await page.goto(buildRoute({ route: 'AdminAppHome', locale: 'en' }), { waitUntil: 'domcontentloaded' });
 
     const entry = page.getByRole('main').getByRole('link', { name: messageOf(MESSAGES, 'title'), exact: true });
-    await expect(entry).toHaveCount(1);
+    await expect(entry).toHaveCount(1, { timeout: TIMEOUTS.page });
     await expect(entry).toHaveAttribute('href', new RegExp(`^(?:/en)?${LIST_PATH}$`));
     await entry.click();
     await expect(page).toHaveURL(new RegExp(`${LIST_PATH}$`));

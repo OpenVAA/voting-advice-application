@@ -14,6 +14,7 @@ export const EXTENSION_API_ROOT = `${API_ROOT}/${EXTENSION_ROUTE_SEGMENT}`;
  */
 export const UNIVERSAL_API_ROUTES = {
   logout: `${API_ROOT}/auth/logout`,
+  secondFactorRefused: `${API_ROOT}/auth/second-factor-refused`,
   identityProviderRegistration: `${API_ROOT}/contestant/identity-provider`,
 
   // One Command of the Contestant App.

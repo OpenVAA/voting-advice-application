@@ -8,7 +8,13 @@ export const SECURITY_EVENT_MESSAGE = 'security-event';
 /**
  * The security events the server sees and records.
  */
-export type SecurityEvent = 'sign-in-failed' | 'sign-in-throttled' | 'sign-in-not-allowed' | 'code-sign-in-failed';
+export type SecurityEvent =
+  | 'sign-in-failed'
+  | 'sign-in-throttled'
+  | 'sign-in-not-allowed'
+  | 'code-sign-in-failed'
+  | 'second-factor-failed'
+  | 'second-factor-throttled';
 
 /**
  * Record a security event as one warning line. The line names the entry point and never an address, a password or a code; the log sink adds the project.

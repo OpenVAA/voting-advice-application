@@ -495,6 +495,8 @@ export type DynamicSettings = {
     processors?: LocalizedString;
     /** Whether a language model processes candidates' and parties' texts, as the Admin App's AI tools do. The Contestant App's privacy page says so when it is `true`. */
     aiProcessing?: boolean;
+    /** The day, as `YYYY-MM-DD`, from which the daily clean-up removes the project's invitations, feedback, mailings, contestants' access and the sign-in accounts left with none. Entities and their answers stay. The privacy pages state it. */
+    deleteContestantDataOn?: string;
   };
   /**
    * The project's settings of a downstream deployment, an object of arbitrary JSON values the downstream alone defines; absent unless stored. Upstream never reads or writes it and passes it through unchanged. It is as public as the rest of the project's settings, which voters read, so it never holds a secret.

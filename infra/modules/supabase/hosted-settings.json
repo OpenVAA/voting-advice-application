@@ -23,6 +23,8 @@
     "mailer_otp_length": 10,
     "mailer_otp_exp": 3600,
     "smtp_max_frequency": 60,
+    "sessions_timebox": 168,
+    "sessions_inactivity_timeout": 8,
     "mfa_totp_enroll_enabled": true,
     "mfa_totp_verify_enabled": true,
     "mfa_phone_enroll_enabled": false,

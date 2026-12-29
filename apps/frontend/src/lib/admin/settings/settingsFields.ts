@@ -43,6 +43,8 @@ export type SettingType =
   /** An http or https address. */
   | 'url'
   | 'email'
+  /** A calendar day, `YYYY-MM-DD`. */
+  | 'date'
   | 'senderName'
   | 'choice'
   | 'choiceList'
@@ -287,7 +289,10 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
         multiline: true,
         maxLength: 5000
       }),
-      appField('privacy.aiProcessing', 'boolean', { hint: 'adminApp.settings.fields.privacy.aiProcessingHint' })
+      appField('privacy.aiProcessing', 'boolean', { hint: 'adminApp.settings.fields.privacy.aiProcessingHint' }),
+      appField('privacy.deleteContestantDataOn', 'date', {
+        hint: 'adminApp.settings.fields.privacy.deleteContestantDataOnHint'
+      })
     ]
   },
   {

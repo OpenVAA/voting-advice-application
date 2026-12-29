@@ -184,17 +184,17 @@ VALUES
   (
     'public-assets',
     test_id ('project_a')::text || '/candidates/old.jpg',
-    '{"size": 300}'
+    '{"size": 300, "mimetype": "image/jpeg"}'
   ),
   (
     'private-assets',
     '00000000-0000-4000-8000-0000000000a2/project/old.pdf',
-    '{"size": 500}'
+    '{"size": 500, "mimetype": "application/pdf"}'
   ),
   (
     'public-assets',
     test_id ('project_b')::text || '/candidates/old.jpg',
-    '{"size": 7000}'
+    '{"size": 7000, "mimetype": "image/jpeg"}'
   );
 
 SELECT
