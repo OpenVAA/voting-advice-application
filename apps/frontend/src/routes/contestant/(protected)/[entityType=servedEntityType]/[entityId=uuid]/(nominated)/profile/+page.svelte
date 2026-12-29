@@ -522,7 +522,7 @@ Which fields a profile has, and every text that differs between the two entity t
   </section>
 {/snippet}
 
-<!-- The locked info questions, as rows of the group of the single-line name fields -->
+<!-- The locked info questions, after the single-line name fields -->
 {#snippet lockedInfoRows()}
   {#each lockedInfoQuestions as question (question.id)}
     {@const answer = userData.current?.entity.answers?.[question.id]}
@@ -545,6 +545,7 @@ Which fields a profile has, and every text that differs between the two entity t
       text={imageRemoveLabel}
       onclick={handleImageRemove}
       color="warning"
+      tight
       data-testid="profile-image-remove" />
   {/if}
 {/snippet}
@@ -606,6 +607,7 @@ Which fields a profile has, and every text that differs between the two entity t
     type={textType}
     values={nameValues}
     {nameEditable}
+    onShadedBg
     nameNoteId={nameSentence ? NAME_NOTE_ID : undefined}
     onNameChange={handleNameChange}
     color={{

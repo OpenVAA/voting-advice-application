@@ -9,21 +9,21 @@
 // When adding new icons, keep in mind that they are expected to not contain any strokes (the color is applied to the fill) and to be monochromatic and have a 1:1 aspect ratio.
 //
 // An easy way to add icons is:
-// 1. Put the file urls on their own lines in a text file, e.g.: https://raw.githubusercontent.com/marella/material-design-icons/main/svg/round/playlist_add_check.svg
+// 1. Put the file urls on their own lines in a text file, e.g.: https://raw.githubusercontent.com/marella/material-design-icons/main/svg/round/add.svg
 // 2. Use `xargs -n 1 curl -O < urls.txt` to download them en masse.
 // 3. Extract the svg contents from them with search and replace:
 //    - Find:    <svg.*?>(.*)</svg>
 //    - Replace: export default '$1';
 // 4. Change the file suffices to `.ts`.
 // 5. Move the file to the `svg/material` folder.
-// 6. Add the icons' details to the `ICONS` object in `icons.ts` as, e.g. `addToList: ['material', 'playlist_add_check']`.
+// 6. Add the icons' details to the `ICONS` object in `icons.ts` as, e.g. `add: ['material', 'add']`.
 
 /** Supported icon names */
 export type IconName = keyof typeof ICONS;
 
 /** All the available icons and tuples of their folders and filenames without the SVG extension in the `svg` folder */
 export const ICONS = {
-  addToList: ['material', 'playlist_add_check'],
+  add: ['material', 'add'],
   alliance: ['material', 'link'],
   calendar: ['material', 'calendar_month'],
   candidate: ['material', 'person'],

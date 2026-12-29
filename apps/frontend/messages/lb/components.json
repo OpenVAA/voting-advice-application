@@ -56,7 +56,6 @@
       "allSelected": "Alles ausgewielt",
       "changeImage": "Bild änneren",
       "colorPicker": "Faarfauswiel",
-      "deleteOption": "{option} auswielen ophiewen",
       "error": {
         "fileLoadingError": "Datei konnt net geluede ginn.",
         "invalidColor": "D’Faarf ass net valabel. Gitt en Hex-Code an, z. B. #2546a8.",
@@ -70,8 +69,7 @@
         "oversizeFile": "D’Datei ass ze grouss. Déi maximal Gréisst ass {maxFilesize} MB."
       },
       "errorWithLabel": "{label}: {error}",
-      "hideTranslations": "Verstoppen",
-      "hideTranslationsLabel": "Iwwersetzunge verstoppen",
+      "hideTranslations": "Iwwersetzunge verstoppen",
       "imageInfo": "Déi maximal Bildgréisst ass {maxFilesize} MB. Wärt wgl. e bëssen – d’Bild kann e Moment daueren fir ze lueden.",
       "itemPosition": "Element {position} vun {count}",
       "moveOptionDown": "{option} erofréckelen, {position}, {field}",
@@ -83,6 +81,7 @@
       "numberMax": "Gitt eng Zuel vun héchstens {max} an.",
       "numberMin": "Gitt eng Zuel vu mindestens {min} an.",
       "numberRange": "Gitt eng Zuel vun {min} bis {max} an.",
+      "openImage": "Méi grouss opmaachen",
       "optionAdded": "{option} derbäigesat. {selection}",
       "optionMoved": "{option} op d'Plaz {position} vun {count} geréckelt",
       "optionRemoved": "{option} ewechgeholl. {selection}",
@@ -194,8 +193,7 @@
       "removeOption": "{option} aus der Reiefolleg ewechhuelen",
       "removed": "{option} aus der Reiefolleg ewechgeholl.",
       "rowControl": "{action}, Plaz {position} vun {count}, {question}",
-      "sharedCell": "{both}:",
-      "startOver": "Nei ufänken"
+      "sharedCell": "{both}:"
     },
     "select": {
       "noMatchingOptions": "Keng entspriechend Optiounen fonnt",

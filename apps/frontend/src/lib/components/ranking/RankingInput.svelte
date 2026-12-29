@@ -3,7 +3,7 @@
 
 How many choices must be ranked follows the effective bounds of `minSelections` and `maxSelections` (`getEffectiveSelectionBounds` from `@openvaa/data`). The component uses them to choose its controls, the cap and the colour of the count sentence only: the caller decides whether a value is valid.
 
-- Where a partial ranking is allowed each ranked row has a Remove button. Where every choice must be ranked a ranked choice cannot be removed, and a Start over button empties the ranking while anything is ranked.
+- Where a partial ranking is allowed each ranked row has a Remove button. Where every choice must be ranked a ranked choice can only be moved, and with `deletable` a Delete answer button below the ranking returns every choice to the pool.
 - At the effective maximum the pool is hidden and a sentence names the cap and how to rank another choice.
 - A sentence below the input states how many choices to rank, until every choice is ranked. With `warnUnmetConstraint` it is drawn in the warning colour while the number ranked is outside the bounds.
 - While nothing is ranked a hint says to pick the choices in order of preference.
@@ -14,7 +14,7 @@ How many choices must be ranked follows the effective bounds of `minSelections` 
 See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed to the group; an `aria-describedby` is placed before the group's own descriptions.
 
 ### Bindable functions
-- `focus`: Moves focus to the first pool row, else to the first enabled control of the first ranked row, else to Start over.
+- `focus`: Moves focus to the first pool row, else to the first enabled control of the first ranked row.
 
 ### Accessibility
 - The input is a group named by `label` unless `aria-labelledby` is given. It contains no heading: the page that hosts it owns the outline.
@@ -23,9 +23,9 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 - Each row's buttons are named after the action, the choice, its rank of the ranks asked for and `label`. Each move button is disabled at its end of the ranking.
 - After an add focus goes to the pool row that took the added one's place, else to the previous one; once the pool is gone, to the added row's Move up.
 - After a move focus goes to the moved row's button of the same direction, or to its other button when that one is now disabled.
-- After a removal focus goes to the Remove of the row now at that position, else to the previous row's, else to the first pool row; after Start over, to the first pool row. Focus never falls to the page or to a heading.
+- After a removal focus goes to the Remove of the row now at that position, else to the previous row's, else to the first pool row; after Delete answer, to the first pool row. Focus never falls to the page or to a heading.
 - The range labels, then the count sentence, and the cap sentence while it is shown, describe the group; the count sentence also describes each pool row.
-- Ranked rows, by their handle, and pool rows drag with a mouse or a pen; on touch only a ranked row's handle drags, so a swipe that starts on the pool scrolls the page and a tap adds the row. A cue shows where a drop would land; a release at the dragged row's own place or far outside the list, Escape, or leaving the window cancels the drag. Every drag has a button equivalent. After a drop that changes the ranking, focus goes to the dropped row's first enabled control: Move up, Move down, Remove, else Start over.
+- Ranked rows, by their handle, and pool rows drag with a mouse or a pen; on touch only a ranked row's handle drags, so a swipe that starts on the pool scrolls the page and a tap adds the row. A cue shows where a drop would land; a release at the dragged row's own place or far outside the list, Escape, or leaving the window cancels the drag. Every drag has a button equivalent. After a drop that changes the ranking, focus goes to the dropped row's first enabled control: Move up, Move down, Remove, else to the first pool row.
 - An assertive live region, rendered from the start, announces each change: the choice, its rank of the ranks asked for and how many ranks are left. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus.
 
 ### Usage
@@ -43,13 +43,18 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
+  import DropCue from './DropCue.svelte';
   import { shownRangeLabels } from './rangeLabels';
-  import { RANGE_LABEL_CLASS, RANK_LIST_CLASS, RANK_ROW_CLASS, rankCardClass } from './rankingClasses';
+  import { GUIDANCE_CLASS, RANGE_LABEL_CLASS, RANK_LIST_CLASS, RANK_ROW_CLASS, rankCardClass } from './rankingClasses';
   import RankingDisplay from './RankingDisplay.svelte';
   import RankNumber from './RankNumber.svelte';
+  import RowButtons from './RowButtons.svelte';
+  import { firstRowButton, focusMoveButton } from './rowControls';
+  import RowHandle from './RowHandle.svelte';
   import { createPointerSortable } from './sortable.svelte';
   import type { AnyChoice } from '@openvaa/data';
   import type { RankingInputProps } from './RankingInput.type';
+  import type { MoveDirection } from './rowControls';
 
   let {
     id,
@@ -65,6 +70,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     'aria-describedby': ariaDescribedBy,
     warnUnmetConstraint = false,
     rangeLabels,
+    deletable = false,
     onShadedBg = false,
     ...restProps
   }: RankingInputProps = $props();
@@ -95,7 +101,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   /** Whether exactly the effective max is ranked while choices remain, so the pool is replaced by the cap sentence. */
   const capReached = $derived(selection.full && !selection.complete && ranksLeft === 0);
   const showPool = $derived(!selection.complete && !selection.full);
-  const showStartOver = $derived(completeRequired && selection.selected.length > 0);
+  const showDelete = $derived(deletable && completeRequired && selection.selected.length > 0);
 
   const announcer = createLiveAnnouncer();
 
@@ -171,16 +177,9 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     return [...(root?.querySelectorAll<HTMLButtonElement>('button[data-pool-item]') ?? [])];
   }
 
-  /** The first enabled control of the ranked row at `index`, in the order Move up, Move down, Remove, else Start over. */
+  /** The first enabled button of the ranked row at `index`, else the first pool row. */
   function rowControl(index: number): HTMLButtonElement | undefined {
-    const candidates = ['[data-move="up"]', '[data-move="down"]', '[data-remove]'].map((selector) =>
-      root?.querySelector<HTMLButtonElement>(`${selector}[data-index="${index}"]`)
-    );
-    return candidates.find((button) => button && !button.disabled) ?? startOverButton();
-  }
-
-  function startOverButton(): HTMLButtonElement | undefined {
-    return root?.querySelector<HTMLButtonElement>('[data-testid="ranking-start-over"]') ?? undefined;
+    return firstRowButton(root, index) ?? poolRows()[0];
   }
 
   async function focusRowAfterUpdate(index: number): Promise<void> {
@@ -189,11 +188,10 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   }
 
   /**
-   * Move focus to the first pool row, else to the first enabled control of the first ranked row, else to Start over.
+   * Move focus to the first pool row, else to the first enabled control of the first ranked row.
    */
   export function focus(): void {
-    const target = poolRows()[0] ?? rowControl(0);
-    target?.focus();
+    (poolRows()[0] ?? rowControl(0))?.focus();
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -212,13 +210,11 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   }
 
   /** Move a ranked row, keep focus on the moved row's button of the same direction, else its other one, and announce its new rank. */
-  async function handleMove(choice: AnyChoice, direction: 'up' | 'down'): Promise<void> {
+  async function handleMove(choice: AnyChoice, direction: MoveDirection): Promise<void> {
     const to = selection.moveBy(choice.id, direction === 'up' ? -1 : 1);
     if (to < 0) return;
     await tick();
-    const same = moveButton(direction, to);
-    const target = same && !same.disabled ? same : moveButton(direction === 'up' ? 'down' : 'up', to);
-    target?.focus();
+    focusMoveButton(root, to, direction);
     announcer.announce(movedText(choice, to + 1));
   }
 
@@ -233,15 +229,11 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   }
 
   /** Return every ranked choice to the pool, announce it and move focus to the first pool row. */
-  async function handleStartOver(): Promise<void> {
+  async function handleDelete(): Promise<void> {
     selection.clear();
     announcer.announce(`${t('components.ranking.cleared')} ${leftText()}`);
     await tick();
     poolRows()[0]?.focus();
-  }
-
-  function moveButton(direction: 'up' | 'down', index: number): HTMLButtonElement | null | undefined {
-    return root?.querySelector<HTMLButtonElement>(`[data-move="${direction}"][data-index="${index}"]`);
   }
 
   function rowName(action: string, index: number): string {
@@ -257,13 +249,6 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     });
   }
 </script>
-
-{#snippet dropCue(position: string)}
-  <span
-    class={cn('bg-primary pointer-events-none absolute inset-x-0 h-4 rounded-full', position)}
-    aria-hidden="true"
-    data-testid="drop-cue"></span>
-{/snippet}
 
 <div
   bind:this={root}
@@ -288,62 +273,35 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
             <li class={RANK_ROW_CLASS}>
               <RankNumber rank={index + 1} max={rankCount} />
               <div
-                class={cn(rankCardClass(onShadedBg), 'gap-x-sm relative flex min-h-32 grow items-center')}
+                class={cn(rankCardClass(onShadedBg), 'gap-x-sm min-h-touch relative flex grow items-center py-0 pe-0')}
                 class:opacity-40={sortable.draggingId === choice.id}
                 data-ranked-item
                 data-drag-source
                 data-item-id={choice.id}
                 data-index={index}>
-                {#if sortable.gap === index}
-                  {@render dropCue('-top-6')}
-                {/if}
-                {#if sortable.gap === selection.selected.length && index === selection.selected.length - 1}
-                  {@render dropCue('-bottom-6')}
-                {/if}
-                <span
-                  class="text-secondary flex cursor-grab touch-none select-none"
-                  aria-hidden="true"
-                  data-testid="ranking-drag-handle"
-                  data-item-id={choice.id}
-                  {@attach dragHandle}><Icon name="dragHandle" /></span>
+                <RowHandle
+                  {index}
+                  count={selection.selected.length}
+                  itemId={choice.id}
+                  gap={sortable.gap}
+                  handle={dragHandle} />
                 <!-- The label wraps in the width the buttons leave it, and the row keeps all of them on its middle line. Only a long word is hyphenated: a short one goes to the next line whole. -->
                 <span
-                  class="min-w-0 grow wrap-anywhere hyphens-auto [-webkit-hyphenate-limit-after:4] [-webkit-hyphenate-limit-before:4] [hyphenate-limit-chars:8_4_4]"
+                  class="min-w-0 grow py-4 wrap-anywhere hyphens-auto [-webkit-hyphenate-limit-after:4] [-webkit-hyphenate-limit-before:4] [hyphenate-limit-chars:8_4_4]"
                   data-testid="ranked-label">{choice.label}</span>
-                <div class="ms-auto flex shrink-0 items-center">
-                  <Button
-                    type="button"
-                    variant="icon"
-                    class="w-touch justify-center px-0"
-                    icon="moveUp"
-                    text={rowName(t('components.ranking.moveOptionUp', { option: choice.label }), index)}
-                    disabled={disabled || index === 0}
-                    data-move="up"
-                    data-index={index}
-                    onclick={() => handleMove(choice, 'up')} />
-                  <Button
-                    type="button"
-                    variant="icon"
-                    class="w-touch justify-center px-0"
-                    icon="moveDown"
-                    text={rowName(t('components.ranking.moveOptionDown', { option: choice.label }), index)}
-                    disabled={disabled || index === selection.selected.length - 1}
-                    data-move="down"
-                    data-index={index}
-                    onclick={() => handleMove(choice, 'down')} />
-                  {#if !completeRequired}
-                    <Button
-                      type="button"
-                      variant="icon"
-                      class="w-touch justify-center px-0"
-                      icon="close"
-                      text={rowName(t('components.ranking.removeOption', { option: choice.label }), index)}
-                      {disabled}
-                      data-remove
-                      data-index={index}
-                      onclick={() => handleRemove(choice, index)} />
-                  {/if}
-                </div>
+                <RowButtons
+                  {index}
+                  count={selection.selected.length}
+                  {disabled}
+                  names={{
+                    up: rowName(t('components.ranking.moveOptionUp', { option: choice.label }), index),
+                    down: rowName(t('components.ranking.moveOptionDown', { option: choice.label }), index),
+                    remove: completeRequired
+                      ? undefined
+                      : rowName(t('components.ranking.removeOption', { option: choice.label }), index)
+                  }}
+                  onMove={(direction) => handleMove(choice, direction)}
+                  onRemove={() => handleRemove(choice, index)} />
               </div>
             </li>
           {/each}
@@ -352,7 +310,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
         <p class="p-sm text-secondary relative">
           {t('components.ranking.emptyHint')}
           {#if sortable.gap === 0}
-            {@render dropCue('bottom-0')}
+            <DropCue class="bottom-0" />
           {/if}
         </p>
       {/if}
@@ -363,14 +321,17 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
       </p>
     {/if}
 
-    {#if showStartOver}
+    {#if showDelete}
       <Button
         type="button"
-        class="mt-md"
-        text={t('components.ranking.startOver')}
+        class="mt-md !w-auto"
+        variant="normal"
+        icon="close"
+        iconPos="left"
+        text={t('questions.remove')}
         {disabled}
-        data-testid="ranking-start-over"
-        onclick={handleStartOver} />
+        data-testid="ranking-delete"
+        onclick={handleDelete} />
     {/if}
 
     {#if showPool}
@@ -404,7 +365,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     {/if}
 
     {#if capReached}
-      <p id={capId} class="small-label mt-md text-secondary" data-testid="ranking-cap">
+      <p id={capId} class="{GUIDANCE_CLASS} text-secondary" data-testid="ranking-cap">
         {t('components.ranking.capReached', { count: bounds.max })}
       </p>
     {/if}
@@ -412,7 +373,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     {#if showCount}
       <p
         id={countId}
-        class="small-label mt-md {constraintUnmet ? 'text-warning' : 'text-secondary'}"
+        class="{GUIDANCE_CLASS} {constraintUnmet ? 'text-warning' : 'text-secondary'}"
         data-unmet={constraintUnmet ? 'true' : undefined}
         data-testid="ranking-count">
         {countText}

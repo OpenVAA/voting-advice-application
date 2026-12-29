@@ -1,7 +1,7 @@
 /**
  * axe accessibility smoke — the CANDIDATE half of the two-file scan family.
  *
- * Scans twenty-one surfaces in both themes (42 scans), over the SHARED scan core in `tests/tests/utils/axeScan.ts`: the ten candidate `(protected)` surfaces a user who has accepted the terms of use reaches, two of them the ranking question's page and the preview's opinions tab, the logout modal in its unsaved-changes state over the profile, which holds an unsaved draft, and over a question page, which holds a selection outside its limits, the password-reset page as that user is shown it, the terms-of-use view a user who has not accepted is shown in their place, the profile selection screen and the open menu of a user who edits several entities, that menu over the home of the organization the user edits with the reason its closed preview shows, the view a user with nothing to edit is shown, the set-password view a user whose account has no password is shown, as it opens and with its confirmation in error, and the confirm page a mailed link opens, as the base candidate's signed-in browser is shown it for another address's link. The voter half is `a11y-smoke.spec.ts` in this same directory; neither file declares a gate of its own, so the two halves differ only in their route tables.
+ * Scans twenty-three surfaces in both themes (46 scans), over the SHARED scan core in `tests/tests/utils/axeScan.ts`: the ten candidate `(protected)` surfaces a user who has accepted the terms of use reaches, two of them the ranking question's page and the preview's opinions tab, the profile with a question's translations shown and with its picture opened large, the logout modal in its unsaved-changes state over the profile, which holds an unsaved draft, and over a question page, which holds a selection outside its limits, the password-reset page as that user is shown it, the terms-of-use view a user who has not accepted is shown in their place, the profile selection screen and the open menu of a user who edits several entities, that menu over the home of the organization the user edits with the reason its closed preview shows, the view a user with nothing to edit is shown, the set-password view a user whose account has no password is shown, as it opens and with its confirmation in error, and the confirm page a mailed link opens, as the base candidate's signed-in browser is shown it for another address's link. The voter half is `a11y-smoke.spec.ts` in this same directory; neither file declares a gate of its own, so the two halves differ only in their route tables.
  *
  * Runs AUTHENTICATED: the `contestant-a11y-scan` project supplies the stored candidate session (`STORAGE_STATE`, written by `auth-setup`) as its `storageState`, which is what makes `(protected)` reachable at all. That is the one structural difference from the voter half, and it is why this is a separate FILE rather than more entries in the voter table: a Playwright project selects by directory and filename, so a family that needs its own `storageState` and its own dependency edges needs its own file to match on.
  *
@@ -9,7 +9,7 @@
  *
  * Two more stored sessions, both written by `data-setup-entity-selection` and both READ-ONLY for the run, are swapped in the same way, each by its own `describe`: `MULTI_ENTITY_STORAGE_STATE`, the session of a user who edits two candidates and an organization, for the profile selection screen and for the menu of the entity homes that user reaches; and `NO_ENTITY_STORAGE_STATE`, the session of a user who edits nothing, for the "nothing to edit" view. No scan under either accepts, saves, changes a grant or signs out.
  *
- * Three tests under the project's own session are not scans. One opens the first category expander of the questions list and closes and reopens it with Enter and Space, asserting the disclosure button's `aria-expanded` and the content its `aria-controls` names; it toggles only disclosure state, which is not persisted. The other measures the edge of a profile field against the unshaded page in both themes, which axe does not check. The third measures the placeholder of the questions list's compact open-answer field against its fill in both themes, which axe does not check either.
+ * Three tests under the project's own session, and one under the last session below, are not scans. One opens the first category expander of the questions list and closes and reopens it with Enter and Space, asserting the disclosure button's `aria-expanded` and the content its `aria-controls` names; it toggles only disclosure state, which is not persisted. The other measures the edge of a profile field against the unshaded page in both themes, which axe does not check. The third measures the placeholder of the questions list's compact open-answer field against its fill in both themes, which axe does not check either; the one under the last session measures the password field's placeholder, its only visible label, in the same way.
  *
  * The two unsaved-changes scans never save and never press the modal's Log out: what they leave unsaved lives only in the test's browser context, the page's clock is held still so the modal's count never ends, the sign-out request is answered with a failure by a page route before the press, and the two cookies of the count are removed from the context as soon as the modal opens, so the server's request hook never finds a count whose deadline the browser has dropped, however long the scan takes. The project's stored session is never signed out.
  *
@@ -49,7 +49,7 @@
  *
  * 1. **These scans carry a stored candidate session; the voter scans run with an
  *    empty storage state.** Not a choice: every scanned surface sits behind `(protected)/+layout.server.ts`'s `redirect(307, ContestantAppLogin)`. This is also the only reason the two halves need separate projects at all.
- * 2. **The dark-theme guard runs on ALL TWENTY-ONE dark twins here, the confirm page's in its
+ * 2. **The dark-theme guard runs on ALL TWENTY-THREE dark twins here, the confirm page's in its
  *    form without the layout's chrome; on the voter side it runs only on the fixture-driven ones.** A deliberate strictness INCREASE, not a mismatch. The voter raw twins emulate dark before their own `goto`, so there is no walked-in-light document to strand; here the context is born dark and every twin is checked anyway. Cost: one probe-node read per scan.
  * 3. **`cand-preview` anchors on the entity-details article, not on
  *    `contestant-preview-container` — the testid the visual baselines use.**
@@ -61,7 +61,7 @@
  *
  * ## Known gaps — recorded as unknowns, never as zeros
  *
- * The zero above covers ten surfaces and the password-reset page in the state the base candidate's user puts them in, the logout modal's unsaved-changes state over that user's profile and one question page, the terms-of-use view as a user who has not accepted meets it, the profile selection screen and the open menu as a user who edits three entities meets them, the "nothing to edit" view as a user with no grant meets it, the set-password view as a user with no password meets it, and the confirm page with its signed-in notice as the base candidate's browser meets it.
+ * The zero above covers ten surfaces and the password-reset page in the state the base candidate's user puts them in, that user's profile with a question's translations shown and with a chosen picture opened large, the logout modal's unsaved-changes state over that user's profile and one question page, the terms-of-use view as a user who has not accepted meets it, the profile selection screen and the open menu as a user who edits three entities meets them, the "nothing to edit" view as a user with no grant meets it, the set-password view as a user with no password meets it, and the confirm page with its signed-in notice as the base candidate's browser meets it.
  * These are NOT covered, and none of them is claimed to be 0.
  *
  * ### Reachable-but-not-scanned STATES of routes that are otherwise scanned
@@ -92,6 +92,8 @@
  *    family. Mobile candidate layouts are not scanned — nor are mobile voter ones.
  */
 
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { COOKIE } from '../../../../apps/frontend/src/lib/cookies/index';
 import { createAuthConfirmPage } from '../../fixtures/contestant/authConfirmPage.fixture';
@@ -136,6 +138,12 @@ import type { EntryAxeRoute } from '../../utils/entryAxeScan';
 
 /** An info question of the base candidate that is free text and can be edited, by its displayed label. */
 const PROFILE_LINK_QUESTION_LABEL = /\[qu-info-text-link\]/;
+
+/** The displayed label of the base dataset's multiple-text info question, whose texts are multilingual. */
+const PROFILE_MULTIPLE_TEXT_QUESTION_LABEL = /\[qu-info-multipleText\]/;
+
+/** An image the image field accepts. */
+const PORTRAIT_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../data/assets/test-poster.jpg');
 
 /** The opinion question that takes exactly one of its checkboxes, which the base candidate has answered with one, by its displayed label. Checking a second puts the selection outside its limits, which is never stored. */
 const EXACT_ONE_CHOICE_QUESTION_LABEL = /\[qu-opin-base-8-multichoice-exact\]/;
@@ -202,6 +210,32 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
       // The control is server-rendered without its handler, so a press before hydration opens nothing.
       await waitForNavigationFocusReset(page);
       await expectOpensSupportForm(page, supportControl);
+    }
+  },
+  {
+    // The same profile with every language's fields of the multiple-text question shown, each with its language label inside it.
+    name: 'cand-profile-translations',
+    fixture: 'raw',
+    routeId: 'ContestantAppProfile',
+    contentTestId: testIds.contestant.profile.infoItem,
+    postLoginTestId: testIds.contestant.profile.identity,
+    reach: async (page) => {
+      await waitForNavigationFocusReset(page);
+      await createContestantProfilePage(page).openQuestionTranslations(PROFILE_MULTIPLE_TEXT_QUESTION_LABEL);
+    }
+  },
+  {
+    // The same profile with a picture chosen but not saved, opened large in its dialog.
+    name: 'cand-profile-image-open',
+    fixture: 'raw',
+    routeId: 'ContestantAppProfile',
+    contentTestId: testIds.contestant.profile.infoItem,
+    postLoginTestId: testIds.contestant.profile.identity,
+    reach: async (page) => {
+      await waitForNavigationFocusReset(page);
+      const profilePage = createContestantProfilePage(page);
+      await profilePage.uploadPortrait({ path: PORTRAIT_PATH });
+      await profilePage.openImageLarge();
     }
   },
   {
@@ -706,6 +740,26 @@ test.describe(() => {
   for (const entry of PASSWORDLESS_AXE_ROUTES) {
     declareScans(entry);
   }
+
+  // axe does not measure placeholder contrast, and the placeholder is a password field's only visible label. This view fills its fields with `base-200`, the closer to the placeholder's colour of the two fills, so the sign-in fields are covered too.
+  test('the placeholder of a password field has at least 4.5:1 contrast in the light and the dark theme', async ({
+    page
+  }, testInfo) => {
+    const ratios = await measureContrastInSchemes(
+      page,
+      async () => {
+        await createContestantSetPasswordGate(page).open();
+        return page.getByTestId(testIds.shared.account.password.field).first();
+      },
+      measurePlaceholderContrast
+    );
+    for (const [scheme, ratio] of Object.entries(ratios))
+      testInfo.annotations.push({ type: 'placeholder-contrast', description: `${scheme}=${ratio.toFixed(2)}` });
+    for (const [scheme, ratio] of Object.entries(ratios))
+      expect(ratio, `the placeholder contrast of a password field in the ${scheme} theme`).toBeGreaterThanOrEqual(
+        TEXT_CONTRAST_MINIMUM
+      );
+  });
 });
 
 // The confirm page is opened under the project's own session, the base candidate's, for a link mailed to a user this describe creates. The link is never confirmed, so the session is left as it is; the hooks remove every user under the describe's prefix with their invitations. The project runs its tests in parallel, so the describe runs its two scans in order, one after the other: a hook can then never remove the user of a scan that is still running, and a failed light scan still leaves its dark twin to run.

@@ -25,7 +25,8 @@ NB. Only single-row `Input`s are joined and they should not have the `info` prop
 
 <script lang="ts">
   import { cn, concatClass } from '#lib/utils/components.ts';
-  import { infoClass, joinGap, outsideLabelClass } from './shared';
+  import { bed } from '../bed.svelte';
+  import { infoClass, outsideLabelClass } from './shared';
   import type { InputGroupProps } from './InputGroup.type';
 
   let { title, info, children, ...restProps }: InputGroupProps = $props();
@@ -37,13 +38,7 @@ NB. Only single-row `Input`s are joined and they should not have the `info` prop
       {title}
     </legend>
   {/if}
-  <div
-    class={cn(
-      'flex flex-col items-stretch',
-      joinGap,
-      '[&>:not(:first-child)_.vaa-group-join-item]:rounded-t-none',
-      '[&>:not(:last-child)_.vaa-group-join-item]:rounded-b-none'
-    )}>
+  <div class={cn('gap-md grid', bed.knobs.group === 'pair' ? 'sm:grid-cols-2' : '')}>
     {@render children?.()}
   </div>
   {#if info}

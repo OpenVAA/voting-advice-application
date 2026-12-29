@@ -128,6 +128,15 @@ describe('Input of the ranking kind', () => {
     expect(target.querySelector('[data-testid="ranking-cap"]')).not.toBeNull();
   });
 
+  it('offers Delete answer for a ranking that needs every choice, unless required', () => {
+    mountRanking({ value: ['a'] });
+    expect(target.querySelector('[data-testid="ranking-delete"]')).not.toBeNull();
+    if (component) unmount(component);
+    target.remove();
+    mountRanking({ value: ['a'], required: true });
+    expect(target.querySelector('[data-testid="ranking-delete"]')).toBeNull();
+  });
+
   it('clears the error and calls onChange with the ids on an action', async () => {
     const onChange = vi.fn();
     mountRanking({ error: 'Wrong.', onChange });

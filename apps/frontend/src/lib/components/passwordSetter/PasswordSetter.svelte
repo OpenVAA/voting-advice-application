@@ -25,7 +25,7 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
 
 ### Accessibility
 
-- Each of the two fields is the input library's `Input` of the `password` kind: its label is visible, in the control's row and tied to the control by `for`, and it has no placeholder.
+- Each of the two fields is the input library's `Input` of the `password` kind: its label is visually hidden and tied to the control by `for`, and its text is the placeholder.
 - Each control is `aria-required`, without the native `required` attribute and without the badge an empty required `Input` shows.
 - A field's error is announced from an assertive live region that is always rendered; while it is shown the control is `aria-invalid` and described by it. An error goes when its field is edited, and the mismatch also when the password is.
 - The first field states the rule list's rules to browsers that suggest passwords, through `passwordrules`, and is described by the rule list, through `aria-describedby`.
@@ -149,35 +149,42 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
   </div>
   <!-- The rule list is as wide as the form and has margins of its own, so the stack centres its blocks to keep the list's edges on the form's. -->
   <PasswordValidator id={rulesId} bind:validPassword {password} {username} />
-  <Input
-    bind:this={passwordField}
-    bind:value={password}
-    bind:error={passwordError}
-    type="password"
-    id={passwordId}
-    label={t('common.password')}
-    name="new-password"
-    autocomplete="new-password"
-    aria-required="true"
-    aria-describedby={rulesId}
-    data-testid="password-field"
-    errorTestId="password-setter-password-error"
-    containerProps={{ 'data-testid': 'password-setter-password' }}
-    {passwordrules}
-    {onShadedBg}
-    oninput={clearMismatch} />
-  <Input
-    bind:this={confirmationField}
-    bind:value={passwordConfirmation}
-    bind:error={confirmationError}
-    type="password"
-    id={confirmationId}
-    label={t('common.passwordConfirmation')}
-    name="new-password-confirmation"
-    autocomplete="new-password"
-    aria-required="true"
-    data-testid="password-field"
-    errorTestId="password-setter-confirmation-error"
-    containerProps={{ 'data-testid': 'password-setter-confirmation' }}
-    {onShadedBg} />
+  <!-- The two fields are joined, and part while the error of the first stands between them -->
+  <div class="flex w-full flex-col">
+    <Input
+      bind:this={passwordField}
+      bind:value={password}
+      bind:error={passwordError}
+      type="password"
+      id={passwordId}
+      label={t('common.password')}
+      hideLabel
+      joinedSide={passwordError ? undefined : 'below'}
+      name="new-password"
+      autocomplete="new-password"
+      aria-required="true"
+      aria-describedby={rulesId}
+      data-testid="password-field"
+      errorTestId="password-setter-password-error"
+      containerProps={{ 'data-testid': 'password-setter-password' }}
+      {passwordrules}
+      {onShadedBg}
+      oninput={clearMismatch} />
+    <Input
+      bind:this={confirmationField}
+      bind:value={passwordConfirmation}
+      bind:error={confirmationError}
+      type="password"
+      id={confirmationId}
+      label={t('common.passwordConfirmation')}
+      hideLabel
+      joinedSide={passwordError ? undefined : 'above'}
+      name="new-password-confirmation"
+      autocomplete="new-password"
+      aria-required="true"
+      data-testid="password-field"
+      errorTestId="password-setter-confirmation-error"
+      containerProps={{ 'data-testid': 'password-setter-confirmation' }}
+      {onShadedBg} />
+  </div>
 </form>

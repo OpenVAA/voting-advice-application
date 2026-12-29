@@ -855,7 +855,7 @@ export const testIds = {
       // The input's list of ranked rows, and each row's choice label and drag handle.
       list: 'ranking-list',
       rankedLabel: 'ranked-label',
-      dragHandle: 'ranking-drag-handle',
+      dragHandle: 'drag-handle',
       // The choices not yet ranked; each is a button.
       pool: 'ranking-pool',
       // RankingDisplay's ordered list.
@@ -865,8 +865,6 @@ export const testIds = {
       compareRow: 'ranking-compare-row',
       // A RankingCompare cell whose rank both sides share.
       compareShared: 'ranking-compare-shared',
-      // The input's Start over button, offered when the ranking must be complete.
-      startOver: 'ranking-start-over',
       // RankingDisplay's choice labels.
       displayLabel: 'ranking-display-label',
       // RankingDisplay's line naming the choices left unranked.
@@ -892,17 +890,20 @@ export const testIds = {
     multilingualToggle: 'multilingual-toggle',
     // testid on the inline ErrorMessage in Input.svelte. Shared across every input type, so selecting it page-wide is only safe when exactly one Input can be in error at that moment; otherwise chain it inside the owning Input's containerProps testid. Consumed unscoped by the contestant-journey invalidUrl step (single Input in error there) and chained inside `contestant.profile.imageUpload` by the contestantProfilePage fixture's portrait-upload assertion, where sibling Inputs can also carry errors.
     inputError: 'input-error',
-    // The select-multiple input's selected rows: the label of each selected option, the Move up and Move down buttons of an ordered choice, and the assertive live region that announces an addition, a removal or a move.
+    // The select-multiple input's selected rows: the label of each selected option, the Move up and Move down buttons of an ordered choice, the note shown in the combobox's place once nothing more can be added, and the assertive live region that announces an addition, a removal or a move.
     inputOptionSelected: 'input-option-selected',
     inputOptionMoveUp: 'input-option-move-up',
     inputOptionMoveDown: 'input-option-move-down',
     inputOptionStatus: 'input-option-status',
+    inputOptionEnd: 'input-option-end',
     // testid on the button of Input's image kind that opens the file dialog. Shared across every image Input, so chain it inside the owning Input's containerProps testid.
     inputImageUpload: 'input-image-upload',
     // testid on the hidden file input of Input's image kind, which shares its label with the button. Chain it inside the owning Input's containerProps testid.
     inputImageFile: 'input-image-file',
     // testid on the preview of Input's image kind, shown while it holds an image. Chain it inside the owning Input's containerProps testid.
     inputImagePreview: 'input-image-preview',
+    // testid on the button around that preview, which opens the image large in a dialog. Chain it inside the owning Input's containerProps testid.
+    inputImageOpen: 'input-image-open',
     // testid on the root <span> of ElectionTag.svelte. Consumed by perm-hide-election-tags spec to assert absence when elections.showElectionTags=false.
     electionTag: 'election-tag',
     // testid on the root <span> of CategoryTag.svelte. Consumed by perm-hide-category-tags spec to assert absence when questions.showCategoryTags=false.

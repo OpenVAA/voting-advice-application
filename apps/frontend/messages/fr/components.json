@@ -56,7 +56,6 @@
       "allSelected": "Tout sélectionné",
       "changeImage": "Changer l’image",
       "colorPicker": "Sélecteur de couleur",
-      "deleteOption": "Désélectionner {option}",
       "error": {
         "fileLoadingError": "Échec du chargement du fichier.",
         "invalidColor": "La couleur n’est pas valide. Saisissez un code hexadécimal, par exemple #2546a8.",
@@ -70,8 +69,7 @@
         "oversizeFile": "Le fichier est trop volumineux. La taille maximale est de {maxFilesize} Mo."
       },
       "errorWithLabel": "{label} : {error}",
-      "hideTranslations": "Masquer",
-      "hideTranslationsLabel": "Masquer les traductions",
+      "hideTranslations": "Masquer les traductions",
       "imageInfo": "La taille maximale de l’image est de {maxFilesize} Mo. Veuillez patienter lors de l’enregistrement, le chargement peut prendre un moment.",
       "itemPosition": "élément {position} sur {count}",
       "moveOptionDown": "Descendre {option}, {position}, {field}",
@@ -83,6 +81,7 @@
       "numberMax": "Saisissez un nombre inférieur ou égal à {max}.",
       "numberMin": "Saisissez un nombre supérieur ou égal à {min}.",
       "numberRange": "Saisissez un nombre compris entre {min} et {max}.",
+      "openImage": "Agrandir",
       "optionAdded": "{option} ajouté. {selection}",
       "optionMoved": "{option} déplacé en position {position} sur {count}",
       "optionRemoved": "{option} retiré. {selection}",
@@ -194,8 +193,7 @@
       "removeOption": "Retirer {option} du classement",
       "removed": "Retrait de {option} du classement.",
       "rowControl": "{action}, position {position} sur {count}, {question}",
-      "sharedCell": "{both} :",
-      "startOver": "Recommencer"
+      "sharedCell": "{both} :"
     },
     "select": {
       "noMatchingOptions": "Aucune option correspondante trouvée",

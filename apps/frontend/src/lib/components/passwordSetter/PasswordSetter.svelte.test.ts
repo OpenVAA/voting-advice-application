@@ -341,7 +341,7 @@ describe('PasswordSetter', () => {
       expect(password.id).not.toBe(confirmation.id);
     });
 
-    it('each have one visible label tied to them, in the control’s row, and no placeholder', () => {
+    it('each have one visually hidden label tied to them, whose text is the placeholder', () => {
       const { form, password, confirmation } = render();
 
       const labels = Array.from(form.querySelectorAll('label'));
@@ -350,13 +350,9 @@ describe('PasswordSetter', () => {
       expect(labels[0].textContent).toBe('common.password');
       expect(labels[1].getAttribute('for')).toBe(confirmation.id);
       expect(labels[1].textContent).toBe('common.passwordConfirmation');
-      for (const label of labels) expect(label.classList.contains('sr-only')).toBe(false);
-      expect(labels[0].closest(PASSWORD_BLOCK)).not.toBe(labels[0].parentElement);
-      expect(labels[0].parentElement?.contains(password)).toBe(true);
-      expect(labels[1].closest(CONFIRMATION_BLOCK)).not.toBe(labels[1].parentElement);
-      expect(labels[1].parentElement?.contains(confirmation)).toBe(true);
-      expect(password.hasAttribute('placeholder')).toBe(false);
-      expect(confirmation.hasAttribute('placeholder')).toBe(false);
+      for (const label of labels) expect(label.closest('.sr-only')).not.toBeNull();
+      expect(password.placeholder).toBe('common.password');
+      expect(confirmation.placeholder).toBe('common.passwordConfirmation');
     });
 
     it('are `aria-required`, with no native `required` and no badge', () => {
@@ -389,7 +385,7 @@ describe('PasswordSetter', () => {
         'var(--color-base-100)',
         'var(--color-base-100)'
       ]);
-      expect(rowBackgrounds(render())).toEqual(['var(--color-base-300)', 'var(--color-base-300)']);
+      expect(rowBackgrounds(render())).toEqual(['var(--color-base-200)', 'var(--color-base-200)']);
     });
 
     it('state the rule list’s own rules to the browser on the first field alone', () => {

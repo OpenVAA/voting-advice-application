@@ -1,3 +1,4 @@
+import { moveItem } from './moveItem';
 import type { Id } from '@openvaa/core';
 
 /**
@@ -80,12 +81,6 @@ export class MultiSelection<TItem extends { id: Id }> {
     return at;
   }
 
-  /** Return every chosen item to the pool, regardless of `removable`: starting over is allowed where single items cannot be removed. */
-  clear(): void {
-    if (this.selected.length === 0) return;
-    this.#onChange([]);
-  }
-
   /**
    * Return a chosen item to the pool. Does nothing unless `removable`.
    * @returns Whether it was removed.
@@ -96,6 +91,11 @@ export class MultiSelection<TItem extends { id: Id }> {
     return true;
   }
 
+  /** Return every chosen item to the pool, also when single ones are not `removable`. */
+  clear(): void {
+    if (this.selected.length > 0) this.#onChange([]);
+  }
+
   /**
    * Move a chosen item to `index`, shifting the others. Does nothing unless `ordered`.
    * @returns The position it took, or -1 if it did not move.
@@ -103,12 +103,10 @@ export class MultiSelection<TItem extends { id: Id }> {
   move(id: Id, index: number): number {
     const from = this.indexOf(id);
     if (!this.ordered || from < 0) return -1;
-    const ids = this.selected.map((item) => item.id);
-    const to = clamp(index, 0, ids.length - 1);
-    if (to === from) return -1;
-    ids.splice(from, 1);
-    ids.splice(to, 0, id);
-    this.#onChange(ids);
+    const to = clamp(index, 0, this.selected.length - 1);
+    const next = moveItem(this.selected, from, to);
+    if (!next) return -1;
+    this.#onChange(next.map((item) => item.id));
     return to;
   }
 

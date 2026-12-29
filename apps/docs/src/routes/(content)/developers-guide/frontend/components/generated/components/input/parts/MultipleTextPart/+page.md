@@ -1,6 +1,6 @@
 # MultipleTextPart
 
-The row list `Input` renders for its multi-text kinds: one text input per value, with add / remove / reorder controls. Absorbed from the former standalone `MultipleTextInput` component, which had no multilingual mode; each row now behaves much the same as a normal multilingual text item.
+The row list `Input` renders for its multi-text kinds: one numbered row per value as in the ranking, with add / remove / reorder controls and a handle to drag it by. While its text is edited a row shows no buttons, and while the translations are shown it shows its text in every language and no controls.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
@@ -22,7 +22,7 @@ Internal to the `input` package — not exported from its barrel. See `./README.
 
 - Each field is named by the input's label and its row's position of the count ("item 2 of 3"), and in multilingual mode by its language too. Each row's Move up, Move down and Remove button is named by its action and the row's position.
 - Rows are rendered by their position, so a move changes the rows' text rather than moving a row. After a move, focus goes to the moved row's button of the same direction, or to its other button when that one is now disabled.
-- After a removal, focus goes to the previous row's first field, or to the new first row's when the first row was removed.
+- After a removal, focus goes to the previous row's Remove button, or to the new first row's when the first row was removed. When no remaining row can be removed, it goes to that row's first field.
 - An assertive live region, rendered from the start, announces the result of a move, the row by its text and its new position of the count ("“Oslo” moved to position 1 of 2"), and of a removal ("“Oslo” removed"); a row with no text is named by its position. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Properties
@@ -51,10 +51,10 @@ From the README in [apps/frontend/src/lib/components/input/parts](https://github
 
 The four components here are the extracted complex markup branches of `Input.svelte`, one per branch:
 `MultilingualTextPart` (per-locale text fields and textareas), `SelectMultiplePart` (the options
-combobox plus the selected-chips region), `ImagePart` (the file input with its preview) and
-`MultipleTextPart` (the row list, absorbed from the former standalone `MultipleTextInput` component).
-`Input`'s two single-element branches — the single-language textarea and the row of simple inputs —
-stay inline: extracting them would add indirection without removing size.
+combobox plus the selected rows), `ImagePart` (the file input with its preview) and
+`MultipleTextPart` (the row list).
+`Input` keeps the single-language textarea, the switch, the `select` combobox and the single-line
+fields inline: extracting them would add indirection without removing size.
 
 **These parts are implementation detail and are deliberately NOT re-exported from the package barrel**
 (`../index.ts`). The asymmetry with the sibling `questions/` package, whose barrel exports every
@@ -72,8 +72,8 @@ translations toggle reveals the translations. The three parts that render such a
 `MultilingualTextPart`, `SelectMultiplePart` and `MultipleTextPart` — each keep their own element
 references and export `focus()`; `Input` holds the rendered part through `bind:this` and calls that
 method. Where focus goes after an action inside a part — a move or a removal — the part
-decides itself, as only it knows its rows. A part finds those controls by a `data-` attribute of its own
-(`data-option-action`, `data-row-part`), never by a test id. No element reference is passed to a part as a prop: a part that writes into a
+decides itself, as only it knows its rows. A part finds those controls by a `data-` attribute
+(`data-move`, `data-remove`, `data-row-field`), never by a test id. No element reference is passed to a part as a prop: a part that writes into a
 `$state` object its parent owns is reported by a dev build of Svelte as `ownership_invalid_mutation`.
 `Input.focusReturn.svelte.test.ts` holds both the focus return and the absence of that warning.
 
@@ -89,7 +89,8 @@ through `createLiveAnnouncer` (`../liveAnnouncer.svelte.ts`). The announcer writ
 control: VoiceOver drops an announcement written while focus is still moving. Rows are rendered by
 position, so that a move or a removal moves no focused element out of the document.
 
-**The reorderable parts share their reordering.** `SelectMultiplePart` and `MultipleTextPart` (with
-`Input`'s `handleMoveOption`) swap an item with its neighbour through `swapAdjacent`, return focus after
-a move through `focusMoveButton` and name an item's position through `itemPosition`, all in
-`./reorder.ts`.
+**The list parts are rows of the ranking.** `SelectMultiplePart` and `MultipleTextPart` render their
+rows with `RowButtons`, `RowHandle` and `RankNumber` of `#lib/components/ranking`, and find and focus
+the rows' buttons with its `rowButton` and `focusMoveButton`. A `MultiSelection` holds and reorders the
+options of `select-multiple`; the texts, which have no ids, are reordered with `moveItem`
+(`#lib/utils/moveItem.ts`). Both name an item's position through `itemPosition` (`./reorder.ts`).

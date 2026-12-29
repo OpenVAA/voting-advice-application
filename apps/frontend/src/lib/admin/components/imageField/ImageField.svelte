@@ -57,6 +57,7 @@ An image of an Admin form: the shared image `Input` with the stored or the chose
       icon="trash"
       variant="icon"
       color="warning"
+      tight
       text={t('adminApp.components.imageField.remove', { label })}
       onclick={remove}
       data-testid={testId && `${testId}-remove`} />

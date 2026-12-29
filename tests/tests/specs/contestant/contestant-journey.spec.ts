@@ -19,7 +19,7 @@
  *   11.   Candidate home lists the same tasks after signing in again.
  *   12.   The nominations view shows the invitation's nomination, unconfirmed, and its Return leads home; the profile renders static info + filtered questions partition + required badge on the required text question.
  *   13.   Portrait upload error paths (invalid file + oversize file) + valid upload + fill all info questions EXCEPT the required one and the first one + submit + assert the home's list as before: the required field is empty, so the profile is incomplete and the preview closed.
- *   13.6. The info ranking, a complete one, by keyboard: Save blocked by it while two of three are ranked, Move up, Start over (focus on the pool), ranked C, A, B, the pool and the ranking fitting the narrowest phone width with choice C's long word, saved, and shown in that order after a reload.
+ *   13.6. The info ranking, a complete one, by keyboard: Save blocked by it while two of three are ranked, Move up until they stand C, A, B, the pool and the ranking fitting the narrowest phone width with choice C's long word, saved, and shown in that order after a reload.
  *   14.   Revisit profile; fill the required field; submit → questions
  *         overview.
  *   15.   Questions overview shows intro message; clickStart → first
@@ -807,8 +807,8 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
 
     // ============== Step 13.6: a complete info ranking on the profile ====
 
-    // The info ranking sets no bounds, so its answer must rank every choice: with one or two ranked Save is blocked by it, the input offers Start over and no Remove. The order saved is read back after a reload, which reads it from the database.
-    await test.step('13.6. profile: a complete info ranking by keyboard — Save blocked until all are ranked, Move up, Start over, saved order shown after a reload', async () => {
+    // The info ranking sets no bounds, so its answer must rank every choice: with one or two ranked Save is blocked by it, the input offers no Remove. The order saved is read back after a reload, which reads it from the database.
+    await test.step('13.6. profile: a complete info ranking by keyboard — Save blocked until all are ranked, Move up, saved order shown after a reload', async () => {
       const label = /\[qu-info-ranking\]/;
       await contestantHomePage.clickTask('profile');
       await expect(page).toHaveURL(contestantUrlRe('/profile'), { timeout: TIMEOUTS.slowPage });
@@ -818,6 +818,15 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(input.getByRole('button', { name: /^Remove / })).toHaveCount(0);
       // The navigation's focus reset would take a key press that comes before it.
       await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
+
+      // At the narrowest phone width the long last word of choice C wraps inside its row, in the pool and in the ranking.
+      const projectViewport = page.viewportSize();
+      expect(projectViewport, 'the viewport to restore after the phone-width check').not.toBeNull();
+      await page.setViewportSize(NARROW_PHONE);
+      const geometry = createPageGeometry(page);
+      await geometry.expectWithinViewportWidth(input, 'the info ranking pool');
+      await geometry.expectNoHorizontalOverflow();
+      await geometry.expectNothingClipped();
 
       await pool.filter({ hasText: 'Ranked info A' }).press('Enter');
       await pool.filter({ hasText: 'Ranked info B' }).press('Enter');
@@ -830,24 +839,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await input.getByRole('button', { name: new RegExp(`^Move ${INFO_RANKING_LABEL_C} up`) }).press('Enter');
       await expect(rankedLabels(input)).toHaveText(['Ranked info A', INFO_RANKING_LABEL_C, 'Ranked info B']);
 
-      // Start over empties the ranking and puts focus on the pool's first row.
-      await input.getByTestId(testIds.shared.ranking.startOver).press('Enter');
-      await expect(rankedLabels(input)).toHaveCount(0);
-      await expect(pool).toHaveCount(3);
-      await expect(pool.first()).toBeFocused();
-
-      // At the narrowest phone width the long last word of choice C wraps inside its row, in the pool and in the ranking.
-      const projectViewport = page.viewportSize();
-      expect(projectViewport, 'the viewport to restore after the phone-width check').not.toBeNull();
-      await page.setViewportSize(NARROW_PHONE);
-      const geometry = createPageGeometry(page);
-      await geometry.expectWithinViewportWidth(input, 'the info ranking pool');
-      await geometry.expectNoHorizontalOverflow();
-      await geometry.expectNothingClipped();
-
-      await pool.filter({ hasText: 'Ranked info C' }).press('Enter');
-      await pool.filter({ hasText: 'Ranked info A' }).press('Enter');
-      await pool.filter({ hasText: 'Ranked info B' }).press('Enter');
+      await input.getByRole('button', { name: new RegExp(`^Move ${INFO_RANKING_LABEL_C} up`) }).press('Enter');
       await expect(rankedLabels(input)).toHaveText([INFO_RANKING_LABEL_C, 'Ranked info A', 'Ranked info B']);
       await geometry.expectWithinViewportWidth(input, 'the info ranking');
       await geometry.expectNoHorizontalOverflow();

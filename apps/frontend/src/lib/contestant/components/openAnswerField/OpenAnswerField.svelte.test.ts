@@ -73,7 +73,7 @@ describe('OpenAnswerField', () => {
       expect(target.querySelector(COMPACT)?.classList).toContain('placeholder:text-secondary');
       const colors = STATIC_THEME[theme];
       const placeholder = parseColorString(colors.secondary)!;
-      for (const fill of [colors['base-300'], colors['base-100']])
+      for (const fill of [colors['base-200'], colors['base-100']])
         expect(
           calcContrast(placeholder, parseColorString(fill)!).contrast,
           `secondary on ${fill}`

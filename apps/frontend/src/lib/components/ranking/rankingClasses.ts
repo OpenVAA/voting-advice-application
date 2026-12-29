@@ -14,3 +14,6 @@ export function rankCardClass(onShadedBg = false): string {
 
 /** The classes of the label of a ranking's end, without the margin its place asks for. */
 export const RANGE_LABEL_CLASS = 'small-label text-start wrap-anywhere';
+
+/** The classes of a sentence of guidance under an ordered list, without its colour. */
+export const GUIDANCE_CLASS = 'small-label mt-md';

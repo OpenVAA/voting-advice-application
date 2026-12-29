@@ -3,15 +3,15 @@ import type { Snippet } from 'svelte';
 /**
  * Props for the `ImagePart` component — the hidden file input, its trigger button and the preview `Input` renders for its `image` kind.
  *
- * The part owns the hidden input's element reference and the keyboard activation of its trigger, because neither is observable outside this branch. Reading the file and validating it stays with `Input`, which is where the error state and the loading flag live.
+ * The part owns the hidden input's element reference and the modal that shows the image large, because neither is observable outside this branch. Reading the file and validating it stays with `Input`, which is where the error state and the loading flag live.
  */
 export type ImagePartProps = {
   /**
-   * The id of the owning `Input`, used as the file input's id and to derive the two label ids the input's `aria-labelledby` references.
+   * The id of the owning `Input`, used as the file input's id and to derive the ids that name it: of the label, the button that opens the file dialog and the preview.
    */
   id: string;
   /**
-   * The label shown beside the preview, and used as the preview image's alternative text.
+   * The input's label, used as the large image's alternative text.
    */
   label: string;
   /**
@@ -24,17 +24,9 @@ export type ImagePartProps = {
    */
   isLoading?: boolean;
   /**
-   * Whether the input is disabled. @default false
+   * Whether the input is disabled, which leaves only the image. @default false
    */
   disabled?: boolean;
-  /**
-   * If `locked`, a lock badge is shown and the preview keeps its right margin. @default false
-   */
-  locked?: boolean;
-  /**
-   * Whether to show the required badge. @default false
-   */
-  showRequired?: boolean;
   /**
    * The ids of the elements that describe the input — the info line and the inline error `Input` renders, and any the caller passed — set as the `aria-describedby` of the button that opens the file dialog and of the file input. @default undefined
    */
@@ -44,7 +36,7 @@ export type ImagePartProps = {
    */
   invalid?: boolean;
   /**
-   * A control of the caller's, rendered before the button that opens the file dialog, as that button's sibling. @default undefined
+   * A control of the caller's, rendered after the button that opens the file dialog, as that button's sibling. @default undefined
    */
   action?: Snippet;
   /** The `accept` attribute of the file input. @default 'image/jpeg, image/png, image/gif' */

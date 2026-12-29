@@ -129,7 +129,6 @@ The names of a contestant as an admin edits them.
       label={t('common.shortName')}
       value={values.byLocale.shortName}
       multilingualInfo=""
-      onShadedBg
       containerProps={{ 'data-testid': `${TEST_ID_PREFIX}profile-short-name` }}
       onChange={(value) => handleNameChange('shortName', value)} />
   {/if}

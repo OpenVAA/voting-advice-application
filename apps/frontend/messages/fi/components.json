@@ -56,7 +56,6 @@
       "allSelected": "Kaikki valittu",
       "changeImage": "Vaihda kuva",
       "colorPicker": "Värivalitsin",
-      "deleteOption": "Poista valinta: {option}",
       "error": {
         "fileLoadingError": "Tiedoston lataaminen ei onnistunut.",
         "invalidColor": "Väri ei kelpaa. Anna heksakoodi, esimerkiksi #2546a8.",
@@ -70,8 +69,7 @@
         "oversizeFile": "Tiedosto on liian suuri. Enimmäiskoko on {maxFilesize} Mt."
       },
       "errorWithLabel": "{label}: {error}",
-      "hideTranslations": "Piilota",
-      "hideTranslationsLabel": "Piilota käännökset",
+      "hideTranslations": "Piilota käännökset",
       "imageInfo": "Kuvan enimmäiskoko on {maxFilesize} Mt. Olethan kärsivällinen tallennettaessa, sillä kuvan latautuminen voi kestää hetken.",
       "itemPosition": "kohde {position}/{count}",
       "moveOptionDown": "Siirrä {option} alas, {position}, {field}",
@@ -83,6 +81,7 @@
       "numberMax": "Anna luku, joka on enintään {max}.",
       "numberMin": "Anna luku, joka on vähintään {min}.",
       "numberRange": "Anna luku, joka on vähintään {min} ja enintään {max}.",
+      "openImage": "Avaa suurempana",
       "optionAdded": "{option} lisätty. {selection}",
       "optionMoved": "{option} siirretty sijalle {position}/{count}",
       "optionRemoved": "{option} poistettu. {selection}",
@@ -194,8 +193,7 @@
       "removeOption": "Poista {option} järjestyksestä",
       "removed": "{option} poistettu järjestyksestä.",
       "rowControl": "{action}, sija {position}/{count}, {question}",
-      "sharedCell": "{both}:",
-      "startOver": "Aloita alusta"
+      "sharedCell": "{both}:"
     },
     "select": {
       "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",

@@ -363,7 +363,7 @@ describe('the form', () => {
     expect(target.textContent).not.toContain(HELD_CODE);
   });
 
-  it('holds the password field, declared as the current password, under a visible label', () => {
+  it('holds the password field, declared as the current password and named by a label', () => {
     const target = render();
     const input = one<HTMLInputElement>(one(target, 'form'), PASSWORD);
     expect(input.name).toBe('password');

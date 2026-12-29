@@ -56,7 +56,6 @@
       "allSelected": "Alle valgt",
       "changeImage": "Skift billede",
       "colorPicker": "Farvevælger",
-      "deleteOption": "Fravælg {option}",
       "error": {
         "fileLoadingError": "Kunne ikke indlæse filen.",
         "invalidColor": "Farven er ugyldig. Indtast en hex-kode, f.eks. #2546a8.",
@@ -70,8 +69,7 @@
         "oversizeFile": "Filen er for stor. Maksimal størrelse er {maxFilesize} MB."
       },
       "errorWithLabel": "{label}: {error}",
-      "hideTranslations": "Skjul",
-      "hideTranslationsLabel": "Skjul oversættelser",
+      "hideTranslations": "Skjul oversættelser",
       "imageInfo": "Den maksimale billedstørrelse er {maxFilesize} MB. Hav tålmodighed, da billedet kan tage lidt tid at indlæse.",
       "itemPosition": "element {position} af {count}",
       "moveOptionDown": "Flyt {option} ned, {position}, {field}",
@@ -83,6 +81,7 @@
       "numberMax": "Indtast et tal på højst {max}.",
       "numberMin": "Indtast et tal på mindst {min}.",
       "numberRange": "Indtast et tal fra {min} til {max}.",
+      "openImage": "Åbn i stor størrelse",
       "optionAdded": "{option} tilføjet. {selection}",
       "optionMoved": "{option} flyttet til plads {position} af {count}",
       "optionRemoved": "{option} fjernet. {selection}",
@@ -194,8 +193,7 @@
       "removeOption": "Fjern {option} fra rangordenen",
       "removed": "{option} fjernet fra rangordenen.",
       "rowControl": "{action}, plads {position} af {count}, {question}",
-      "sharedCell": "{both}:",
-      "startOver": "Start forfra"
+      "sharedCell": "{both}:"
     },
     "select": {
       "noMatchingOptions": "Ingen matchende muligheder fundet",

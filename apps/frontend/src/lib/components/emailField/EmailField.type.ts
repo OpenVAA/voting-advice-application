@@ -6,7 +6,7 @@ export type EmailFieldProps = SvelteHTMLElements['div'] & {
    */
   value?: string;
   /**
-   * The visible label of the field. @default t('common.email')
+   * The label of the field, shown as its placeholder. @default t('common.email')
    */
   label?: string;
   /**

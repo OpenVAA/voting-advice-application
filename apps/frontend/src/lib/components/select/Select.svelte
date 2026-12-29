@@ -51,6 +51,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
+  import { inputBgColor } from '#lib/components/input/shared.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
@@ -314,9 +315,8 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   // Styling
   ////////////////////////////////////////////////////////////////////
 
-  let inputClass = $derived(
-    `w-full max-w-md place-self-center vaa-control-edge ${onShadedBg ? 'bg-base-100' : 'bg-base-300'}`
-  );
+  const bgClass = 'bg-[var(--inputBgColor)]';
+  const inputClass = `w-full max-w-md place-self-center vaa-control-edge ${bgClass}`;
 </script>
 
 {#if name}
@@ -335,7 +335,10 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
     {canonicalOptions[0].label}
   </p>
 {:else if autocomplete === 'on'}
-  <div class="w-full max-w-md place-self-center" onfocusout={handleFocusOut}>
+  <div
+    class="w-full max-w-md place-self-center"
+    style:--inputBgColor={inputBgColor(onShadedBg)}
+    onfocusout={handleFocusOut}>
     <!-- bind: keep — autocompleteInput is $state single ref; bind:value={inputValue} is two-way DOM input ($state). -->
     <input
       {...concatClass(restProps, `select ${inputClass}`)}
@@ -358,9 +361,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
         <ul
           id="menu-{id}"
           role="listbox"
-          class="menu mb-xl absolute top-6 left-0 z-10 w-full rounded-lg border-none {onShadedBg
-            ? 'bg-base-100'
-            : 'bg-base-300'}">
+          class="menu mb-xl absolute top-6 left-0 z-10 w-full rounded-lg border-none {bgClass}">
           {#each filteredOptions as option, optionIndex}
             <!-- svelte-warning: accepted — the click is the pointer path only; the keyboard selects through the parent input's keydown handler, whose aria-activedescendant points at this option. -->
             <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -394,6 +395,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   <select
     aria-label={ariaLabel}
     {...concatClass(restProps, `select ${inputClass}`)}
+    style:--inputBgColor={inputBgColor(onShadedBg)}
     class:text-secondary={selected === ''}
     {disabled}
     bind:this={nativeSelect}

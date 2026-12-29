@@ -56,7 +56,6 @@
       "allSelected": "All selected",
       "changeImage": "Change the image",
       "colorPicker": "Colour picker",
-      "deleteOption": "Deselect {option}",
       "error": {
         "fileLoadingError": "Failed to load the file.",
         "invalidColor": "The colour is not valid. Enter a hex code such as #2546a8.",
@@ -70,8 +69,7 @@
         "oversizeFile": "The file is too large. The maximum size is {maxFilesize} MB."
       },
       "errorWithLabel": "{label}: {error}",
-      "hideTranslations": "Hide",
-      "hideTranslationsLabel": "Hide translations",
+      "hideTranslations": "Hide translations",
       "imageInfo": "The maximum size for the image is {maxFilesize} MB. Please be patient when saving, the image may take a while to load.",
       "itemPosition": "item {position} of {count}",
       "moveOptionDown": "Move {option} down, {position}, {field}",
@@ -83,6 +81,7 @@
       "numberMax": "Enter a number of at most {max}.",
       "numberMin": "Enter a number of at least {min}.",
       "numberRange": "Enter a number from {min} to {max}.",
+      "openImage": "Open larger",
       "optionAdded": "{option} added. {selection}",
       "optionMoved": "{option} moved to position {position} of {count}",
       "optionRemoved": "{option} removed. {selection}",
@@ -194,8 +193,7 @@
       "removeOption": "Remove {option} from the ranking",
       "removed": "Removed {option} from the ranking.",
       "rowControl": "{action}, rank {position} of {count}, {question}",
-      "sharedCell": "{both}:",
-      "startOver": "Start over"
+      "sharedCell": "{both}:"
     },
     "select": {
       "noMatchingOptions": "No matching options found",

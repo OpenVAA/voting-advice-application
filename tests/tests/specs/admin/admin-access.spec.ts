@@ -486,7 +486,7 @@ test.describe("the Admin App's protected load", () => {
     const adminLoginPage = createAdminLoginPage(page);
 
     await adminLoginPage.goToPage();
-    await adminLoginPage.expectEmailFieldLabelled();
+    await adminLoginPage.expectLabelsInFields();
     await adminLoginPage.fillAwaitingScript(TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD);
   });
 

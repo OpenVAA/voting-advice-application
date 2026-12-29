@@ -207,14 +207,14 @@ describe('the form', () => {
     expect(form.id).not.toBe('');
   });
 
-  it('holds the one address field, with a visible label and no placeholder', () => {
+  it('holds the one address field, its label shown as its placeholder', () => {
     const target = render();
     const form = one(target, 'form');
     const email = one<HTMLInputElement>(form, EMAIL);
     expect(email.type).toBe('email');
     expect(email.name).toBe('email');
     expect(email.getAttribute('autocomplete')).toBe('email');
-    expect(email.getAttribute('placeholder')).toBeNull();
+    expect(email.placeholder).toBe('common.email');
     expect(one(target, `label[for="${email.id}"]`).textContent?.trim()).toBe('common.email');
     expect(form.querySelectorAll('input').length, 'the form holds the address field and nothing else').toBe(1);
   });

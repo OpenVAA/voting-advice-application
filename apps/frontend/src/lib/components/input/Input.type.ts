@@ -7,28 +7,41 @@ import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 export type InputProps =
   | ({
       type: 'text';
-    } & InputPropsBase<string>)
+    } & HideableLabelProps &
+      InputPropsBase<string>)
   | ({
       type: 'url';
       /**
        * Whether the input judges an entry when it is committed. While `true`, one that is not a URL shows the input's own error and leaves the value as it was, and a usable one is stored without its spaces. Set it to `false` where the caller judges the entry itself, for example when the form is submitted: every entry is then stored as typed. @default true
        */
       validate?: boolean;
-    } & InputPropsBase<string>)
+    } & HideableLabelProps &
+      InputPropsBase<string>)
   | ({
       type: 'email';
       /**
        * Whether the input judges an entry when it is committed. While `true`, one that is not an address shows the input's own error and leaves the value as it was, and a usable one is stored without its spaces. Set it to `false` where the caller judges the entry itself, for example when the form is submitted: every entry is then stored as typed. @default true
        */
       validate?: boolean;
-    } & InputPropsBase<string>)
+    } & HideableLabelProps &
+      InputPropsBase<string>)
   | ({
       type: 'password';
       /**
        * A rule string for browsers that suggest passwords, e.g. `'minlength: 8; required: digit;'`. It reaches the control with the other attributes of the HTML element. It is outside the HTML standard, and some browsers read it. @default undefined
        */
       passwordrules?: string;
-    } & InputPropsBase<string>)
+    } & (
+      | (HideableLabelProps & { joinedSide?: undefined })
+      | {
+          hideLabel: true;
+          /**
+           * The side on which the field touches another password field, with square corners and one line between the two. Only with `hideLabel`. @default undefined
+           */
+          joinedSide?: 'above' | 'below';
+        }
+    ) &
+      InputPropsBase<string>)
   | ({
       type: 'text-multilingual';
     } & InputPropsBase<LocalizedString>)
@@ -78,6 +91,16 @@ export type InputProps =
     } & InputPropsBase<Array<Id>, 'select'>);
 
 /**
+ * What the single-line text kinds take besides the shared properties.
+ */
+type HideableLabelProps = {
+  /**
+   * Whether the input shows its label only as the placeholder, which is gone once something is typed. The label still names the input to screen readers. Use it only where the function of the input is clear from the context, such as signing in. @default false
+   */
+  hideLabel?: boolean;
+};
+
+/**
  * Any allowed `type` property in `InputProps`.
  */
 export type InputType = InputProps['type'];
@@ -91,13 +114,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
   'disabled' | 'id' | 'label' | 'value'
 > & {
   /**
-   * The stylistic variant to use. @default 'default'
-   * - `default`. The label is shown next to the input.
-   * - `compact`. The label is only shown in the possible placeholder value and to screen readers. Onlu use when the function of the input is clear from the context.
-   */
-  // variant?: 'default' | 'on-shaded';
-  /**
-   * The label to show for the input or group of inputs if `multilingual`.
+   * The label shown above the input, or above the group of inputs if `multilingual`.
    */
   label: string;
   /**
@@ -117,7 +134,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   disabled?: boolean;
   /**
-   * If `locked` the input will be disabled and a lock icon is displayed.
+   * If `locked` the input will be disabled and a lock icon follows the label.
    */
   locked?: boolean;
   /**
@@ -141,7 +158,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   autocorrect?: HTMLInputAttributes['autocorrect'];
   /**
-   * If `true`, a badge will be displayed next to the input when its value is empty, and the control of a kind that renders one control is marked `aria-required`. @default false
+   * If `true`, a badge follows the label while the value is empty, or stands inside the field with `hideLabel`, and the control of a kind that renders one control is marked `aria-required`. @default false
    */
   required?: boolean;
   /**
@@ -199,7 +216,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   max?: TValue extends number ? number : never;
   /**
-   * The maximum number of rows for a `multiple-text` input. When set, the Add button is disabled once the row count reaches this ceiling. For a `select-multiple` input, the most options to select: one more is not added, a note under the selected options says so, and `error` stays unset. The info line states a limit below the number of options. For a `ranking` input, the most choices to rank, passed to the ranking input as `maxSelections`.
+   * The maximum number of rows for a `multiple-text` input. When set, the Add button is disabled once the row count reaches this ceiling. For a `select-multiple` input, the most options to select: once they are, a sentence saying so takes the combobox's place. The info line states a limit below the number of options. For a `ranking` input, the most choices to rank, passed to the ranking input as `maxSelections`.
    */
   maxItems?: TValue extends Array<unknown> ? number : never;
   /**
@@ -207,7 +224,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   maxFilesize?: TValue extends Image ? number : never;
   /**
-   * A control for the `image` kind's row, rendered before the button that opens the file dialog, as that button's sibling. The caller decides when it is shown. @default undefined
+   * A control for the `image` kind's row, rendered after the button that opens the file dialog, as that button's sibling. The caller decides when it is shown. @default undefined
    */
   imageAction?: TValue extends Image ? Snippet : never;
   /**

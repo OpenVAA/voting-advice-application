@@ -1,5 +1,5 @@
 <!--
-@component The row list `Input` renders for its multi-text kinds: one text input per value, with add / remove / reorder controls. Absorbed from the former standalone `MultipleTextInput` component, which had no multilingual mode; each row now behaves much the same as a normal multilingual text item.
+@component The row list `Input` renders for its multi-text kinds: one numbered row per value as in the ranking, with add / remove / reorder controls and a handle to drag it by. While its text is edited a row shows no buttons, and while the translations are shown it shows its text in every language and no controls.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
@@ -19,7 +19,7 @@ Internal to the `input` package — not exported from its barrel. See `./README.
 ### Accessibility
 - Each field is named by the input's label and its row's position of the count ("item 2 of 3"), and in multilingual mode by its language too. Each row's Move up, Move down and Remove button is named by its action and the row's position.
 - Rows are rendered by their position, so a move changes the rows' text rather than moving a row. After a move, focus goes to the moved row's button of the same direction, or to its other button when that one is now disabled.
-- After a removal, focus goes to the previous row's first field, or to the new first row's when the first row was removed.
+- After a removal, focus goes to the previous row's Remove button, or to the new first row's when the first row was removed. When no remaining row can be removed, it goes to that row's first field.
 - An assertive live region, rendered from the start, announces the result of a move, the row by its text and its new position of the count ("“Oslo” moved to position 1 of 2"), and of a removal ("“Oslo” removed"); a row with no text is named by its position. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Properties
@@ -37,14 +37,33 @@ See `MultipleTextPart.type.ts`.
   import { isLocalizedString } from '@openvaa/app-shared';
   import { tick } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
+  import {
+    focusMoveButton,
+    RANKED_ROWS,
+    RankNumber,
+    rowButton,
+    RowButtons,
+    RowHandle
+  } from '#lib/components/ranking/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
-  import { idRefs } from '#lib/utils/components.ts';
-  import { focusMoveButton, itemPosition, swapAdjacent } from './reorder';
+  import { cn, idRefs } from '#lib/utils/components.ts';
+  import { moveItem } from '#lib/utils/moveItem.ts';
+  import { createPointerDrag, landingIndex } from '#lib/utils/pointerSortable.svelte.ts';
+  import { itemPosition } from './reorder';
   import { createLiveAnnouncer } from '../liveAnnouncer.svelte';
-  import { inputLabelClass } from '../shared';
+  import {
+    cornerClass,
+    fieldClass,
+    insideLabelClass,
+    numberedClass,
+    overlapClass,
+    rowClass,
+    rowInputClass,
+    tallFieldClass
+  } from '../shared';
+  import type { MoveDirection } from '#lib/components/ranking/index.ts';
   import type { MultipleTextPartProps } from './MultipleTextPart.type';
-  import type { MoveDirection } from './reorder';
 
   let {
     value,
@@ -158,16 +177,16 @@ See `MultipleTextPart.type.ts`.
   }
 
   /**
-   * Remove a row and announce it, by its text when it has one. Focus goes to the previous row's first field, or to the first row's when the first row is removed: that field remains after the removal, so focus moves there first and never falls to the page.
+   * Remove a row and announce it, by its text when it has one. Focus goes to the previous row, or to the first one when the first row is removed: to its Remove button, or to its first field when the rows that remain have none. That control remains after the removal, so focus moves there first and never falls to the page.
    */
   async function removeRow(index: number): Promise<void> {
     if (isDisabled || !canRemove) return;
     const text = rowText(rows[index]);
-    fieldAt(Math.max(index - 1, 0))?.focus();
+    const target = Math.max(index - 1, 0);
+    (rows.length - 1 > floor ? rowButton(root, target, 'remove') : fieldAt(target))?.focus();
     rows = rows.filter((_, i) => i !== index);
     emit();
     await tick();
-    if (!fieldAt(0)) root?.querySelector<HTMLElement>('[data-row-part="add"]')?.focus();
     announcer.announce(
       text
         ? t('components.multipleTextInput.namedItemRemoved', { text })
@@ -176,17 +195,16 @@ See `MultipleTextPart.type.ts`.
   }
 
   /**
-   * Swap a row with its neighbour in `direction` (reorder allowed even at the floor), move focus to the moved row's button of the same direction, or to its other button when that one is now disabled, and announce the row, by its text when it has one, and its new position.
+   * Move a row to the index `to` (allowed even at the floor), move focus to its button of `direction`, or to its other button when that one is now disabled, and announce the row, by its text when it has one, and its new position.
    */
-  async function moveRow(index: number, direction: MoveDirection): Promise<void> {
+  async function moveRow(from: number, to: number, direction: MoveDirection): Promise<void> {
     if (isDisabled) return;
-    const next = swapAdjacent(rows, index, direction);
+    const next = moveItem(rows, from, to);
     if (!next) return;
-    const to = direction === 'up' ? index - 1 : index + 1;
     rows = next;
     emit();
     await tick();
-    focusMoveButton((d) => moveButtonAt(to, d), direction);
+    focusMoveButton(root, to, direction);
     const text = rowText(rows[to]);
     const where = { position: String(to + 1), count: String(rows.length) };
     announcer.announce(
@@ -214,12 +232,7 @@ See `MultipleTextPart.type.ts`.
 
   /** The first field of the row at `index`, as rendered now. */
   function fieldAt(index: number): HTMLElement | null | undefined {
-    return root?.querySelector<HTMLElement>(`[data-row-part="field"][data-row-index="${index}"]`);
-  }
-
-  /** The Move up or Move down button of the row at `index`, as rendered now. */
-  function moveButtonAt(index: number, direction: MoveDirection): HTMLButtonElement | null | undefined {
-    return root?.querySelector<HTMLButtonElement>(`[data-row-part="move-${direction}"][data-row-index="${index}"]`);
+    return root?.querySelector<HTMLElement>(`[data-row-field="${index}"]`);
   }
 
   /** The name of a row's position, e.g. "item 2 of 3". */
@@ -228,109 +241,116 @@ See `MultipleTextPart.type.ts`.
   }
 
   ////////////////////////////////////////////////////////////////////
-  // Styling
+  // Dragging and layout
   ////////////////////////////////////////////////////////////////////
 
-  const rowInputClass =
-    'input input-sm input-ghost grow min-w-0 basis-full @min-[22rem]:basis-0 bg-[var(--inputBgColor)] rounded-lg min-h-touch disabled:bg-[var(--inputBgColor)] disabled:text-neutral vaa-control-edge';
+  const drag = createPointerDrag({
+    ...RANKED_ROWS,
+    ids: () => rows.map((_, index) => String(index)),
+    onDrop: (id, gap) => void moveRow(Number(id), landingIndex(Number(id), gap), 'up')
+  });
+  const canMove = $derived(!isDisabled && rows.length > 1);
+  /** Whether each row shows its text in every language, which leaves no room for its controls. */
+  const translated = $derived(multilingual && isTranslationsVisible);
 </script>
 
-<!-- a11y note: each row <input> is associated with the group <label> the owning
-     `Input` renders, via `aria-labelledby`; that label uses an `id` rather than `for=` because it labels the whole group, not a single control. Each field also references its row's position, and in multilingual mode its own language label,
-     exactly as the single-language multilingual fields do. -->
+{#snippet field(index: number, locale: string, className: string)}
+  {@const isFirst = locale === fieldLocales[0]}
+  {#if multilingual}
+    <!-- svelte-ignore a11y_label_has_associated_control -->
+    <label id="{id}-label-{index}-{locale}" lang={locale} class={translated ? insideLabelClass : 'sr-only'}
+      >{t(assertTranslationKey(`lang.${locale}`))}</label>
+  {/if}
+  <input
+    type="text"
+    data-testid="multiple-text-row"
+    data-row-field={isFirst ? index : undefined}
+    id={multilingual ? `${id}-${index}-${locale}` : `${id}-${index}`}
+    lang={multilingual ? locale : undefined}
+    aria-labelledby={multilingual
+      ? `${id}-label ${id}-label-${index}-${locale} ${id}-position-${index}`
+      : `${id}-label ${id}-position-${index}`}
+    aria-describedby={idRefs(describedBy, index === 0 && isFirst ? translationInfoId : undefined)}
+    aria-invalid={invalid ? 'true' : undefined}
+    disabled={isDisabled}
+    class={className}
+    value={fieldValue(index, locale)}
+    oninput={(e) => handleInput(index, locale, e)} />
+{/snippet}
+
 <div class="flex flex-col" bind:this={root}>
   <!-- Rows are rendered by position, so a move or a removal moves no focused element -->
-  <div class="@container flex flex-col gap-4">
+  <div class={cn('flex flex-col', translated && 'gap-8')} {@attach canMove && !translated ? drag.zone : undefined}>
     {#each rows as _row, index (index)}
       {@const position = positionOf(index)}
-      <div class="flex flex-col gap-2">
+      <div class={cn(numberedClass, !translated && overlapClass(index))}>
         <span id="{id}-position-{index}" class="sr-only">{position}</span>
-        {#each fieldLocales as locale, localeIndex}
-          {#if !multilingual || locale === currentLocale || isTranslationsVisible}
-            <div class="flex flex-wrap items-center gap-2">
-              {#if multilingual}
-                <!-- The language label beside the field. While the translations are hidden it takes no space but still names the field. -->
-                <!-- svelte-warning: accepted — the label names its field through the field's aria-labelledby rather than through `for`. -->
-                <!-- svelte-ignore a11y_label_has_associated_control -->
-                <label
-                  id="{id}-label-{index}-{locale}"
-                  lang={locale}
-                  class={inputLabelClass}
-                  class:sr-only={!isTranslationsVisible}>{t(assertTranslationKey(`lang.${locale}`))}</label>
-              {/if}
-              <input
-                type="text"
-                data-testid="multiple-text-row"
-                data-row-part={localeIndex === 0 ? 'field' : undefined}
-                data-row-index={localeIndex === 0 ? index : undefined}
-                id={multilingual ? `${id}-${index}-${locale}` : `${id}-${index}`}
-                lang={multilingual ? locale : undefined}
-                aria-labelledby={multilingual
-                  ? `${id}-label ${id}-label-${index}-${locale} ${id}-position-${index}`
-                  : `${id}-label ${id}-position-${index}`}
-                aria-describedby={idRefs(describedBy, index === 0 && localeIndex === 0 ? translationInfoId : undefined)}
-                aria-invalid={invalid ? 'true' : undefined}
-                disabled={isDisabled}
-                class={rowInputClass}
-                value={fieldValue(index, locale)}
-                oninput={(e) => handleInput(index, locale, e)} />
-              {#if localeIndex === 0}
-                <div class="ms-auto flex flex-shrink-0 items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="icon"
-                    icon="moveUp"
-                    text={t('components.multipleTextInput.moveUp', { position })}
-                    data-testid="multiple-text-move-up"
-                    data-row-part="move-up"
-                    data-row-index={index}
-                    disabled={isDisabled || index === 0}
-                    onclick={() => moveRow(index, 'up')} />
-                  <Button
-                    type="button"
-                    variant="icon"
-                    icon="moveDown"
-                    text={t('components.multipleTextInput.moveDown', { position })}
-                    data-testid="multiple-text-move-down"
-                    data-row-part="move-down"
-                    data-row-index={index}
-                    disabled={isDisabled || index === rows.length - 1}
-                    onclick={() => moveRow(index, 'down')} />
-                  <Button
-                    type="button"
-                    variant="icon"
-                    icon="removeFromList"
-                    color="warning"
-                    text={t('components.multipleTextInput.remove', { position })}
-                    data-testid="multiple-text-remove"
-                    disabled={isDisabled || !canRemove}
-                    onclick={() => removeRow(index)} />
-                </div>
-              {/if}
-            </div>
-          {/if}
-        {/each}
+        <RankNumber rank={index + 1} max={rows.length} />
+        {#if translated}
+          <div class="flex min-w-0 grow flex-col">
+            {#each fieldLocales as locale, localeIndex (locale)}
+              <div class={overlapClass(localeIndex)}>
+                {@render field(
+                  index,
+                  locale,
+                  cn(fieldClass, tallFieldClass, cornerClass(localeIndex, fieldLocales.length))
+                )}
+              </div>
+            {/each}
+          </div>
+        {:else}
+          <div
+            class={cn(rowClass, 'group/row', canMove && 'ps-4', cornerClass(index, rows.length))}
+            class:opacity-40={drag.draggingId === String(index)}
+            data-ranked-item
+            data-drag-source>
+            {#if canMove}
+              <RowHandle
+                {index}
+                count={rows.length}
+                itemId={String(index)}
+                gap={drag.gap}
+                handle={drag.handle}
+                joined />
+            {/if}
+            {@render field(index, fieldLocales[0], cn(rowInputClass, canMove ? 'px-sm' : 'px-md'))}
+            {#if !isDisabled}
+              <!-- While the text is edited the buttons take no room, but Tab still reaches them, which shows them again -->
+              <RowButtons
+                {index}
+                count={rows.length}
+                testIdPrefix="multiple-text"
+                class="group-has-[input:focus]/row:sr-only"
+                names={{
+                  up: canMove ? t('components.multipleTextInput.moveUp', { position }) : undefined,
+                  down: canMove ? t('components.multipleTextInput.moveDown', { position }) : undefined,
+                  remove: canRemove ? t('components.multipleTextInput.remove', { position }) : undefined
+                }}
+                onMove={(direction) => moveRow(index, direction === 'up' ? index - 1 : index + 1, direction)}
+                onRemove={() => removeRow(index)} />
+            {/if}
+          </div>
+        {/if}
       </div>
     {/each}
   </div>
 
-  <!-- Add row -->
   {#if !isDisabled}
-    <div class="mt-4">
+    <div class="mt-4 {numberedClass}">
+      <RankNumber max={rows.length} />
       <Button
         type="button"
         variant="normal"
-        icon="addToList"
+        icon="add"
+        iconPos="left"
         text={t('components.multipleTextInput.add')}
         data-testid="multiple-text-add"
-        data-row-part="add"
         class="!w-auto"
         disabled={!canAdd}
         onclick={addRow} />
     </div>
   {/if}
 
-  <!-- The announcement of the last move or removal -->
   <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="multiple-text-status">
     {announcer.message}
   </div>

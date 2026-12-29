@@ -1202,6 +1202,19 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
 
     await scanFailingColors(page, testInfo, `${EDITOR_SCAN.name}-failing`);
     await scanFailingColors(dark, testInfo, `${EDITOR_SCAN.name}-dark-failing`);
+    await darkContext.close();
+  });
+
+  test('axe accessibility scan — branding-editor with its image and partner forms open, in light and in dark', async ({
+    page,
+    browser,
+    baseURL
+  }, testInfo) => {
+    await signInAndOpenEditor(page, personas.admin);
+    const darkContext = await freshContext(browser, baseURL, 'dark');
+    const dark = await darkContext.newPage();
+    await signInAndOpenEditor(dark, personas.admin);
+    await assertDarkThemeApplied(dark);
 
     const logo = await client.uploadBrandingAsset(new Uint8Array(readFileSync(asset('logo.svg'))), 'svg');
     await arrangeOnePartnerLogo({ publisherLogo: { path: logo } });

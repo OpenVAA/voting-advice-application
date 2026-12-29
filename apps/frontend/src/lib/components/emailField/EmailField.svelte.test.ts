@@ -6,7 +6,7 @@
  * What this file holds:
  *
  * 0. **The control is the input library's** — the field renders `Input` of the email kind with its props.
- * 1. **The label** — one visible label tied to the control by `for`, and no placeholder.
+ * 1. **The label** — one visually hidden label tied to the control by `for`, and its text as the placeholder.
  * 2. **What the control declares** — its type, name, autocomplete token and the attributes a browser's keyboard and autofill read.
  * 3. **The hint and the error** — their ids, the control's description, its error state and the reason written on the error.
  * 4. **Editing** — typing clears the error and leaves the value as typed; a paste is not prevented.
@@ -140,7 +140,7 @@ describe('EmailField', () => {
   });
 
   describe('the label', () => {
-    it('renders one visible label tied to the control by `for`', () => {
+    it('renders one visually hidden label tied to the control by `for`', () => {
       const { target } = render();
 
       const input = controlOf(target);
@@ -149,7 +149,7 @@ describe('EmailField', () => {
       expect(labels[0].getAttribute('for')).toBe(input.id);
       expect(input.id).not.toBe('');
       expect(labels[0].textContent).toBe('common.email');
-      expect(labels[0].classList.contains('sr-only')).toBe(false);
+      expect(labels[0].closest('.sr-only')).not.toBeNull();
     });
 
     it('shows the label it was given', () => {
@@ -159,11 +159,11 @@ describe('EmailField', () => {
       expect(target.querySelector('label')?.textContent).toBe('common.emailConfirmation');
     });
 
-    it('names the control by its label alone: no placeholder and no `aria-label`', () => {
+    it('shows the label as the placeholder, with no `aria-label`', () => {
       const { target } = render();
 
       const input = controlOf(target);
-      expect(input.hasAttribute('placeholder')).toBe(false);
+      expect(input.placeholder).toBe('common.email');
       expect(input.hasAttribute('aria-label')).toBe(false);
     });
   });

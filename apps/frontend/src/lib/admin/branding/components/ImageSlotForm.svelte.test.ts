@@ -319,7 +319,7 @@ describe('the logo slot', () => {
   it('asks before removing the light image that the dark one goes with it, then posts the removal', async () => {
     render('publisherLogo', { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null });
     const remove = target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-light"]')!;
-    expect(textOf(remove)).toContain(`${KEY}.removeVariant`);
+    expect(remove.getAttribute('aria-label')).toContain(`${KEY}.removeVariant`);
     remove.click();
     flushSync();
     await tick();

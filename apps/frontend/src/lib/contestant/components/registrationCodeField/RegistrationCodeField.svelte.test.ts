@@ -6,7 +6,7 @@
  * What this file holds:
  *
  * 0. **The control is the input library's** — the field renders `Input` of the text kind with its props.
- * 1. **The label and the hint** — one visible label tied to the control by `for`, and the format of a code as the hint.
+ * 1. **The label and the hint** — one visually hidden label tied to the control by `for`, its text as the placeholder, and the format of a code as the hint.
  * 2. **What the control declares** — a plain text control that a browser offers nothing for and does not correct.
  * 3. **The error** — its id, its test id, its reason, and the control's description and error state.
  * 4. **Editing** — the value is shown and handed back exactly as it is; typing clears the error; a paste is not prevented.
@@ -136,7 +136,7 @@ describe('RegistrationCodeField', () => {
   });
 
   describe('the label and the hint', () => {
-    it('renders one visible label tied to the control by `for`, and no placeholder', () => {
+    it('renders one visually hidden label tied to the control by `for`, and its text as the placeholder', () => {
       const { target } = render();
 
       const input = controlOf(target);
@@ -145,8 +145,8 @@ describe('RegistrationCodeField', () => {
       expect(labels[0].getAttribute('for')).toBe(input.id);
       expect(input.id).not.toBe('');
       expect(labels[0].textContent).toBe('contestantApp.register.code');
-      expect(labels[0].classList.contains('sr-only')).toBe(false);
-      expect(input.hasAttribute('placeholder')).toBe(false);
+      expect(labels[0].closest('.sr-only')).not.toBeNull();
+      expect(input.placeholder).toBe('contestantApp.register.code');
       expect(input.hasAttribute('aria-label')).toBe(false);
     });
 

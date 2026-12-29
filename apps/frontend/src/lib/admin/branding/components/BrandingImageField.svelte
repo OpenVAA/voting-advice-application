@@ -79,6 +79,23 @@ One light or dark image of a branding form: an image input that previews the ima
   let removeForm = $state<HTMLFormElement | undefined>();
 </script>
 
+{#snippet removeAction()}
+  {#if removal && storedUrl}
+    <ButtonWithConfirmation
+      variant="icon"
+      color="warning"
+      icon="trash"
+      text={removal.text}
+      modalTitle={removal.question}
+      confirmLabel={removal.confirmLabel}
+      disabled={!!blockedReasonId}
+      disabledReasonId={blockedReasonId}
+      onConfirm={() => removeForm?.requestSubmit()}
+      tight
+      data-testid={removal.testId} />
+  {/if}
+{/snippet}
+
 <!-- Each image is previewed in its own scheme, whatever the editor's, so a light logo meant for the dark scheme stays visible. -->
 <div class="gap-sm p-md flex flex-col rounded-lg" data-theme={scheme}>
   {#key storedUrl}
@@ -98,23 +115,10 @@ One light or dark image of a branding form: an image input that previews the ima
       {error}
       aria-describedby={describedBy}
       {onChange}
+      imageAction={removeAction}
       containerProps={{ 'data-testid': testId }} />
   {/key}
   {#if removal}
-    {#if storedUrl}
-      <ButtonWithConfirmation
-        variant="secondary"
-        color="warning"
-        icon="trash"
-        text={removal.text}
-        modalTitle={removal.question}
-        confirmLabel={removal.confirmLabel}
-        disabled={!!blockedReasonId}
-        disabledReasonId={blockedReasonId}
-        onConfirm={() => removeForm?.requestSubmit()}
-        class="w-auto max-w-full self-start"
-        data-testid={removal.testId} />
-    {/if}
     <!-- The form holds no button: the confirmation outside it submits it. It stays when the image is gone, so the caller can still tell where the removal came from. -->
     <form
       method="POST"

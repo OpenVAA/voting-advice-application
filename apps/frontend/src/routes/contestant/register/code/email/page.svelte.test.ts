@@ -261,7 +261,7 @@ describe('the form', () => {
     expect(form.id).not.toBe('');
   });
 
-  it('holds the address and its confirmation, each with a visible label and a name of its own', () => {
+  it('holds the address and its confirmation, each with a label and a name of its own', () => {
     const target = render();
     const form = one(target, 'form');
     const email = one<HTMLInputElement>(form, EMAIL);

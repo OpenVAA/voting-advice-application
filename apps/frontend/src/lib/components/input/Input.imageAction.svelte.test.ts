@@ -1,11 +1,14 @@
 /**
  * The `image` kind takes a caller's control into the thumbnail's row, through the `imageAction` snippet.
  *
- * The control is rendered before the button that opens the file dialog, as that button's sibling, and that button carries a test id of its own, so nothing has to take the first button of the row to reach it. Other kinds do not take the control.
+ * The control is rendered after the button that opens the file dialog, as that button's sibling, and that button carries a test id of its own, so nothing has to take the first button of the row to reach it. Other kinds do not take the control.
+ *
+ * Without an image the row says so, or offers to add one. The preview opens the image large in a modal.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import type { InputProps } from './Input.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -21,6 +24,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 const Input = (await import('./Input.svelte')).default;
 
 const UPLOAD = '[data-testid="input-image-upload"]';
+const OPEN = '[data-testid="input-image-open"]';
 const ACTION = '[data-testid="the-action"]';
 
 const IMAGE = { url: 'https://example.test/portrait.png' };
@@ -47,7 +51,7 @@ afterEach(() => {
 });
 
 describe('the image kind’s action', () => {
-  it('is rendered before the upload button, as its sibling', () => {
+  it('is rendered after the upload button, as its sibling', () => {
     render({ type: 'image', label: 'Portrait', value: IMAGE, imageAction });
 
     const action = target.querySelector(ACTION);
@@ -55,15 +59,14 @@ describe('the image kind’s action', () => {
     expect(action, 'the action').not.toBeNull();
     expect(upload, 'the upload button').not.toBeNull();
     expect(action!.parentElement).toBe(upload!.parentElement);
-    expect(action!.compareDocumentPosition(upload!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(action!.compareDocumentPosition(upload!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
-  it('leaves the upload button alone in the row when none is given', () => {
+  it('leaves only the preview and the upload button when none is given', () => {
     render({ type: 'image', label: 'Portrait', value: IMAGE });
 
-    const buttons = target.querySelectorAll('button');
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0].matches(UPLOAD)).toBe(true);
+    const buttons = [...target.querySelectorAll('button')].filter((button) => !button.closest('dialog'));
+    expect(buttons.map((button) => button.dataset.testid)).toEqual(['input-image-open', 'input-image-upload']);
   });
 
   it('is not taken by another kind', () => {
@@ -74,15 +77,34 @@ describe('the image kind’s action', () => {
   });
 });
 
-describe('the upload button’s text', () => {
+describe('the row’s texts', () => {
   it.each([
-    { what: 'to add an image', disabled: false, text: 'components.input.addImage' },
-    { what: 'of a disabled input with no image', disabled: true, text: 'components.input.noImage' }
-  ])('stays on one line, $what', ({ disabled, text }) => {
+    { what: 'a button to add an image', disabled: false, text: 'components.input.addImage' },
+    { what: 'a sentence in a disabled input', disabled: true, text: 'components.input.noImage' }
+  ])('show $what while there is none', ({ disabled, text }) => {
     render({ type: 'image', label: 'Image for the dark scheme', value: null, disabled });
 
-    const line = target.querySelector(`${UPLOAD} .whitespace-nowrap`);
-    expect(line?.textContent?.trim()).toBe(text);
+    expect(target.querySelector(UPLOAD) === null).toBe(disabled);
+    expect(target.textContent).toContain(text);
+    expect(target.querySelector(OPEN)).toBeNull();
+  });
+});
+
+describe('the preview', () => {
+  let restoreDialogs: () => void;
+  beforeEach(() => {
+    restoreDialogs = polyfillDialogs();
+  });
+  afterEach(() => restoreDialogs());
+
+  it('opens the image large in a modal, also in a locked input', () => {
+    render({ type: 'image', label: 'Portrait', value: IMAGE, locked: true });
+
+    target.querySelector<HTMLButtonElement>(OPEN)?.click();
+    flushSync();
+
+    expect(target.querySelector('dialog')?.hasAttribute('open')).toBe(true);
+    expect(target.querySelector('dialog img')?.getAttribute('src')).toBe(IMAGE.url);
   });
 });
 

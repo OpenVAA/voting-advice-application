@@ -5,7 +5,7 @@
  *
  * What this file holds:
  *
- * 1. **The labelled field** — a visible label tied to the control, and what the control declares.
+ * 1. **The labelled field** — a visually hidden label tied to the control, and what the control declares.
  * 2. **The refusal** — rendered only when there is one, with the test id and the status it was given.
  * 3. **The link** — to the forgot-password page, with the test id it was given and the address it was given in the `email` search parameter.
  * 4. **The link for a user without a password** — rendered only when it is offered, to the same page with the same address.
@@ -123,7 +123,7 @@ function precedes(first: Element, second: Element): boolean {
 
 describe('PasswordSignIn', () => {
   describe('the labelled field', () => {
-    it('renders one visible label tied to the password control, and no placeholder', () => {
+    it('names the password control by a visually hidden label, whose text is the placeholder', () => {
       const { target, input } = render();
 
       const labels = target.querySelectorAll('label');
@@ -131,8 +131,8 @@ describe('PasswordSignIn', () => {
       expect(labels[0].getAttribute('for')).toBe(input.id);
       expect(input.id).not.toBe('');
       expect(labels[0].textContent).toBe('common.password');
-      expect(labels[0].classList.contains('sr-only')).toBe(false);
-      expect(input.hasAttribute('placeholder')).toBe(false);
+      expect(labels[0].closest('.sr-only')).not.toBeNull();
+      expect(input.placeholder).toBe('common.password');
       expect(input.hasAttribute('aria-label')).toBe(false);
     });
 
