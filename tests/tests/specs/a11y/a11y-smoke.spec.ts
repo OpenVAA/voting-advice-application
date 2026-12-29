@@ -388,6 +388,19 @@ test('text contrast — a control the dialog itself covers is named', async ({ p
   expect(judgedInDialog).toBe(0);
 });
 
+test('text contrast — a dialog that shows no text has none to judge', async ({ page }) => {
+  await openWithSamples(
+    page,
+    `<dialog id="sample-dialog" class="modal" aria-label="Picture">
+       <button type="button" class="btn"><span class="sr-only">Close</span></button>
+       <div class="modal-backdrop"><button type="button">Close</button></div>
+     </dialog>`
+  );
+  await openSampleDialog(page);
+  const { judgedInDialog } = await judgeTextContrast(page);
+  expect(judgedInDialog).toBeUndefined();
+});
+
 test('text contrast — a control in a dialog with no background is named when the page raises something behind it', async ({
   page
 }) => {

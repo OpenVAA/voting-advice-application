@@ -49,7 +49,7 @@ export interface TextContrast {
   undecided: ReadonlyArray<UndecidedNode>;
   /** Those of {@link TextContrast.undecided} that are the label of a button or a select. */
   undecidedControls: ReadonlyArray<UndecidedNode>;
-  /** The number of texts judged inside the open dialogs, or `undefined` when none is open. */
+  /** The number of texts judged inside the open dialogs, or `undefined` when no open dialog shows any. */
   judgedInDialog: number | undefined;
 }
 
@@ -87,7 +87,7 @@ export async function readTextContrast(
 }
 
 /**
- * Assert that no text has too little contrast, that no label of a button or a select is left undecided, and that the text of an open dialog was judged.
+ * Assert that no text has too little contrast, that no label of a button or a select is left undecided, and that the text of an open dialog that shows any was judged.
  *
  * @param contrast - What {@link readTextContrast} read.
  */
@@ -131,15 +131,21 @@ async function readOnce(page: Page, scan: (alone?: string) => Promise<AxeResults
     if (failed.length + passed.length === 0) undecided.push(node);
   }
   const judged = [...failing, ...passing].map(selectorOf);
-  const { gone, controls, dialogOpen, judgedInDialog } = await page.evaluate(
+  const { gone, controls, dialogHasText, judgedInDialog } = await page.evaluate(
     ({ undecided, judged, control, modal, step }) => {
       // A selector into a frame is of a document this page does not own.
       const isInside = (selector: string, ancestor: string): boolean =>
         !selector.includes(step) && document.querySelector(selector)?.closest(ancestor) != null;
+      // The transparent close button behind the dialog shows none, nor does a text cut to a pixel for screen readers.
+      const showsText = (element: Element): boolean =>
+        !element.closest('.modal-backdrop') &&
+        element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+        element.clientWidth !== 1 &&
+        [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
       return {
         gone: undecided.some((selector) => !selector.includes(step) && document.querySelector(selector) === null),
         controls: undecided.map((selector) => isInside(selector, control)),
-        dialogOpen: document.querySelector(modal) !== null,
+        dialogHasText: [...document.querySelectorAll(`${modal} *`)].some(showsText),
         judgedInDialog: judged.filter((selector) => isInside(selector, modal)).length
       };
     },
@@ -151,7 +157,7 @@ async function readOnce(page: Page, scan: (alone?: string) => Promise<AxeResults
     failures: failing.map(toContrastFailure),
     undecided,
     undecidedControls: undecided.filter((_node, index) => controls[index]),
-    judgedInDialog: dialogOpen ? judgedInDialog : undefined
+    judgedInDialog: dialogHasText ? judgedInDialog : undefined
   };
 }
 
