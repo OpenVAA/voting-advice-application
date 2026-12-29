@@ -10,6 +10,8 @@ tags: [admin, components, layout, tables, i18n]
 
 # Spike 050: Admin App component test bed
 
+Artifact: https://claude.ai/artifact/BsoS2SM67p7kkbfQsvGP1q (slug 58133083-633c-4479-b823-b26d9fac21f0)
+
 A page built from the app's own components and styles, with invented data, on which each open choice is an option. "Copy my choices" gives the picks as text. The verdict waits for them.
 
 - `./run.sh` starts it on port 5198; `./build.sh` writes `dist/index.html`, one file; `node checks.cjs [folder]` drives it (sorting, filters, selection, dragging, choices, saving, axe at 1440 and 360 px).
