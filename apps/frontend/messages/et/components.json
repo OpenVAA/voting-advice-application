@@ -70,8 +70,7 @@
         "oversizeFile": "Fail on liiga suur. Maksimaalne suurus on {maxFilesize} MB."
       },
       "errorWithLabel": "{label}: {error}",
-      "hideTranslations": "Peida",
-      "hideTranslationsLabel": "Peida tõlked",
+      "hideTranslations": "Peida tõlked",
       "imageInfo": "Pildi maksimaalne suurus on {maxFilesize} MB. Palun ole kannatlik salvestamisel, sest pildi laadimine võib veidi aega võtta.",
       "itemPosition": "kirje {position}/{count}",
       "moveOptionDown": "Liiguta {option} alla, {position}, {field}",
@@ -83,6 +82,7 @@
       "numberMax": "Sisesta arv, mis on kõige rohkem {max}.",
       "numberMin": "Sisesta arv, mis on vähemalt {min}.",
       "numberRange": "Sisesta arv vahemikus {min} kuni {max}.",
+      "openImage": "Ava suuremalt",
       "optionAdded": "{option} lisatud. {selection}",
       "optionMoved": "{option} on nüüd kohal {position}/{count}",
       "optionRemoved": "{option} eemaldatud. {selection}",
@@ -139,7 +139,6 @@
           }
         }
       ],
-      "cleared": "Järjestus tühjendatud.",
       "complete": "Järjestus on valmis.",
       "emptyHint": "Vali allolevad valikud eelistuse järjekorras.",
       "left": [
@@ -194,8 +193,7 @@
       "removeOption": "Eemalda {option} järjestusest",
       "removed": "{option} eemaldatud järjestusest.",
       "rowControl": "{action}, koht {position}/{count}, {question}",
-      "sharedCell": "{both}:",
-      "startOver": "Alusta otsast"
+      "sharedCell": "{both}:"
     },
     "select": {
       "noMatchingOptions": "Sinu otsingule vastavaid valikuid ei leitud",

@@ -191,7 +191,7 @@
   {@render children?.()}
   {#if closeOnBackdropClick}
     <div class="modal-backdrop">
-      <button onclick={handleUserClose} tabindex="-1" aria-disabled={holdOpen ? 'true' : undefined}
+      <button type="button" onclick={handleUserClose} tabindex="-1" aria-disabled={holdOpen ? 'true' : undefined}
         >{t('common.closeDialog')}</button>
     </div>
   {/if}

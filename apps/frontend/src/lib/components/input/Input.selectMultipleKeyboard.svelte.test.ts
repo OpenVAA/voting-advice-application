@@ -31,6 +31,7 @@ const OPTIONS = [
   { id: 'c', label: 'C' }
 ];
 const REMOVE = '[data-testid="input-option-remove"]';
+const END = '[data-testid="input-option-end"]';
 const STATUS = '[data-testid="input-option-status"]';
 
 let target: HTMLElement;
@@ -190,54 +191,44 @@ describe('Input select-multiple — adding an option', () => {
     await expectAnnounced(`components.input.optionAdded:${JSON.stringify({ option: 'B', selection: selection('B') })}`);
   });
 
-  it('adds no option over its most, saying so without an error each time one is chosen', async () => {
-    const onChange = vi.fn();
-    let error: string | undefined = $state();
-    render({
-      value: ['a'],
-      maxItems: 1,
-      onChange,
-      get error() {
-        return error;
-      },
-      set error(next) {
-        error = next;
-      }
-    });
-    const limit = `components.input.selectionLimitReached:${JSON.stringify({ max: '1' })}`;
-    const note = target.querySelector(`#${ID}-limit`);
-    expect(note?.textContent).toBe(limit);
-    expect(note?.closest('[aria-live]')).toBeNull();
-    expect(combobox().getAttribute('aria-describedby')?.split(' ')).toContain(`${ID}-limit`);
-    expect(combobox().placeholder).toBe('');
+  it.each([
+    [
+      'its most',
+      { value: ['a'], maxItems: 2 },
+      `components.input.selectionLimitReached:${JSON.stringify({ max: '2' })}`
+    ],
+    ['every option', { value: ['a', 'c'] }, 'components.input.allSelected']
+  ])('gives the place of the combobox to a sentence once %s is selected', async (_, props, sentence) => {
+    render(props);
+    await open();
+    expect(target.querySelector(END)).toBeNull();
 
-    for (const index of [0, 1]) {
-      await open();
-      target.querySelectorAll<HTMLElement>('[role="option"]')[index].click();
-      await settle();
+    await press('ArrowDown');
+    await press('Enter');
 
-      expect(target.querySelector(STATUS)?.textContent).toBe('');
-      await expectAnnounced(limit);
-    }
-
-    expect(onChange).not.toHaveBeenCalled();
-    expect(selected()).toEqual(['A']);
-    expect(combobox().hasAttribute('aria-invalid')).toBe(false);
-    expect(error).toBeUndefined();
+    expect(combobox()).toBeNull();
+    expect(target.querySelector(END)?.textContent).toBe(sentence);
+    expect(document.activeElement).toBe(target.querySelectorAll(REMOVE)[1]);
+    await expectAnnounced(
+      `components.input.optionAdded:${JSON.stringify({ option: 'B', selection: selection(...(selected() as Array<string>)) })} ${sentence}`
+    );
   });
 
-  it('shows no limit note below its most, with every option selected or while locked', () => {
-    for (const props of [
-      { value: ['a'], maxItems: 2 },
-      { value: ['a', 'b', 'c'], maxItems: 3 },
-      { value: ['a'], maxItems: 1, locked: true }
-    ]) {
-      render(props);
-      expect(target.querySelector(`#${ID}-limit`)).toBeNull();
-      unmount(component!);
-      component = undefined;
-      target.remove();
-    }
+  it('brings the combobox back once an option can be added again', async () => {
+    render({ value: ['a', 'b', 'c'] });
+    expect(combobox()).toBeNull();
+
+    target.querySelector<HTMLElement>(REMOVE)?.click();
+    await settle();
+
+    expect(combobox()).not.toBeNull();
+    expect(target.querySelector(END)).toBeNull();
+  });
+
+  it('shows neither the combobox nor a sentence with a locked selection', () => {
+    render({ value: ['a'], maxItems: 1, locked: true });
+    expect(combobox()).toBeNull();
+    expect(target.querySelector(END)).toBeNull();
   });
 
   it('adds nothing on Enter while no option is highlighted', async () => {
@@ -305,7 +296,6 @@ describe('Input select-multiple — removing an option', () => {
 
     expect(selected()).toEqual(['B', 'C']);
     expect(document.activeElement).toBe(removeButton(0));
-    expect(removeButton(0).dataset.optionId).toBe('b');
   });
 
   it('moves focus to the combobox when the only selected option is removed', async () => {

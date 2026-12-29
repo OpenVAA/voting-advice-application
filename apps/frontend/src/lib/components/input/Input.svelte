@@ -16,24 +16,26 @@ Multilingual features are only available if the `locales` store contains more th
   - `multiple-text-multilingual`: A row list whose every row is a multilingual text input.
   - `number`: A numeric input.
   - `password`: A masked single-line text input with a button that shows and hides what was typed. The value is written on every input event, and is masked as the server renders it. The control asks the platform not to capitalise, correct or spell-check what is typed, masked and revealed alike. The button keeps one name and says whether it is pressed with `aria-pressed`, pressed while what was typed is shown. A pointer press on the button does not take focus from the control and leaves focus on the control with the caret at the end and nothing selected; a press from the keyboard leaves focus on the button, so that the next press toggles again.
-  - `ranking`: `RankingInput`, which ranks the options in order of preference. `minItems` and `maxItems` are the fewest and the most choices to rank. The label is above the input and names its group.
+  - `ranking`: `RankingInput`, which ranks the options in order of preference. `minItems` and `maxItems` are the fewest and the most choices to rank. The label names its group.
   - `select`: A combobox (`Select` with autocomplete) offering the options. While nothing is chosen, it shows a prompt (the `placeholder`). A choice cannot be cleared.
-  - `select-multiple`: A combobox offering the options not yet selected, from which multiple options can be selected, and the list of the selected ones. See also the `ordered` prop.
+  - `select-multiple`: A combobox offering the options not yet selected, from which multiple options can be selected, below the rows of the selected ones. See also the `ordered` prop.
   - `text`: A single-line text input.
   - `text-multilingual`: A multilingual single-line text input.
   - `textarea`: A multi-line text input.
   - `textarea-multilingual`: A multilingual multi-line text input.
-- `label`:  The label to show for the input or group of inputs if `multilingual`.
+- `label`: The label shown above the input, or above the group of inputs if `multilingual`. The required and locked marks follow it, and it takes the warning colour while a `required` input is empty.
+- `hideLabel`: Whether a single-line input shows its label only as the placeholder, which is gone once something is typed. The label still names the input to screen readers, and the marks stand inside the field at its end. @default false
+- `joined`: The side on which a `password` input touches another one, `above` or `below`: the corners there are square and one line parts the two. Only with `hideLabel`. @default undefined
 - `containerProps`: Any additional props to be passed to the container element of the input.
 - `id`: The id of the input. If not provided, a unique id will be generated.
 - `info`: Additional info displayed below the input.
 - `disabled`: Works the same way as a normal `input`'s `disabled` attribute.
-- `locked`: If `locked` the input will be disabled and a lock icon is displayed.
+- `locked`: If `locked` the input will be disabled and a lock icon follows the label.
 - `autocomplete`: The `autocomplete` token of the control, for an input that collects a value the browser can fill in, such as the user's own name. @default undefined
 - `name`: The name the control is submitted under in a form. @default undefined
 - `autocorrect`: Whether the browser may correct what is typed into the control, as Safari does. @default undefined
 - `passwordrules`: A rule string for browsers that suggest passwords, for the `password` kind. @default undefined
-- `required`: If `true`, a badge will be displayed next to the input when its value is empty, and the control of a kind that renders one control is marked `aria-required`. @default false
+- `required`: If `true`, a mark follows the label while the value is empty, and the control of a kind that renders one control is marked `aria-required`. @default false
 - `requiredLocale`: The locale whose entry must not be blank, for the `text-multilingual` and `textarea-multilingual` kinds. On a `required` input, `required` is then judged on that entry instead of on the whole value, that locale's field is shown even while the translations are hidden, and the required language is named in the info line. A locale that is not a supported one is ignored. @default undefined
 - `value`: Bindable: the value of the input. Depends on the `type` prop.
 - `error`: Bindable: the message shown as the inline error. A caller sets it to put the input in error, and the input sets it itself when it refuses an entry. Cleared when the user edits the input.
@@ -41,7 +43,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `commitOn`: When the text kinds take an entry in: `'change'` when it is committed, or `'input'` while typing. A single-line kind (`text`, `url`, `email`) then takes it on every keystroke, as typed and without the judgement `validate` asks for, which then waits for the commit. A textarea kind reports the text once typing has paused for `TEXTAREA_COMMIT_DELAY_MS`, at once when the field is committed, and before the input is destroyed, always to the `onChange` given when the text was typed: a handler that depends on route state binds its target in the function it passes. @default 'change'
 - `errorTestId`: The test id of the inline error. @default 'input-error'
 - `errorReason`: A word naming why the input is in error, written on the inline error as `data-reason`. Nothing is written without one.
-- `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default false
+- `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background, where the fields are filled with `base-100` instead of `base-200`. @default false
 - `options`: The options to show for a `select` or `select-multiple` input, or the choices to rank for a `ranking` input.
 - `ordered`: If `true`, the selected values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
 - `minItems`: The minimum number of rows for a `multiple-text` input, or the fewest choices to rank for a `ranking` input. @default 1
@@ -59,7 +61,7 @@ Multilingual features are only available if the `locales` store contains more th
 
 ### Snippets
 
-- `imageAction`: A control for the `image` kind's row, rendered before the button that opens the file dialog, as that button's sibling.
+- `imageAction`: A control for the `image` kind's row, rendered after the button that opens the file dialog, as that button's sibling.
 
 ### Functions
 
@@ -71,10 +73,9 @@ Multilingual features are only available if the `locales` store contains more th
 - The info line has the id `{id}-info` and the inline error the id `{id}-error`. Every control of the input names the ones that are rendered in its `aria-describedby`, after any `aria-describedby` the caller passed.
 - An entry the browser cannot read in the `number` or `date` kind is refused with its own error and reported as no change, as an invalid URL is.
 - The inline error is put into an assertive live region that is always rendered, so that it is announced, and the control is `aria-invalid` while it is shown. An error that appears as focus leaves the control, such as one judged when the entry is committed with Tab, is shown at once and, if focus is elsewhere `ANNOUNCEMENT_DELAY_MS` later, repeated with the field's label in a polite region, which a screen reader reads after the control it has moved to.
-- The `select` kind is the combobox of `Select`, named by the input's label: its list opens on focus, a click or an arrow key, the highlighted option is its `aria-activedescendant`, Enter chooses that option and Escape closes the list. Its row lets the list extend beyond it.
-- Each locale's field of a multilingual kind, and its language label, carries `lang`. The language label inside a `textarea-multilingual` field is stacked above the field, so that it stays visible while the field has focus.
+- The `select` kind is the combobox of `Select`, named by the input's label: its list opens on focus, a click or an arrow key, the highlighted option is its `aria-activedescendant`, Enter chooses that option and Escape closes the list.
+- Each locale's field of a multilingual kind, and its language label, carries `lang`. The language label is inside the field, above its text.
 - The translation info of a multilingual kind, shown in the info line, has the id `{id}-translation-info`. Only the displayed locale's field names it in its `aria-describedby`, the first row's for a multi-text kind, and only while the translations are hidden.
-- While the translations are shown, the translations toggle, whose visible text is then a bare "Hide", is named "Hide translations" (`components.input.hideTranslationsLabel`), which holds the visible text in every locale.
 - The field of the `number` kind is not written while the user steps or types its value, so that a screen reader reads each new value.
 - For `select-multiple` and the multi-text kinds, see the Accessibility sections of `SelectMultiplePart` and `MultipleTextPart` in `./parts`.
 - For `ranking`, see the Accessibility section of `RankingInput` in `#lib/components/ranking`. Its group is not marked `aria-required` or `aria-invalid`, which a group does not take: the `required` badge and the error, which describes every pool row, carry them.
@@ -102,8 +103,8 @@ Multilingual features are only available if the `locales` store contains more th
   import { isLocalizedString, log } from '@openvaa/app-shared';
   import { isEmptyValue } from '@openvaa/core';
   import { getEffectiveSelectionBounds, isSelectionCountWithinBounds } from '@openvaa/data';
-  import { flushSync, onMount } from 'svelte';
-  import { Button } from '#lib/components/button/index.ts';
+  import { flushSync, onMount, tick } from 'svelte';
+  import { Button, TIGHT_BUTTON_CLASS } from '#lib/components/button/index.ts';
   import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { RankingInput } from '#lib/components/ranking/index.ts';
@@ -122,13 +123,15 @@ Multilingual features are only available if the `locales` store contains more th
   import MultipleTextPart from './parts/MultipleTextPart.svelte';
   import SelectMultiplePart from './parts/SelectMultiplePart.svelte';
   import {
+    cornerClass,
+    END_PADDING_CLASS,
+    fieldClass,
+    fieldEndClass,
     iconBadgeClass,
     infoClass,
-    inputAndIconContainerClass,
-    inputClass,
-    inputContainerClass,
-    inputLabelClass,
-    outsideLabelClass,
+    inputBgColor,
+    labelClass,
+    overlapClass,
     selectClass,
     textareaClass
   } from './shared';
@@ -141,10 +144,12 @@ Multilingual features are only available if the `locales` store contains more th
   import type { TranslationKey } from '#types/index.ts';
   import type { InputProps } from './Input.type';
 
-  // `validate` belongs to the `url` and `email` arms only, and `warnUnmetConstraint` and `rangeLabels` to the `ranking` arm; widened here so that they can be destructured from every arm.
+  // `validate` belongs to the `url` and `email` arms only, `joined` to the `password` arm, and `warnUnmetConstraint` and `rangeLabels` to the `ranking` arm; widened here so that they can be destructured from every arm.
   let {
     type,
     label,
+    hideLabel = false,
+    joined,
     containerProps,
     id,
     info,
@@ -182,6 +187,7 @@ Multilingual features are only available if the `locales` store contains more th
     validate?: boolean;
     warnUnmetConstraint?: boolean;
     rangeLabels?: RankingRangeLabels;
+    joined?: 'above' | 'below';
   } = $props();
 
   const uid = $props.id();
@@ -209,11 +215,6 @@ Multilingual features are only available if the `locales` store contains more th
   const multilingual = $derived(type.endsWith('-multilingual'));
   /** Whether the multi-text row list is rendered instead of a single field. */
   const isMultipleText = $derived(type.startsWith('multiple-text'));
-  /** Whether the label is above the field or inside it */
-  const isLabelOutside = $derived(
-    multilingual || isMultipleText || type.startsWith('textarea') || type === 'ranking' || type === 'select-multiple'
-  );
-
   /** The locale the `required` rule is judged on, when the per-locale rule is in effect: a `required` input of a multilingual text kind whose `requiredLocale` is an offered locale. */
   const effectiveRequiredLocale = $derived(
     required && multilingual && !isMultipleText && requiredLocale && locales.includes(requiredLocale)
@@ -285,21 +286,16 @@ Multilingual features are only available if the `locales` store contains more th
       error ? `${effectiveId}-error` : undefined
     )
   );
-  /** The id of the translation info, given to the displayed locale's field alone and only while the translations are hidden, so that it is not read again with every field. */
-  const translationInfoId = $derived(
-    effectiveMultilingualInfo && !isTranslationsVisible ? `${effectiveId}-translation-info` : undefined
-  );
+  /** The sentence about the translations, shown only while they are hidden. */
+  const shownMultilingualInfo = $derived(isTranslationsVisible ? '' : effectiveMultilingualInfo);
+  /** The id of the translation info, given to the displayed locale's field alone, so that it is not read again with every field. */
+  const translationInfoId = $derived(shownMultilingualInfo ? `${effectiveId}-translation-info` : undefined);
   /** What the control of a kind that renders exactly one carries: its description, its error state and whether it is required. */
   const controlAria = $derived({
     'aria-describedby': describedBy,
     'aria-invalid': error ? ('true' as const) : undefined,
     'aria-required': required ? ('true' as const) : undefined
   });
-
-  function handleToggleTranslations(): void {
-    isTranslationsVisible = !isTranslationsVisible;
-    if (isTranslationsVisible) refocus();
-  }
 
   ////////////////////////////////////////////////////////////////////
   // Value initialization and handling in special cases
@@ -317,11 +313,12 @@ Multilingual features are only available if the `locales` store contains more th
     value: () => (Array.isArray(value) ? (value as Array<Id>) : []),
     onChange: (ids) => {
       value = ids;
+      error = undefined;
       onChange?.(value);
     },
     rules: () => ({ ordered, max: maxItems ?? undefined })
   });
-  /** The sentence shown and announced while `select-multiple` holds its most options and others are left. */
+  /** The sentence shown while `select-multiple` holds its most options and others are left. */
   const limitText = $derived(
     maxItems != null && !isDisabled && selection.full && !selection.complete
       ? t('components.input.selectionLimitReached', { max: formatNumber(maxItems) })
@@ -661,22 +658,48 @@ Multilingual features are only available if the `locales` store contains more th
     onChange?.(value);
   }
 
-  /** Called when an option is selected in the combobox of `select-multiple`: adds it through the selection, last when `ordered`, else in the order of `options`. The selection refuses one over `maxItems`, which leaves the value valid and is therefore no error. */
-  function handleAddOption(id: Id): void {
-    error = undefined;
-    selection.add(id);
-  }
+  ////////////////////////////////////////////////////////////////////
+  // Label, marks and the look of a single-line field
+  ////////////////////////////////////////////////////////////////////
 
-  /** Called when a selected option is removed in `select-multiple`. The part moves focus and announces the removal. */
-  function handleRemoveOption(id: Id): void {
-    error = undefined;
-    selection.remove(id);
-  }
+  /** The control the label focuses. The kinds with several fields name them through `aria-labelledby` instead. */
+  const labelFor = $derived.by(() => {
+    if (isMultipleText || multilingual || type === 'ranking') return undefined;
+    return type === 'image' ? `${effectiveId}-image-label` : effectiveId;
+  });
+  /** The marks shown after the label, or inside the field at its end when the label is hidden. */
+  const marks = $derived((['required', 'locked'] as const).filter((m) => (m === 'required' ? showRequired : locked)));
+  /** Whether a colour that cannot be changed is missing, which leaves no control to render. */
+  const isColorAbsent = $derived(type === 'color' && isDisabled && !committedColor);
+  /** The number of marks and buttons inside a single-line field at its end. */
+  const endCount = $derived(
+    (hideLabel ? marks.length : 0) + (type === 'password' || (type === 'color' && !isColorAbsent) ? 1 : 0)
+  );
+  /** The place of the field among two joined ones. */
+  const joinIndex = $derived(joined && (joined === 'above' ? 1 : 0));
+  /** What the control of every single-line kind carries. */
+  const fieldProps = $derived({
+    id: effectiveId,
+    ...controlAria,
+    disabled: isDisabled,
+    placeholder: hideLabel ? label : placeholder,
+    ...concatClass(
+      restProps,
+      cn(
+        fieldClass,
+        END_PADDING_CLASS[endCount],
+        hideLabel && 'placeholder:text-secondary placeholder:opacity-100',
+        joinIndex !== undefined && cornerClass(joinIndex, 2)
+      )
+    )
+  });
 
-  /** Called when a selected option of `select-multiple` is moved: moves it one place up or down, doing nothing at an end or when the input is not `ordered`. */
-  function handleMoveOption(id: Id, direction: 'up' | 'down'): void {
-    error = undefined;
-    selection.moveBy(id, direction === 'up' ? -1 : 1);
+  async function handleToggleTranslations(): Promise<void> {
+    isTranslationsVisible = !isTranslationsVisible;
+    if (!isTranslationsVisible) return;
+    // The field focus goes to may be rendered anew.
+    await tick();
+    refocus();
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -709,23 +732,25 @@ Multilingual features are only available if the `locales` store contains more th
   });
 </script>
 
+{#snippet markIcons()}
+  {#each marks as name}
+    <span class="ms-4 inline-flex align-middle {name === 'required' ? 'text-warning' : 'text-secondary'}">
+      <Icon {name} size="sm" class={iconBadgeClass} /><span class="sr-only">{t(`common.${name}`)}</span>
+    </span>
+  {/each}
+{/snippet}
+
 <!-- Add containerProps to the outer container and set styles for it -->
 <div
-  {...concatClass(containerProps ?? {}, 'w-full flex flex-col items-stretch')}
-  style:--inputBgColor={onShadedBg ? 'var(--color-base-100)' : 'var(--color-base-300)'}>
-  <!-- The label in small caps above the input -->
-  {#if isLabelOutside}
-    <div class="{outsideLabelClass} me-8 flex flex-row items-center justify-between">
-      <!-- The `select-multiple` label names and focuses its combobox; every other kind is named through the control's `aria-labelledby`. -->
-      <label id="{effectiveId}-label" for={type === 'select-multiple' ? effectiveId : undefined}>{label}</label>
-      {#if showRequired}
-        <div class="text-warning"><Icon name="required" /><span class="sr-only">{t('common.required')}</span></div>
-      {/if}
-      {#if locked}
-        <div class="text-secondary"><Icon name="locked" /><span class="sr-only">{t('common.locked')}</span></div>
-      {/if}
-    </div>
-  {/if}
+  {...concatClass(
+    containerProps ?? {},
+    cn('w-full flex flex-col items-stretch', joinIndex !== undefined && overlapClass(joinIndex))
+  )}
+  style:--inputBgColor={inputBgColor(onShadedBg)}>
+  <div class={hideLabel ? 'sr-only' : cn(labelClass, showRequired && 'text-warning')}>
+    <label id="{effectiveId}-label" for={labelFor}>{label}</label>
+    {#if !hideLabel}{@render markIcons()}{/if}
+  </div>
 
   <!-- 1. The multi-text row list -->
   {#if isMultipleText}
@@ -774,7 +799,7 @@ Multilingual features are only available if the `locales` store contains more th
         {placeholder}
         disabled={isDisabled}
         rows="4"
-        {...concatClass(restProps, `${textareaClass} vaa-group-join-item`)}
+        {...concatClass(restProps, textareaClass)}
         onchange={handleChange}
         oninput={handleInput}
         value={typeof textareaCommit.pendingText === 'string' ? textareaCommit.pendingText : `${value}`}></textarea>
@@ -788,20 +813,14 @@ Multilingual features are only available if the `locales` store contains more th
       {label}
       {placeholder}
       disabled={isDisabled}
-      {locked}
       {required}
       {describedBy}
       invalid={!!error}
       {options}
-      selectedOptions={selection.selected}
-      unselectedOptions={selection.pool}
+      {selection}
       {limitText}
-      {ordered}
       {restProps}
-      {onShadedBg}
-      onAddOption={handleAddOption}
-      onRemoveOption={handleRemoveOption}
-      onMoveOption={handleMoveOption} />
+      {onShadedBg} />
 
     <!-- 5. Ranking. The group takes neither `aria-required` nor `aria-invalid`: the badge and the error description carry them. -->
   {:else if type === 'ranking'}
@@ -830,8 +849,6 @@ Multilingual features are only available if the `locales` store contains more th
       {value}
       {isLoading}
       disabled={isDisabled}
-      {locked}
-      {showRequired}
       {describedBy}
       invalid={!!error}
       action={imageAction}
@@ -841,70 +858,120 @@ Multilingual features are only available if the `locales` store contains more th
       {form}
       onChange={handleChange} />
 
-    <!-- 7. Other single-row inputs -->
+    <!-- 7. Boolean: the switch, and its state in words -->
+  {:else if type === 'boolean'}
+    <div class="min-h-touch ms-md gap-x-sm flex items-center">
+      <input
+        bind:this={control}
+        type="checkbox"
+        id={effectiveId}
+        {...controlAria}
+        disabled={isDisabled}
+        {...concatClass(restProps, 'toggle toggle-primary vaa-control-edge')}
+        checked={!!value}
+        onchange={handleChange} />
+      <span aria-hidden="true">{t(value ? 'common.answer.yes' : 'common.answer.no')}</span>
+    </div>
+
+    <!-- 8. Select: the combobox, whose prompt is its placeholder. Its list of options extends beyond the field. -->
+  {:else if type === 'select'}
+    <div class="*:max-w-none">
+      {#if options?.length}
+        <Select
+          bind:this={selectControl}
+          id={effectiveId}
+          aria-labelledby="{effectiveId}-label"
+          {...controlAria}
+          {...concatClass(restProps as HTMLAttributes<HTMLElement>, selectClass)}
+          placeholder={placeholder || t('components.input.selectOne')}
+          {options}
+          selected={typeof value === 'string' ? value : ''}
+          autocomplete="on"
+          autoSelectSingle={false}
+          disabled={isDisabled}
+          {onShadedBg}
+          onChange={handleSelectChange} />
+      {:else}
+        <ErrorMessage message={t('error.general')} />
+      {/if}
+    </div>
+
+    <!-- 9. The single-line fields -->
   {:else}
-    <!-- The row of the `select` kind lets the combobox's list of options extend beyond it -->
-    <div class={cn(inputContainerClass, 'vaa-group-join-item', type === 'select' && 'overflow-visible')}>
-      <label
-        id={type === 'color' || type === 'select' ? `${effectiveId}-label` : undefined}
-        class={inputLabelClass}
-        for={effectiveId}>{label}</label>
-      <div class={inputAndIconContainerClass}>
-        <!-- 7.1 Boolean -->
-        {#if type === 'boolean'}
-          <input
-            bind:this={control}
-            type="checkbox"
-            id={effectiveId}
-            {...controlAria}
-            disabled={isDisabled}
-            {placeholder}
-            {...concatClass(restProps, 'toggle toggle-primary mr-md')}
-            checked={!!value}
-            onchange={handleChange} />
+    <div class="relative">
+      <!-- 9.1 Colour: a hex text field, and the platform picker laid over a decorative swatch -->
+      {#if isColorAbsent}
+        <div class={cn(fieldClass, 'text-secondary flex items-center')}>{t('components.input.noColor')}</div>
+      {:else if type === 'color'}
+        <input
+          bind:this={control}
+          type="text"
+          maxlength="7"
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+          {...fieldProps}
+          value={refusedColorText ?? committedColor ?? ''}
+          onchange={handleColorTextChange} />
 
-          <!-- 7.2 Select: the combobox, named by the label beside it, whose prompt is its placeholder -->
-        {:else if type === 'select'}
-          {#if options?.length}
-            <Select
-              bind:this={selectControl}
-              id={effectiveId}
-              aria-labelledby="{effectiveId}-label"
-              {...controlAria}
-              {...concatClass(restProps as HTMLAttributes<HTMLElement>, selectClass)}
-              placeholder={placeholder || t('components.input.selectOne')}
-              {options}
-              selected={typeof value === 'string' ? value : ''}
-              autocomplete="on"
-              autoSelectSingle={false}
-              disabled={isDisabled}
-              {onShadedBg}
-              onChange={handleSelectChange} />
-          {:else}
-            <ErrorMessage message={t('error.general')} />
-          {/if}
+        <!-- 9.2 The single-line text kinds: text, url, email -->
+      {:else if isTextKind}
+        <input
+          bind:this={control}
+          bind:value={() => fieldText, (next: string) => (fieldText = next)}
+          {type}
+          {...fieldProps}
+          onchange={handleChange}
+          oninput={handleInput} />
 
-          <!-- 7.3 Colour: a hex text field, and the platform picker laid over a decorative swatch -->
-        {:else if type === 'color'}
-          {#if isDisabled && !committedColor}
-            <div class="text-secondary me-8 flex items-center">{t('components.input.noColor')}</div>
-          {:else}
-            <input
-              bind:this={control}
-              type="text"
-              id={effectiveId}
-              {...controlAria}
+        <!-- 9.3 Password -->
+      {:else if type === 'password'}
+        <input
+          bind:this={control}
+          bind:value={() => fieldTextOf(value), handlePasswordEdit}
+          type={passwordRevealed ? 'text' : 'password'}
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          {...fieldProps}
+          oninput={handleInput} />
+
+        <!-- 9.4 Number -->
+      {:else if type === 'number'}
+        <input
+          bind:this={control}
+          bind:value={() => fieldNumber, (next: number | null) => (fieldNumber = next)}
+          type="number"
+          {min}
+          {max}
+          {...fieldProps}
+          onchange={handleChange}
+          oninput={handleInput} />
+
+        <!-- 9.5 All other inputs: date -->
+      {:else}
+        <input bind:this={control} {type} {...fieldProps} {value} onchange={handleChange} oninput={handleInput} />
+      {/if}
+
+      {#if endCount}
+        <div class={fieldEndClass}>
+          {#if hideLabel}{@render markIcons()}{/if}
+          {#if type === 'password'}
+            <Button
+              type="button"
+              variant="icon"
+              class={TIGHT_BUTTON_CLASS}
+              text={t('components.passwordInput.showPassword')}
+              icon={passwordRevealed ? 'hide' : 'show'}
+              aria-pressed={passwordRevealed}
               disabled={isDisabled}
-              maxlength="7"
-              spellcheck="false"
-              autocapitalize="off"
-              autocomplete="off"
-              {...concatClass(restProps, inputClass)}
-              value={refusedColorText ?? committedColor ?? ''}
-              onchange={handleColorTextChange} />
+              data-testid="password-field-toggle"
+              onmousedown={(event: MouseEvent) => event.preventDefault()}
+              onclick={(event: MouseEvent) => togglePasswordRevealed({ focusControl: event.detail !== 0 })} />
+          {:else if type === 'color' && !isColorAbsent}
             <!-- The picker is transparent, so its wrapper shows the focus ring -->
             <span
-              class="min-h-touch min-w-touch relative flex items-center justify-center rounded-full focus-within:ring focus-within:ring-offset-2">
+              class="min-h-touch min-w-touch pointer-events-auto relative flex items-center justify-center rounded-full focus-within:ring focus-within:ring-offset-2">
               <span
                 aria-hidden="true"
                 class="border-md border-secondary h-24 w-24 rounded-full"
@@ -923,89 +990,8 @@ Multilingual features are only available if the `locales` store contains more th
               <span id="{effectiveId}-picker-label" class="sr-only">{t('components.input.colorPicker')}</span>
             </span>
           {/if}
-
-          <!-- 7.4 The single-line text kinds: text, url, email -->
-        {:else if isTextKind}
-          <input
-            bind:this={control}
-            bind:value={() => fieldText, (next: string) => (fieldText = next)}
-            {type}
-            id={effectiveId}
-            {...controlAria}
-            disabled={isDisabled}
-            {placeholder}
-            {...concatClass(restProps, inputClass)}
-            onchange={handleChange}
-            oninput={handleInput} />
-
-          <!-- 7.5 The password kind: the control, and the button that shows and hides what was typed -->
-        {:else if type === 'password'}
-          <input
-            bind:this={control}
-            bind:value={() => fieldTextOf(value), handlePasswordEdit}
-            type={passwordRevealed ? 'text' : 'password'}
-            id={effectiveId}
-            {...controlAria}
-            disabled={isDisabled}
-            {placeholder}
-            autocapitalize="none"
-            autocorrect="off"
-            spellcheck="false"
-            {...concatClass(restProps, inputClass)}
-            oninput={handleInput} />
-          <Button
-            type="button"
-            variant="icon"
-            text={t('components.passwordInput.showPassword')}
-            icon={passwordRevealed ? 'hide' : 'show'}
-            aria-pressed={passwordRevealed}
-            disabled={isDisabled}
-            data-testid="password-field-toggle"
-            onmousedown={(event: MouseEvent) => event.preventDefault()}
-            onclick={(event: MouseEvent) => togglePasswordRevealed({ focusControl: event.detail !== 0 })} />
-
-          <!-- 7.6 Number -->
-        {:else if type === 'number'}
-          <input
-            bind:this={control}
-            bind:value={() => fieldNumber, (next: number | null) => (fieldNumber = next)}
-            type="number"
-            {min}
-            {max}
-            id={effectiveId}
-            {...controlAria}
-            disabled={isDisabled}
-            {placeholder}
-            {...concatClass(restProps, inputClass)}
-            onchange={handleChange}
-            oninput={handleInput} />
-
-          <!-- 7.7 All other inputs: date -->
-        {:else}
-          <input
-            bind:this={control}
-            {type}
-            id={effectiveId}
-            {...controlAria}
-            disabled={isDisabled}
-            {placeholder}
-            {...concatClass(restProps, inputClass)}
-            {value}
-            onchange={handleChange}
-            oninput={handleInput} />
-        {/if}
-
-        {#if showRequired}
-          <div class="text-warning">
-            <Icon name="required" class={iconBadgeClass} /><span class="sr-only">{t('common.required')}</span>
-          </div>
-        {/if}
-        {#if locked}
-          <div class="text-secondary">
-            <Icon name="locked" class={iconBadgeClass} /><span class="sr-only">{t('common.locked')}</span>
-          </div>
-        {/if}
-      </div>
+        </div>
+      {/if}
     </div>
   {/if}
 
@@ -1023,16 +1009,12 @@ Multilingual features are only available if the `locales` store contains more th
 
   {#if (multilingual && locales.length > 1) || effectiveInfo}
     <!-- If both info and the multilingual button are shown, they're arranged side by side -->
-    <div
-      class="gap-md flex {multilingual && (effectiveInfo || effectiveMultilingualInfo)
-        ? 'flex-row items-start'
-        : 'flex-col'}">
-      {#if effectiveInfo || effectiveMultilingualInfo}
-        <!-- pt-4 aligns the info more nicely with the multilingual button. The translation info is a description of its own, which only the displayed locale's field names, and only while the translations are hidden. -->
-        <div class="{infoClass} {multilingual ? 'pt-4' : ''} grow">
+    <div class="gap-md flex {multilingual ? 'flex-row flex-wrap items-start justify-end gap-y-0' : 'flex-col'}">
+      {#if effectiveInfo || shownMultilingualInfo}
+        <!-- pt-4 aligns the info more nicely with the multilingual button. The translation info is a description of its own, which only the displayed locale's field names -->
+        <div class="{infoClass} {multilingual ? 'basis-[12rem] pt-4' : ''} grow">
           {#if effectiveInfo}<span id="{effectiveId}-info">{effectiveInfo}</span>{/if}
-          {#if effectiveMultilingualInfo}<span id="{effectiveId}-translation-info">{effectiveMultilingualInfo}</span
-            >{/if}
+          {#if shownMultilingualInfo}<span id="{effectiveId}-translation-info">{shownMultilingualInfo}</span>{/if}
         </div>
       {/if}
       {#if multilingual && locales.length > 1}
@@ -1040,7 +1022,6 @@ Multilingual features are only available if the `locales` store contains more th
           type="button"
           data-testid="multilingual-toggle"
           text={isTranslationsVisible ? t('components.input.hideTranslations') : t('components.input.showTranslations')}
-          aria-label={isTranslationsVisible ? t('components.input.hideTranslationsLabel') : undefined}
           icon={isTranslationsVisible ? 'hide' : 'language'}
           class="!w-auto"
           onclick={handleToggleTranslations} />

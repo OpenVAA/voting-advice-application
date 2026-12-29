@@ -15,7 +15,7 @@ A screen that sends the address on can show why the server did not take it at th
 
 ### Accessibility
 
-- Each control has a visible label of its own, and the two have different names and ids.
+- Each control has a label of its own, shown as its placeholder, and the two have different names and ids.
 - A message is an alert tied to its control, which is `aria-invalid` while the message is shown.
 
 ### Usage

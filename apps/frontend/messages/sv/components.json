@@ -70,8 +70,7 @@
         "oversizeFile": "Filen är för stor. Den maximala storleken är {maxFilesize} MB."
       },
       "errorWithLabel": "{label}: {error}",
-      "hideTranslations": "Dölja",
-      "hideTranslationsLabel": "Dölja översättningar",
+      "hideTranslations": "Dölja översättningar",
       "imageInfo": "Den maximala storleken för bilden är {maxFilesize} MB. Ha tålamod vid sparande, det kan ta en stund att ladda upp bilden.",
       "itemPosition": "objekt {position} av {count}",
       "moveOptionDown": "Flytta ned {option}, {position}, {field}",
@@ -83,6 +82,7 @@
       "numberMax": "Ange ett tal som är högst {max}.",
       "numberMin": "Ange ett tal som är minst {min}.",
       "numberRange": "Ange ett tal från {min} till {max}.",
+      "openImage": "Öppna större",
       "optionAdded": "{option} tillagd. {selection}",
       "optionMoved": "{option} flyttad till plats {position} av {count}",
       "optionRemoved": "{option} borttagen. {selection}",
@@ -139,7 +139,6 @@
           }
         }
       ],
-      "cleared": "Rangordningen har tömts.",
       "complete": "Rangordningen är klar.",
       "emptyHint": "Välj alternativen nedan i den ordning du föredrar dem.",
       "left": [
@@ -194,8 +193,7 @@
       "removeOption": "Ta bort {option} från rangordningen",
       "removed": "{option} borttagen från rangordningen.",
       "rowControl": "{action}, plats {position} av {count}, {question}",
-      "sharedCell": "{both}:",
-      "startOver": "Börja om"
+      "sharedCell": "{both}:"
     },
     "select": {
       "noMatchingOptions": "Inga alternativ matchade din sökning",

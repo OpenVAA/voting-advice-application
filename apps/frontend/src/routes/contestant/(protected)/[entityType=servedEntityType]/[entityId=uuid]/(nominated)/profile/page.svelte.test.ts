@@ -1,5 +1,5 @@
 /**
- * The profile page of an entity of the Contestant App, mounted for real against a fake contestant context, with the real `MainContent`, `Input`, `InputGroup`, `QuestionInput` and `Button` below it.
+ * The profile page of an entity of the Contestant App, mounted for real against a fake contestant context, with the real `MainContent`, `Input`, `QuestionInput` and `Button` below it.
  *
  * What this file holds:
  *
@@ -427,11 +427,11 @@ function fieldsOf(target: HTMLElement, container: string): Array<HTMLInputElemen
   return [...element!.querySelectorAll<HTMLInputElement>('input[type="text"]')];
 }
 
-/** The joined row a single-line input sits in, with its label and badges. */
-function rowOf(input: HTMLElement): HTMLElement {
-  const row = input.closest<HTMLElement>('.vaa-group-join-item');
-  expect(row, 'the input should sit in a joined row').not.toBeNull();
-  return row!;
+/** The box of a single-line input's label, with its badges. */
+function labelBoxOf(input: HTMLInputElement): HTMLElement {
+  const box = input.labels?.[0].parentElement;
+  expect(box, 'the input should have a label').toBeTruthy();
+  return box!;
 }
 
 /** Assert that a name note is the start-aligned locked sentence of a key, with one button in place of its placeholder that opens the support form, and no email link. */
@@ -507,7 +507,7 @@ describe('profile page — a candidate', () => {
     expect(firstName.getAttribute('autocomplete')).toBe('given-name');
     expect(lastName.getAttribute('autocomplete')).toBe('family-name');
     expect(firstName.compareDocumentPosition(lastName) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(rowOf(firstName).textContent).not.toContain(REQUIRED);
+    expect(labelBoxOf(firstName).textContent).not.toContain(REQUIRED);
 
     const note = identity.querySelector(NAME_NOTE);
     expect(note?.id).toBe(NAME_NOTE_ID);
@@ -528,7 +528,7 @@ describe('profile page — a candidate', () => {
       const input = inputOf(identity, selector);
       expect(input.disabled).toBe(false);
       expect(input.getAttribute('aria-required')).toBe('true');
-      expect(rowOf(input).textContent).not.toContain(REQUIRED);
+      expect(labelBoxOf(input).textContent).not.toContain(REQUIRED);
     }
     expect(inputOf(identity, FIRST_NAME).getAttribute('autocomplete')).toBe('given-name');
     expect(inputOf(identity, LAST_NAME).getAttribute('autocomplete')).toBe('family-name');
@@ -538,14 +538,14 @@ describe('profile page — a candidate', () => {
     expect(identity.querySelector(`${NAME_NOTE} a`)).toBeNull();
   });
 
-  it('shows the in-row required badge on a blank first name of an unconfirmed candidate', () => {
+  it('shows the required badge on a blank first name of an unconfirmed candidate', () => {
     const target = render({
       selectedEntity: CANDIDATE,
       current: candidateData({ firstName: '', lastName: 'Alpha' })
     });
 
-    expect(rowOf(inputOf(target, FIRST_NAME)).textContent).toContain(REQUIRED);
-    expect(rowOf(inputOf(target, LAST_NAME)).textContent).not.toContain(REQUIRED);
+    expect(labelBoxOf(inputOf(target, FIRST_NAME)).textContent).toContain(REQUIRED);
+    expect(labelBoxOf(inputOf(target, LAST_NAME)).textContent).not.toContain(REQUIRED);
     expect(inputOf(target, SUBMIT).hasAttribute('disabled')).toBe(false);
   });
 
@@ -717,7 +717,7 @@ describe('profile page — an organization', () => {
     expect(target.querySelector(`[aria-describedby~="${NAME_NOTE_ID}"]`)).toBeNull();
 
     expect(inputOf(target, COLOR_HEX).disabled).toBe(true);
-    expect(target.querySelector<HTMLButtonElement>(`${IMAGE} ${IMAGE_UPLOAD}`)?.disabled).toBe(true);
+    expect(target.querySelector(`${IMAGE} ${IMAGE_UPLOAD}`)).toBeNull();
     expect(target.querySelector(SUBMIT)).toBeNull();
     expect(target.querySelector(RETURN)).not.toBeNull();
   });
@@ -758,12 +758,12 @@ describe('profile page — a selected entity that is not known', () => {
 });
 
 describe('profile page — the locked info questions', () => {
-  it('renders neither the locked-info sentence nor an empty group when no locked info question is listed', () => {
+  it('renders neither the locked-info sentence nor a locked field when no locked info question is listed', () => {
     const target = render({ selectedEntity: PARTY, current: partyData() });
 
     const identity = identityOf(target);
     expect(identity.textContent).not.toContain(LOCKED_INFO_SENTENCE);
-    expect(identity.querySelector('fieldset')).toBeNull();
+    expect(identity.querySelector('[placeholder*="emptyPlaceholder"]')).toBeNull();
   });
 
   it('renders the sentence and the group when one is listed, with the placeholder of the entity’s type', () => {
@@ -771,23 +771,19 @@ describe('profile page — the locked info questions', () => {
 
     const identity = identityOf(target);
     expect(identity.textContent).toContain(LOCKED_INFO_SENTENCE);
-    const group = identity.querySelector('fieldset');
-    expect(group).not.toBeNull();
-    const input = inputOf(group!, 'input');
-    expect(input.disabled).toBe(true);
-    expect(input.placeholder).toBe('dynamic.contestantAppBasicInfo.identity.emptyPlaceholder.organization');
+    const input = [...identity.querySelectorAll('input')].at(-1);
+    expect(input?.disabled).toBe(true);
+    expect(input?.placeholder).toBe('dynamic.contestantAppBasicInfo.identity.emptyPlaceholder.organization');
   });
 
-  it('keeps a candidate’s name rows and locked info questions in one group, the names first', () => {
+  it('keeps a candidate’s names before the locked info questions', () => {
     const target = render({
       selectedEntity: { ...CANDIDATE, confirmed: true },
       current: candidateData(),
       infoQuestions: [LOCKED_QUESTION]
     });
 
-    const groups = identityOf(target).querySelectorAll('fieldset');
-    expect(groups).toHaveLength(1);
-    const inputs = [...groups[0].querySelectorAll('input')];
+    const inputs = [...identityOf(target).querySelectorAll('input')];
     expect(inputs.map((input) => input.dataset.testid)).toEqual(['profile-first-name', 'profile-last-name', undefined]);
     expect(inputs[2].placeholder).toBe('dynamic.contestantAppBasicInfo.identity.emptyPlaceholder.candidate');
   });

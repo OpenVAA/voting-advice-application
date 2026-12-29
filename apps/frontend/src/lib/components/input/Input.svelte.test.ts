@@ -227,13 +227,15 @@ describe('the image kind', () => {
     });
   }
 
-  /** The name an element takes from its `aria-labelledby`: the text and the image alternatives of each element named. */
+  /** The name an element takes from its `aria-labelledby`: the `aria-label`, or the text and the image alternatives, of each element named. */
   function labelledName(element: Element): string {
     return (element.getAttribute('aria-labelledby') ?? '')
       .split(' ')
       .filter(Boolean)
       .map((id) => {
         const named = target.querySelector(`[id="${id}"]`)!;
+        const ariaLabel = named.getAttribute('aria-label');
+        if (ariaLabel) return ariaLabel;
         const alts = [...named.querySelectorAll('img')].map((img) => img.alt);
         return [...alts, named.textContent?.trim()].filter(Boolean).join(' ');
       })

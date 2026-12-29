@@ -472,7 +472,7 @@ Return follows it and leads to the entity's home wherever the main button leads 
       <Button
         class="mt-lg"
         text={t('contestantApp.nominations.add')}
-        icon="addToList"
+        icon="add"
         iconPos="left"
         href={getRoute.current('ContestantAppNominationElections')}
         data-testid="contestant-nominations-add" />

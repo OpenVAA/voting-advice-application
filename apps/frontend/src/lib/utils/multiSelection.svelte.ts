@@ -80,12 +80,6 @@ export class MultiSelection<TItem extends { id: Id }> {
     return at;
   }
 
-  /** Return every chosen item to the pool, regardless of `removable`: starting over is allowed where single items cannot be removed. */
-  clear(): void {
-    if (this.selected.length === 0) return;
-    this.#onChange([]);
-  }
-
   /**
    * Return a chosen item to the pool. Does nothing unless `removable`.
    * @returns Whether it was removed.

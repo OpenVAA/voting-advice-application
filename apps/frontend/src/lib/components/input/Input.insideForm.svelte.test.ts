@@ -64,6 +64,8 @@ describe('Input inside a form', () => {
 
   it('adds, moves and removes the rows of a multilingual multi-text without submitting the form', () => {
     renderInForm({ type: 'multiple-text-multilingual', value: [{ en: 'One' }, { en: 'Two' }] });
+    // The rows have no buttons while the translations are shown.
+    expectPressWithoutSubmit(TOGGLE);
     expectPressWithoutSubmit(TOGGLE);
     expectPressWithoutSubmit('[data-testid="multiple-text-add"]');
     expectPressWithoutSubmit('[data-testid="multiple-text-move-down"]');

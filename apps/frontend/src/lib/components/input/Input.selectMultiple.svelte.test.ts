@@ -29,7 +29,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 const SpreadInputHarness = (await import('./__tests__/SpreadInputHarness.svelte')).default;
 
 /** The Remove button of a selected option. Its title is the translation key, because the mocked `t` returns keys. */
-const REMOVE_OPTION = 'button[title="components.input.deleteOption"]';
+const REMOVE_OPTION = '[data-testid="input-option-remove"]';
 
 const OPTIONS = [
   { id: 'a', label: 'A' },
@@ -92,6 +92,6 @@ describe('Input select-multiple mounted through a spread props object', () => {
     expect(errors).toEqual([]);
     const selected = target.querySelectorAll(REMOVE_OPTION);
     expect(selected).toHaveLength(1);
-    expect(selected[0].closest('div.join-item')?.textContent).toContain('A');
+    expect(selected[0].closest('[data-ranked-item]')?.textContent).toContain('A');
   });
 });

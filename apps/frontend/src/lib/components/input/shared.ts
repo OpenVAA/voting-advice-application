@@ -1,31 +1,56 @@
 /**
- * Shared constants between the `Input` and `InputGroup` components and the `Input` parts in `./parts`.
+ * The classes shared by `Input`, its parts in `./parts` and the fields that look like them.
  *
- * The element classes below were private to `Input.svelte` until its four complex markup branches were extracted into parts. Both sides need them — the parts render the extracted branches, `Input` still renders the two single-element branches inline — so they live here rather than being duplicated or threaded through as props.
+ * Every control draws its own edge, so that its focus outline follows the field. A mark or a button stands inside the field at its end.
  */
 export const iconBadgeClass = 'my-auto flex-shrink-0';
 export const infoClass = 'm-md small-info';
-export const joinGap = 'gap-xs';
-export const outsideLabelClass = 'font-bold text-secondary mx-md mb-8 mt-lg';
+/** The label above a field. */
+export const labelClass = 'font-bold text-secondary mx-md my-6';
 
-/** The row wrapping a single-line input together with its label and badges. The row draws the control's visible edge. */
-export const inputContainerClass =
-  'flex min-h-touch items-center justify-between gap-2 overflow-hidden rounded-lg bg-[var(--inputBgColor)] vaa-control-edge';
-/**
- * The label rendered inside an input row, in small caps. A row has to hold a label of any length beside its control, so the label wraps between words, as every `.label` does by the project's rule in `app.css`. The row gives the label the width of its text on one line whenever the control keeps its minimum width beside it (see {@link inputAndIconContainerClass}); only a longer label wraps. A word that fits on a line of its own is never broken: the label keeps a minimum width, and a one-word label would otherwise lose its last letter to a second line when the control is at its narrowest. A word wider than the whole label, such as a long compound beside a control at its minimum on a phone, breaks where it reaches the label's edge, so that it stays inside the label's box instead of running over the control: `.label` is a flex container, whose text is never narrower than its longest word unless a word may break anywhere (`wrap-anywhere`).
- */
-export const inputLabelClass =
-  'label-sm label pointer-events-none min-w-[4rem] mx-md my-2 px-0 text-secondary wrap-anywhere';
-/**
- * The wrapper holding the input element itself and any trailing badges or buttons. It asks for no width of its own and takes whatever the label leaves, down to the minimum width of what it holds: the label is given its one-line width first, and shrinks only once the control is at that minimum. A wrapper that asked for its contents' width would have an input's default width, with any button beside it, squeeze a label that fits onto a second line.
- */
-export const inputAndIconContainerClass = 'flex flex-1 justify-end items-center pr-8';
-/** The `input` element itself. It keeps a minimum width beside a long label and any button that follows it. */
-export const inputClass =
-  'input input-sm input-ghost grow px-0 text-start w-full min-w-xxl disabled:border-none disabled:bg-[var(--inputBgColor)] disabled:text-neutral';
-/** The text input of the combobox of the `select` and `select-multiple` kinds. It keeps a minimum width beside a long label, and draws no edge of its own inside the row's. */
-export const selectClass =
-  'select select-sm grow text-start w-full min-w-xxl !bg-transparent !border-0 disabled:bg-[var(--inputBgColor)]';
-/** The `textarea` element itself, which draws the control's visible edge and fills its container's width. */
-export const textareaClass =
-  'textarea w-full bg-[var(--inputBgColor)] resize-none px-md py-sm !outline-none disabled:bg-[var(--inputBgColor)] disabled:text-neutral vaa-control-edge';
+const surfaceClass =
+  'rounded-lg bg-[var(--inputBgColor)] vaa-control-edge disabled:bg-[var(--inputBgColor)] disabled:text-neutral';
+/** A single-line control. */
+export const fieldClass = `${surfaceClass} input input-sm input-ghost w-full max-w-none min-w-0 min-h-touch px-md text-start`;
+export const textareaClass = `${surfaceClass} textarea block w-full resize-none px-md py-sm`;
+/** The text input of a combobox, whose arrow stands in its end padding. */
+export const selectClass = `${surfaceClass} max-w-none min-h-touch h-touch ps-md text-start w-full disabled:bg-none`;
+/** A single-line control with a language label inside it, above the text. */
+export const tallFieldClass = 'h-[3.25rem] pt-[1.25rem] pb-[0.125rem]';
+/** The language label inside a field. The field's wrapper is positioned. */
+export const insideLabelClass =
+  'small-label text-secondary pointer-events-none absolute start-[calc(var(--spacing-md)+1px)] top-[0.4375rem] z-3';
+/** What stands inside a field at its end. Only its buttons take the pointer. */
+export const fieldEndClass =
+  'pointer-events-none absolute end-0 top-0 z-3 flex h-full items-center [&_button]:pointer-events-auto';
+
+/** A row of a list, which takes the focus outline of the text input in it. */
+export const rowClass = `${surfaceClass} relative flex min-h-touch min-w-0 grow items-center has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-base-content`;
+/** The text input in a row, which leaves the edge and the outline to the row. */
+export const rowInputClass =
+  'text-ellipsis input input-sm input-ghost min-w-0 grow h-touch text-start !outline-none !bg-transparent !border-0 disabled:text-neutral';
+/** A line of a list: its number, and the field or row beside it. */
+export const numberedClass = 'flex items-center gap-x-sm';
+
+/** The end padding that keeps a field's text clear of the marks and buttons at its end, by their number. */
+export const END_PADDING_CLASS = [
+  '',
+  'pe-touch',
+  'pe-[calc(2*var(--spacing-touch))]',
+  'pe-[calc(3*var(--spacing-touch))]'
+];
+
+/** The corners of the field at `index` of `count` joined ones: only the outer ones are round. */
+export function cornerClass(index: number, count: number): string {
+  return `${index > 0 ? 'rounded-t-none' : ''} ${index < count - 1 ? 'rounded-b-none' : ''}`;
+}
+
+/** Joins the element at `index` to the one above it: one line between them, and the focused one on top. */
+export function overlapClass(index: number): string {
+  return `relative focus-within:z-2 ${index > 0 ? '-mt-px' : ''}`;
+}
+
+/** The fill of a field: white on a shaded page, shaded on a white one. For `--inputBgColor`. */
+export function inputBgColor(onShadedBg = false): string {
+  return `var(--color-base-${onShadedBg ? '100' : '200'})`;
+}

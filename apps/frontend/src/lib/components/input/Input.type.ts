@@ -28,6 +28,10 @@ export type InputProps =
        * A rule string for browsers that suggest passwords, e.g. `'minlength: 8; required: digit;'`. It reaches the control with the other attributes of the HTML element. It is outside the HTML standard, and some browsers read it. @default undefined
        */
       passwordrules?: string;
+      /**
+       * The side on which the field touches another password field, with square corners and one line between the two. Only with `hideLabel`. @default undefined
+       */
+      joined?: 'above' | 'below';
     } & InputPropsBase<string>)
   | ({
       type: 'text-multilingual';
@@ -91,15 +95,13 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
   'disabled' | 'id' | 'label' | 'value'
 > & {
   /**
-   * The stylistic variant to use. @default 'default'
-   * - `default`. The label is shown next to the input.
-   * - `compact`. The label is only shown in the possible placeholder value and to screen readers. Onlu use when the function of the input is clear from the context.
-   */
-  // variant?: 'default' | 'on-shaded';
-  /**
-   * The label to show for the input or group of inputs if `multilingual`.
+   * The label shown above the input, or above the group of inputs if `multilingual`.
    */
   label: string;
+  /**
+   * Whether a single-line input shows its label only as the placeholder, which is gone once something is typed. The label still names the input to screen readers. Use it only where the function of the input is clear from the context, such as signing in. @default false
+   */
+  hideLabel?: boolean;
   /**
    * Any additional props to be passed to the container element of the input. @default {}
    */
@@ -117,7 +119,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   disabled?: boolean;
   /**
-   * If `locked` the input will be disabled and a lock icon is displayed.
+   * If `locked` the input will be disabled and a lock icon follows the label.
    */
   locked?: boolean;
   /**
@@ -207,7 +209,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   maxFilesize?: TValue extends Image ? number : never;
   /**
-   * A control for the `image` kind's row, rendered before the button that opens the file dialog, as that button's sibling. The caller decides when it is shown. @default undefined
+   * A control for the `image` kind's row, rendered after the button that opens the file dialog, as that button's sibling. The caller decides when it is shown. @default undefined
    */
   imageAction?: TValue extends Image ? Snippet : never;
   /**

@@ -301,7 +301,8 @@ The choices of a choice question in the Admin App's question editor, as a list o
 
   <Button
     type="button"
-    icon="addToList"
+    icon="add"
+    iconPos="left"
     class="w-auto self-start"
     text={t('adminApp.questions.editor.choices.add')}
     id="{id}-choice-add"

@@ -185,6 +185,7 @@
           validate={false}
           id="email"
           label={t('common.email')}
+          hideLabel
           name="email"
           autocomplete="email"
           inputmode="email"
@@ -200,6 +201,7 @@
           type="password"
           id="password"
           label={t('common.password')}
+          hideLabel
           name="password"
           autocomplete="current-password"
           aria-required="true"

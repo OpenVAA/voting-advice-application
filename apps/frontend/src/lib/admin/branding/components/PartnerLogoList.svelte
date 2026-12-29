@@ -236,7 +236,8 @@ The branding editor's partner logos, in their order: each entry with its light a
       <Button
         type="button"
         variant="secondary"
-        icon="addToList"
+        icon="add"
+        iconPos="left"
         text={t('adminApp.branding.partnerLogos.add')}
         disabled={atLimit}
         disabledReasonId={atLimit ? limitId : undefined}

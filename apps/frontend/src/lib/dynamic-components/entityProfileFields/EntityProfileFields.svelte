@@ -3,7 +3,7 @@
 The identity, image and colour fields of an entity's profile, as the Contestant App's profile page shows them. Every value comes in as a prop and every edit goes out through a callback, so the fields render wherever the app context is set, in the Contestant App and in the Admin App alike.
 
 - The name fields are read from the descriptor of the entity's type: a candidate's first and last name as single-line fields, an organization's name and short name with a field for each locale. While `nameEditable` is `false` they are locked, show no help line and are not marked as required.
-- The single-line name fields and the caller's `lockedRows` are rows of one group.
+- The single-line name fields and the caller's `lockedRows` follow each other in one list.
 - The image is rendered when `image` is passed, the colour when `color` is passed and the type is offered one.
 - With `identityFrame` and `editableFrame`, the name fields and the image and colour are rendered inside the caller's elements; without them, inside one `<div>` of the component.
 
@@ -16,9 +16,10 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
 - `nameNoteId`: the id of the element that describes the name fields.
 - `onNameChange`: called with a name field's property and its new value.
 - `color`: the colour field's value, callback and lock, and a callback told the field's inline error, which is set while the field holds an entry it refused and so did not hand on.
-- `image`: the image field's value, callback, lock and a control before its upload button.
-- `lockedRows`: further rows of the single-line name fields' group.
+- `image`: the image field's value, callback, lock and a control after its upload button.
+- `lockedRows`: further fields after the single-line name fields.
 - `identityFrame`, `editableFrame`: the caller's elements around the two parts.
+- `onShadedBg`: whether the fields are on a dark (`base-300`) background. Default: `false`
 - `testIdPrefix`: a prefix added to every test id. Default: `''`
 - Any valid attributes of a `<div>` element, given to the component's own `<div>` when no frame is passed.
 
@@ -36,7 +37,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
 -->
 
 <script lang="ts">
-  import { Input, InputGroup } from '#lib/components/input/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
   import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -57,6 +58,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
     lockedRows,
     identityFrame,
     editableFrame,
+    onShadedBg = false,
     testIdPrefix = '',
     ...restProps
   }: EntityProfileFieldsProps = $props();
@@ -68,7 +70,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
 
   const descriptor = $derived(entityDescriptorOf(type));
 
-  /** The name fields with one field for each locale, which stand on their own, and those with a single line, which are rows of one group. */
+  /** The name fields with one field for each locale, which stand on their own, and those with a single line, which stand with the caller's rows. */
   const localizedNameFields = $derived(
     descriptor.identityFields.filter((field) => field.inputType === 'text-multilingual')
   );
@@ -125,7 +127,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
           locked={!nameEditable}
           required={isRequired(field)}
           requiredLocale={requiredLocaleOf(field)}
-          onShadedBg
+          {onShadedBg}
           aria-describedby={nameNoteId}
           containerProps={{ 'data-testid': testId(field.testId) }}
           onChange={(value) => onNameChange(field.property, value)} />
@@ -133,9 +135,8 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
     </div>
   {/if}
 
-  <!-- Single-line name fields and the caller's rows, as the rows of one group -->
   {#if singleLineNameFields.length || lockedRows}
-    <InputGroup class="mt-lg">
+    <div class="gap-md mt-lg flex flex-col">
       {#each singleLineNameFields as field (field.property)}
         <Input
           type="text"
@@ -144,19 +145,19 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
           value={textName(field.property)}
           locked={!nameEditable}
           required={isRequired(field)}
-          onShadedBg
+          {onShadedBg}
           aria-describedby={nameNoteId}
           autocomplete={field.autocomplete}
           data-testid={testId(field.testId)}
           onChange={(value) => onNameChange(field.property, value)} />
       {/each}
       {@render lockedRows?.()}
-    </InputGroup>
+    </div>
   {/if}
 {/snippet}
 
 {#snippet editableFields()}
-  <!-- Image upload: a candidate's portrait or an organization's logo. Its error surface is the Input's own, which carries the shared `input-error` test id; the container's test id tells this Input from the others on a page. The caller's control is in the thumbnail's row, before the upload button. -->
+  <!-- Image upload: a candidate's portrait or an organization's logo. Its error surface is the Input's own, which carries the shared `input-error` test id; the container's test id tells this Input from the others on a page. The caller's control is in the thumbnail's row, after the upload button. -->
   {#if image}
     <Input
       type="image"
@@ -167,7 +168,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
       maxFilesize={ENTITY_IMAGE_MAX_BYTES}
       onChange={image.onChange}
       locked={image.locked}
-      onShadedBg
+      {onShadedBg}
       containerProps={{ 'data-testid': testId('profile-image-upload') }}
       imageAction={image.action} />
   {/if}
@@ -183,7 +184,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
       onChange={color.onChange}
       bind:error={colorError}
       locked={color.locked}
-      onShadedBg
+      {onShadedBg}
       containerProps={{ 'data-testid': testId('profile-color') }}
       data-testid={testId('profile-color-hex')} />
   {/if}

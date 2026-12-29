@@ -136,7 +136,7 @@ describe('Input of the password kind', () => {
       expect(input.hasAttribute('name')).toBe(false);
     });
 
-    it('is tied by `for` to one label, in its row and visible', () => {
+    it('is tied by `for` to one visible label', () => {
       const { target, input } = render();
 
       const labels = target.querySelectorAll('label');
@@ -144,7 +144,6 @@ describe('Input of the password kind', () => {
       expect(labels[0].getAttribute('for')).toBe(input.id);
       expect(labels[0].textContent).toBe('common.password');
       expect(labels[0].classList.contains('sr-only')).toBe(false);
-      expect(labels[0].parentElement?.contains(input)).toBe(true);
     });
 
     it('has a placeholder only when it is given one', () => {
