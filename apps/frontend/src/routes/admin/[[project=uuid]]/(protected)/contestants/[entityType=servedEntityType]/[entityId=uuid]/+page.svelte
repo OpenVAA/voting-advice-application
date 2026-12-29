@@ -248,44 +248,46 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   }
 </script>
 
-<AdminPage title={contestant ? contestantName : t('adminApp.contestants.title')}>
-  {#snippet heading()}
-    <div class="gap-md flex w-full flex-wrap items-center justify-between">
-      <h1 data-testid="admin-contestant-title">{contestant ? contestantName : t('adminApp.contestants.title')}</h1>
-      <div class="gap-sm flex min-h-12 min-w-12 flex-wrap" data-testid="admin-contestant-title-actions">
-        {#if contestant}
-          <Button
-            href={getRoute.current({
-              route: 'AdminAppContestantEdit',
-              entityType: contestant.type,
-              entityId: contestant.entity.id
-            })}
-            text={t('adminApp.entities.editAll')}
-            class="w-auto"
-            data-testid="admin-contestant-edit-all" />
-          <Button
-            href={contestantAppHref('ContestantAppNominations')}
-            disabled={noContestantApp}
-            disabledReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
-            text={t('adminApp.contestants.nominations.editNominations')}
-            class="w-auto"
-            data-testid="admin-contestant-edit-nominations" />
-          <Button
-            href={contestantAppHref('ContestantAppEntityHome')}
-            disabled={noContestantApp}
-            disabledReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
-            variant="prominent"
-            text={t('adminApp.contestants.page.openInContestantApp')}
-            class="w-auto"
-            data-testid="admin-contestant-open-in-contestant-app" />
-        {/if}
-      </div>
-      {#if contestant && noContestantApp}
-        <p id={NO_CONTESTANT_APP_ID} class="w-full" data-testid={NO_CONTESTANT_APP_ID}>
-          {t('adminApp.contestants.page.noContestantAppHost')}
-        </p>
-      {/if}
-    </div>
+<AdminPage
+  title={contestant ? contestantName : t('adminApp.contestants.title')}
+  back={{ href: backHref, label: t('adminApp.contestants.page.back'), testId: 'admin-contestant-back' }}
+  tools={contestant
+    ? [
+        {
+          label: t('adminApp.contestants.nominations.editNominations'),
+          icon: 'election',
+          worded: true,
+          href: contestantAppHref('ContestantAppNominations'),
+          disabled: noContestantApp,
+          disabledReason: t('adminApp.contestants.page.noContestantAppHost'),
+          testId: 'admin-contestant-edit-nominations'
+        },
+        {
+          label: t('adminApp.contestants.page.openInContestantApp'),
+          icon: 'previewProfile',
+          worded: true,
+          href: contestantAppHref('ContestantAppEntityHome'),
+          disabled: noContestantApp,
+          disabledReason: t('adminApp.contestants.page.noContestantAppHost'),
+          testId: 'admin-contestant-open-in-contestant-app'
+        }
+      ]
+    : undefined}>
+  {#snippet actions()}
+    {#if contestant}
+      <Button
+        href={getRoute.current({
+          route: 'AdminAppContestantEdit',
+          entityType: contestant.type,
+          entityId: contestant.entity.id
+        })}
+        variant="main"
+        icon="create"
+        iconPos="left"
+        text={t('adminApp.entities.editAll')}
+        class="w-auto"
+        data-testid="admin-contestant-edit-all" />
+    {/if}
   {/snippet}
 
   <div class="gap-lg flex w-full flex-col">
@@ -293,8 +295,11 @@ Every form calls a Command: a write that landed reloads the page's data, and its
       {status?.text ?? ''}
     </div>
 
-    <a class="link self-start" href={backHref} data-testid="admin-contestant-back"
-      >{t('adminApp.contestants.page.back')}</a>
+    {#if contestant && noContestantApp}
+      <p id={NO_CONTESTANT_APP_ID} data-testid={NO_CONTESTANT_APP_ID}>
+        {t('adminApp.contestants.page.noContestantAppHost')}
+      </p>
+    {/if}
 
     <StatusBanner
       mode="static"
@@ -321,7 +326,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
             changed={fieldsChanged}
             {send}
             status={fieldsStatus
-              ? { message: fieldsStatus.text, tone: fieldsStatus.error ? 'error' : 'success', key: fieldsStatus }
+              ? { message: fieldsStatus.text, tone: fieldsStatus.error ? 'error' : 'success' }
               : undefined} />
         {/key}
 

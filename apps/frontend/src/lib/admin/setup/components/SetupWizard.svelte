@@ -19,7 +19,6 @@ See `SetupWizardProps`.
   import { pickLocalizedKey } from '@openvaa/core';
   import { onMount, tick, untrack } from 'svelte';
   import { LeaveDialog } from '#lib/admin/components/dialog/index.ts';
-  import { ErrorSummary } from '#lib/admin/components/errorSummary/index.ts';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
@@ -310,17 +309,15 @@ See `SetupWizardProps`.
     pending={saving}
     cancelLabel={index === 0 ? t('common.cancel') : t('common.back')}
     onCancel={() => (index === 0 ? goto(cancelHref) : goTo(index - 1))}
+    errors={shownErrors.map((error) => ({
+      fieldId: setupControlId(error, answers.defaultLocale),
+      message: messageOf(error)
+    }))}
+    errorsKey={refusals}
+    errorsTestId="admin-setup-errors"
     submitTestId="admin-setup-next"
     cancelTestId="admin-setup-back">
     {#snippet messages()}
-      {#key refusals}
-        <ErrorSummary
-          errors={shownErrors.map((error) => ({
-            fieldId: setupControlId(error, answers.defaultLocale),
-            message: messageOf(error)
-          }))}
-          data-testid="admin-setup-errors" />
-      {/key}
       {#if reply?.type === 'error' || reply?.type === 'closed'}
         <StatusBanner
           mode="alert"

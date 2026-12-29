@@ -48,8 +48,6 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   let selectedOption = $state<'all' | 'selectedQuestions'>('all');
   let selectedElectionId = $state('');
   let status = $state<'idle' | 'loading' | 'success' | 'error'>('idle');
-  /** Replaced on every result, so that a repeated failure shows again after a dismissal. */
-  let outcome = $state<object>();
 
   const uid = $props.id();
   const radioGroupName = `${uid}-question-scope`;
@@ -142,7 +140,6 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
       customInstructions,
       questionContext
     });
-    outcome = {};
     status = result.type === 'success' ? 'success' : 'error';
   }
 </script>
@@ -239,9 +236,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
       pending={loading}
       submitDisabled={loading || !!blocker}
       submitDisabledReasonId={shownReason ? REASON_ID : undefined}
-      status={status === 'error'
-        ? { message: t('adminApp.questionInfo.generate.failed'), tone: 'error', key: outcome }
-        : undefined}>
+      status={status === 'error' ? { message: t('adminApp.questionInfo.generate.failed'), tone: 'error' } : undefined}>
       {#snippet messages()}
         {#if shownReason}
           <StatusBanner

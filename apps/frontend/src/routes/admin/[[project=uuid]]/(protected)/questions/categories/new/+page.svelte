@@ -10,7 +10,6 @@ The form a new question category is created with. A saved category is created as
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { CategoryForm } from '#lib/admin/questions/components/index.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { CategoryFormActionResult } from '#lib/admin/questions/components/index.ts';
   import type { PageData } from './$types';
@@ -32,15 +31,14 @@ The form a new question category is created with. A saved category is created as
     data-testid="admin-questions-scope-failed" />
 {/snippet}
 
-<AdminPage title={t('adminApp.questions.category.newTitle')}>
+<AdminPage
+  title={t('adminApp.questions.category.newTitle')}
+  back={{
+    href: getRoute.current('AdminAppQuestions'),
+    label: t('adminApp.questions.category.back'),
+    testId: 'admin-question-category-back'
+  }}>
   <div class="gap-lg flex w-full flex-col">
-    <Button
-      href={getRoute.current('AdminAppQuestions')}
-      icon="previous"
-      iconPos="left"
-      class="w-auto self-start"
-      text={t('adminApp.questions.category.back')}
-      data-testid="admin-question-category-back" />
     {#if scopeChoices}
       <CategoryForm mode="new" elections={scopeChoices.elections} constituencies={scopeChoices.constituencies} {form} />
     {:else}

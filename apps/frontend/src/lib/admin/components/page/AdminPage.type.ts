@@ -1,28 +1,42 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { IconName } from '#lib/components/icon/index.ts';
+import type { ActionItem } from '../actionMenu';
 
 /**
- * The attributes are those `MainContent` takes for its outer element, which it types as a `main` element's.
+ * An action of the page beside its main ones.
  */
-export type AdminPageProps = SvelteHTMLElements['main'] & {
+export type PageTool = ActionItem & {
+  icon: IconName;
   /**
-   * The page's title, shown as its `h1` unless `heading` replaces it, and registered as the document and route title.
+   * Whether the button shows its label, not the icon alone. @default false
+   */
+  worded?: boolean;
+};
+
+export type AdminPageProps = Omit<SvelteHTMLElements['div'], 'title' | 'children'> & {
+  /**
+   * The page's title, shown as its `h1` and registered as the document and route title.
    */
   title: string;
+  /**
+   * The page the title's row leads back to, as a link above it.
+   */
+  back?: { href: string; label: string; testId?: string };
   /**
    * Optional prose below the title, such as the page's description or introduction, shown at reading width.
    */
   ingress?: Snippet;
   /**
-   * Optional content for the title block, replacing the default `h1`. The block then has no width cap, so a heading with title actions keeps its room.
+   * Optional main actions of the page, on the row of its title.
    */
-  heading?: Snippet;
+  actions?: Snippet;
   /**
-   * Optional primary actions shown at the bottom of the page.
+   * Further actions of the page, after `actions`: buttons where the page is wide, else a “…” menu.
    */
-  primaryActions?: Snippet;
+  tools?: ReadonlyArray<PageTool>;
   /**
-   * The page's content, in a column as wide as the page.
+   * The page's content. An element marked `wide`, such as a table, spans the page; everything else keeps the reading width.
    */
   children?: Snippet;
 };

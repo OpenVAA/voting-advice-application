@@ -30,5 +30,5 @@ The form in which every stored field, the image and the answers of a candidate o
       entityType: params.entityType,
       entityId: params.entityId
     }),
-    text: t('adminApp.entities.backToContestant')
+    label: t('adminApp.entities.backToContestant')
   }} />

@@ -298,26 +298,13 @@ describe('EntityFieldsForm', () => {
       expect(message!.querySelector('[data-testid$="-dismiss"]')).toBeNull();
     });
 
-    it('shows a given status above Save as a dismissible copy that is not a live region', () => {
-      const target = render(candidate, false, { message: 'saved text', tone: 'success', key: {} });
+    it('shows a given status before Save that is not a live region', () => {
+      const target = render(candidate, false, { message: 'saved text', tone: 'success' });
       const banner = row(target).querySelector<HTMLElement>('[data-testid="admin-contestant-fields-status"]')!;
       expect(banner.textContent).toContain('saved text');
       expect(banner.getAttribute('role')).toBeNull();
       expect(banner.getAttribute('aria-live')).toBeNull();
       expect(banner.compareDocumentPosition(save(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    it('hides the status on Dismiss message and moves focus to Save', () => {
-      const target = render(candidate, false, { message: 'refused text', tone: 'error', key: {} });
-      const submitted = vi.fn((event: Event) => event.preventDefault());
-      target.querySelector('form')!.addEventListener('submit', submitted);
-      target.querySelector<HTMLButtonElement>('[data-testid="admin-contestant-fields-status-dismiss"]')!.click();
-      flushSync();
-      expect(target.querySelector('[data-testid="admin-contestant-fields-status"]')!.textContent).not.toContain(
-        'refused text'
-      );
-      expect(document.activeElement).toBe(save(target));
-      expect(submitted).not.toHaveBeenCalled();
     });
 
     function save(target: HTMLElement): HTMLButtonElement {

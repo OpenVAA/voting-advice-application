@@ -55,9 +55,8 @@ One mail to many contestants: its texts, preview and sending while it is a draft
 </script>
 
 <AdminPage
-  title={t(
-    mailing?.kind === 'announcement' ? 'adminApp.mailings.announcement.name' : 'adminApp.mailings.editor.title'
-  )}>
+  title={t(mailing?.kind === 'announcement' ? 'adminApp.mailings.announcement.name' : 'adminApp.mailings.editor.title')}
+  back={{ href: listHref, label: t('adminApp.mailings.title'), testId: 'admin-mailing-back' }}>
   {#snippet ingress()}
     {#if mailing}
       <p data-testid="admin-mailing-group">
@@ -74,13 +73,6 @@ One mail to many contestants: its texts, preview and sending while it is a draft
   {/snippet}
 
   <div class="gap-lg flex w-full flex-col">
-    <Button
-      href={listHref}
-      icon="previous"
-      iconPos="left"
-      class="w-auto self-start"
-      text={t('adminApp.mailings.title')}
-      data-testid="admin-mailing-back" />
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="admin-mailing-announcer">
       {announcer.message}
     </div>

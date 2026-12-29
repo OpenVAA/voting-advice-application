@@ -44,6 +44,7 @@ The list page of a described collection: its title, its rows with a search, sort
   import CollectionTransferActions from './CollectionTransferActions.svelte';
   import { takeOutcome } from './outcomeParameter';
   import { cellText, rowName } from '../cellText';
+  import { transferTools } from '../transferTools';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { CollectionRow } from '#lib/api/adminWriter.ts';
   import type { CellContext } from '../cellText';
@@ -58,6 +59,7 @@ The list page of a described collection: its title, its rows with a search, sort
 
   /** The latest outcome, as the page banner shows it. */
   let status = $state('');
+  let transferDialogs = $state<CollectionTransferActions | undefined>();
 
   const cellContext = $derived<CellContext>({ t, locale: ctx.locale, names: data.page?.names ?? {} });
 
@@ -99,36 +101,32 @@ The list page of a described collection: its title, its rows with a search, sort
   {/if}
 {/snippet}
 
-{#snippet addButton()}
-  {#if newHref}
-    <Button
-      href={newHref}
-      variant="main"
-      icon="create"
-      class="w-auto"
-      text={t('adminApp.collections.list.add')}
-      data-testid="{collection.testId}-add" />
-  {/if}
-{/snippet}
-
-<AdminPage {...restProps} title={t(collection.texts.title)}>
+<AdminPage
+  {...restProps}
+  title={t(collection.texts.title)}
+  tools={data.page && transfer
+    ? transferTools({ t, testId: collection.testId, dialogs: () => transferDialogs })
+    : undefined}>
   {#snippet ingress()}
     {#if collection.texts.intro}
       <p>{t(collection.texts.intro)}</p>
     {/if}
   {/snippet}
+  {#snippet actions()}
+    {#if data.page && newHref}
+      <Button
+        href={newHref}
+        variant="main"
+        icon="add"
+        iconPos="left"
+        class="w-auto"
+        text={t('adminApp.collections.list.add')}
+        data-testid="{collection.testId}-add" />
+    {/if}
+  {/snippet}
 
   <div class="gap-md flex w-full flex-col">
     <StatusBanner tone="success" message={status} data-testid="{collection.testId}-status" />
-    {#if data.page}
-      <div class="gap-md flex flex-wrap items-center">
-        {@render addButton()}
-        {#if transfer}
-          <CollectionTransferActions {transfer} testId={collection.testId} onDone={(message) => (status = message)} />
-        {/if}
-      </div>
-    {/if}
-
     <CollectionList
       testIdPrefix={collection.testId}
       filters={{
@@ -164,3 +162,13 @@ The list page of a described collection: its title, its rows with a search, sort
       }} />
   </div>
 </AdminPage>
+
+{#if transfer}
+  <!-- bind: keep — transferDialogs is a $state single ref; the page's tools open it -->
+  <CollectionTransferActions
+    bind:this={transferDialogs}
+    dialogsOnly
+    {transfer}
+    testId={collection.testId}
+    onDone={(message) => (status = message)} />
+{/if}

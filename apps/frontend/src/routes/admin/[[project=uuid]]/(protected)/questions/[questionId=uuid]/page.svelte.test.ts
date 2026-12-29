@@ -36,14 +36,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
-vi.mock('#layouts/main/index.ts', () => ({
-  MainContent: (anchor: Comment, props: { title: string; children?: (anchor: unknown) => void }) => {
-    const heading = document.createElement('h1');
-    heading.tabIndex = -1;
-    heading.textContent = props.title;
-    anchor.before(heading);
-    props.children?.(anchor);
-  }
+vi.mock('#lib/contexts/layout/index.ts', () => ({
+  getLayoutContext: () => ({ setRouteTitle: () => undefined })
 }));
 vi.mock('$app/navigation', () => ({
   beforeNavigate: () => undefined,

@@ -38,14 +38,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
     darkMode: false
   })
 }));
-vi.mock('#layouts/main/index.ts', () => ({
-  MainContent: (
-    anchor: unknown,
-    props: { heading?: (anchor: unknown) => void; children?: (anchor: unknown) => void }
-  ) => {
-    props.heading?.(anchor);
-    props.children?.(anchor);
-  }
+vi.mock('#lib/contexts/layout/index.ts', () => ({
+  getLayoutContext: () => ({ setRouteTitle: () => undefined })
 }));
 const refreshAll = vi.hoisted(() => vi.fn(async (): Promise<void> => undefined));
 vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), refreshAll }));
@@ -372,7 +366,8 @@ describe('the links into the Contestant App', () => {
       const button = byTestId(target, id)!;
       expect(button.hasAttribute('href')).toBe(false);
       expect(button.getAttribute('aria-disabled')).toBe('true');
-      expect(button.getAttribute('aria-describedby')).toContain(REASON);
+      const reason = document.getElementById(button.getAttribute('aria-describedby')!.split(' ')[0]);
+      expect(reason?.textContent).toContain('adminApp.contestants.page.noContestantAppHost');
     }
   });
 

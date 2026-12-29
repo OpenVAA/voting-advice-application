@@ -10,7 +10,10 @@
       "inputLabel": "{field} ({language})"
     },
     "errorSummary": {
-      "heading": "Jätkamiseks paranda need väljad"
+      "heading": "Jätkamiseks paranda need väljad",
+      "toFix": "Vajab parandamist: {count}",
+      "show": "Näita",
+      "hide": "Peida"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +26,9 @@
     },
     "formActions": {
       "label": "Salvestamise toimingud",
-      "unchanged": "Salvestamiseks pole muudatusi."
+      "unchanged": "Salvestamiseks pole muudatusi.",
+      "unsaved": "Salvestamata muudatused",
+      "saving": "Salvestamine…"
     },
     "picker": {
       "placeholder": "Otsimiseks kirjuta",
@@ -72,6 +77,9 @@
       "noNomination": "Kinnitatud kandideerimist ei ole.",
       "noneUnder": "Selle all ei ole ühtegi kinnitatud kandideerimisega kandidaati ega erakonda.",
       "notOpen": "Valimiskompass ei ole valijatele avatud."
+    },
+    "actionMenu": {
+      "more": "Rohkem toiminguid"
     }
   }
 }

@@ -4,7 +4,6 @@
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { ADMIN_FEATURES } from '#lib/admin/features.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
 
   ////////////////////////////////////////////////////////////////////////
@@ -39,30 +38,23 @@
   }
 </script>
 
-<AdminPage title={t('adminApp.jobs.title')}>
+<AdminPage
+  title={t('adminApp.jobs.title')}
+  tools={[
+    {
+      label: t('adminApp.jobs.emergencyCleanup'),
+      icon: 'warning',
+      worded: true,
+      danger: true,
+      onSelect: () => cleanupDialog?.openModal(),
+      testId: 'admin-jobs-emergency-cleanup'
+    }
+  ]}>
   {#if abortError}
     <StatusBanner mode="alert" tone="error" message={abortError} data-testid="admin-jobs-abort-all-failed" />
   {/if}
 
-  {#snippet primaryActions()}
-    <div class="flex gap-2">
-      <Button
-        text={t('adminApp.jobs.emergencyCleanup')}
-        color="warning"
-        onclick={() => cleanupDialog?.openModal()}
-        data-testid="admin-jobs-emergency-cleanup" />
-    </div>
-    <!-- bind: keep — cleanupDialog is a $state single ref; read in the trigger's handler -->
-    <ConfirmDialog
-      bind:this={cleanupDialog}
-      destructive
-      title={t('adminApp.jobs.confirmAbortAll')}
-      confirmLabel={t('adminApp.jobs.emergencyCleanup')}
-      onConfirm={performEmergencyCleanup}
-      confirmTestId="admin-jobs-emergency-cleanup-confirm" />
-  {/snippet}
-
-  <div class="px-1">
+  <div class="wide">
     <div class="card bg-base-100 shadow-xl">
       <div class="card-body">
         <h2 class="card-title text-base-content">{t('adminApp.jobs.systemHealth')}</h2>
@@ -98,9 +90,9 @@
     </div>
   </div>
 
-  <div class="gap-lg flex w-full px-1">
+  <div class="gap-lg flex w-full">
     <!-- Main Content - Features list -->
-    <div class="gap-lg flex w-3/4 flex-col">
+    <div class="gap-lg wide flex w-full flex-col">
       {#each ADMIN_FEATURES as feature}
         <div class="relative">
           <FeatureJobs {feature} />
@@ -109,3 +101,12 @@
     </div>
   </div>
 </AdminPage>
+
+<!-- bind: keep — cleanupDialog is a $state single ref; read in the tool's handler -->
+<ConfirmDialog
+  bind:this={cleanupDialog}
+  destructive
+  title={t('adminApp.jobs.confirmAbortAll')}
+  confirmLabel={t('adminApp.jobs.emergencyCleanup')}
+  onConfirm={performEmergencyCleanup}
+  confirmTestId="admin-jobs-emergency-cleanup-confirm" />

@@ -214,7 +214,7 @@
     {:else if data.programs.length === 0}
       <EmptyState message={t('adminApp.programs.list.empty')} />
     {:else}
-      <ul class="gap-md flex w-full max-w-xl flex-col" data-testid="programs-list">
+      <ul class="gap-md flex w-full flex-col" data-testid="programs-list">
         {#each data.programs as program (program.id)}
           {@const reached = program.access?.projects.filter(({ programs_on: on }) => on) ?? []}
           {@const switchedOff = program.access?.projects.filter(({ programs_on: on }) => !on) ?? []}

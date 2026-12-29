@@ -12,9 +12,10 @@ function t(key: string): string {
 
 const mocks = vi.hoisted(() => ({ goto: vi.fn(async () => undefined) }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => ({ t, locale: 'en' }) }));
+vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t }) }));
 vi.mock('#lib/contexts/utils/pageProject.ts', () => ({ requirePageProjectId: () => 'project' }));
-vi.mock('#layouts/main/index.ts', () => ({
-  MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
+vi.mock('#lib/contexts/layout/index.ts', () => ({
+  getLayoutContext: () => ({ setRouteTitle: () => undefined })
 }));
 vi.mock('#lib/admin/nominations/officialList/components/index.ts', () => ({ OfficialList: () => ({}) }));
 vi.mock('$app/navigation', () => ({ goto: mocks.goto }));

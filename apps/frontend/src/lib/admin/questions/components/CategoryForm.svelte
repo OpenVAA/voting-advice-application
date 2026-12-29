@@ -24,7 +24,7 @@ A question category as an admin creates or edits it, saved by the Commands `crea
 ### Usage
 
 ```tsx
-<CategoryForm mode="edit" category={data.category} answerTotal={data.answerTotal} elections={data.elections} constituencies={data.constituencies} {form} status={saved ? { message: saved, key: form } : undefined} />
+<CategoryForm mode="edit" category={data.category} answerTotal={data.answerTotal} elections={data.elections} constituencies={data.constituencies} {form} status={saved ? { message: saved } : undefined} />
 ```
 -->
 

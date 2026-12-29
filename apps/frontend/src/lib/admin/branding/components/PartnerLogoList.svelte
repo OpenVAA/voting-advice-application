@@ -205,7 +205,7 @@ The branding editor's partner logos, in their order: each entry with its light a
                 dismissible
                 tone={status.tone ?? 'success'}
                 message={status.message}
-                dismissKey={status.key ?? status}
+                dismissKey={status}
                 focusAfterDismiss={() =>
                   root?.querySelector<HTMLElement>(
                     `[data-partner-id="${entry.id}"] [data-testid="branding-partner-logo-edit"]`

@@ -46,8 +46,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
     darkMode: false
   })
 }));
-vi.mock('#layouts/main/index.ts', () => ({
-  MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
+vi.mock('#lib/contexts/layout/index.ts', () => ({
+  getLayoutContext: () => ({ setRouteTitle: () => undefined })
 }));
 vi.mock('#lib/admin/components/jobs/index.ts', () => ({ FeatureJobs: () => undefined }));
 const languageSelector = vi.hoisted(() => vi.fn());

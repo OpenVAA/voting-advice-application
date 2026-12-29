@@ -1,5 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { ErrorSummaryItem } from '../errorSummary';
 import type { StatusBannerTone } from '../statusBanner';
 
 export type FormActionsProps = SvelteHTMLElements['div'] &
@@ -29,6 +30,10 @@ export type FormActionsProps = SvelteHTMLElements['div'] &
      */
     submitDescribedBy?: string;
     /**
+     * Whether there is something to save. When given, the bar is shown only while there is, or while it has something to say; left out, it is always shown.
+     */
+    dirty?: boolean;
+    /**
      * Whether the save is running: Save shows loading and Cancel is disabled. @default false
      */
     pending?: boolean;
@@ -53,19 +58,27 @@ export type FormActionsProps = SvelteHTMLElements['div'] &
      */
     onCancel?: () => void;
     /**
-     * The outcome of the latest save, shown in a banner above the buttons.
+     * The errors of the fields, in the order of the form.
+     */
+    errors?: ReadonlyArray<ErrorSummaryItem>;
+    /**
+     * What is new for each refused save, which then moves focus to its errors.
+     */
+    errorsKey?: unknown;
+    /**
+     * The outcome of the latest save, shown beside the buttons.
      */
     status?: FormStatus;
     /**
-     * Whether the status banner is a live region. A caller that remounts the form passes `false`: the banner is then a visible, dismissible copy, and the caller announces the status from an always-mounted live region of its own. @default true
+     * Whether the status is a live region. A caller that remounts the form passes `false` and announces the status from an always-mounted live region of its own. @default true
      */
     statusLive?: boolean;
     /**
-     * Further messages above the status, such as an error summary or a static banner naming why Save is disabled.
+     * Further messages above the row, such as a conflict with its choices or a static banner naming why Save is disabled.
      */
     messages?: Snippet;
     /**
-     * Whether the row sticks to the bottom of the viewport while its container is on screen. @default true
+     * Whether the bar spans the page and sticks to the bottom of the viewport while its container is on screen. @default true
      */
     sticky?: boolean;
     /**
@@ -77,9 +90,13 @@ export type FormActionsProps = SvelteHTMLElements['div'] &
      */
     cancelTestId?: string;
     /**
-     * The test id of the status banner; its dismiss button gets this id with `-dismiss`.
+     * The test id of the status.
      */
     statusTestId?: string;
+    /**
+     * The test id of the errors.
+     */
+    errorsTestId?: string;
   };
 
 /**
@@ -91,13 +108,9 @@ export type FormStatus = {
    */
   message: string;
   /**
-   * The tone of the banner. @default 'success'
+   * The tone of the outcome. @default 'success'
    */
   tone?: StatusBannerTone;
-  /**
-   * What a dismissal of the status hides, new per save so that an identical outcome shows again. @default the status object itself
-   */
-  key?: unknown;
 };
 
 /**

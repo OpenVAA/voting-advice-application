@@ -19,6 +19,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   import { CONTESTANT_ACCOUNT_STATES, CONTESTANT_LAST_SIGN_INS, CONTESTANT_UNANSWERED } from '@openvaa/app-shared';
   import { onMount } from 'svelte';
   import { CollectionTransferActions, takeOutcome } from '#lib/admin/collections/components/index.ts';
+  import { transferTools } from '#lib/admin/collections/transferTools.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { createRowSelection } from '#lib/admin/components/selection/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
@@ -54,6 +55,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
   /** What was done on the page, or that a contestant was deleted just before it was opened. */
   let status = $state.raw({ text: '' });
+  let transferDialogs = $state<CollectionTransferActions | undefined>();
   onMount(() => {
     if (takeOutcome() === 'deleted') status = { text: t('adminApp.entities.contestantDeleted') };
   });
@@ -218,9 +220,23 @@ The project's candidates and parties, one tab each, searched, filtered and paged
     onDone={handleBulkDone} />
 {/snippet}
 
-<AdminPage title={t('adminApp.contestants.title')}>
+<AdminPage
+  title={t('adminApp.contestants.title')}
+  tools={listPage ? transferTools({ t, testId: 'admin-contestants', dialogs: () => transferDialogs }) : undefined}>
   {#snippet ingress()}
     <p>{t('adminApp.contestants.intro')}</p>
+  {/snippet}
+  {#snippet actions()}
+    {#if listPage}
+      <Button
+        href={getRoute.current({ route: 'AdminAppContestantNew', entityType: data.query.tab })}
+        variant="main"
+        icon="add"
+        iconPos="left"
+        class="w-auto"
+        text={t(`adminApp.entities.${data.query.tab}s.newTitle`)}
+        data-testid="admin-contestants-add" />
+    {/if}
   {/snippet}
 
   <div class="gap-md flex w-full flex-col">
@@ -234,21 +250,6 @@ The project's candidates and parties, one tab each, searched, filtered and paged
       data-testid="admin-contestants-tabs" />
 
     <div {...panel}>
-      {#if listPage}
-        <div class="mb-md gap-md flex flex-wrap items-center">
-          <Button
-            href={getRoute.current({ route: 'AdminAppContestantNew', entityType: data.query.tab })}
-            variant="main"
-            icon="create"
-            class="w-auto"
-            text={t(`adminApp.entities.${data.query.tab}s.newTitle`)}
-            data-testid="admin-contestants-add" />
-          <CollectionTransferActions
-            transfer={ENTITY_TRANSFER}
-            testId="admin-contestants"
-            onDone={(text) => (status = { text })} />
-        </div>
-      {/if}
       <ContestantList
         type={data.query.tab}
         filters={{
@@ -273,3 +274,11 @@ The project's candidates and parties, one tab each, searched, filtered and paged
     </div>
   </div>
 </AdminPage>
+
+<!-- bind: keep — transferDialogs is a $state single ref; the page's tools open it -->
+<CollectionTransferActions
+  bind:this={transferDialogs}
+  dialogsOnly
+  transfer={ENTITY_TRANSFER}
+  testId="admin-contestants"
+  onDone={(text) => (status = { text })} />

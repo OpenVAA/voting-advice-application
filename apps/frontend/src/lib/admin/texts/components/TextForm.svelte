@@ -135,7 +135,7 @@ The form of one text of the apps: an `EditorForm` with a field per language of t
   errors={summaryItems}
   refusal={form?.type === 'error' ? t('adminApp.collections.editor.writeFailed') : undefined}
   reply={form}
-  status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved'), key: form } : undefined}>
+  status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved') } : undefined}>
   <div class="gap-lg flex flex-col">
     {#if parameters.length > 0}
       <p data-testid="admin-text-parameters">

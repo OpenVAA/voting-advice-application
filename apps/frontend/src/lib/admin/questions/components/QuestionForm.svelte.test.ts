@@ -1,5 +1,5 @@
 /**
- * `QuestionForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the new and the edit form with the summary band, the live note and the answered-type note; the missing-translation lines and the Before-publishing line as the admin types; the type switch keeping typed choices and seeding two for a new choice question; the category options, the scope line and the outside-scope warning; the browser validation with the error summary; a published question's not-ready refusal in the error summary, linked to the fields it names, and its Before-publishing line saying what a save needs; the semantic-change confirmation before a save that changes what stored answers mean, also on the server's `confirm` reply; the conflict banner with Reload question and Save question again; one banner per refusal; the leave guard and the browser's unload prompt while the form is dirty; the save row with Cancel, Save question idle until a change and the status, refusals, conflict banner and error summary above it; and no axe violation in each state.
+ * `QuestionForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the new and the edit form with the summary band, the live note and the answered-type note; the missing-translation lines and the Before-publishing line as the admin types; the type switch keeping typed choices and seeding two for a new choice question; the category options, the scope line and the outside-scope warning; the browser validation with the error summary; a published question's not-ready refusal in the error summary, linked to the fields it names, and its Before-publishing line saying what a save needs; the semantic-change confirmation before a save that changes what stored answers mean, also on the server's `confirm` reply; the conflict banner with Reload question and Save question again; one banner per refusal; the leave guard and the browser's unload prompt while the form is dirty; the save row with Cancel, shown from the first change, and the status, refusals, conflict banner and error summary above it; and no axe violation in each state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -167,6 +167,12 @@ afterEach(() => {
   requestSubmit.mockClear();
   onreload.mockClear();
 });
+
+/** Unfold the errors of a summary. */
+function openErrors(summary: HTMLElement): void {
+  byTestId(summary, 'admin-error-summary-toggle')!.click();
+  flushSync();
+}
 
 function render(props: Partial<QuestionFormProps> = {}): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
@@ -479,6 +485,7 @@ describe('QuestionForm — validation', () => {
     const summary = byTestId(target, 'admin-question-editor-errors')!;
     expect(summary).not.toBeNull();
     expect(document.activeElement).toBe(summary);
+    openErrors(summary);
     const links = [...summary.querySelectorAll('a')];
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       `${E}.errors.nameMissing{"language":"${lang('en')}"}`,
@@ -516,6 +523,7 @@ describe('QuestionForm — validation', () => {
     });
     await settle();
     const summary = byTestId(target, 'admin-question-editor-errors')!;
+    openErrors(summary);
     const links = [...summary.querySelectorAll('a')];
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       t(`${E}.notReady`, { reasons: t(`${Q}.readiness.nameMissing`, { languages: lang('sv') }) }),
@@ -813,8 +821,6 @@ describe('QuestionForm — leave guard', () => {
 });
 
 describe('QuestionForm — save row', () => {
-  const UNCHANGED = 'adminApp.components.formActions.unchanged';
-
   function row(root: ParentNode): HTMLElement {
     return root.querySelector<HTMLElement>('[role="group"][aria-label="adminApp.components.formActions.label"]')!;
   }
@@ -823,10 +829,8 @@ describe('QuestionForm — save row', () => {
     return byTestId(root, 'admin-question-editor-cancel')!;
   }
 
-  function expectIdle(save: HTMLElement): void {
-    expect(save.getAttribute('aria-disabled')).toBe('true');
-    const reason = document.getElementById(save.getAttribute('aria-describedby')?.split(' ')[0] ?? '');
-    expect(reason?.textContent?.trim()).toBe(UNCHANGED);
+  function isShown(root: ParentNode): boolean {
+    return !row(root).classList.contains('invisible');
   }
 
   it('is the last child of the form, with Cancel before Save question', () => {
@@ -840,22 +844,14 @@ describe('QuestionForm — save row', () => {
     expect(cancel.compareDocumentPosition(saveButton(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('keeps Save question idle with its reason while the stored question is unchanged, and a press submits nothing', async () => {
+  it('shows the row only while the stored question differs from the fields', async () => {
     const target = renderEdit();
-    const save = saveButton(target);
-    expectIdle(save);
-    const submitted = vi.fn((event: Event) => event.preventDefault());
-    byTestId(target, 'admin-question-editor-form')!.addEventListener('submit', submitted);
-    save.click();
-    await settle();
-    expect(submitted).not.toHaveBeenCalled();
-
+    expect(isShown(target)).toBe(false);
     const name = field<HTMLTextAreaElement>(target, 'admin-question-editor-name-en');
     await typeInto(name, 'Taxes must rise');
-    expect(save.getAttribute('aria-disabled')).toBeNull();
-    expect(target.textContent).not.toContain(UNCHANGED);
+    expect(isShown(target)).toBe(true);
     await typeInto(name, 'Taxes should rise');
-    expectIdle(save);
+    expect(isShown(target)).toBe(false);
     await expectNoAxeViolations(target);
   });
 
@@ -868,11 +864,8 @@ describe('QuestionForm — save row', () => {
     expect(save.getAttribute('aria-disabled')).toBeNull();
   });
 
-  it('keeps Add question idle on an empty new question until something is entered', async () => {
-    const target = render();
-    expectIdle(saveButton(target));
-    await typeInto(field(target, 'admin-question-editor-name-en'), 'A new question');
-    expect(saveButton(target).getAttribute('aria-disabled')).toBeNull();
+  it('shows the row from the start on a new question', () => {
+    expect(isShown(render())).toBe(true);
   });
 
   it('Cancel returns to the questions list without the leave dialog, even with unsaved changes', async () => {
@@ -893,17 +886,13 @@ describe('QuestionForm — save row', () => {
     expect(openDialog()).toBeUndefined();
   });
 
-  it('shows the status above Save question as a dismissible copy that returns focus to Save question', async () => {
-    const target = renderEdit({ status: { message: 'Saved it', key: 1 } });
+  it('shows the status before Save question', () => {
+    const target = renderEdit({ status: { message: 'Saved it' } });
     const status = byTestId(target, 'admin-question-editor-status')!;
     expect(row(target).contains(status)).toBe(true);
     expect(status.getAttribute('role')).toBeNull();
     expect(status.textContent?.trim()).toBe('Saved it');
     expect(status.compareDocumentPosition(saveButton(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    byTestId(target, 'admin-question-editor-status-dismiss')!.click();
-    await settle();
-    expect(status.textContent?.trim()).toBe('');
-    expect(document.activeElement).toBe(saveButton(target));
   });
 
   it('shows a refusal in the row above Save question, dismissible', async () => {
@@ -925,13 +914,12 @@ describe('QuestionForm — save row', () => {
     expect(byTestId(target, 'admin-question-editor-conflict-dismiss')).toBeNull();
   });
 
-  it('shows the error summary in the row above Save question, not dismissible, and focuses it', async () => {
+  it('shows the error summary in the row, and focuses it', async () => {
     const target = render();
     await typeInto(field(target, 'admin-question-editor-name-en'), ' ');
     expect(await submit()).toBeUndefined();
     const summary = byTestId(target, 'admin-question-editor-errors')!;
     expect(row(target).contains(summary)).toBe(true);
     expect(document.activeElement).toBe(summary);
-    expect(summary.querySelector('button')).toBeNull();
   });
 });

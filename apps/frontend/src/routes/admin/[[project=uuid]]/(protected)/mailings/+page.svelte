@@ -71,16 +71,19 @@ The mails to many contestants, the newest first: drafts, those being sent and th
   {#snippet ingress()}
     <p>{t('adminApp.mailings.intro')}</p>
   {/snippet}
-
-  <div class="gap-md flex w-full flex-col">
-    <StatusBanner tone="success" message={status.text} dismissKey={status} data-testid="admin-mailings-status" />
+  {#snippet actions()}
     <Button
       href={getRoute.current('AdminAppContestants')}
       variant="main"
-      icon="create"
-      class="w-auto self-start"
+      icon="add"
+      iconPos="left"
+      class="w-auto"
       text={t('adminApp.mailings.choose')}
       data-testid="admin-mailings-choose" />
+  {/snippet}
+
+  <div class="gap-md flex w-full flex-col">
+    <StatusBanner tone="success" message={status.text} dismissKey={status} data-testid="admin-mailings-status" />
     <CollectionList
       testIdPrefix="admin-mailings"
       rows={data.rows ?? undefined}

@@ -10,7 +10,10 @@
       "inputLabel": "{field} ({language})"
     },
     "errorSummary": {
-      "heading": "Verbessert dës Felder, fir weiderzefueren"
+      "heading": "Verbessert dës Felder, fir weiderzefueren",
+      "toFix": "Ze korrigéieren: {count}",
+      "show": "Weisen",
+      "hide": "Verstoppen"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +26,9 @@
     },
     "formActions": {
       "label": "Späicheraktiounen",
-      "unchanged": "Keng Ännerungen ze späicheren."
+      "unchanged": "Keng Ännerungen ze späicheren.",
+      "unsaved": "Net gespäichert Ännerungen",
+      "saving": "Gëtt gespäichert…"
     },
     "picker": {
       "placeholder": "Tippt fir ze sichen",
@@ -72,6 +77,9 @@
       "noNomination": "Et gëtt keng bestätegt Nominatioun.",
       "noneUnder": "Kee Kandidat a keng Partei mat enger bestätegter Nominatioun gehéiert derzou.",
       "notOpen": "D’App ass net op fir d’Wieler."
+    },
+    "actionMenu": {
+      "more": "Méi Aktiounen"
     }
   }
 }

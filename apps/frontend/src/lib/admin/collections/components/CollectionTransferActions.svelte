@@ -4,11 +4,18 @@
 
 The Import and Export buttons of a page and the dialogs they open.
 
+A page that has them among the tools of its `AdminPage` mounts this with `dialogsOnly` and gives its instance to `transferTools`.
+
 ### Properties
 
 - `transfer`: the description of the export and import.
 - `testId`: the start of the `data-testid`s.
+- `dialogsOnly`: whether the buttons are left out. Default: `false`
 - `onDone`: called with what was done, in words. A saved import has read the page's data again by then.
+
+### Methods
+
+- `openImport()`, `openExport()`: open the dialogs.
 
 ### Tracking events
 
@@ -33,7 +40,7 @@ The Import and Export buttons of a page and the dialogs they open.
   import { ExportDialog, ImportDialog } from '../import/components';
   import type { CollectionTransferActionsProps } from './CollectionTransferActions.type';
 
-  let { transfer, testId, onDone }: CollectionTransferActionsProps = $props();
+  let { transfer, testId, dialogsOnly = false, onDone }: CollectionTransferActionsProps = $props();
 
   // `t` and `track` are stable references.
   const { t, track } = getAdminContext();
@@ -41,24 +48,34 @@ The Import and Export buttons of a page and the dialogs they open.
 
   let importDialog = $state<ImportDialog | undefined>();
   let exportDialog = $state<ExportDialog | undefined>();
+
+  export function openImport(): void {
+    importDialog?.openModal();
+  }
+
+  export function openExport(): void {
+    exportDialog?.openModal();
+  }
 </script>
 
-<Button
-  type="button"
-  icon="upload"
-  iconPos="left"
-  class="w-auto"
-  text={t('adminApp.collections.list.import')}
-  onclick={() => importDialog?.openModal()}
-  data-testid="{testId}-import" />
-<Button
-  type="button"
-  icon="download"
-  iconPos="left"
-  class="w-auto"
-  text={t('adminApp.collections.list.export')}
-  onclick={() => exportDialog?.openModal()}
-  data-testid="{testId}-export" />
+{#if !dialogsOnly}
+  <Button
+    type="button"
+    icon="upload"
+    iconPos="left"
+    class="w-auto"
+    text={t('adminApp.collections.list.import')}
+    onclick={openImport}
+    data-testid="{testId}-import" />
+  <Button
+    type="button"
+    icon="download"
+    iconPos="left"
+    class="w-auto"
+    text={t('adminApp.collections.list.export')}
+    onclick={openExport}
+    data-testid="{testId}-export" />
+{/if}
 
 <!-- bind: keep — importDialog is a $state single ref; Import opens it imperatively -->
 <ImportDialog

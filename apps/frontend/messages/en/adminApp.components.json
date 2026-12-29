@@ -10,7 +10,10 @@
       "inputLabel": "{field} ({language})"
     },
     "errorSummary": {
-      "heading": "Correct these fields to continue"
+      "heading": "Correct these fields to continue",
+      "toFix": "Things to fix: {count}",
+      "show": "Show",
+      "hide": "Hide"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +26,9 @@
     },
     "formActions": {
       "label": "Save actions",
-      "unchanged": "No changes to save."
+      "unchanged": "No changes to save.",
+      "unsaved": "Unsaved changes",
+      "saving": "Saving…"
     },
     "picker": {
       "placeholder": "Type to search",
@@ -72,6 +77,9 @@
       "noNomination": "It has no confirmed nomination.",
       "noneUnder": "No candidate or party with a confirmed nomination is listed under it.",
       "notOpen": "The Voter App is not open."
+    },
+    "actionMenu": {
+      "more": "More actions"
     }
   }
 }

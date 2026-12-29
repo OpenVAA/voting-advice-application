@@ -209,7 +209,7 @@ describe('SetupWizard', () => {
     await click('admin-setup-election-add');
     await type('#setup-election-1-name-en', 'C');
     await submit();
-    for (let i = 0; i < 3; i += 1) await submit();
+    for (let i = 0; i < 4; i += 1) await submit();
     expect((await submit())?.elections.map(({ number }) => number)).toEqual([1, 3]);
   });
 

@@ -63,7 +63,7 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
     {/if}
   {/snippet}
 
-  <div class="gap-lg mx-auto flex w-full max-w-xl flex-col">
+  <div class="gap-lg flex w-full flex-col">
     <StatusBanner
       tone="success"
       dismissible={false}

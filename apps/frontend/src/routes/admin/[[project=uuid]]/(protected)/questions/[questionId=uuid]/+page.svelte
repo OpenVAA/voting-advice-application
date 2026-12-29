@@ -12,7 +12,6 @@ One question's editor: its texts in every project locale, its type, choices and 
   import { QuestionForm } from '#lib/admin/questions/components/index.ts';
   import { categoryTitle, questionTitle } from '#lib/admin/questions/labels.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { goto } from '$app/navigation';
@@ -109,15 +108,14 @@ One question's editor: its texts in every project locale, its type, choices and 
     data-testid="admin-questions-scope-failed" />
 {/snippet}
 
-<AdminPage title={t('adminApp.questions.editor.editTitle', { question: questionName })}>
+<AdminPage
+  title={t('adminApp.questions.editor.editTitle', { question: questionName })}
+  back={{
+    href: getRoute.current('AdminAppQuestions'),
+    label: t('adminApp.questions.category.back'),
+    testId: 'admin-question-editor-back'
+  }}>
   <div class="gap-lg flex w-full flex-col">
-    <Button
-      href={getRoute.current('AdminAppQuestions')}
-      icon="previous"
-      iconPos="left"
-      class="w-auto self-start"
-      text={t('adminApp.questions.category.back')}
-      data-testid="admin-question-editor-back" />
     <div
       class="sr-only"
       role="status"

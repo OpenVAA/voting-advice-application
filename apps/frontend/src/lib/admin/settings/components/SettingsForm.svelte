@@ -247,7 +247,7 @@ The form of one group of settings: an `EditorForm` with the control of every set
   errors={summaryItems}
   {refusal}
   reply={form}
-  status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved'), key: form } : undefined}>
+  status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved') } : undefined}>
   <div class="gap-xl flex flex-col">
     {#each group.fields as field (keyOf(field))}
       {@const key = keyOf(field)}

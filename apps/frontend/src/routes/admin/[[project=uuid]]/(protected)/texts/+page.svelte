@@ -13,6 +13,7 @@ The words of the apps, searched by what they say or by key. Each text links to t
 <script lang="ts">
   import { onMount } from 'svelte';
   import { CollectionTransferActions, takeOutcome } from '#lib/admin/collections/components/index.ts';
+  import { transferTools } from '#lib/admin/collections/transferTools.ts';
   import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
@@ -38,6 +39,7 @@ The words of the apps, searched by what they say or by key. Each text links to t
   const { t, getRoute, track, commands } = ctx;
 
   let status = $state.raw({ text: '' });
+  let transferDialogs = $state<CollectionTransferActions | undefined>();
   let removeDialog = $state<ConfirmDialog | undefined>();
 
   const list = $derived(data.page);
@@ -101,7 +103,9 @@ The words of the apps, searched by what they say or by key. Each text links to t
   {/if}
 {/snippet}
 
-<AdminPage title={t('adminApp.texts.title')}>
+<AdminPage
+  title={t('adminApp.texts.title')}
+  tools={list ? transferTools({ t, testId: 'admin-texts', dialogs: () => transferDialogs }) : undefined}>
   {#snippet ingress()}
     <p>{t('adminApp.texts.intro')}</p>
   {/snippet}
@@ -109,12 +113,6 @@ The words of the apps, searched by what they say or by key. Each text links to t
   <div class="gap-md flex w-full flex-col">
     <StatusBanner tone="success" message={status.text} dismissKey={status} data-testid="admin-texts-status" />
     {#if list}
-      <div class="gap-md flex flex-wrap items-center">
-        <CollectionTransferActions
-          transfer={TEXT_TRANSFER}
-          testId="admin-texts"
-          onDone={(text) => (status = { text })} />
-      </div>
       {#if list.broken > 0}
         <StatusBanner mode="static" tone="warning" data-testid="admin-texts-broken">
           {t('adminApp.texts.broken', { count: list.broken })}
@@ -190,6 +188,14 @@ The words of the apps, searched by what they say or by key. Each text links to t
       }} />
   </div>
 </AdminPage>
+
+<!-- bind: keep — transferDialogs is a $state single ref; the page's tools open it -->
+<CollectionTransferActions
+  bind:this={transferDialogs}
+  dialogsOnly
+  transfer={TEXT_TRANSFER}
+  testId="admin-texts"
+  onDone={(text) => (status = { text })} />
 
 <!-- bind: keep — removeDialog is a $state single ref; Remove opens it imperatively -->
 <ConfirmDialog

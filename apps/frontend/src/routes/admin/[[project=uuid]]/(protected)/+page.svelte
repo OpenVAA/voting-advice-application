@@ -21,7 +21,7 @@ Main landing page for admin section showing the tools the project offers in grou
     <p>{t('adminApp.common.mailLanguage')}</p>
   {/snippet}
 
-  <div class="gap-lg mx-auto flex w-full max-w-xl flex-col">
+  <div class="gap-lg flex w-full flex-col">
     <SuspendedNotice />
     {#if page.data.setupState === 'new' || page.data.setupState === 'again'}
       <div class="gap-md flex flex-col" data-testid="admin-home-setup">

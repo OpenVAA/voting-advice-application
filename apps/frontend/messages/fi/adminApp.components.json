@@ -10,7 +10,10 @@
       "inputLabel": "{field} ({language})"
     },
     "errorSummary": {
-      "heading": "Korjaa nämä kentät jatkaaksesi"
+      "heading": "Korjaa nämä kentät jatkaaksesi",
+      "toFix": "Korjattavaa: {count}",
+      "show": "Näytä",
+      "hide": "Piilota"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +26,9 @@
     },
     "formActions": {
       "label": "Tallennustoiminnot",
-      "unchanged": "Ei tallennettavia muutoksia."
+      "unchanged": "Ei tallennettavia muutoksia.",
+      "unsaved": "Tallentamattomia muutoksia",
+      "saving": "Tallennetaan…"
     },
     "picker": {
       "placeholder": "Hae kirjoittamalla",
@@ -72,6 +77,9 @@
       "noNomination": "Vahvistettua ehdokkuutta ei ole.",
       "noneUnder": "Sen alla ei ole ehdokasta tai puoluetta, jonka ehdokkuus on vahvistettu.",
       "notOpen": "Vaalikone ei ole avoinna äänestäjille."
+    },
+    "actionMenu": {
+      "more": "Lisää toimintoja"
     }
   }
 }

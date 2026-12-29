@@ -4,8 +4,8 @@
 
 The form in which one row of a collection is created or edited in the Admin App, saved by a Command: everything but the fields.
 
-- **Save row:** the form ends in the kit's `FormActions`, which stays at the bottom of the window while the form is on screen: Cancel, the save button and, above them, the messages about the save. The save button is idle, with the reason No changes to save, while the fields and `edits` equal what the form was mounted with or last saved.
-- **Refused saves:** the errors of the fields are listed in an error summary, which takes focus once per refused save; any other refusal is a dismissible alert.
+- **Save bar:** the form ends in the kit's `FormActions`, which stays at the bottom of the window while the form is on screen. For a row that exists it is shown once the fields or `edits` differ from what the form was mounted with or last saved, or there is an outcome to tell; for a new row, always.
+- **Refused saves:** the errors of the fields are one line of the bar, which takes focus once per refused save and leads to each field; any other refusal is a dismissible alert.
 - **Versions:** the form carries the version it was loaded with. After a save over a newer one it says so with Reload, keeps what the admin wrote, and saves again over the newer version.
 - **Leaving:** while there are unsaved changes, a navigation away is held by a dialog. Cancel in it keeps everything and focuses the save button. Closing the tab uses the browser's own prompt, and Log out asks first. The form's own Cancel leaves without asking.
 - **Questions of the editor's own:** a `check` runs before each save. When it has to ask something first, it opens its dialog and answers `ask`, and the dialog's confirmation calls `submitConfirmed`, which makes that one save a confirmed one.
@@ -55,7 +55,6 @@ The form in which one row of a collection is created or edited in the Admin App,
   import { concatClass } from '#lib/utils/components.ts';
   import { refreshAll } from '$app/navigation';
   import { LeaveDialog } from '../dialog';
-  import { ErrorSummary } from '../errorSummary';
   import { FormActions } from '../formActions';
   import { StatusBanner } from '../statusBanner';
   import type { CommandFormSubmit } from '#lib/commands/index.ts';
@@ -112,7 +111,8 @@ The form in which one row of a collection is created or edited in the Admin App,
     mountedResubmittable: resubmittable,
     mountedSaved: saved
   }));
-  const idle = $derived(!dirty && !conflict && !mountedResubmittable);
+  /** Whether the save bar has something to save. Undefined for a new row nobody has written in, whose bar is shown all the same. */
+  const saveable = $derived(dirty || conflict || mountedResubmittable || (version === undefined ? undefined : false));
 
   let leaveDialog = $state<LeaveDialog | undefined>();
 
@@ -224,48 +224,48 @@ The form in which one row of a collection is created or edited in the Admin App,
     {submitLabel}
     submitId={saveId}
     pending={saving}
-    submitDisabled={idle}
-    submitDisabledReason={t('adminApp.components.formActions.unchanged')}
+    dirty={saveable}
+    {errors}
+    errorsKey={answered}
     onCancel={() => leave(cancelHref)}
     {status}
     statusLive={false}
     submitTestId="{testIdPrefix}-save"
     cancelTestId="{testIdPrefix}-cancel"
-    statusTestId="{testIdPrefix}-status">
-    {#snippet messages()}
-      {#key answered}
-        <ErrorSummary {errors} data-testid="{testIdPrefix}-errors" />
-      {/key}
-      {#if conflict}
-        <StatusBanner
-          mode="alert"
-          tone="warning"
-          dismissible={false}
-          message={t(
-            editsOnly ? 'adminApp.components.editorForm.conflictEditsOnly' : 'adminApp.components.editorForm.conflict'
-          )}
-          data-testid="{testIdPrefix}-conflict">
-          <Button
-            type="button"
-            class="w-auto"
-            text={t('adminApp.components.editorForm.reload')}
-            onclick={reload}
-            data-testid="{testIdPrefix}-reload" />
-        </StatusBanner>
-      {/if}
-      {#if refusal}
-        <StatusBanner
-          mode="alert"
-          tone="error"
-          message={refusal}
-          dismissKey={reply}
-          focusAfterDismiss={saveElement}
-          children={refusalAction}
-          data-testid="{testIdPrefix}-refused" />
-      {/if}
-    {/snippet}
-  </FormActions>
+    statusTestId="{testIdPrefix}-status"
+    errorsTestId="{testIdPrefix}-errors"
+    messages={conflict || refusal ? messages : undefined} />
 </form>
+
+{#snippet messages()}
+  {#if conflict}
+    <StatusBanner
+      mode="alert"
+      tone="warning"
+      dismissible={false}
+      message={t(
+        editsOnly ? 'adminApp.components.editorForm.conflictEditsOnly' : 'adminApp.components.editorForm.conflict'
+      )}
+      data-testid="{testIdPrefix}-conflict">
+      <Button
+        type="button"
+        class="w-auto"
+        text={t('adminApp.components.editorForm.reload')}
+        onclick={reload}
+        data-testid="{testIdPrefix}-reload" />
+    </StatusBanner>
+  {/if}
+  {#if refusal}
+    <StatusBanner
+      mode="alert"
+      tone="error"
+      message={refusal}
+      dismissKey={reply}
+      focusAfterDismiss={saveElement}
+      children={refusalAction}
+      data-testid="{testIdPrefix}-refused" />
+  {/if}
+{/snippet}
 
 <!-- bind: keep — leaveDialog is a $state single ref; followed by the form's Cancel -->
 <LeaveDialog

@@ -32,7 +32,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
 ```tsx
 {#key data.question?.updated_at}
-  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} status={outcome ? { message: outcome, key: form } : undefined} />
+  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} status={outcome ? { message: outcome } : undefined} />
 {/key}
 ```
 -->

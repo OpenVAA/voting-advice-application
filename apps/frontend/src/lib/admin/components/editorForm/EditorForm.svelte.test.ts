@@ -68,7 +68,14 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
-const REQUIRED = { testIdPrefix: 'x', submitLabel: 'Save it', cancelHref: '/admin/list', save, children };
+const REQUIRED = {
+  testIdPrefix: 'x',
+  submitLabel: 'Save it',
+  cancelHref: '/admin/list',
+  version: 'v1',
+  save,
+  children
+};
 
 async function mountForm(props: EditorFormProps): Promise<void> {
   component = mount(EditorForm, { target: document.body, props }) as Exports;
@@ -84,7 +91,7 @@ function part(name: string): HTMLElement | null {
 }
 
 function isIdle(): boolean {
-  return part('x-save')!.getAttribute('aria-disabled') === 'true';
+  return !!part('x-save')!.closest('.invisible');
 }
 
 async function type(value: string): Promise<void> {
@@ -180,7 +187,7 @@ describe('EditorForm', () => {
     await submit();
     expect(save).not.toHaveBeenCalled();
     component!.submitConfirmed();
-    expect(save).toHaveBeenCalledExactlyOnceWith(expect.any(FormData), { confirmed: true, version: '' });
+    expect(save).toHaveBeenCalledExactlyOnceWith(expect.any(FormData), { confirmed: true, version: 'v1' });
     answerSave!('failure');
     await settle();
     await submit();

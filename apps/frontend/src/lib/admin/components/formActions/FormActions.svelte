@@ -2,15 +2,15 @@
 
 # Form actions
 
-The save actions of an Admin form or section: one row with an optional secondary Cancel left of the primary Save, the messages about the save above it, and the reason Save is disabled.
+The save bar of an Admin form or section: what is wrong or was done at its start, Cancel and Save at its end.
 
-Use it wherever a section's save actions may be off-screen. Make it the last child of the form or section it acts for: with `sticky`, the row then stays in view at the bottom of the viewport exactly while that container is on screen. No ancestor up to the scrolling viewport may set `overflow` to anything other than `visible`, or the row sticks to that ancestor instead.
+Make it the last child of the form or section it acts for. With `sticky` it spans the page and stays in view at the bottom of the viewport exactly while that container is on screen. No ancestor up to the scrolling viewport may set `overflow` to anything other than `visible` or `clip`, or the bar sticks to that ancestor instead.
 
-- The message area holds `messages` and then the status banner. Its height is capped and it scrolls inside, so the row never covers most of a phone screen.
-- The status banner is a live region by default, mounted before the first status. A caller that remounts the form, for example with `{#key}`, passes `statusLive={false}` and announces the status from an always-mounted live region outside the key; the banner is then a visible, dismissible copy.
-- Dismissing the status returns focus to Save.
-- A label wider than the row wraps inside its button, so a long one does not widen the page on a narrow phone.
-- A disabled Save with a reason stays focusable, is described by the reason and a press neither submits nor calls `onSubmit`.
+- With `dirty` given, the bar is shown only when it has something to say: there is something to save, a save is running, or an outcome, errors or messages are there. Without it the bar is always shown.
+- `errors` are one line, which takes focus once per `errorsKey`: the error itself, or how many there are and a button that lists them, each a link to its field.
+- `messages` are above the row. Their height is capped and they scroll inside, so the bar never covers most of a phone screen.
+- The status is a live region by default, mounted before the first status. A caller that remounts the form, for example with `{#key}`, passes `statusLive={false}` and announces the status from an always-mounted live region outside the key.
+- Save is not disabled because nothing has changed. A caller that disables it for another reason gives the reason: Save then stays focusable, is described by it and a press neither submits nor calls `onSubmit`.
 
 ### Properties
 
@@ -19,16 +19,18 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
 - `form`: the id of the form Save submits.
 - `submitId`: the id of Save.
 - `submitDescribedBy`: the id of an element describing Save in every state; the reason Save is disabled is named before it.
+- `dirty`: whether there is something to save.
 - `pending`: whether the save is running. Default: `false`
 - `submitDisabled`: whether Save is disabled. Default: `false`
 - `submitDisabledReason`: the sentence saying why Save is disabled, its tooltip while it is.
 - `submitDisabledReasonId`: the id of a reason the caller renders itself. Pass this or `submitDisabledReason`, not both.
 - `cancelLabel`: the text of Cancel. Default: `t('common.cancel')`
 - `cancelHref`: where Cancel leads; Cancel is then a link.
-- `status`: the outcome of the latest save, a `FormStatus`: its `message`, its `tone` (default `'success'`) and its `key`, what a dismissal of the status hides, new per save (default: the status object).
-- `statusLive`: whether the status banner is a live region. Default: `true`
-- `sticky`: whether the row sticks to the bottom while its container is on screen. Default: `true`
-- `submitTestId`, `cancelTestId`, `statusTestId`: the test ids of Save, Cancel and the status banner.
+- `errors`, `errorsKey`: the errors of the fields, as `ErrorSummary` takes them, and what is new for each refused save.
+- `status`: the outcome of the latest save, a `FormStatus`: its `message` and its `tone` (default `'success'`).
+- `statusLive`: whether the status is a live region. Default: `true`
+- `sticky`: whether the bar sticks to the bottom while its container is on screen. Default: `true`
+- `submitTestId`, `cancelTestId`, `statusTestId`, `errorsTestId`: the test ids of Save, Cancel, the status and the errors.
 - Any valid attributes of a `<div>` element, set on the outer element.
 
 ### Callbacks
@@ -39,7 +41,7 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
 
 ### Snippet Props
 
-- `messages`: further messages above the status, such as an error summary.
+- `messages`: further messages above the row, such as a conflict with its choices.
 
 ### Usage
 
@@ -48,10 +50,11 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
   …
   <FormActions
     submitLabel={t('adminApp.questions.editor.save')}
-    submitDisabled={!dirty}
-    submitDisabledReason={t('adminApp.components.formActions.unchanged')}
+    {dirty}
+    {errors}
+    errorsKey={form}
     cancelHref={$getRoute('AdminAppQuestions')}
-    status={outcome ? { message: outcome, key: form } : undefined}
+    status={outcome ? { message: outcome } : undefined}
     pending={saving} />
 </form>
 ```
@@ -59,10 +62,12 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
 
 <script lang="ts">
   import { Button } from '#lib/components/button/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { StatusBanner } from '../statusBanner';
-  import type { FormActionsProps } from './FormActions.type';
+  import { ErrorSummary } from '../errorSummary';
+  import type { StatusBannerTone } from '../statusBanner';
+  import type { FormActionsProps, FormStatus } from './FormActions.type';
 
   let {
     submitLabel,
@@ -71,6 +76,7 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
     onSubmit,
     submitId,
     submitDescribedBy,
+    dirty,
     pending = false,
     submitDisabled = false,
     submitDisabledReason,
@@ -79,6 +85,8 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
     cancelLabel,
     cancelHref,
     onCancel,
+    errors = [],
+    errorsKey,
     status,
     statusLive = true,
     messages,
@@ -86,60 +94,91 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
     submitTestId,
     cancelTestId,
     statusTestId,
+    errorsTestId,
     ...restProps
   }: FormActionsProps = $props();
 
   const { t } = getAppContext();
 
-  const uid = $props.id();
+  const shown = $derived(dirty !== false || pending || errors.length > 0 || !!status || !!messages);
 
-  const saveId = $derived(submitId ?? `${uid}-save`);
+  /** What the bar says while there are no errors: the save in progress, a failed save, what is unsaved, or a save that went well. */
+  const state = $derived.by((): { text: string; tone?: StatusBannerTone } => {
+    if (pending) return { text: t('adminApp.components.formActions.saving') };
+    if (status && !(dirty && isGood(status))) return { text: status.message, tone: status.tone ?? 'success' };
+    return { text: dirty ? t('adminApp.components.formActions.unsaved') : '' };
+  });
+
+  function isGood({ tone = 'success' }: FormStatus): boolean {
+    return tone === 'success';
+  }
+
+  const TONE_CLASS: Record<StatusBannerTone, string> = {
+    success: 'text-success',
+    error: 'text-error',
+    warning: 'text-warning',
+    info: 'text-info'
+  };
 </script>
 
 <div
   {...concatClass(
     restProps,
-    `gap-sm flex flex-col ${sticky ? 'bg-base-100 border-base-300 py-md sticky bottom-0 z-10 border-t' : ''}`
+    `flex flex-col ${shown ? '' : 'invisible'} ${
+      sticky
+        ? 'wide sticky bottom-0 z-10 -ml-safelgl -mr-safelgr pl-safelgl pr-safelgr border-t border-base-300 bg-base-100'
+        : ''
+    }`
   )}
   role="group"
   aria-label={t('adminApp.components.formActions.label')}>
-  <div class="gap-sm flex max-h-[40vh] flex-col overflow-y-auto">
-    {@render messages?.()}
-    <StatusBanner
-      mode={statusLive ? 'live' : 'static'}
-      dismissible={statusLive ? undefined : true}
-      tone={status?.tone ?? 'success'}
-      message={status?.message ?? ''}
-      dismissKey={status?.key ?? status}
-      focusAfterDismiss={() => document.getElementById(saveId)}
-      data-testid={statusTestId} />
-  </div>
-  <div class="gap-sm flex flex-wrap items-center">
-    {#if cancelHref || onCancel}
+  {#if messages}
+    <div class="gap-sm pt-sm flex max-h-[40vh] max-w-xl flex-col overflow-y-auto empty:hidden">
+      {@render messages()}
+    </div>
+  {/if}
+  <div class="gap-x-md flex min-h-60 flex-wrap items-center py-6">
+    <div class="min-w-0">
+      {#key errorsKey}
+        <ErrorSummary {errors} folded data-testid={errorsTestId} />
+      {/key}
+      <div
+        class="flex items-center gap-6 {state.tone ? TONE_CLASS[state.tone] : ''}"
+        role={statusLive ? 'status' : undefined}
+        data-testid={statusTestId}>
+        {#if errors.length === 0 && state.text}
+          {#if state.tone}<Icon name={state.tone === 'success' ? 'check' : 'warning'} size="sm" />{/if}
+          {state.text}
+        {/if}
+      </div>
+    </div>
+    <div class="ms-auto flex max-w-full flex-wrap items-center justify-end gap-6">
+      {#if cancelHref || onCancel}
+        <Button
+          href={cancelHref}
+          type={cancelHref ? undefined : 'button'}
+          text={cancelLabel ?? t('common.cancel')}
+          class="py-xs w-auto max-w-full"
+          disabled={pending}
+          onclick={cancelHref ? undefined : onCancel}
+          data-testid={cancelTestId} />
+      {/if}
       <Button
-        href={cancelHref}
-        type={cancelHref ? undefined : 'button'}
-        text={cancelLabel ?? t('common.cancel')}
+        variant="main"
+        text={submitLabel}
         class="py-xs w-auto max-w-full"
-        disabled={pending}
-        onclick={cancelHref ? undefined : onCancel}
-        data-testid={cancelTestId} />
-    {/if}
-    <Button
-      variant="main"
-      text={submitLabel}
-      class="py-xs w-auto max-w-full"
-      type={submitType}
-      {form}
-      id={saveId}
-      aria-describedby={submitDescribedBy}
-      loading={pending}
-      disabled={submitDisabled}
-      {...submitDisabledReasonId
-        ? { disabledReasonId: submitDisabledReasonId }
-        : { disabledReason: submitDisabledReason }}
-      {onDisabledPress}
-      onclick={submitType === 'button' ? onSubmit : undefined}
-      data-testid={submitTestId} />
+        type={submitType}
+        {form}
+        id={submitId}
+        aria-describedby={submitDescribedBy}
+        loading={pending}
+        disabled={submitDisabled}
+        {...submitDisabledReasonId
+          ? { disabledReasonId: submitDisabledReasonId }
+          : { disabledReason: submitDisabledReason }}
+        {onDisabledPress}
+        onclick={submitType === 'button' ? onSubmit : undefined}
+        data-testid={submitTestId} />
+    </div>
   </div>
 </div>

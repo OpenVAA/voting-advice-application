@@ -10,7 +10,10 @@
       "inputLabel": "{field} ({language})"
     },
     "errorSummary": {
-      "heading": "Ret disse felter for at fortsætte"
+      "heading": "Ret disse felter for at fortsætte",
+      "toFix": "Skal rettes: {count}",
+      "show": "Vis",
+      "hide": "Skjul"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +26,9 @@
     },
     "formActions": {
       "label": "Gem-handlinger",
-      "unchanged": "Ingen ændringer at gemme."
+      "unchanged": "Ingen ændringer at gemme.",
+      "unsaved": "Ikke-gemte ændringer",
+      "saving": "Gemmer…"
     },
     "picker": {
       "placeholder": "Skriv for at søge",
@@ -72,6 +77,9 @@
       "noNomination": "Der er ingen bekræftet opstilling.",
       "noneUnder": "Ingen kandidat og intet parti med bekræftet opstilling hører under den.",
       "notOpen": "Valgtesten er ikke åben for vælgerne."
+    },
+    "actionMenu": {
+      "more": "Flere handlinger"
     }
   }
 }

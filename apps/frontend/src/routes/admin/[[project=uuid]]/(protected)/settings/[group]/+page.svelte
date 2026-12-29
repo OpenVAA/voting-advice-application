@@ -16,7 +16,6 @@ The form of one group of the project's settings. The page of the project's own s
   import { SuspendedNotice } from '#lib/admin/components/suspendedNotice/index.ts';
   import { SettingsForm } from '#lib/admin/settings/components/index.ts';
   import { featuresOfGroup, groupOf } from '#lib/admin/settings/settingsFields.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { servedHref } from '#lib/i18n/routing.ts';
@@ -57,19 +56,14 @@ The form of one group of the project's settings. The page of the project's own s
   });
 </script>
 
-<AdminPage title={t(group.title)}>
+<AdminPage
+  title={t(group.title)}
+  back={{ href: listHref, label: t('adminApp.settings.title'), testId: 'admin-settings-back' }}>
   {#snippet ingress()}
     <p>{t(group.intro)}</p>
   {/snippet}
 
   <div class="gap-lg flex w-full flex-col">
-    <Button
-      href={listHref}
-      icon="previous"
-      iconPos="left"
-      class="w-auto self-start"
-      text={t('adminApp.settings.title')}
-      data-testid="admin-settings-back" />
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="admin-settings-announcer">
       {announcer.message}
     </div>

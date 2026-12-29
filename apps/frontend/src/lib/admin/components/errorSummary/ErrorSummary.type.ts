@@ -27,4 +27,8 @@ export type ErrorSummaryProps = Omit<SvelteHTMLElements['div'], 'id' | 'children
    * Whether the summary takes focus when it is mounted. @default true
    */
   focusOnMount?: boolean;
+  /**
+   * Whether the summary is one line, with several errors folded behind a button, as in a save bar. @default false
+   */
+  folded?: boolean;
 };

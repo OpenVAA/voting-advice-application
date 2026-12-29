@@ -401,7 +401,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 
   <div class="gap-md flex w-full flex-col">
     {#if queuePage && !mayResolveSome}
-      <p class="text-center" data-testid="admin-pending-tasks-read-only">{t('adminApp.pendingTasks.readOnly')}</p>
+      <p data-testid="admin-pending-tasks-read-only">{t('adminApp.pendingTasks.readOnly')}</p>
     {/if}
 
     <StatusBanner

@@ -1,5 +1,5 @@
 /**
- * `FormActions.svelte`: the order of the message area, the disabled reason and the Cancel + Save row; Cancel as a link or a button; Save's type, loading and focusable disabled state; the status banner's mode and dismissal; the sticky root and the capped message area.
+ * `FormActions.svelte`: when the bar is shown; the order of the messages, the state and Cancel + Save; Cancel as a link or a button; Save's type, loading and focusable disabled state; the status, the errors and what is unsaved; the sticky root and the capped message area.
  */
 
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
@@ -176,36 +176,68 @@ describe('FormActions', () => {
     expect(target.textContent).not.toContain('No changes to save.');
   });
 
-  it('shows the status in a live success banner by default', async () => {
+  it('shows the status in a live region, or in none with statusLive false', async () => {
     const { target, props } = await render({});
     const status = byTestId(target, 'status')!;
     expect(status.getAttribute('role')).toBe('status');
     props.status = { message: 'Saved.' };
     flushSync();
-    await tick();
     expect(status.textContent).toContain('Saved.');
-    expect(status.querySelector('.border-success')).not.toBeNull();
+    expect(status.classList).toContain('text-success');
+
+    const { target: copy } = await render({ status: { message: 'Refused.', tone: 'error' }, statusLive: false });
+    expect(byTestId(copy, 'status')!.hasAttribute('role')).toBe(false);
+    expect(byTestId(copy, 'status')!.classList).toContain('text-error');
   });
 
-  it('shows the status in a static dismissible banner with statusLive false, in the given tone', async () => {
-    const { target } = await render({ status: { message: 'Refused.', tone: 'error' }, statusLive: false });
+  it('is hidden with nothing to save and nothing to say, and shown otherwise', async () => {
+    const { target, props } = await render({ dirty: false });
+    const root = byTestId(target, 'actions')!;
+    expect(root.classList).toContain('invisible');
+    for (const shown of [
+      { dirty: true },
+      { pending: true },
+      { status: { message: 'Saved.' } },
+      { errors: [{ fieldId: 'a', message: 'A' }] }
+    ]) {
+      Object.assign(props, { dirty: false, pending: false, status: undefined, errors: undefined }, shown);
+      flushSync();
+      expect(root.classList).not.toContain('invisible');
+    }
+    const { target: always } = await render({});
+    expect(byTestId(always, 'actions')!.classList).not.toContain('invisible');
+  });
+
+  it('says what is unsaved over an earlier success, but not over a failure', async () => {
+    const { target, props } = await render({ dirty: true, status: { message: 'Saved.' } });
     const status = byTestId(target, 'status')!;
-    expect(status.hasAttribute('role')).toBe(false);
-    expect(status.querySelector('.border-error')).not.toBeNull();
-    expect(byTestId(target, 'status-dismiss')).not.toBeNull();
+    expect(status.textContent).toContain('adminApp.components.formActions.unsaved');
+    props.status = { message: 'Refused.', tone: 'error' };
+    flushSync();
+    expect(status.textContent).toContain('Refused.');
   });
 
-  it('returns focus to Save when the status is dismissed, and keys the dismissal by the status key', async () => {
-    const { target, props } = await render({ status: { message: 'Saved.', key: 1 } });
-    byTestId<HTMLButtonElement>(target, 'status-dismiss')!.click();
+  it('shows the only error as a link, and several behind a button, and focuses them once per errorsKey', async () => {
+    const { target, props } = await render({
+      errors: [{ fieldId: 'a', message: 'Error A' }],
+      errorsKey: 1,
+      errorsTestId: 'errors'
+    });
+    expect(document.activeElement).toBe(byTestId(target, 'errors'));
+    expect(target.querySelector('a[href="#a"]')?.textContent).toBe('Error A');
+    props.errors = [
+      { fieldId: 'a', message: 'Error A' },
+      { fieldId: 'b', message: 'Error B' }
+    ];
+    props.errorsKey = 2;
     flushSync();
     await tick();
-    expect(document.activeElement).toBe(byTestId(target, 'save'));
-    expect(byTestId(target, 'status')!.textContent?.trim()).toBe('');
-    props.status = { message: 'Saved.', key: 2 };
+    expect(document.activeElement).toBe(byTestId(target, 'errors'));
+    expect(target.querySelector('a[href="#b"]')).toBeNull();
+    byTestId(target, 'admin-error-summary-toggle')!.click();
     flushSync();
-    await tick();
-    expect(byTestId(target, 'status')!.textContent).toContain('Saved.');
+    expect(target.querySelector('a[href="#b"]')).not.toBeNull();
+    await expectNoAxeViolations(target);
   });
 
   it('sticks to the bottom on an opaque background by default and caps the message area', async () => {

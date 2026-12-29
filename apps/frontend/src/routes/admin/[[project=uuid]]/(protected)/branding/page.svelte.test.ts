@@ -42,8 +42,8 @@ vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ ...context, locales: ['en', 'fi', 'sv'], darkMode: false })
 }));
-vi.mock('#layouts/main/index.ts', () => ({
-  MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
+vi.mock('#lib/contexts/layout/index.ts', () => ({
+  getLayoutContext: () => ({ setRouteTitle: () => undefined })
 }));
 vi.mock('$app/navigation', () => ({
   beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
@@ -331,8 +331,7 @@ describe('the action results', () => {
     const shown = byTestId(target, 'branding-colors-save-status')!;
     expect(textOf(shown)).toContain(`${KEY}.notices.colorsSaved`);
     expect(save.closest('[role="group"]')!.contains(shown)).toBe(true);
-    expect(shown.querySelector('.border-success')).not.toBeNull();
-    expect(shown.querySelector('.border-error')).toBeNull();
+    expect(shown.classList.contains('text-success')).toBe(true);
     expect(document.activeElement).toBe(save);
   });
 
@@ -428,7 +427,7 @@ describe('the action results', () => {
     expect(textOf(byTestId(target, 'branding-status'))).toBe(text);
     const shown = byTestId(target, 'branding-font-save-status')!;
     expect(textOf(shown)).toContain(text);
-    expect(shown.querySelector('.border-error')).not.toBeNull();
+    expect(shown.classList.contains('text-error')).toBe(true);
     expect(document.activeElement).toBe(saveOf(target, 'saveFont'));
     expect(mocks.refreshAll).not.toHaveBeenCalled();
   });

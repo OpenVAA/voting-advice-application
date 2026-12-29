@@ -283,7 +283,7 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
   {refusal}
   refusalAction={contradicting ? nominationList : undefined}
   reply={form}
-  status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved'), key: form } : undefined}>
+  status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved') } : undefined}>
   <div class="gap-lg flex flex-col">
     {#each collection.editor as key (key)}
       {@const field = collection.interchange.fields[key]}

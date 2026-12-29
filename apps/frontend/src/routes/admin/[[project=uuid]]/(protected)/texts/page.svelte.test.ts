@@ -25,7 +25,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => 
 vi.mock('#lib/admin/components/page/index.ts', async () => ({
   AdminPage: (await import('#lib/admin/collections/fixtures/PageStub.svelte')).default
 }));
-vi.mock('#lib/admin/components/dialog/index.ts', () => ({
+vi.mock('#lib/admin/components/dialog/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   ConfirmDialog: (_anchor: unknown, { onConfirm }: { onConfirm: () => Promise<string | void> }) => {
     mocks.confirm = onConfirm;
     return {};
