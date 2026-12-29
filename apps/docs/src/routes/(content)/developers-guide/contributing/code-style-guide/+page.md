@@ -237,7 +237,7 @@ export type FooProps = SvelteHTMLElements['p'] & {
 Content a component renders, whether its children or a named region, is a property of type `Snippet` and is rendered with `{@render}`. For example, [`Button`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/components/button/Button.svelte) declares an optional `badge?: Snippet` in [`Button.type.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/components/button/Button.type.ts) and renders it with `{@render badge?.()}`. A caller passes it like this:
 
 ```svelte
-<Button onclick={addToList} variant="icon" icon="addToList" text="Add to list">
+<Button onclick={addToList} variant="icon" icon="add" text="Add to list">
   {#snippet badge()}<InfoBadge text="5" />{/snippet}
 </Button>
 ```
