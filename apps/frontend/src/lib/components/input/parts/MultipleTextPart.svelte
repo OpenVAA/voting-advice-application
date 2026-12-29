@@ -48,8 +48,9 @@ See `MultipleTextPart.type.ts`.
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { cn, idRefs } from '#lib/utils/components.ts';
+  import { moveItem } from '#lib/utils/moveItem.ts';
   import { createPointerDrag, landingIndex } from '#lib/utils/pointerSortable.svelte.ts';
-  import { itemPosition, moveItem } from './reorder';
+  import { itemPosition } from './reorder';
   import { createLiveAnnouncer } from '../liveAnnouncer.svelte';
   import {
     cornerClass,

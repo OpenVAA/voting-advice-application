@@ -1,4 +1,5 @@
 import { bySortOrderThenId } from '@openvaa/app-shared';
+import { moveItem } from '#lib/utils/moveItem.ts';
 import { groupQuestionsByCategory } from './listModel.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow, QuestionReorderPayload } from '@openvaa/app-shared';
 
@@ -43,7 +44,11 @@ export function arrangementOf(
  * @returns The new arrangement, or `null` when the category is absent, the index is out of range or the move changes nothing.
  */
 export function moveCategory(a: Arrangement, id: string, toIndex: number): Arrangement | null {
-  const categories = moveItem(a.categories, (c) => c.id === id, toIndex);
+  const categories = moveItem(
+    a.categories,
+    a.categories.findIndex((c) => c.id === id),
+    toIndex
+  );
   return categories ? { categories } : null;
 }
 
@@ -75,7 +80,8 @@ export function moveQuestion(
 ): Arrangement | null {
   const at = a.categories.findIndex((c) => c.id === categoryId);
   if (at < 0) return null;
-  const questionIds = moveItem(a.categories[at].questionIds, (id) => id === questionId, toIndex);
+  const stored = a.categories[at].questionIds;
+  const questionIds = moveItem(stored, stored.indexOf(questionId), toIndex);
   if (!questionIds) return null;
   const categories = [...a.categories];
   categories[at] = { id: categoryId, questionIds };
@@ -127,18 +133,4 @@ export function isUnchanged(a: Arrangement, stored: Arrangement): boolean {
  */
 export function toReorderPayload(a: Arrangement): QuestionReorderPayload {
   return a.categories.map((c) => ({ category_id: c.id, question_ids: [...c.questionIds] }));
-}
-
-/** A copy of `items` with the one `match` finds at `toIndex`, or `null` when none matches, the index is out of range or it is already there. */
-function moveItem<TItem>(
-  items: ReadonlyArray<TItem>,
-  match: (item: TItem) => boolean,
-  toIndex: number
-): Array<TItem> | null {
-  const from = items.findIndex(match);
-  if (from < 0 || !Number.isInteger(toIndex) || toIndex < 0 || toIndex >= items.length || toIndex === from) return null;
-  const next = [...items];
-  const [item] = next.splice(from, 1);
-  next.splice(toIndex, 0, item);
-  return next;
 }

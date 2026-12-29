@@ -41,6 +41,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass, idRefs } from '#lib/utils/components.ts';
+  import { moveItem } from '#lib/utils/moveItem.ts';
   import type { QuestionFormField } from '#lib/admin/questions/questionForm.ts';
   import type { ChoiceEditorProps } from './ChoiceEditor.type';
 
@@ -141,11 +142,9 @@ The choices of a choice question in the Admin App's question editor, as a list o
 
   async function move(index: number, direction: 'up' | 'down'): Promise<void> {
     const to = direction === 'up' ? index - 1 : index + 1;
-    if (to < 0 || to >= cards.length) return;
+    const next = moveItem(cards, index, to);
+    if (!next) return;
     const card = cards[index];
-    const next = [...cards];
-    next.splice(index, 1);
-    next.splice(to, 0, card);
     cards = next;
     await tick();
     const item = document.getElementById(headingId(card.key))?.closest('li');
