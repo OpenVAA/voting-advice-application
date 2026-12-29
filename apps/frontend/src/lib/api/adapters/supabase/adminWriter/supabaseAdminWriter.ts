@@ -879,7 +879,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
    * @param id - The entity the invitation must be to.
    * @param invitationId - The invitation.
    * @param options.email - The new address of an email invitation.
-   * @param options.expiresAt - When the new invitation expires; never when absent.
+   * @param options.expiresAt - When the new invitation expires. Absent, an email invitation never expires and a code invitation expires in 30 days.
    * @returns The new invitation and its code, once, or `forbidden` (an invitation of another entity or project included), `invalid` or a failure.
    */
   async replaceInvitation(
@@ -910,7 +910,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
    * @param type - The entity type.
    * @param id - The entity.
    * @param email - The address.
-   * @param expiresAt - When the invitation expires; never when absent.
+   * @param expiresAt - When the invitation expires. Absent, an email invitation never expires and a code invitation expires in 30 days.
    * @returns The invitation, `duplicate` when the address holds an unclaimed invitation to the entity, expired or not, `invalid` for an address no invitation can go to, `forbidden`, or a failure.
    */
   async createInvitation(

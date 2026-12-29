@@ -54,7 +54,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix.** Fix F-001 and F-002 first. Then decide, as an architecture question for Phase 319: keep the direct browser client and record the exception with CSP as its compensating control, or move signed-in reads and writes behind the server so the cookie can be `HttpOnly` (large). The prefix: rename the application's own cookies to `__Host-…` (small; `assert:cookie-names` already lists them) and set the Supabase client's `cookieOptions.name`.
 
-**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.3.4 (`HttpOnly` on the session cookie). _Reason:_ the browser talks to Supabase directly with the user's session, which row-level security is built around; putting every signed-in read and write behind the server is a rewrite of the data layer. _What limits the risk:_ the Content-Security-Policy and the strict sanitizer of contestants' text (F-001, F-002, fixed) remove the known ways to run script on the page; sessions end on a password change; administrators need a second factor. The cookie name prefix (`__Host-`) is small and still open. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.3.4 (`HttpOnly` on the session cookie). _Reason:_ the browser talks to Supabase directly with the user's session, which row-level security is built around; putting every signed-in read and write behind the server is a rewrite of the data layer. _What limits the risk:_ the Content-Security-Policy and the strict sanitizer of contestants' text (F-001, F-002, fixed) remove the known ways to run script on the page; sessions end on a password change; administrators need a second factor. The cookie name prefix (`__Host-`) is small and still open. _Accepted by:_ the operator. _Review by:_ 2027-06-28.
 
 ## F-005 No size or shape limits on what a contestant can store in their public row — Medium
 
@@ -88,7 +88,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small).** Answer with the request's origin only when it is one of the deployment's own (the served project's verified hosts, which the functions already resolve), and with no CORS header otherwise.
 
-**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.4.x (no wildcard origin on sensitive answers). _Reason:_ the functions take a bearer token and no cookie, so another site's script cannot use a visitor's session; an allowlist needs the functions to look the caller's origin up among every project's hosts before the request names a project. _What limits the risk:_ the functions that answer questions about codes and addresses are rate limited and answer the same for a known and an unknown address. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.4.x (no wildcard origin on sensitive answers). _Reason:_ the functions take a bearer token and no cookie, so another site's script cannot use a visitor's session; an allowlist needs the functions to look the caller's origin up among every project's hosts before the request names a project. _What limits the risk:_ the functions that answer questions about codes and addresses are rate limited and answer the same for a known and an unknown address. _Accepted by:_ the operator. _Review by:_ 2027-06-28.
 
 ## F-008 The three applications share one origin in a single-project deployment — Low
 
@@ -100,7 +100,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix.** Document `host` mode, or a separate admin hostname, as the recommended production shape; decide in Phase 319 whether `single` mode should refuse to serve the Admin App on the voters' host (medium).
 
-**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.6.x (separate origins for applications of different trust). _Reason:_ a small deployment runs on one hostname. _What limits the risk:_ `host` mode serves the Admin App on its own central hostname and is the recommended production shape; framing of the signed-in apps is forbidden; administrators need a second factor. The deployment guide should say so in its first section, which is still open. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.6.x (separate origins for applications of different trust). _Reason:_ a small deployment runs on one hostname. _What limits the risk:_ `host` mode serves the Admin App on its own central hostname and is the recommended production shape; framing of the signed-in apps is forbidden; administrators need a second factor. The deployment guide should say so in its first section, which is still open. _Accepted by:_ the operator. _Review by:_ 2027-06-28.
 
 ## F-009 API paths redirect plain HTTP instead of refusing it — Low
 
@@ -160,7 +160,9 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small).** Lengthen the code to 112 bits or more for links (keep a short typed form only if needed), require an expiry on code invitations, and decide the mailed link's lifetime on purpose: 10 to 15 minutes, or a documented exception since people open mail late.
 
-**Decision (operator, 2026-12-27): a mailed link lives 60 minutes.** The lifetime of mailed sign-in and recovery links stays at 3600 seconds. This sets the 10-minute ceiling of ASVS V6.5.5 aside, as an exception under `POLICY.md` § 8. _Reason:_ candidates and administrators often open their mail well after asking for a link, and a link that has run out sends them back to ask again. _What limits the risk:_ a link works once; it is verified only when the reader presses Continue on the confirm page, so a mail scanner that opens it does not use it up; a new request replaces the earlier link. _Accepted by:_ the operator. _Review by:_ 2027-06-27. The code's length and the expiry of code invitations are not decided and stay open.
+**Decision (operator, 2026-12-27): a mailed link lives 60 minutes.** The lifetime of mailed sign-in and recovery links stays at 3600 seconds. This sets the 10-minute ceiling of ASVS V6.5.5 aside, as an exception under `POLICY.md` § 8. _Reason:_ candidates and administrators often open their mail well after asking for a link, and a link that has run out sends them back to ask again. _What limits the risk:_ a link works once; it is verified only when the reader presses Continue on the confirm page, so a mail scanner that opens it does not use it up; a new request replaces the earlier link. _Accepted by:_ the operator. _Review by:_ 2027-06-27.
+
+**Decision (operator, 2026-12-29): the code keeps its length, and always expires.** An invitation code keeps 60 bits of randomness and its unsalted SHA-256. This sets ASVS V6.5.2 aside, as an exception under `POLICY.md` § 8. _Reason:_ a code is typed from paper, and one of 112 bits is about 23 characters. _What limits the risk:_ guessing 60 bits is out of practical reach; the functions that take a code are rate limited; a code now always expires. _Accepted by:_ the operator. _Review by:_ 2027-06-29. A code invitation created without an expiry expires after 30 days, and one stated more than 180 days ahead is refused (migration `00076_code_invitations_expire.sql`); a stored open code invitation without an expiry gets 180 days from the update. With this the finding is closed.
 
 ## F-014 Anonymous callers may call administrative functions and read the API's index — Low
 
@@ -194,7 +196,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (medium).** Set a timebox and an inactivity timeout in the hosted settings (for example 12 hours and 1 hour for the Admin App's deployment; these are Supabase Pro settings), sign out other sessions on a password change, add "sign out everywhere" to both apps and an admin action that ends a user's sessions, shorten `jwt_exp` if the hour is too long, and document the choices.
 
-**Status (2026-12-27): one part fixed, the rest open.** A password change now ends the account's other sessions. Open: the session time limits (a timebox and an inactivity timeout are Supabase Pro settings, and the values are the operator's to choose), "sign out everywhere" in both apps, an administrator ending another user's sessions, and the documented lifetimes.
+**Status (2026-12-27): one part fixed, the rest open.** A password change now ends the account's other sessions. By the operator's decision (2026-12-29) a session ends after 8 hours without use and 7 days after the sign-in at the latest (`sessions_inactivity_timeout` and `sessions_timebox` in the hosted settings, in hours; `[auth.sessions]` locally); both need a paid Supabase plan and take effect at the deployment's next Terraform apply. Open: "sign out everywhere" in both apps, an administrator ending another user's sessions, and the documented lifetimes.
 
 ## F-017 A connected program gets the administrator's whole access — Medium
 
@@ -238,7 +240,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix.** Accept and record as an exception (usual for ECS behind a load balancer), or terminate TLS in the container with a certificate the load balancer trusts (medium).
 
-**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V12.3.x (encrypted traffic between internal components). _Reason:_ the load balancer and the container share a private network, the usual arrangement for ECS behind a load balancer. _What limits the risk:_ the container's security group admits traffic from the load balancer only, and the public side is HTTPS-only. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V12.3.x (encrypted traffic between internal components). _Reason:_ the load balancer and the container share a private network, the usual arrangement for ECS behind a load balancer. _What limits the risk:_ the container's security group admits traffic from the load balancer only, and the public side is HTTPS-only. _Accepted by:_ the operator. _Review by:_ 2027-06-28.
 
 ## F-021 The server may call any outside host — Low
 

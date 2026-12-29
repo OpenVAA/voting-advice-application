@@ -420,7 +420,7 @@ BEGIN
 
     INSERT INTO public.invitations (project_id, scope, target_type, target_id, role, email, expires_at)
     VALUES (p_project_id, v_scope, v_target_type, v_target_id, v_role, v_email, v_expires_at)
-    RETURNING id INTO v_id;
+    RETURNING id, expires_at INTO v_id, v_expires_at;
 
     v_code := NULLIF(current_setting('openvaa.generated_invitation_code', true), '');
     PERFORM set_config('openvaa.generated_invitation_code', '', true);

@@ -103,7 +103,7 @@ CREATE TABLE public.invitations (
   -- On a code row, the address whose control must be proven before the code's promise is fulfilled, and when it was bound.
   pending_email text,
   pending_email_at timestamptz,
-  -- Null means the invitation does not expire.
+  -- Null means the invitation does not expire, which only an email row may state: the insert trigger gives a code row an expiry.
   expires_at timestamptz,
   created_by uuid DEFAULT auth.uid () REFERENCES auth.users (id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -132,6 +132,10 @@ CREATE TABLE public.invitations (
     AND email <> ''
   ),
   CONSTRAINT invitations_code_hash_format_check CHECK (code_hash ~ '^[0-9a-f]{64}$'),
+  CONSTRAINT invitations_code_expires_check CHECK (
+    code_hash IS NULL
+    OR expires_at IS NOT NULL
+  ),
   -- A pending address exists only on a code row, in the same normal form as `email`.
   CONSTRAINT invitations_pending_email_check CHECK (
     pending_email IS NULL
@@ -187,6 +191,8 @@ WHERE
 --
 -- The function never reads a code from the caller. An API caller holds no INSERT privilege on `code_hash` (see the privileges below), and a trigger may set a column its caller cannot, so the only code hash such a caller can cause is one generated here. A direct insert through the API ends its transaction with the request, so it has no later statement in which to read the setting: its code is known to nobody.
 --
+-- A code row always expires: one inserted without `expires_at` expires 30 days later, and one stated more than 180 days ahead is refused with SQLSTATE 22023. An email row may still state none.
+--
 -- SECURITY INVOKER: it reads no table, and it needs nothing its caller lacks; every role that inserts an invitation holds EXECUTE on private.is_placeholder_email.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.prepare_invitation () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER
@@ -207,6 +213,13 @@ BEGIN
     PERFORM set_config('openvaa.generated_invitation_code', v_code, true);
   ELSE
     PERFORM set_config('openvaa.generated_invitation_code', '', true);
+  END IF;
+  IF NEW.email IS NULL THEN
+    NEW.expires_at := COALESCE(NEW.expires_at, now() + interval '30 days');
+    IF NEW.expires_at > now() + interval '180 days' THEN
+      RAISE EXCEPTION 'prepare_invitation: a code invitation expires within 180 days'
+        USING ERRCODE = '22023';
+    END IF;
   END IF;
   RETURN NEW;
 END;

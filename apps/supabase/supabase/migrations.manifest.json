@@ -304,6 +304,10 @@
     {
       "file": "00075_retention.sql",
       "sha256": "381a9270ab49d4091652cf0e8a25da66bb86fb25bb52a9bbfef81eaf6144dc4c"
+    },
+    {
+      "file": "00076_code_invitations_expire.sql",
+      "sha256": "4429c0df1d690cc50693627a031a43785ecf91a4e709952909190f583c1096ce"
     }
   ]
 }
