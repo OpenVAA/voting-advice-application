@@ -29,8 +29,8 @@ The four components here are the extracted complex markup branches of `Input.sve
 `MultilingualTextPart` (per-locale text fields and textareas), `SelectMultiplePart` (the options
 combobox plus the selected rows), `ImagePart` (the file input with its preview) and
 `MultipleTextPart` (the row list).
-`Input`'s two single-element branches — the single-language textarea and the row of simple inputs —
-stay inline: extracting them would add indirection without removing size.
+`Input` keeps the single-language textarea, the switch, the `select` combobox and the single-line
+fields inline: extracting them would add indirection without removing size.
 
 **These parts are implementation detail and are deliberately NOT re-exported from the package barrel**
 (`../index.ts`). The asymmetry with the sibling `questions/` package, whose barrel exports every
@@ -68,5 +68,5 @@ position, so that a move or a removal moves no focused element out of the docume
 **The list parts are rows of the ranking.** `SelectMultiplePart` and `MultipleTextPart` render their
 rows with `RowButtons`, `RowHandle` and `RankNumber` of `#lib/components/ranking`, and find and focus
 the rows' buttons with its `rowButton` and `focusMoveButton`. A `MultiSelection` holds and reorders the
-options of `select-multiple`; the texts, which have no ids, are reordered with `moveItem`, and both
-name an item's position through `itemPosition` (`./reorder.ts`).
+options of `select-multiple`; the texts, which have no ids, are reordered with `moveItem`
+(`#lib/utils/moveItem.ts`). Both name an item's position through `itemPosition` (`./reorder.ts`).

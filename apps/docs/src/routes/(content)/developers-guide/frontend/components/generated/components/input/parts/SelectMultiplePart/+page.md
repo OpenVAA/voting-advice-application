@@ -16,6 +16,7 @@ See `SelectMultiplePart.type.ts`.
 - After a selection the combobox is emptied for the next one, and its placeholder says whether to select the first or another. Focus stays on it after Enter, and goes to the added option's Remove button when nothing more can be added.
 - The combobox is described by the current selection, numbered when `ordered` ("Selected: 1. Finnish, 2. English", or "None selected"), so that a screen reader reads it whenever focus enters the combobox.
 - Once every option is selected or `limitText` is set, a sentence saying so takes the combobox's place, and is announced after the option that brought it.
+- The part is a group named by the input's label, which carries `describedBy` while there is no combobox. The selected rows are a list named by the label, an ordered one when `ordered`.
 - The selected rows are rendered by their position, so a move or a removal changes the rows' text rather than moving a row, and focus never falls to the page.
 - Each selected option's buttons are named after the option, its position of the count and the input's label. Each move button is disabled at its end of the list.
 - After a move, focus goes to the moved option's button of the same direction, or to its other button when that one is now disabled; after a drop, to its Move up in the same way.
@@ -24,7 +25,7 @@ See `SelectMultiplePart.type.ts`.
 
 ### Bindable functions
 
-- `focus`: Moves focus to the combobox, which opens its list.
+- `focus`: Moves focus to the combobox, which opens its list, or to the last selected option's Remove button when nothing more can be added.
 
 ## Source
 
@@ -41,8 +42,8 @@ The four components here are the extracted complex markup branches of `Input.sve
 `MultilingualTextPart` (per-locale text fields and textareas), `SelectMultiplePart` (the options
 combobox plus the selected rows), `ImagePart` (the file input with its preview) and
 `MultipleTextPart` (the row list).
-`Input`'s two single-element branches — the single-language textarea and the row of simple inputs —
-stay inline: extracting them would add indirection without removing size.
+`Input` keeps the single-language textarea, the switch, the `select` combobox and the single-line
+fields inline: extracting them would add indirection without removing size.
 
 **These parts are implementation detail and are deliberately NOT re-exported from the package barrel**
 (`../index.ts`). The asymmetry with the sibling `questions/` package, whose barrel exports every
@@ -80,5 +81,5 @@ position, so that a move or a removal moves no focused element out of the docume
 **The list parts are rows of the ranking.** `SelectMultiplePart` and `MultipleTextPart` render their
 rows with `RowButtons`, `RowHandle` and `RankNumber` of `#lib/components/ranking`, and find and focus
 the rows' buttons with its `rowButton` and `focusMoveButton`. A `MultiSelection` holds and reorders the
-options of `select-multiple`; the texts, which have no ids, are reordered with `moveItem`, and both
-name an item's position through `itemPosition` (`./reorder.ts`).
+options of `select-multiple`; the texts, which have no ids, are reordered with `moveItem`
+(`#lib/utils/moveItem.ts`). Both name an item's position through `itemPosition` (`./reorder.ts`).
