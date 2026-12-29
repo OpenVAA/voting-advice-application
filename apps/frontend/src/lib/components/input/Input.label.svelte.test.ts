@@ -1,5 +1,5 @@
 /**
- * Where `Input` shows its label, its marks and its language labels: the label above the input by default and only as the placeholder with `hideLabel`, the marks after the label or inside the field, and the language labels inside the fields.
+ * Where `Input` shows its label, its badges and its language labels: the label above the input by default and only as the placeholder with `hideLabel`, the badges after the label or inside the field, and the language labels inside the fields.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -31,7 +31,7 @@ function render(props: Partial<InputProps>): void {
   flushSync();
 }
 
-/** The label's element, which holds the marks as well while the label is shown. */
+/** The label's element, which holds the badges as well while the label is shown. */
 function labelBox(): HTMLElement {
   return target.querySelector<HTMLElement>(`#${ID}-label`)!.parentElement!;
 }
@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 describe('the label', () => {
-  it('is above the input, names it and holds the marks', () => {
+  it('is above the input, names it and holds the badges', () => {
     render({ value: '', required: true, placeholder: 'Ada' });
 
     expect(control().labels?.[0].textContent).toBe(LABEL);
@@ -65,7 +65,7 @@ describe('the label', () => {
     expect(labelBox().classList.contains('text-warning')).toBe(false);
   });
 
-  it('is only the placeholder with `hideLabel`, still names the input, and leaves the marks to the field', () => {
+  it('is only the placeholder with `hideLabel`, still names the input, and leaves the badges to the field', () => {
     render({ value: '', required: true, hideLabel: true, placeholder: 'Ada' });
 
     expect(labelBox().classList.contains('sr-only')).toBe(true);

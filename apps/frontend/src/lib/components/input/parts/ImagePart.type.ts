@@ -3,11 +3,11 @@ import type { Snippet } from 'svelte';
 /**
  * Props for the `ImagePart` component — the hidden file input, its trigger button and the preview `Input` renders for its `image` kind.
  *
- * The part owns the hidden input's element reference and the keyboard activation of its trigger, because neither is observable outside this branch. Reading the file and validating it stays with `Input`, which is where the error state and the loading flag live.
+ * The part owns the hidden input's element reference and the modal that shows the image large, because neither is observable outside this branch. Reading the file and validating it stays with `Input`, which is where the error state and the loading flag live.
  */
 export type ImagePartProps = {
   /**
-   * The id of the owning `Input`, used as the file input's id and to derive the two label ids the input's `aria-labelledby` references.
+   * The id of the owning `Input`, used as the file input's id and to derive the ids that name it: of the label, the button that opens the file dialog and the preview.
    */
   id: string;
   /**
