@@ -172,7 +172,7 @@ test.describe('recovering a password through a mailed link', () => {
     await openMailedLink(page, await invitationFlow.signInLinkToOpen(address, { locale: 'en' }));
     await contestantSetPasswordGate.expectShown();
     await contestantSetPasswordGate.expectAddress(address);
-    await contestantSetPasswordGate.expectFieldsInRows();
+    await contestantSetPasswordGate.expectLabelsInFields();
   });
 
   test('no session: the reset page opened without a session ends on the login screen', async ({

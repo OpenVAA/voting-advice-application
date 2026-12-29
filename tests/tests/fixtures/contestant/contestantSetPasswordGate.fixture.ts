@@ -21,7 +21,7 @@
  *  - expectSaveFailure()           — the view states that the save failed, and shows its message.
  *  - expectUsernameField(address)  — the form holds the account's address in a field a password manager reads and a user does not see.
  *  - expectInputAttributes()       — the form's three controls tell a browser what they hold.
- *  - expectFieldsInRows()          — each of the form's two password fields has its label in its row.
+ *  - expectLabelsInFields()          — each of the form's two password fields has its label inside it.
  *  - logOut()                      — once the view's script runs, press the view's Log Out button.
  *  - expectNoHorizontalOverflow()  — the document is no wider than its viewport.
  *  - expectAddressInsideView()     — the account's address lies inside the view and shows its whole text.
@@ -34,7 +34,7 @@ import { TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { contestantUrlRe } from '../../utils/contestantEntityUrl';
 import { expectDocumentLocale } from '../../utils/documentLocale';
-import { expectLabelInRow } from '../../utils/labelInRow';
+import { expectLabelInField } from '../../utils/labelInField';
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
@@ -222,12 +222,12 @@ export function createContestantSetPasswordGate(page: Page, scope: Page | Locato
     },
 
     /**
-     * Assert that each of the form's two password fields has its label in its row.
+     * Assert that each of the form's two password fields has its label inside it.
      */
-    async expectFieldsInRows(): Promise<void> {
+    async expectLabelsInFields(): Promise<void> {
       const field = testIds.shared.account.password.field;
-      await expectLabelInRow(page.getByTestId(setterIds.password).getByTestId(field));
-      await expectLabelInRow(page.getByTestId(setterIds.confirm).getByTestId(field));
+      await expectLabelInField(page.getByTestId(setterIds.password).getByTestId(field));
+      await expectLabelInField(page.getByTestId(setterIds.confirm).getByTestId(field));
     },
 
     /**

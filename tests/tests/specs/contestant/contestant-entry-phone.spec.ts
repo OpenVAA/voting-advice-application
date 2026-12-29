@@ -9,7 +9,7 @@
  *
  * Each test reaches its screen in page-object steps, which assert the screen's own frame, then asserts that the document is no wider than its viewport, and last that no text on the screen is wider than its box or cut by the viewport or a clipping ancestor. On the two screens that show an address, the "email sent" screen and the set-password view, the address is also asserted to lie inside the screen's frame and to show its whole text in its box; the sign-in screen's link for a user without a password, the "email sent" screen's link back to the address, and the set-password view's error each show their whole text in their box.
  *
- * Two checks of the layout the entry screens share with the Admin App's login page, each at one width: at 390 pixels, the email and password labels of the sign-in screen and of the Admin App's login page are each drawn on one line, the password's beside the toggle that shows what was typed, with the password label replaced in the page by the multi-word French `Mot de passe` (the locale itself is served only where a project offers it); and at 320 pixels wide, at two heights, the header of the Admin App's login page paints no image and the page's illustration is drawn below it, leaving the header's logo clear.
+ * Two checks of the layout the entry screens share with the Admin App's login page, each at one width: at 390 pixels, the email and password labels of the sign-in screen and of the Admin App's login page each fit their field, the password's beside the toggle that shows what was typed, with the password label replaced in the page by the multi-word French `Mot de passe` (the locale itself is served only where a project offers it); and at 320 pixels wide, at two heights, the header of the Admin App's login page paints no image and the page's illustration is drawn below it, leaving the header's logo clear.
  *
  * ## The sessions
  *
@@ -65,7 +65,7 @@ const LONGEST_OPINION_QUESTION_LABEL = /\[qu-opin-base-8-multichoice-exact\]/;
 /** A password of seven lowercase letters: one character shorter than the rules ask for. */
 const PASSWORD_FAILING_THE_RULES = 'abcdefg';
 
-/** A password label of several words, the French catalogue's, long enough to wrap beside the reveal toggle if the row lets it. */
+/** A password label of several words, the French catalogue's, the longest a field must hold beside the reveal toggle. */
 const MULTI_WORD_PASSWORD_LABEL = 'Mot de passe';
 
 /** The languages measured beside English. */
@@ -101,7 +101,7 @@ function seededCode(which: 'open' | 'used'): string {
 }
 
 /**
- * Replace the text of the password field's label in this page only, so the row is measured with a label of the given words whatever locale the page is in.
+ * Replace the text of the password field's label and placeholder in this page only, so the field is measured with a label of the given words whatever locale the page is in.
  *
  * @param text - The label's new text.
  */
@@ -109,7 +109,7 @@ async function relabelPasswordField(page: Page, text: string): Promise<void> {
   await page.getByTestId(testIds.shared.account.password.field).evaluate((element, labelText) => {
     const label = (element as HTMLInputElement).labels?.[0];
     if (!label) throw new Error('the password field has no label');
-    label.textContent = labelText;
+    label.textContent = (element as HTMLInputElement).placeholder = labelText;
   }, text);
 }
 
@@ -477,20 +477,20 @@ test.describe('the layout the entry screens share with the Admin App, at phone w
   test.describe(`${COMMON_PHONE.width}px wide`, () => {
     test.use(phoneUse(COMMON_PHONE));
 
-    test(`phone ${COMMON_PHONE.width}: a multi-word password label stays on one line beside the reveal toggle`, async ({
+    test(`phone ${COMMON_PHONE.width}: a multi-word password label fits its field beside the reveal toggle`, async ({
       page
     }) => {
       const loginPage = createContestantLoginPage(page);
       await loginPage.openSignIn();
       await loginPage.signInScriptLoaded();
       await relabelPasswordField(page, MULTI_WORD_PASSWORD_LABEL);
-      await loginPage.expectFieldLabelsOnOneLine();
+      await loginPage.expectFieldLabelsFit();
 
       const adminLoginPage = createAdminLoginPage(page);
       await adminLoginPage.goToPage();
       await adminLoginPage.pageScriptLoaded();
       await relabelPasswordField(page, MULTI_WORD_PASSWORD_LABEL);
-      await adminLoginPage.expectFieldLabelsOnOneLine();
+      await adminLoginPage.expectFieldLabelsFit();
     });
   });
 

@@ -48,8 +48,8 @@
  *  - expectEmailKept(address)      — the email field still holds the address.
  *  - refusalShape(address)         — what the sign-in screen shows, as data to compare with another refusal.
  *  - expectInputAttributes()       — the email and password controls tell a browser what they hold.
- *  - expectPasswordFieldInRow()    — the password's label is in the same row as its control.
- *  - expectFieldLabelsOnOneLine()  — the email and the password labels are each drawn on one line.
+ *  - expectPasswordLabelInField()    — the password's label is shown inside its field.
+ *  - expectFieldLabelsFit()  — the email and the password labels each fit their field.
  *  - expectTypedTextAtTheBodySize() — the email and password controls and the sign-in button set their text at the body's size.
  *  - getEmailField()               — the email control, for a step that measures it.
  *  - getPasswordField()            — the password control, for a step that measures it.
@@ -71,7 +71,7 @@ import {
 } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { expectDocumentLocale } from '../../utils/documentLocale';
-import { expectLabelInRow, expectLabelOnOneLine } from '../../utils/labelInRow';
+import { expectLabelInField } from '../../utils/labelInField';
 import { localePath } from '../../utils/localePath';
 import { messageOf, messagesOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
@@ -579,18 +579,18 @@ export function createContestantLoginPage(page: Page) {
     },
 
     /**
-     * Assert that the sign-in screen's password label is in the same row as its control.
+     * Assert that the sign-in screen's password label is shown inside its field.
      */
-    async expectPasswordFieldInRow(): Promise<void> {
-      await expectLabelInRow(page.getByTestId(testIds.shared.account.password.field));
+    async expectPasswordLabelInField(): Promise<void> {
+      await expectLabelInField(page.getByTestId(testIds.shared.account.password.field));
     },
 
     /**
-     * Assert that the sign-in screen's email label and password label are each drawn on one line, the password's beside the toggle that shows what was typed.
+     * Assert that the sign-in screen's email label and password label each fit their field, the password's beside the toggle that shows what was typed.
      */
-    async expectFieldLabelsOnOneLine(): Promise<void> {
-      await expectLabelOnOneLine(page.getByTestId(ids.email));
-      await expectLabelOnOneLine(page.getByTestId(testIds.shared.account.password.field));
+    async expectFieldLabelsFit(): Promise<void> {
+      await expectLabelInField(page.getByTestId(ids.email));
+      await expectLabelInField(page.getByTestId(testIds.shared.account.password.field));
     },
 
     /**
