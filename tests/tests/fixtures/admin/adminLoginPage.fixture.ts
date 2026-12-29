@@ -14,10 +14,10 @@
  *  - expectAdminHome()       — the address is the Admin App's home and its post-gate content is visible.
  *  - expectProjectHome({ origin, projectId }) — the address is a project's home in the Admin App on that origin, and its post-gate content is visible.
  *  - expectOnLoginPage()     — the address is the login page's and its email field is visible.
- *  - expectEmailFieldLabelled() — the email field is named by its label, whose text is visible.
- *  - expectPasswordFieldInRow() — the password's label is in the same row as its control.
+ *  - expectEmailFieldLabelled() — the email field is named by its label, shown as its placeholder.
+ *  - expectPasswordLabelInField() — the password's label is shown inside its field.
  *  - pageScriptLoaded()      — wait until the login page's script has loaded.
- *  - expectFieldLabelsOnOneLine() — the email and the password labels are each drawn on one line.
+ *  - expectFieldLabelsFit() — the email and the password labels each fit their field.
  *  - expectIllustrationBelowHeader() — the header paints no image, and the page's illustration is drawn at a size below the header.
  *  - goBackToHomeOrLoginForm() — go back in the browser's history, and wait until the page has settled on the home or on the login form.
  *  - goBackFromLoginFormToLoginForm() — go back in the browser's history from the login form, and wait until the router has drawn the login form again.
@@ -53,7 +53,7 @@ import {
 } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { routeUntilEnded } from '../../utils/endableRoute';
-import { expectLabelInRow, expectLabelOnOneLine } from '../../utils/labelInRow';
+import { expectLabelInField } from '../../utils/labelInField';
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
@@ -78,9 +78,6 @@ export function createAdminLoginPage(page: Page) {
   const emailInput = page.locator('#email');
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
   const submitButton = page.locator('form:has(#email) button[type="submit"]');
-  // reason: the label is found by the `for` it ties to the email field's id, which reads no translated string.
-  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-  const emailLabel = page.locator('label[for="email"]');
   const notice = page.getByTestId(testIds.admin.login.notice);
   const heading = page.getByRole('main').getByRole('heading', { level: 1 });
 
@@ -205,20 +202,18 @@ export function createAdminLoginPage(page: Page) {
     },
 
     /**
-     * Assert that the email field is named by its label: the control's accessible name is the English text of `common.email`, read from the message source, and the label's text is visible.
+     * Assert that the email field shows its label inside it, as its placeholder: the English text of `common.email`, read from the message source, which names the control as well.
      */
     async expectEmailFieldLabelled(): Promise<void> {
-      const emailText = messageOf('common', 'email');
-      await expect(emailInput).toHaveAccessibleName(emailText);
-      await expect(emailLabel).toHaveText(emailText);
-      await expect(emailLabel).toBeVisible();
+      await expect(emailInput).toHaveAccessibleName(messageOf('common', 'email'));
+      await expectLabelInField(emailInput);
     },
 
     /**
-     * Assert that the login page's password label is in the same row as its control.
+     * Assert that the login page's password label is shown inside its field.
      */
-    async expectPasswordFieldInRow(): Promise<void> {
-      await expectLabelInRow(page.getByTestId(testIds.shared.account.password.field));
+    async expectPasswordLabelInField(): Promise<void> {
+      await expectLabelInField(page.getByTestId(testIds.shared.account.password.field));
     },
 
     /**
@@ -230,11 +225,11 @@ export function createAdminLoginPage(page: Page) {
     },
 
     /**
-     * Assert that the login page's email label and password label are each drawn on one line, the password's beside the toggle that shows what was typed.
+     * Assert that the login page's email label and password label each fit their field, the password's beside the toggle that shows what was typed.
      */
-    async expectFieldLabelsOnOneLine(): Promise<void> {
-      await expectLabelOnOneLine(emailInput);
-      await expectLabelOnOneLine(page.getByTestId(testIds.shared.account.password.field));
+    async expectFieldLabelsFit(): Promise<void> {
+      await expectLabelInField(emailInput);
+      await expectLabelInField(page.getByTestId(testIds.shared.account.password.field));
     },
 
     /**

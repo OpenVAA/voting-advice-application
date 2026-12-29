@@ -49,12 +49,12 @@
  *  - expectColor(hex) / expectNoColorField()      — the hex field's value, or the absence of the whole field.
  *  - typeInvalidColor(text) / expectColorError()  — commit a text that is no colour to the hex field, and the error the field then shows.
  *  - expectFitsViewport()                         — the page is no wider than its viewport.
- *  - expectColorRowFits()                         — the colour field's controls lie inside its row, beside the label, and the picker is a pointer target of full size.
- *  - expectLockedInfoRowFits(label)               — the row of a locked info question: its control lies inside the row and the viewport, beside a label that shows its whole text.
+ *  - expectColorRowFits()                         — the hex field lies inside its row and the picker inside the hex field, under the label, and the picker is a pointer target of full size.
+ *  - expectLockedInfoRowFits(label)               — the row of a locked info question: its control lies inside the row and the viewport, under a label that shows its whole text.
  *  - expectPersonNameRowsFit()                    — the same, for the rows of a candidate's two name inputs.
  *  - uploadLogo(path) / expectLogo()              — choose an image file, and the thumbnail that shows one.
  *  - shownImageUrl()                             — the address of the image the image field shows.
- *  - expectRemoveBesideThumbnail()                — the button that removes the image is in the image field's row, wholly to the left of the thumbnail and level with it, and a pointer target of full size.
+ *  - expectRemoveBesideThumbnail()                — the button that removes the image is in the image field's row, wholly to the right of the thumbnail and level with it, and a pointer target of full size.
  *  - removeImage() / expectNoImage()              — press the image's Remove, and the field with no image and no Remove.
  *  - save({ expect })                             — press Save and wait for the outcome the caller names: the navigation away, or a message.
  *  - saveThroughReread()                          — press Save where the save stays and reads the user's entities again, and assert that the page was not replaced by that read.
@@ -182,7 +182,7 @@ export function createContestantProfilePage(page: Page) {
   }
 
   /**
-   * Assert that a single-line field fits its row: the control and the label lie wholly inside the row, side by side, the control lies inside the viewport, and the label shows its whole text. The row clips what does not fit instead of widening the page, so a control pushed out of it, or a label running over it, leaves the page's width as it was.
+   * Assert that a single-line field fits its row: the control and the label above it lie wholly inside the row, the control lies inside the viewport, and the label shows its whole text. The row clips what does not fit instead of widening the page, so a control pushed out of it, or a label running over it, leaves the page's width as it was.
    * @param control - The row's labelled control.
    * @param what - What the row is, for the failure messages.
    * @throws If the control has no `id`, by which its label names it.
@@ -191,11 +191,11 @@ export function createContestantProfilePage(page: Page) {
     await expect(control).toBeVisible({ timeout: TIMEOUTS.page });
     const id = await control.getAttribute('id');
     if (!id) throw new Error(`contestantProfilePage: the control of ${what} has no id`);
-    // reason: the row's label is a `<label>` element, which has no role and carries no test id, and the row is that label's parent, which has neither; the label is the one that names the control by its id, and its parent is reached by the parent axis.
+    // reason: the row's label is a `<label>` element, which has no role and carries no test id, and the row holds that label's parent and has neither; the label is the one that names the control by its id, and the row is reached by the parent axis.
     // eslint-disable-next-line playwright/no-restricted-locators
     const label = page.locator(`label[for="${id}"]`);
     // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-    const row = label.locator('xpath=..');
+    const row = label.locator('xpath=../..');
     await geometry.expectInside(control, row, `the control in ${what}`);
     await geometry.expectInside(label, row, `the label in ${what}`);
     await geometry.expectNoOverlap(control, label, `the control and the label of ${what}`);
@@ -403,28 +403,32 @@ export function createContestantProfilePage(page: Page) {
     },
 
     /**
-     * Assert that the colour field's two controls fit its row: the hex field and the picker lie wholly inside the row, neither overlaps the field's label, and the picker is a pointer target of full size. The row clips what does not fit instead of widening the page, so a control pushed out of it leaves the page's width as it was.
+     * Assert that the colour field's two controls fit its row: the hex field lies wholly inside the row and the picker inside the hex field, in the room its text leaves at the end; neither overlaps the field's label, and the picker is a pointer target of full size. The row clips what does not fit instead of widening the page, so a control pushed out of it leaves the page's width as it was.
      *
      * The picker is measured in place of the wrapper that shows its swatch and its focus ring: the picker fills that wrapper edge to edge, so the two have one box.
      */
     async expectColorRowFits(): Promise<void> {
       await expect(colorHexInput).toBeVisible({ timeout: TIMEOUTS.page });
-      // reason: the field's label is a `<label>` element, which has no role and carries no test id, and the row is that label's parent, which has neither; the label is the one `<label>` inside the field's container, and its parent is reached by the parent axis.
+      // reason: the field's label is a `<label>` element, which has no role and carries no test id, and the row holds that label's parent and has neither; the label is the one `<label>` inside the field's container, and the row is reached by the parent axis.
       // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
       const label = colorField.locator('label');
       // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-      const row = label.locator('xpath=..');
+      const row = label.locator('xpath=../..');
       const picker = colorField.getByLabel(COLOR_PICKER_NAME);
       await geometry.expectInside(colorHexInput, row, 'the hex field in the colour row');
-      await geometry.expectInside(picker, row, 'the colour picker in the colour row');
       await geometry.expectNoOverlap(colorHexInput, label, "the hex field and the colour field's label");
       await geometry.expectNoOverlap(picker, label, "the colour picker and the colour field's label");
-      await geometry.expectNoOverlap(colorHexInput, picker, 'the hex field and the colour picker');
+      await geometry.expectInside(picker, colorHexInput, 'the colour picker in the hex field');
+      const pickerWidth = (await picker.boundingBox())!.width;
+      const endPadding = await colorHexInput.evaluate((element) =>
+        parseFloat(getComputedStyle(element).paddingInlineEnd)
+      );
+      expect(endPadding, "the hex field's text ends before the colour picker").toBeGreaterThanOrEqual(pickerWidth);
       await geometry.expectAtLeast(picker, MIN_TARGET_SIZE, MIN_TARGET_SIZE, 'the colour picker');
     },
 
     /**
-     * Assert that the row of a locked info question fits: its control lies inside the row and the viewport, beside its label, and the label shows its whole text. The question's name is the row's label, and a name is as long as its author made it.
+     * Assert that the row of a locked info question fits: its control lies inside the row and the viewport, under its label, and the label shows its whole text. The question's name is the row's label, and a name is as long as its author made it.
      * @param label - The question's displayed name, or a pattern for it.
      */
     async expectLockedInfoRowFits(label: string | RegExp): Promise<void> {
@@ -432,7 +436,7 @@ export function createContestantProfilePage(page: Page) {
     },
 
     /**
-     * Assert that the rows of a candidate's two name inputs fit: each input lies inside its row and the viewport, beside its label, and the label shows its whole text.
+     * Assert that the rows of a candidate's two name inputs fit: each input lies inside its row and the viewport, under its label, and the label shows its whole text.
      */
     async expectPersonNameRowsFit(): Promise<void> {
       await expectRowFits(firstNameInput, "the first name's row");
@@ -473,7 +477,7 @@ export function createContestantProfilePage(page: Page) {
     },
 
     /**
-     * Assert that the button that removes the entity's image lies inside the image field, wholly to the left of the thumbnail and overlapping it vertically, and that it is a pointer target of full size.
+     * Assert that the button that removes the entity's image lies inside the image field, wholly to the right of the thumbnail and overlapping it vertically, and that it is a pointer target of full size.
      * @throws If the button or the thumbnail has no box.
      */
     async expectRemoveBesideThumbnail(): Promise<void> {
@@ -484,10 +488,9 @@ export function createContestantProfilePage(page: Page) {
       const thumbnail = await imageThumbnail.boundingBox();
       if (!remove || !thumbnail)
         throw new Error('contestantProfilePage: the remove button or the thumbnail has no box');
-      expect(
-        remove.x + remove.width,
-        "the remove button's right edge, at or left of the thumbnail"
-      ).toBeLessThanOrEqual(thumbnail.x);
+      expect(remove.x, "the remove button's left edge, at or right of the thumbnail").toBeGreaterThanOrEqual(
+        thumbnail.x + thumbnail.width
+      );
       const overlap =
         Math.min(remove.y + remove.height, thumbnail.y + thumbnail.height) - Math.max(remove.y, thumbnail.y);
       expect(overlap, 'how far the remove button and the thumbnail overlap vertically').toBeGreaterThan(0);
@@ -689,7 +692,7 @@ export function createContestantProfilePage(page: Page) {
     },
 
     /**
-     * Select each of `options`, in order, in the combobox of the multiple-choice question matching `label`, waiting for each to be listed as selected. The combobox opens its list of the options not yet selected when it is clicked, and is emptied after each selection.
+     * Select each of `options`, in order, in the combobox of the multiple-choice question matching `label`, waiting for each to be listed as selected. The combobox opens its list of the options not yet selected when it is clicked, and is emptied after each selection. Once nothing more can be added, a note takes its place.
      */
     async selectOptions(label: string | RegExp, options: Array<string>): Promise<void> {
       const q = questionLocator(label).first();
@@ -700,7 +703,9 @@ export function createContestantProfilePage(page: Page) {
         await expect(list).toBeVisible({ timeout: TIMEOUTS.page });
         await list.getByRole('option', { name: option, exact: true }).click();
         await expect(q.getByTestId(testIds.shared.inputOptionSelected).filter({ hasText: option })).toHaveCount(1);
-        await expect(combobox).toHaveValue('');
+        const endNote = q.getByTestId(testIds.shared.inputOptionEnd);
+        await expect(combobox.or(endNote)).toBeVisible();
+        if (!(await endNote.isVisible())) await expect(combobox).toHaveValue('');
       }
     },
 

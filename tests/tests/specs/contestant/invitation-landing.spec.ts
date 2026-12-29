@@ -36,7 +36,7 @@ import type { AdminLoginPageFixture } from '../../fixtures/admin/adminLoginPage.
  *
  * ## The Admin App's login
  *
- * The password field of the page an invited admin signs in at: its label is in its row. It writes nothing.
+ * The password field of the page an invited admin signs in at: its label is inside it. It writes nothing.
  *
  * ## What it writes
  *
@@ -430,8 +430,8 @@ test.describe('a mailed link on the confirm page', () => {
 });
 
 test.describe("the Admin App's login", () => {
-  test("the Admin App's password field is the shared input, with its label in its row", async ({ adminLoginPage }) => {
+  test("the Admin App's password field is the shared input, with its label inside it", async ({ adminLoginPage }) => {
     await adminLoginPage.goToPage();
-    await adminLoginPage.expectPasswordFieldInRow();
+    await adminLoginPage.expectPasswordLabelInField();
   });
 });

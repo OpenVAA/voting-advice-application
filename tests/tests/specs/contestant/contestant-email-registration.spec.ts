@@ -20,7 +20,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  * - The screen that says an email was sent is the same for an invited address, for an address nobody invited and for an address asked again inside the minute from another tab: the same states, text, count and controls. Only the first is mailed and has an account, which is read once each request's work is over.
  * - The sign-in screen refuses an address nobody holds, a wrong password and an account that has no password with one status and one sentence, on a screen that is otherwise the same, and keeps the address typed.
  * - The sign-in screen's Forgot password link carries the typed address to the forgot-password page too, and following it asks for nothing.
- * - The sign-in form's password field has its label in its row, is masked in the HTML as served, and has a toggle that shows and hides what was typed.
+ * - The sign-in form's password field has its label inside it, is masked in the HTML as served, and has a toggle that shows and hides what was typed.
  * - The toggle, pressed from the keyboard, keeps the focus and says whether it is pressed.
  * - "Send again" is unavailable while the wait is counted on the page's clock, which the test moves past the wait. A press then repeats the request, which sends, and the wait starts again.
  * - The same address asked again from the same tab inside the wait adds one sentence to the screen, and the server sends nothing for it.
@@ -497,12 +497,12 @@ test.describe('the login screen', () => {
     await contestantForgotPasswordPage.expectEmail(address);
   });
 
-  test("the sign-in form's password field is the shared input: its label in its row, masked as served, with a toggle that shows and hides it", async ({
+  test("the sign-in form's password field is the shared input: its label inside it, masked as served, with a toggle that shows and hides it", async ({
     contestantLoginPage
   }) => {
     await contestantLoginPage.openSignIn();
     await contestantLoginPage.signInScriptLoaded();
-    await contestantLoginPage.expectPasswordFieldInRow();
+    await contestantLoginPage.expectPasswordLabelInField();
     await contestantLoginPage.expectPasswordServedMasked();
     await contestantLoginPage.expectPasswordTogglePair();
   });
