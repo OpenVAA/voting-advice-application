@@ -8,16 +8,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => {
   const listQuestionsAndCategories = vi.fn();
   const getQuestionAnswerCounts = vi.fn();
+  const listQuestionInterchangeRows = vi.fn();
   const getElectionData = vi.fn();
   const getConstituencyData = vi.fn();
   return {
     listQuestionsAndCategories,
     getQuestionAnswerCounts,
+    listQuestionInterchangeRows,
     getElectionData,
     getConstituencyData,
     createAdminWriter: vi.fn(() => ({
       listQuestionsAndCategories,
-      getQuestionAnswerCounts
+      getQuestionAnswerCounts,
+      listQuestionInterchangeRows
     })),
     createDataProvider: vi.fn(() => ({ getElectionData, getConstituencyData }))
   };
@@ -59,12 +62,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.listQuestionsAndCategories.mockResolvedValue({ type: 'success', categories: CATEGORIES, questions: QUESTIONS });
   mocks.getQuestionAnswerCounts.mockResolvedValue({ type: 'success', counts: COUNTS });
+  mocks.listQuestionInterchangeRows.mockResolvedValue({ type: 'success', questions: [] });
 });
 
 describe('questions list load', () => {
   it('not admitted → no call and no data', async () => {
     const data = await runLoad(false);
-    expect(data).toEqual({ categories: [], questions: [], counts: null, error: false });
+    expect(data).toEqual({ categories: [], questions: [], counts: null, drafts: [], error: false });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
     expect(mocks.createDataProvider).not.toHaveBeenCalled();
     expect(mocks.listQuestionsAndCategories).not.toHaveBeenCalled();
@@ -81,7 +85,7 @@ describe('questions list load', () => {
     expect(data.error).toBe(false);
     expect(mocks.listQuestionsAndCategories).toHaveBeenCalledTimes(1);
     expect(mocks.getQuestionAnswerCounts).toHaveBeenCalledTimes(1);
-    expect(Object.keys(data).sort()).toEqual(['categories', 'counts', 'error', 'questions']);
+    expect(Object.keys(data).sort()).toEqual(['categories', 'counts', 'drafts', 'error', 'questions']);
     expect(mocks.createDataProvider).not.toHaveBeenCalled();
   });
 
@@ -91,6 +95,28 @@ describe('questions list load', () => {
     expect(data.counts).toBeNull();
     expect(data.categories).toBe(CATEGORIES);
     expect(data.questions).toBe(QUESTIONS);
+    expect(data.error).toBe(false);
+  });
+
+  it('answers the drafts of every kind, and undefined when they cannot be read', async () => {
+    const ai = { approved: false };
+    mocks.listQuestionInterchangeRows.mockResolvedValue({
+      type: 'success',
+      questions: [
+        {
+          ...QUESTIONS[0],
+          custom_data: {
+            arguments: { en: [{ type: 'likertPros', arguments: [{ id: '1', content: 'For' }], ai }] },
+            infoSections: { en: [{ title: 'Info', content: 'Text', ai }] },
+            terms: { en: [{ triggers: ['tax'], content: 'A payment', ai }] }
+          }
+        }
+      ]
+    });
+    expect((await runLoad()).drafts?.map(({ kind }) => kind)).toEqual(['arguments', 'infoSections', 'terms']);
+    mocks.listQuestionInterchangeRows.mockResolvedValue({ type: 'failure' });
+    const data = await runLoad();
+    expect(data.drafts).toBeUndefined();
     expect(data.error).toBe(false);
   });
 

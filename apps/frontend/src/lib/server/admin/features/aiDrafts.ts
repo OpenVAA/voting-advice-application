@@ -16,7 +16,7 @@ export type AiDraftGroup = {
   questionName: string;
   locale: string;
   kind: AiDraftKind;
-  /** When the drafts were generated, as an ISO 8601 time, and the model that wrote them. */
+  /** When the drafts were generated, as a time `Date` reads, and the model that wrote them. */
   generatedAt?: string;
   model?: string;
   /** Each draft as a heading, when it has one, and its lines of plain text. */
@@ -59,7 +59,10 @@ export async function readAiDrafts(
           questionName: nameIn(row.name, locale),
           locale: itemLocale,
           kind,
-          ...(typeof ai.generatedAt === 'string' ? { generatedAt: ai.generatedAt } : {}),
+          // A connected program writes the mark itself, so the time may be any text.
+          ...(typeof ai.generatedAt === 'string' && !Number.isNaN(Date.parse(ai.generatedAt))
+            ? { generatedAt: ai.generatedAt }
+            : {}),
           ...(typeof ai.model === 'string' ? { model: ai.model } : {}),
           items: drafts.map((item) => draftText(kind, item))
         });
@@ -123,22 +126,29 @@ function storedLists(stored: unknown): Record<string, Array<StoredItem>> {
   return lists;
 }
 
+/** A draft as the reader sees it. Its texts are shown whatever their type, since the Voter App prints any value. */
 function draftText(kind: AiDraftKind, item: StoredItem): { heading?: string; lines: Array<string> } {
   if (kind === 'arguments') {
     const lines = Array.isArray(item.arguments)
-      ? item.arguments.map((line) => (isPlainObject(line) ? text(line.content) : '')).filter(Boolean)
+      ? item.arguments.map((line) => (isPlainObject(line) ? printed(line.content) : '')).filter(Boolean)
       : [];
-    return { heading: [text(item.type), text(item.choiceId)].filter(Boolean).join(' '), lines };
+    return { heading: [printed(item.type), printed(item.choiceId)].filter(Boolean).join(' '), lines };
   }
   const heading =
-    text(item.title) || (Array.isArray(item.triggers) && typeof item.triggers[0] === 'string' ? item.triggers[0] : '');
-  return { ...(heading ? { heading } : {}), lines: [text(item.content)].filter(Boolean) };
+    printed(item.title) ||
+    (Array.isArray(item.triggers) && typeof item.triggers[0] === 'string' ? item.triggers[0] : '');
+  return { ...(heading ? { heading } : {}), lines: [printed(item.content)].filter(Boolean) };
 }
 
 /** A question's name in a locale, or in the first locale it has one in. */
 function nameIn(name: unknown, locale: string): string {
   if (!isPlainObject(name)) return '';
   return text(Object.hasOwn(name, locale) ? name[locale] : undefined) || text(Object.values(name).find(text));
+}
+
+/** A value as a template prints it. */
+function printed(value: unknown): string {
+  return value === undefined || value === null ? '' : String(value);
 }
 
 function text(value: unknown): string {

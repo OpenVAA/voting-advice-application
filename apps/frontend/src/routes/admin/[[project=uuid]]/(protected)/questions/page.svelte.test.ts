@@ -30,6 +30,7 @@ import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-sh
 import type { Component } from 'svelte';
 import type * as WriteExportFile from '#lib/admin/collections/import/writeExportFile.ts';
 import type { QuestionListQuery } from '#lib/admin/questions/listQuery.ts';
+import type { AiDraftGroup } from '#lib/server/admin/features/aiDrafts.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -152,6 +153,7 @@ interface PageInput {
   elections?: Array<{ id: string; name: string; constituencyIds: Array<string> }>;
   constituencies?: Array<{ id: string; name: string }>;
   error?: boolean;
+  drafts?: Array<AiDraftGroup>;
   /** The category id `?created=` names. */
   created?: string;
 }
@@ -184,6 +186,7 @@ function dataOf(input: PageInput = {}) {
     questions: input.questions ?? QUESTIONS,
     counts: input.counts === undefined ? { q1: { candidates: 1, organizations: 2 } } : input.counts,
     error: input.error ?? false,
+    drafts: input.drafts ?? [],
     electionData: elections.map(({ id, name }) => ({ id, name, constituencyGroupIds: [`group-${id}`] })),
     constituencyData: {
       groups: elections.map(({ id, constituencyIds }) => ({ id: `group-${id}`, constituencyIds })),
@@ -336,6 +339,19 @@ describe('the questions list page', () => {
     vi.runAllTimers();
     vi.useRealTimers();
     expect(String(mocks.goto.mock.calls[0][0])).toBe('http://localhost/admin/questions');
+  });
+
+  it('shows the drafts waiting for review only when there are some, and keeps the section after the last one', () => {
+    expect(byTestId(render(), 'admin-questions-drafts')).toBeNull();
+    const target = render({
+      drafts: [
+        { questionId: 'q1', version: 'v', questionName: 'Q', locale: 'en', kind: 'terms', items: [{ lines: ['Text'] }] }
+      ]
+    });
+    expect(byTestId(target, 'admin-questions-drafts')?.textContent).toContain('Text');
+    props.data = dataOf();
+    flushSync();
+    expect(byTestId(target, 'admin-ai-drafts-none')).not.toBeNull();
   });
 
   it('offers neither Add category nor the filters when the list could not be read', () => {

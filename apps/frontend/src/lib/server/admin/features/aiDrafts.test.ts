@@ -57,6 +57,20 @@ describe('readAiDrafts', () => {
     await expect(readAiDrafts(writer, 'fi', ['terms'])).resolves.toEqual([]);
   });
 
+  it('shows a text of any type, as the Voter App prints it, and no time that cannot be read', async () => {
+    const ai = { generatedAt: 'just now', approved: false };
+    const { writer } = writerOf({
+      infoSections: { fi: [{ title: 'T', content: ['Hidden text'], ai }] },
+      arguments: { fi: [{ type: 'likertPros', arguments: [{ id: '1', content: 42 }], ai }] }
+    });
+    const groups = await readAiDrafts(writer, 'fi');
+    expect(groups?.map(({ items }) => items)).toEqual([
+      [{ heading: 'likertPros', lines: ['42'] }],
+      [{ heading: 'T', lines: ['Hidden text'] }]
+    ]);
+    expect(groups?.every((group) => !('generatedAt' in group))).toBe(true);
+  });
+
   it('answers undefined when the questions cannot be read', async () => {
     const writer = { listQuestionInterchangeRows: async () => ({ type: 'failure' }) } as unknown as AiDraftWriter;
     await expect(readAiDrafts(writer, 'en')).resolves.toBeUndefined();

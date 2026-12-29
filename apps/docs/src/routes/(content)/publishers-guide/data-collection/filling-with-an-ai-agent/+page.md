@@ -50,7 +50,7 @@ A program cannot:
 
 - change or remove an answer that a candidate or party has given to an opinion question, though it can add one that is missing
 - change what an answered question asks; it can give the question a new wording that means the same
-- approve a text that a language model wrote; you do that in the Admin App
+- publish an argument, a background section or an explanation of a term that it adds to a question or rewords; the text waits until you approve it below the list on the **Questions** page, and voters then see a note that it was written with AI
 - invite people or send mail
 - open the application to voters or close it.
 
