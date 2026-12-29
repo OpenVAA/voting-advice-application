@@ -7,7 +7,7 @@ A code may be typed or pasted with or without separators and in either case. The
 ### Properties
 
 - `value`: Bindable: The code in the field, exactly as it was typed or pasted. Default: `''`
-- `label`: The visible label of the field. Default: `t('contestantApp.register.code')`
+- `label`: The label of the field, shown as its placeholder. Default: `t('contestantApp.register.code')`
 - `info`: The hint shown under the control. Default: `t('contestantApp.register.codeFormat')`
 - `error`: Bindable: The message shown while the field is in error. Cleared when the user edits the field.
 - `errorReason`: Why the field is in error, rendered as `data-reason` on the error message.
@@ -20,7 +20,7 @@ A code may be typed or pasted with or without separators and in either case. The
 
 ### Accessibility
 
-- The label is visible and tied to the control by `for`; the control has no placeholder.
+- The label is visually hidden and tied to the control by `for`; its text is the control's placeholder.
 - The control is described by the hint and by the error while it is rendered, and is `aria-invalid` while the error is shown.
 - The error is announced from an assertive live region that is always rendered.
 
