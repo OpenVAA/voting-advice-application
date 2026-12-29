@@ -168,6 +168,9 @@ EXECUTE FUNCTION public.validate_entity_type_list ();
 -- For every one of them also:
 --   - the choice ids must be unique, compared as JSON values the way an answer is matched to a choice (is_valid_choice_id), so the numbers 1 and 1.0 are one id; checked on insert and when the choices change, and for preferenceOrder on every write, so an edit that leaves the choices of another type untouched is not refused for them
 --
+-- For singleChoiceOrdinal also:
+--   - the values the choices are matched by ("normalizableValue") rise or fall from each choice to the next, so that the order shown is the order of the scale; a choice without one is passed over. Checked on insert, when the type changes and when the choices change, so a question stored with another order stays editable until its choices are edited
+--
 -- For preferenceOrder also:
 --   - each choice id must be a string that private.blank_trimmed does not trim to empty, so an id that is empty or holds only blanks of any kind is refused
 --   - custom_data "minSelections" and "maxSelections" must each be absent, null or a whole number from 1 to the number of choices, and minSelections must not exceed maxSelections
@@ -234,6 +237,23 @@ BEGIN
   IF (TG_OP = 'INSERT' OR OLD.choices IS DISTINCT FROM NEW.choices OR NEW.type = 'preferenceOrder')
      AND (SELECT count(DISTINCT c -> 'id') FROM jsonb_array_elements(NEW.choices) AS c) != p_choice_count THEN
     RAISE EXCEPTION 'Question choice ids must be unique';
+  END IF;
+
+  IF NEW.type = 'singleChoiceOrdinal'
+     AND (TG_OP = 'INSERT' OR OLD.type IS DISTINCT FROM NEW.type OR OLD.choices IS DISTINCT FROM NEW.choices)
+     AND (
+       SELECT count(DISTINCT s.step) > 1 OR bool_or(s.step = 0)
+       FROM (
+         SELECT sign(v.value - lag(v.value) OVER (ORDER BY v.position)) AS step
+         FROM (
+           SELECT CASE WHEN jsonb_typeof(c.choice -> 'normalizableValue') = 'number' THEN (c.choice ->> 'normalizableValue')::numeric END AS value, c.position
+           FROM jsonb_array_elements(NEW.choices) WITH ORDINALITY AS c (choice, position)
+         ) AS v
+         WHERE v.value IS NOT NULL
+       ) AS s
+     ) THEN
+    RAISE EXCEPTION 'The values of an ordinal question''s choices must rise or fall from each choice to the next'
+      USING ERRCODE = 'OV027';
   END IF;
 
   IF NEW.type = 'preferenceOrder'

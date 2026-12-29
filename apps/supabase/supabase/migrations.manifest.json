@@ -428,6 +428,10 @@
     {
       "file": "00106_official_list_age.sql",
       "sha256": "fa8545f1950cb33f8085400b8651543175d8d45fca25f4208107ece636f168f4"
+    },
+    {
+      "file": "00107_question_moves_and_scales.sql",
+      "sha256": "2272227c40a96747db490a8a86f4c4d92d2b4dcbd2d4475b67a196b655b3d731"
     }
   ]
 }

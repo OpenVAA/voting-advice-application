@@ -353,6 +353,10 @@ const NON_PROJECT_SCOPED_TABLES = {
  * refuses a caller who does not hold `project.edit_questions` on it. It takes the project as a
  * required argument and writes no row outside it, so it is held to check 4.
  *
+ * `admin_save_questions` changes several questions of one project in one call, and refuses a caller
+ * who does not hold `project.edit_questions` on it. It takes the project as a required argument and
+ * refuses a question of another project, so it is held to check 4.
+ *
  * `admin_question_answers_fit` answers, for each submitted question of one project, whether its
  * stored answers fit a submitted type, choices and settings, and returns no row to a caller who does
  * not hold `project.edit_questions` on it. It takes the project as a required argument and reads only
@@ -463,6 +467,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_pending_tasks: 'requires p_project_id',
   admin_question_answer_counts: 'requires p_project_id',
   admin_reorder_questions: 'requires p_project_id',
+  admin_save_questions: 'requires p_project_id',
   admin_question_answers_fit: 'requires p_project_id',
   admin_import_questions: 'requires p_project_id',
   admin_save_structure_row: 'requires p_project_id',

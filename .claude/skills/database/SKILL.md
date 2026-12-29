@@ -815,7 +815,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        organization answer invalid (`validate_question_type_change`, for every writer; for
        multiple-choice bounds only an answer that fitted the old effective bounds counts), and `OV013`
        an order of the categories and questions built from a stale view: the set `admin_reorder_questions`
-       is given differs from the stored one, or the order its keys give is not the arrangement sent (enters `REFUSAL_CODES` as `questionSetChanged` with its
+       is given differs from the stored one with the moves of `p_moved` applied, or the order its keys give is not the arrangement sent (enters `REFUSAL_CODES` as `questionSetChanged` with its
        first frontend caller). `admin_import_questions` raises `OV007` itself
        (`<kind> <external_id> changed since the preview`) when a version entry differs from the stored
        row, names a row the project lacks, or is null for a row that exists, and passes `OV012` through
@@ -847,6 +847,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        project's terms of use (`private.enforce_terms_of_use_accepted`, `304-terms-of-use-acceptances.sql`), on the four entity
        tables, on nominations and in `request_entity_name_change`; `storage_path_can` answers false for the same caller.
        An organization with no name in the default locale still takes its names. `99zb-terms-before-saves.test.sql`.
+       `OV027` binds everyone: the values of a `singleChoiceOrdinal` question's choices that do not all rise or all fall
+       (`validate_question_choices`, `103-questions.sql`), checked on insert and when the type or the choices change, so a
+       question stored with another order stays editable. A choice without a value is passed over.
+       `99ze-question-moves-and-scales.test.sql`.
      - **The project-domain refusals take a block of their own, `OV101` to `OV104`**, all raised by the
        triggers of `public.project_domains` (`306-project-domains.sql`) for every writer: `OV101` a
        subdomain host that is not one lower-case DNS label under the tenant zone, `OV102` a reserved
@@ -2642,3 +2646,5 @@ three Edge Function directories are `account-access`, `identity-callback` and
 | lines of the pgTAP files | 122,150 |
 
 **Updated 2026-12-29** (merge of the content rules and connected programs with the second factor): `00101_connected_program_limits.sql` lets a program work for a user who owes a second factor only when the session that allowed it gave one (`private.program_access.second_factor`), and lets it store a new or reworded argument, info section or term only as a draft an administrator has yet to approve (`enforce_program_ai_texts`, `533-program-changes.sql`). It also adds `private.second_factor_required`, `allow_again` in `list_allowed_programs` and `list_program_projects`, and the fourth argument `p_expected_version` of `merge_question_custom_data_locale`. pgTAP: 145 files, 6514 tests, PASS. No other count of this file was rechecked.
+
+**Updated 2026-12-29** (questions moved between categories): `00107_question_moves_and_scales.sql` replaces `admin_reorder_questions(uuid, jsonb, jsonb)` with a function of a fourth argument, `p_moved` (`[{id, from}]`, default `[]`), so that one call moves questions to other categories and orders everything; adds `admin_save_questions(p_project_id, p_questions)`, which changes several questions of one project, each over its version, all or none; and adds the rule of `OV027`. pgTAP: 147 files, 6565 tests, PASS. No other count of this file was rechecked.
