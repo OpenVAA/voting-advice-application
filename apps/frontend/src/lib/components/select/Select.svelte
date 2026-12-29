@@ -51,6 +51,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
+  import { inputBgColor } from '#lib/components/input/shared.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
@@ -314,8 +315,8 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   // Styling
   ////////////////////////////////////////////////////////////////////
 
-  const bgClass = $derived(onShadedBg ? 'bg-base-100' : 'bg-base-200');
-  let inputClass = $derived(`w-full max-w-md place-self-center vaa-control-edge ${bgClass}`);
+  const bgClass = 'bg-[var(--inputBgColor)]';
+  const inputClass = `w-full max-w-md place-self-center vaa-control-edge ${bgClass}`;
 </script>
 
 {#if name}
@@ -334,7 +335,10 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
     {canonicalOptions[0].label}
   </p>
 {:else if autocomplete === 'on'}
-  <div class="w-full max-w-md place-self-center" onfocusout={handleFocusOut}>
+  <div
+    class="w-full max-w-md place-self-center"
+    style:--inputBgColor={inputBgColor(onShadedBg)}
+    onfocusout={handleFocusOut}>
     <!-- bind: keep — autocompleteInput is $state single ref; bind:value={inputValue} is two-way DOM input ($state). -->
     <input
       {...concatClass(restProps, `select ${inputClass}`)}
@@ -391,6 +395,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   <select
     aria-label={ariaLabel}
     {...concatClass(restProps, `select ${inputClass}`)}
+    style:--inputBgColor={inputBgColor(onShadedBg)}
     class:text-secondary={selected === ''}
     {disabled}
     bind:this={nativeSelect}
