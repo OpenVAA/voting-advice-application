@@ -1,0 +1,256 @@
+<!--@component
+One table for every list: search, sorting and filters from the column headers, selection with bulk actions, a "…" menu per row, and optionally rows grouped under heading rows that can be dragged.
+-->
+<script lang="ts" generics="T">
+  import { SvelteSet } from 'svelte/reactivity';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { createPointerDrag } from '#lib/utils/pointerSortable.svelte.ts';
+  import Adaptive from './Adaptive.svelte';
+  import { bed } from './bed.svelte';
+  import HeaderMenu from './HeaderMenu.svelte';
+  import More from './More.svelte';
+  import type { Snippet } from 'svelte';
+  import type { Bulk, Column, Group, Item } from './types';
+
+  let {
+    label, noun, rows, rowId, rowName, columns: all, actions, bulk = [], plain = false, groups, groupOf, groupHead, groupActions, onDrop, toolbar, above, pageSize = 25
+  }: {
+    label: string;
+    noun: [one: string, many: string];
+    rows: Array<T>;
+    rowId: (row: T) => string;
+    rowName: (row: T) => string;
+    columns: Array<Column<T>>;
+    actions?: (row: T) => Array<Item>;
+    bulk?: Array<Bulk>;
+    /** Without selection and actions, for a list that is only read. */
+    plain?: boolean;
+    groups?: Array<Group>;
+    groupOf?: (row: T) => string;
+    groupHead?: Snippet<[Group, number]>;
+    groupActions?: (group: Group) => Array<Item>;
+    onDrop?: (id: string, gap: number, entries: Array<string>) => void;
+    toolbar?: Snippet;
+    above?: Snippet;
+    pageSize?: number;
+  } = $props();
+
+  /** The widest table, in rem, that a column is hidden from. */
+  const HIDDEN_BELOW = { sm: 38, md: 52, lg: 66 };
+  let width = $state(2000);
+  const columns = $derived(all.filter((c) => !c.hideBelow || width / 16 > HIDDEN_BELOW[c.hideBelow]));
+
+  let search = $state('');
+  let sort = $state<{ id: string; direction: 'ascending' | 'descending' }>();
+  let filters = $state<Record<string, Array<string>>>({});
+  let page = $state(1);
+  const selected = new SvelteSet<string>();
+  const folded = new SvelteSet<string>();
+  let last: string | undefined;
+
+  const columnById = $derived(new Map(all.map((c) => [c.id, c])));
+  function passes(row: T, except?: string): boolean {
+    const text = search.trim().toLowerCase();
+    if (text && !all.some((c) => String(c.words?.(String(c.value(row))) ?? c.value(row)).toLowerCase().includes(text))) return false;
+    return Object.entries(filters).every(([id, picked]) => {
+      const column = columnById.get(id);
+      if (!column || id === except || !picked.length) return true;
+      const value = String(column.value(row));
+      return column.filter === 'text' ? value.toLowerCase().includes(picked[0].toLowerCase()) : picked.includes(value);
+    });
+  }
+  const shown = $derived.by(() => {
+    const list = rows.filter((row) => passes(row));
+    const column = sort && columnById.get(sort.id);
+    if (!column) return list;
+    const by = sort!.direction === 'ascending' ? 1 : -1;
+    return list.toSorted((a, b) => {
+      const [x, y] = [column.value(a), column.value(b)];
+      return by * (typeof x === 'number' && typeof y === 'number' ? x - y : String(column.words?.(String(x)) ?? x).localeCompare(String(column.words?.(String(y)) ?? y)));
+    });
+  });
+  const chips = $derived(
+    Object.entries(filters).flatMap(([id, picked]) => {
+      const column = columnById.get(id);
+      return column ? picked.map((value) => ({ id, value, text: `${column.header}: ${column.words?.(value) ?? value}` })) : [];
+    })
+  );
+  const narrowed = $derived(chips.length > 0 || search.trim() !== '');
+  const pages = $derived(groups ? 1 : Math.max(1, Math.ceil(shown.length / pageSize)));
+  const at = $derived(Math.min(page, pages));
+
+  type Entry = { key: string; group?: Group; count?: number; row?: T };
+  const entries = $derived.by((): Array<Entry> => {
+    if (!groups || !groupOf) return shown.slice((at - 1) * pageSize, at * pageSize).map((row) => ({ key: rowId(row), row }));
+    return groups.flatMap((group) => {
+      const own = shown.filter((row) => groupOf(row) === group.id);
+      if (narrowed && !own.length) return [];
+      return [{ key: `cat:${group.id}`, group, count: own.length }, ...(folded.has(group.id) ? [] : own.map((row) => ({ key: rowId(row), row })))];
+    });
+  });
+  const onPage = $derived(entries.flatMap((e) => (e.row ? [e.key] : [])));
+  const chosen = $derived(shown.map(rowId).filter((id) => selected.has(id)));
+  const allChosen = $derived(onPage.length > 0 && onPage.every((id) => selected.has(id)));
+
+  function set(ids: Array<string>, on: boolean) {
+    for (const id of ids) if (on) selected.add(id); else selected.delete(id);
+  }
+  /** Shift extends the selection from the last box ticked. */
+  function pick(id: string, event: MouseEvent & { currentTarget: HTMLInputElement }) {
+    const on = event.currentTarget.checked;
+    const from = last ? onPage.indexOf(last) : -1;
+    const to = onPage.indexOf(id);
+    if (event.shiftKey && from >= 0) set(onPage.slice(Math.min(from, to), Math.max(from, to) + 1), on);
+    else set([id], on);
+    last = id;
+  }
+  function filter(id: string, picked: Array<string>) {
+    filters = { ...filters, [id]: picked };
+    page = 1;
+  }
+  function optionsOf(column: Column<T>) {
+    const counts = new Map<string, number>();
+    for (const row of rows) if (passes(row, column.id)) counts.set(String(column.value(row)), (counts.get(String(column.value(row))) ?? 0) + 1);
+    for (const row of rows) if (!counts.has(String(column.value(row)))) counts.set(String(column.value(row)), 0);
+    return [...counts].map(([value, count]) => ({ value, count, label: column.words?.(value) ?? value })).toSorted((a, b) => a.label.localeCompare(b.label));
+  }
+  function run(action: Bulk) {
+    action.run(chosen);
+    selected.clear();
+  }
+
+  const canDrag = $derived(!!onDrop && !sort && !narrowed);
+  const keys = $derived(entries.map((e) => e.key));
+  const drag = createPointerDrag({
+    ids: () => keys,
+    idOf: (handle) => handle.dataset.dragId,
+    items: (zone) => [...zone.querySelectorAll<HTMLElement>('tr[data-entry]')],
+    sourceSelector: '.drag-source',
+    ghostStripped: ['data-drag-id', 'data-entry'],
+    onDrop: (id, gap) => {
+      // Rows of a folded category are not on screen, and stay with its heading.
+      const all = keys.flatMap((k) => (k.startsWith('cat:') && folded.has(k.slice(4)) ? [k, ...rows.filter((r) => groupOf?.(r) === k.slice(4)).map(rowId)] : [k]));
+      onDrop?.(id, gap === keys.length ? all.length : all.indexOf(keys[gap]), all);
+    }
+  });
+  const totalColumns = $derived(columns.length + (plain ? 0 : 2));
+</script>
+
+{#snippet bulkButtons()}
+  <strong class="chosen" role="status">{chosen.length} selected</strong>
+  {#each bulk as action (action.label)}
+    <Adaptive icon={action.icon} text={action.label} tone={action.danger ? 'warning' : 'primary'} onclick={() => run(action)} />
+  {/each}
+  {#if chosen.length < shown.length}<button class="text-button" onclick={() => set(shown.map(rowId), true)}>Select all {shown.length}</button>{/if}
+  <button class="text-button" onclick={() => selected.clear()}>Clear</button>
+{/snippet}
+
+{#snippet handle(id: string, name: string)}
+  {#if onDrop}
+    <span class="grip" class:off={!canDrag} data-drag-id={id} title={canDrag ? `Drag ${name} to move it` : 'Clear the sorting and the filters to change the order'} {@attach canDrag && drag.handle}><Icon name="dragHandle" size="sm" /></span>
+  {/if}
+{/snippet}
+
+<div class="adapts data-table {bed.knobs.density} {bed.knobs.lines}" bind:clientWidth={width}>
+  {@render above?.()}
+  <div class="toolbar" class:picked={chosen.length > 0 && bed.knobs.bulk === 'swap'}>
+    {#if chosen.length && bed.knobs.bulk === 'swap'}
+      {@render bulkButtons()}
+    {:else}
+      <label class="search vaa-control-edge"><Icon name="search" size="sm" /><input type="search" placeholder="Search {noun[1]}" aria-label="Search {noun[1]}" bind:value={search} oninput={() => (page = 1)} /></label>
+      <span class="total" role="status">{narrowed ? `${shown.length} of ${rows.length}` : rows.length} {rows.length === 1 ? noun[0] : noun[1]}</span>
+      {@render toolbar?.()}
+    {/if}
+  </div>
+  {#if chips.length}
+    <div class="chips">
+      {#each chips as chip (chip.id + chip.value)}
+        <button onclick={() => filter(chip.id, filters[chip.id].filter((v) => v !== chip.value))} aria-label="Remove the filter {chip.text}">{chip.text}<Icon name="close" size="sm" /></button>
+      {/each}
+      <button class="text-button" onclick={() => (filters = {})}>Clear filters</button>
+    </div>
+  {/if}
+
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="region" role="region" aria-label={label} tabindex="0">
+    <table>
+      <caption class="sr-only">{label}</caption>
+      <thead>
+        <tr>
+          {#if !plain}<th scope="col" class="box"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" aria-label="Select all on this page" checked={allChosen} indeterminate={!allChosen && onPage.some((id) => selected.has(id))} onchange={() => set(onPage, !allChosen)} /></th>{/if}
+          {#each columns as column (column.id)}
+            {@const direction = sort?.id === column.id ? sort.direction : undefined}
+            {@const on = (filters[column.id]?.length ?? 0) > 0}
+            {@const numeric = rows.length > 0 && typeof column.value(rows[0]) === 'number'}
+            {@const menu = { header: column.header, numeric, sorted: direction, kind: column.filter, options: column.filter === 'choice' ? optionsOf(column) : [], picked: filters[column.id] ?? [], onSort: (d?: 'ascending' | 'descending') => (sort = d && { id: column.id, direction: d }), onFilter: (v: Array<string>) => filter(column.id, v) }}
+            <th scope="col" class:end={column.end} aria-sort={direction}>
+              {#if bed.knobs.header === 'menu'}
+                <HeaderMenu {...menu} triggerClass="head-button {direction || on ? 'on' : ''}">
+                  {column.header}{#if direction}<Icon name={direction === 'ascending' ? 'moveUp' : 'moveDown'} size="sm" />{/if}{#if on}<Icon name="filter" size="sm" />{/if}<span class="caret" aria-hidden="true"></span>
+                </HeaderMenu>
+              {:else}
+                <span class="head-pair">
+                  <button class="head-button {direction ? 'on' : ''}" onclick={() => (sort = direction === 'descending' ? undefined : { id: column.id, direction: direction ? 'descending' : 'ascending' })}>
+                    {column.header}{#if direction}<Icon name={direction === 'ascending' ? 'moveUp' : 'moveDown'} size="sm" />{/if}
+                  </button>
+                  {#if column.filter}
+                    <HeaderMenu {...menu} sortable={false} triggerClass="filter-button {on ? 'on' : ''}" triggerLabel="Filter by {column.header}"><Icon name="filter" size="sm" /></HeaderMenu>
+                  {/if}
+                </span>
+              {/if}
+            </th>
+          {/each}
+          {#if !plain}<th scope="col" class="last"><span class="sr-only">Actions</span></th>{/if}
+        </tr>
+      </thead>
+      <tbody {@attach drag.zone}>
+        {#each entries as entry, index (entry.key)}
+          {@const cue = `${drag.gap === index ? 'cue-top' : ''} ${drag.gap === entries.length && index === entries.length - 1 ? 'cue-bottom' : ''} ${drag.draggingId === entry.key ? 'dragged' : ''}`}
+          {#if entry.group}
+            {@const group = entry.group}
+            {@const own = rows.filter((r) => groupOf?.(r) === group.id).map(rowId)}
+            <tr class="band {cue}" data-entry>
+              <td class="box"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" aria-label="Select all in {group.name}" checked={own.length > 0 && own.every((id) => selected.has(id))} indeterminate={own.some((id) => selected.has(id)) && !own.every((id) => selected.has(id))} disabled={!own.length} onchange={(e) => set(own, e.currentTarget.checked)} /></td>
+              <th scope="rowgroup" colspan={totalColumns - 2}>
+                <span class="drag-source">
+                  {@render handle(entry.key, group.name)}
+                  <button class="fold" aria-expanded={!folded.has(group.id)} onclick={() => (folded.has(group.id) ? folded.delete(group.id) : folded.add(group.id))}>
+                    <Icon name={folded.has(group.id) ? 'expand' : 'collapse'} size="sm" />{group.name}
+                  </button>
+                  {@render groupHead?.(group, entry.count ?? 0)}
+                </span>
+              </th>
+              <td class="last"><More label="Actions of {group.name}" items={groupActions?.(group) ?? []} /></td>
+            </tr>
+          {:else if entry.row}
+            {@const row = entry.row}
+            <tr class={cue} class:selected={selected.has(entry.key)} data-entry>
+              {#if !plain}<td class="box"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" aria-label="Select {rowName(row)}" checked={selected.has(entry.key)} onclick={(e) => pick(entry.key, e)} /></td>{/if}
+              {#each columns as column (column.id)}
+                {#if column.main}
+                  <th scope="row"><span class="drag-source">{@render handle(entry.key, rowName(row))}{@render column.cell(row)}</span></th>
+                {:else}
+                  <td class:end={column.end}>{@render column.cell(row)}</td>
+                {/if}
+              {/each}
+              {#if actions}<td class="last"><More label="Actions of {rowName(row)}" items={actions(row)} /></td>{/if}
+            </tr>
+          {/if}
+        {/each}
+        {#if !entries.length}<tr><td colspan={totalColumns} class="nothing">No {noun[1]} match. <button class="text-button" onclick={() => { filters = {}; search = ''; }}>Clear the search and the filters</button></td></tr>{/if}
+      </tbody>
+    </table>
+  </div>
+
+  {#if pages > 1}
+    <nav class="pager" aria-label="Pages">
+      <button class="text-button" disabled={at === 1} onclick={() => (page = at - 1)}>Previous</button>
+      <span>{(at - 1) * pageSize + 1}–{Math.min(at * pageSize, shown.length)} of {shown.length}</span>
+      <button class="text-button" disabled={at === pages} onclick={() => (page = at + 1)}>Next</button>
+    </nav>
+  {/if}
+
+  {#if chosen.length && bed.knobs.bulk === 'float'}
+    <div class="floating">{@render bulkButtons()}</div>
+  {/if}
+</div>
