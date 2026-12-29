@@ -21,7 +21,7 @@ import { storedLocalesOf } from './storedLocales';
 import type { LocalizedString } from '@openvaa/app-shared';
 import type { SettingsFacts, SettingWarning } from '#lib/admin/settings/settingsAdvice.ts';
 import type { SettingsGroup } from '#lib/admin/settings/settingsFields.ts';
-import type { SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
+import type { SettingsFormOptions, SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
 import type { createAdminWriter, ProjectSettings } from '#lib/api/adminWriter.ts';
 import type { PageAccess } from './collectionPages';
 
@@ -36,6 +36,7 @@ export type SettingsWriter = Pick<
   | 'listCollectionRows'
   | 'listQuestionsAndCategories'
   | 'getEnabledFeatures'
+  | 'getAllowedFeatures'
   | 'getPrimaryHost'
   | 'getProjectEntitlements'
   | 'projectId'
@@ -164,14 +165,7 @@ export async function saveSettings(
   const read = await readReferences(writer);
   if (!read) return internalError(LOG_PREFIX, 'readReferences');
 
-  const { references } = read;
-  const result = settingChanges(group, valuesByKey(expected), values, {
-    locales,
-    pool: POOL,
-    constituencyGroups: new Set(Object.keys(references.constituencyGroups)),
-    elections: new Set(Object.keys(references.elections)),
-    questions: new Set(Object.keys(references.questions))
-  });
+  const result = settingChanges(group, valuesByKey(expected), values, formOptions(locales, read.references));
   if (result.type === 'invalid') return fail(422, result);
   if (result.changes.length === 0) return { type: 'saved' as const };
 
@@ -200,6 +194,21 @@ export async function saveSettings(
     default:
       return adminRpcFailure(outcome, LOG_PREFIX, 'saveSettings');
   }
+}
+
+/**
+ * What a form of settings is read against.
+ * @param locales - The project's locales, the default first.
+ * @param references - The rows a setting can refer to.
+ */
+export function formOptions(locales: ReadonlyArray<string>, references: SettingReferences): SettingsFormOptions {
+  return {
+    locales,
+    pool: POOL,
+    constituencyGroups: new Set(Object.keys(references.constituencyGroups)),
+    elections: new Set(Object.keys(references.elections)),
+    questions: new Set(Object.keys(references.questions))
+  };
 }
 
 /** Whether the user holds a group's permission; an unread list of permissions leaves it to the database. */
@@ -310,7 +319,7 @@ export async function readProjectSettings(writer: SettingsWriter): Promise<Proje
 const NO_TIME_OVER: TimeOver = { voters: false, contestants: false };
 
 /** Whether the days of the plan have run out; neither when that cannot be read. */
-async function readTimeOver(writer: SettingsWriter): Promise<TimeOver> {
+export async function readTimeOver(writer: SettingsWriter): Promise<TimeOver> {
   const read = await writer.getProjectEntitlements(writer.projectId);
   if (read.type !== 'success') return NO_TIME_OVER;
   const { voters_close_at, contestants_close_at, protected: heldOpen } = read.entitlements;
