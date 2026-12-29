@@ -963,6 +963,16 @@ SELECT
 -- The project's own switch: the feature `connected_programs`
 -- =====================================================================
 SELECT
+  reset_role ();
+
+SELECT
+  is (
+    private.program_request_kind ('POST', '/rpc/project_entitlements'),
+    'read',
+    'PROGRAMS: a program may ask what a plan allows'
+  );
+
+SELECT
   pg_temp.act_as ('account_admin_a', pg_temp.program ());
 
 SELECT
@@ -981,6 +991,23 @@ SELECT
       )
     ),
     'PROGRAMS: a program is told its chosen projects'
+  );
+
+SELECT
+  ok (
+    public.project_entitlements (pg_temp.project_c ()) ? 'limits',
+    'PROGRAMS: a program reads what the plan of a chosen project allows'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      'SELECT public.project_entitlements (%L)',
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'PROGRAMS: a program cannot read the plan of a project its user did not choose'
   );
 
 SELECT

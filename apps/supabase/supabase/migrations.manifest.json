@@ -407,7 +407,7 @@
     },
     {
       "file": "00101_connected_program_limits.sql",
-      "sha256": "9295e2ad5afbdbdfc74b0f2ea6d42860fd0fa2d8c1c9e54fb2630a0fcb64d8e3"
+      "sha256": "5dc41b17ab96d70a57d6424ddc9beff2de94a9a44a51b3d6a6981c3507d8c45c"
     },
     {
       "file": "00102_answer_saving_settings.sql",

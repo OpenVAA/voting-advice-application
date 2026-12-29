@@ -67,6 +67,39 @@ BEGIN
 END;
 $$;
 
+-- A program reads what the project's plan allows and what is used of it: `project_entitlements` joins the requests it may make.
+CREATE OR REPLACE FUNCTION private.program_request_kind (p_method text, p_path text) RETURNS text LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT CASE
+    WHEN p_method IN ('GET', 'HEAD') AND p_path IN (
+      '/alliances',
+      '/app_settings',
+      '/candidates',
+      '/constituencies',
+      '/constituency_groups',
+      '/elections',
+      '/factions',
+      '/nominations',
+      '/organizations',
+      '/projects',
+      '/question_categories',
+      '/questions'
+    ) THEN 'read'
+    WHEN p_method = 'POST' AND p_path IN (
+      '/rpc/admin_entity_reach',
+      '/rpc/admin_question_answer_counts',
+      '/rpc/admin_question_answers_fit',
+      '/rpc/get_user_projects',
+      '/rpc/list_program_projects',
+      '/rpc/project_entitlements',
+      '/rpc/user_can'
+    ) THEN 'read'
+    WHEN p_method = 'POST' AND p_path = '/rpc/count_program_call' THEN 'count'
+    WHEN p_method = 'POST' AND p_path IN ('/rpc/apply_program_preview', '/rpc/save_program_preview') THEN 'change'
+  END;
+$$;
+
 --------------------------------------------------------------------------------
 -- program_rule_ai_texts: only an administrator approves a text a language model wrote
 --

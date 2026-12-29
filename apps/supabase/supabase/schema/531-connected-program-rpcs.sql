@@ -350,6 +350,7 @@ SET
       '/rpc/admin_question_answers_fit',
       '/rpc/get_user_projects',
       '/rpc/list_program_projects',
+      '/rpc/project_entitlements',
       '/rpc/user_can'
     ) THEN 'read'
     WHEN p_method = 'POST' AND p_path = '/rpc/count_program_call' THEN 'count'

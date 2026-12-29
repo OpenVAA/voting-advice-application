@@ -416,7 +416,7 @@ An administrator can allow another program, such as an AI assistant, to act for 
 **What an allowed program can do.** Its token carries the user's id and the program's own in the claim `client_id`, with the role and the audience `connected_program` and no grants. The role has no rights, so the token alone opens neither the data API, the files, the realtime service nor the Edge Functions. The database lets a program's request through only when all of these hold:
 
 - The frontend server sent it, which the server proves with `CONNECTED_PROGRAMS_SECRET`. The database holds the secret's SHA-256.
-- The request is one of those `private.program_request_kind` lists: reading a project's elections, constituencies, questions, parties, candidates, nominations and settings, counting its calls, and previewing and applying a change.
+- The request is one of those `private.program_request_kind` lists: reading a project's elections, constituencies, questions, parties, candidates, nominations and settings, what its plan allows and is used of it, counting its calls, and previewing and applying a change.
 - The user still allows the program, and allows it to change content if the request does. A request that only reads runs in a read-only transaction.
 
 What it then reaches is what the user may do at that moment in those of the chosen projects that have the feature `connected_programs` on. Of the others it is told the name alone. A program can invite nobody and is told no address of an account or an invitation. Where the change of an administrator is recorded in `admin_audit_log`, the row names the program as well as the user. What a program reads goes to the service behind it, and the page says so.
