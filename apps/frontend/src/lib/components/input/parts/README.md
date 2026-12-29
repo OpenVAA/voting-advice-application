@@ -43,5 +43,5 @@ position, so that a move or a removal moves no focused element out of the docume
 **The list parts are rows of the ranking.** `SelectMultiplePart` and `MultipleTextPart` render their
 rows with `RowButtons`, `RowHandle` and `RankNumber` of `#lib/components/ranking`, and find and focus
 the rows' buttons with its `rowButton` and `focusMoveButton`. A `MultiSelection` holds and reorders the
-options of `select-multiple`; the texts, which have no ids, are reordered with `moveItem`, and both
-name an item's position through `itemPosition` (`./reorder.ts`).
+options of `select-multiple`; the texts, which have no ids, are reordered with `moveItem`
+(`#lib/utils/moveItem.ts`). Both name an item's position through `itemPosition` (`./reorder.ts`).
