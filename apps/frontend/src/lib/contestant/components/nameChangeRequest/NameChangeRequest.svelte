@@ -305,7 +305,6 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
               {type}
               {values}
               nameEditable
-              onShadedBg
               nameNoteId={introId}
               onNameChange={handleNameChange}
               testIdPrefix="name-request-" />
