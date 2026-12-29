@@ -53,6 +53,7 @@
  *  - expectLockedInfoRowFits(label)               — the row of a locked info question: its control lies inside the row and the viewport, under a label that shows its whole text.
  *  - expectPersonNameRowsFit()                    — the same, for the rows of a candidate's two name inputs.
  *  - uploadLogo(path) / expectLogo()              — choose an image file, and the thumbnail that shows one.
+ *  - openImageLarge()                            — press the thumbnail and wait for the dialog that shows the image large.
  *  - shownImageUrl()                             — the address of the image the image field shows.
  *  - expectRemoveBesideThumbnail()                — the button that removes the image is in the image field's row, wholly to the right of the thumbnail and level with it, and a pointer target of full size.
  *  - removeImage() / expectNoImage()              — press the image's Remove, and the field with no image and no Remove.
@@ -463,6 +464,14 @@ export function createContestantProfilePage(page: Page) {
      */
     async expectLogo(): Promise<void> {
       await expect(imageThumbnail).toBeVisible({ timeout: TIMEOUTS.page });
+    },
+
+    /**
+     * Press the image field's thumbnail, and wait for the dialog that shows the image large.
+     */
+    async openImageLarge(): Promise<void> {
+      await imageField.getByTestId(testIds.shared.inputImageOpen).click();
+      await expect(imageField.getByRole('dialog').getByRole('img')).toBeVisible({ timeout: TIMEOUTS.page });
     },
 
     /**
