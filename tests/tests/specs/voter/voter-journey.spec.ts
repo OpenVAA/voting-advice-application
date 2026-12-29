@@ -361,7 +361,7 @@ async function expectExactOneMultiChoiceQuestionAndAdvance({
 /**
  * Replace the ranking of the ranking input inside `scope` by `labels`, by keyboard: press each ranked row's Remove button until none is ranked, then press the pool buttons with the given labels in order.
  *
- * Only a partial ranking offers Remove on its rows; a ranking that must be complete offers Start over instead, and the helper fails at once on one.
+ * Only a partial ranking offers Remove on its rows; the rows of one that must be complete only move, and the helper fails at once on one.
  *
  * @param scope - The element holding this question's ranking input.
  * @param labels - The choice labels of the new ranking, best first.

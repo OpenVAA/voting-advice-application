@@ -766,7 +766,7 @@ describe('profile page — the locked info questions', () => {
     expect(identity.querySelector('[placeholder*="emptyPlaceholder"]')).toBeNull();
   });
 
-  it('renders the sentence and the group when one is listed, with the placeholder of the entity’s type', () => {
+  it('renders the sentence and the locked field when one is listed, with the placeholder of the entity’s type', () => {
     const target = render({ selectedEntity: PARTY, current: partyData(), infoQuestions: [LOCKED_QUESTION] });
 
     const identity = identityOf(target);
