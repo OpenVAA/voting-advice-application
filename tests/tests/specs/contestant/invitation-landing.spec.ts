@@ -432,6 +432,6 @@ test.describe('a mailed link on the confirm page', () => {
 test.describe("the Admin App's login", () => {
   test("the Admin App's password field is the shared input, with its label inside it", async ({ adminLoginPage }) => {
     await adminLoginPage.goToPage();
-    await adminLoginPage.expectPasswordLabelInField();
+    await adminLoginPage.expectLabelsInFields();
   });
 });
