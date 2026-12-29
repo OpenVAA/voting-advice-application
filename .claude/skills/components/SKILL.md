@@ -112,8 +112,9 @@ Two dynamic components show the served project, not the deployment:
    - **A ranking of choices is `RankingInput`** (`apps/frontend/src/lib/components/ranking`). Its move
      buttons are the accessible baseline and pointer drag an enhancement with a button equivalent for
      every drag; each action is announced through `createLiveAnnouncer`; the ranked rows are rendered by
-     position, so a focused button survives a move; and the effective bounds choose Remove (a partial
-     ranking is allowed) or Start over (every choice must be ranked). It is reached through `Input`'s
+     position, so a focused button survives a move; and a row has Remove only
+     where a partial ranking is allowed. Its `RowButtons` and `RowHandle` also make the rows of
+     `Input`'s `select-multiple` and multi-text kinds. It is reached through `Input`'s
      `ranking` kind, and so `QuestionInput`, and through `OpinionQuestionInput`, whose ranking branch
      sets the bound `valid` synchronously from the class's `isAnswered` before bubbling `onChange`.
      A ranking is shown read-only by `RankingDisplay` (an ordered list and the unranked choices) and

@@ -865,8 +865,6 @@ export const testIds = {
       compareRow: 'ranking-compare-row',
       // A RankingCompare cell whose rank both sides share.
       compareShared: 'ranking-compare-shared',
-      // The input's Start over button, offered when the ranking must be complete.
-      startOver: 'ranking-start-over',
       // RankingDisplay's choice labels.
       displayLabel: 'ranking-display-label',
       // RankingDisplay's line naming the choices left unranked.

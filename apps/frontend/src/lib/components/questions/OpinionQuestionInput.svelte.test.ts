@@ -161,15 +161,6 @@ describe('OpinionQuestionInput with a ranking question', () => {
     expect(h.records).toEqual([{ value: ['a'], valid: true }]);
   });
 
-  it('bubbles an empty ranking on Start over, with valid false', async () => {
-    const h = mountHarness({ question: rankingQuestion(), answer: { value: ['a', 'b', 'c'] } });
-
-    await press(target.querySelector('[data-testid="ranking-start-over"]'));
-
-    expect(h.records).toEqual([{ value: [], valid: false }]);
-    expect(rankedLabels(target)).toEqual([]);
-  });
-
   it('seeds the ranking from the answer, without a choice the question does not have', () => {
     mountHarness({ question: rankingQuestion(), answer: { value: ['c', 'x', 'a'] } });
     expect(rankedLabels(target)).toEqual(['C', 'A']);

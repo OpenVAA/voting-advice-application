@@ -1,5 +1,5 @@
 /**
- * `RankingInput` under its bounds: Remove for a partial ranking, Start over for a complete one, the cap, the count sentence, and the locked and disabled states.
+ * `RankingInput` under its bounds: Remove for a partial ranking only, the cap, the count sentence, and the locked and disabled states.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,7 +32,6 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 
 afterEach(cleanup);
 
-const START_OVER = '[data-testid="ranking-start-over"]';
 const COUNT = '[data-testid="ranking-count"]';
 const CAP = '[data-testid="ranking-cap"]';
 const DISPLAY = '[data-testid="ranking-display"]';
@@ -45,29 +44,15 @@ function group(root: HTMLElement): Element {
 }
 
 describe('RankingInput — a complete ranking required', () => {
-  it('has no Remove, and shows Start over only once something is ranked', async () => {
-    const { root } = renderRanking({});
-    expect(root.querySelector(START_OVER)).toBeNull();
-    await press(poolButton(root, 'A'));
+  it('has rows that only move', () => {
+    const { root } = renderRanking({ value: ['b', 'a'] });
+    expect(root.querySelectorAll('[data-move]')).toHaveLength(4);
     expect(root.querySelector('[data-remove]')).toBeNull();
-    expect(root.querySelector(START_OVER)).not.toBeNull();
-  });
-
-  it('clears the ranking on Start over, focuses the first pool row and announces it', async () => {
-    const h = renderRanking({ value: ['b', 'a'] });
-    await press(h.root.querySelector(START_OVER));
-    expect(h.onChange).toHaveBeenLastCalledWith([]);
-    expect(h.value).toEqual([]);
-    expect(document.activeElement).toBe(poolButtons(h.root)[0]);
-    await expectAnnounced(
-      h.root,
-      `${msg('components.ranking.cleared')} ${msg('components.ranking.left', { count: 3 })}`
-    );
   });
 });
 
 describe('RankingInput — a partial ranking allowed', () => {
-  it('gives every row a Remove named after the choice, its rank and the label, and has no Start over', () => {
+  it('gives every row a Remove named after the choice, its rank and the label', () => {
     const { root } = renderRanking({ minSelections: 1, value: ['a', 'b'] });
     expect(root.querySelectorAll('[data-remove]')).toHaveLength(2);
     expect(rowButton(root, 'remove', 1)?.getAttribute('aria-label')).toBe(
@@ -78,7 +63,6 @@ describe('RankingInput — a partial ranking allowed', () => {
         question: LABEL
       })
     );
-    expect(root.querySelector(START_OVER)).toBeNull();
   });
 
   it('removes a row, focuses the Remove now at that index, else the previous one, else the first pool row', async () => {
@@ -218,7 +202,6 @@ describe('RankingInput — locked and disabled', () => {
     expect(root.querySelector('button')).toBeNull();
     expect(root.querySelector('[data-pool-item]')).toBeNull();
     expect(root.querySelector(COUNT)).toBeNull();
-    expect(root.querySelector(START_OVER)).toBeNull();
   });
 
   it('gives a locked row its rank in text for assistive technology, in a list with the list role', () => {

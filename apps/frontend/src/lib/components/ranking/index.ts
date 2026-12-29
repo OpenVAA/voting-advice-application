@@ -1,3 +1,4 @@
+export { GUIDANCE_CLASS } from './rankingClasses';
 export { default as RankingCompare } from './RankingCompare.svelte';
 export * from './RankingCompare.type';
 export { default as RankingDisplay } from './RankingDisplay.svelte';
@@ -6,3 +7,9 @@ export { default as RankingInput } from './RankingInput.svelte';
 export * from './RankingInput.type';
 export { default as RankNumber } from './RankNumber.svelte';
 export * from './RankNumber.type';
+export { default as RowButtons } from './RowButtons.svelte';
+export * from './RowButtons.type';
+export * from './rowControls';
+export { default as RowHandle } from './RowHandle.svelte';
+export * from './RowHandle.type';
+export * from './sortable.svelte';

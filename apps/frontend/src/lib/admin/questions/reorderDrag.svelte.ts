@@ -1,4 +1,4 @@
-import { createPointerDrag } from '#lib/utils/pointerSortable.svelte.ts';
+import { createPointerDrag, landingIndex } from '#lib/utils/pointerSortable.svelte.ts';
 import type { Attachment } from 'svelte/attachments';
 
 /**
@@ -55,7 +55,7 @@ export function createZoneSortable({ ids, move, onDrop, disabled }: ZoneSortable
     onDrop: (id, gap) => {
       const from = ids().indexOf(id);
       if (from < 0) return;
-      const toIndex = gap > from ? gap - 1 : gap;
+      const toIndex = landingIndex(from, gap);
       move(id, toIndex);
       onDrop?.(id, toIndex);
     }
