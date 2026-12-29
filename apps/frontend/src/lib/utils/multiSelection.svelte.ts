@@ -91,6 +91,11 @@ export class MultiSelection<TItem extends { id: Id }> {
     return true;
   }
 
+  /** Return every chosen item to the pool, also when single ones are not `removable`. */
+  clear(): void {
+    if (this.selected.length > 0) this.#onChange([]);
+  }
+
   /**
    * Move a chosen item to `index`, shifting the others. Does nothing unless `ordered`.
    * @returns The position it took, or -1 if it did not move.

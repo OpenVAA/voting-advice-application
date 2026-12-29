@@ -121,4 +121,16 @@ describe('MultiSelection', () => {
     expect(uncapped.selection.full).toBe(false);
     uncapped.cleanup();
   });
+
+  it('clears every chosen item, also when items are not removable', () => {
+    const s = setup({ ordered: true, removable: false }, ['b', 'a']);
+    s.selection.clear();
+    expect(s.changes).toEqual([[]]);
+    expect(s.selection.selected).toHaveLength(0);
+    s.cleanup();
+    const empty = setup({ ordered: true });
+    empty.selection.clear();
+    expect(empty.changes).toHaveLength(0);
+    empty.cleanup();
+  });
 });

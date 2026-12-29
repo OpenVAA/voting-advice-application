@@ -2481,6 +2481,7 @@ export type TranslationKey =
   | 'components.questionExtendedInfo.title'
   | 'components.ranking.added'
   | 'components.ranking.capReached'
+  | 'components.ranking.cleared'
   | 'components.ranking.complete'
   | 'components.ranking.emptyHint'
   | 'components.ranking.left'
