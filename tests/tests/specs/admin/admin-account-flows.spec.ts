@@ -3,6 +3,7 @@ import {
   createAdminPasswordResetPage,
   expect,
   recoverPasswordInTheAdminApp,
+  recoverPasswordWithSecondFactor,
   signInThenLoseEveryGrant,
   test
 } from '../../fixtures/admin/admin-account-flows';
@@ -32,6 +33,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  * - An admin invited to the project, with no account, starts from the Admin App's login: "I have not set a password yet" leads to the forgot-password page, the address is typed there and the request is sent. The "email sent" page shows the recovery wording and the address; the mailed link names the Admin App, and opened it shows the Admin App's set-password view, after which the Admin home renders.
  * - A project admin with an account and a password who forgot it presses "Forgot Password?" on the Admin App's login and sends the request; the recovery link names the Admin App and lands on its password-reset page, where a new password is set and the Admin home renders. Signed out again, the old password is refused at the Admin login and the new one admitted.
  * - An admin of the suite project's account, who holds no grant on the project itself, recovers a password the same way: an account grant on the project's account earns the recovery mail. So does a global admin, whose one grant is at global scope.
+ * - A global admin whose account already has a second factor recovers a password: the password-reset page asks for the factor's code before its form.
  * - An admin invited to the project, with no account, starts from the Contestant App's forgot-password page. The mailed link names no app and lands in the Contestant App, which sends a session whose grants open only the Admin App on to the Admin App's contestant list: the Admin App's set-password view is shown there and the Contestant App's never is, and once a password is saved the list is shown.
  * - A project admin with a password who is also the editor of the spec's reserved candidate signs in to the Admin App and reaches its home, and, signed out, signs in to the Contestant App with the same password and reaches the candidate's home there.
  * - A candidate invited by email, with no account, starts from the Admin App's login: "I have not set a password yet" leads to its forgot-password page and the request is sent. The mailed link names the Admin App, but the claim gives the user only the candidate's editor grant, so the link lands in the Contestant App, which asks for a password; once one is saved the Contestant App's set-password view is gone, and the password signs the user in to the Contestant App.
@@ -230,6 +232,26 @@ test.describe("the Admin App's account flows", () => {
       email,
       password,
       { secondFactor: true }
+    );
+  });
+
+  test('a global admin who already has a second factor gives its code on the password-reset page before the new password', async ({
+    page,
+    invitationFlow,
+    adminLoginPage,
+    adminForgotPasswordPage,
+    adminPasswordResetPage
+  }) => {
+    const { email, password } = await invitationFlow.createUserWithPassword();
+    await new SupabaseAdminClient().grantGlobal(email, 'admin');
+    expect(await invitationFlow.grantRowsOf(email)).toEqual([
+      { scope: 'global', target_type: null, target_id: null, role: 'admin' }
+    ]);
+
+    await recoverPasswordWithSecondFactor(
+      { page, invitationFlow, adminLoginPage, adminForgotPasswordPage, adminPasswordResetPage },
+      email,
+      password
     );
   });
 

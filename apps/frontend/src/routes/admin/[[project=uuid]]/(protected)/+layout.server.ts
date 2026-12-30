@@ -31,6 +31,7 @@ import {
   hasAnyGrant,
   isContestantOnly,
   isContestantOnlyInProject,
+  passwordNeedsSecondFactor,
   PROJECT_CREATOR_GRANTS,
   readSessionGrants
 } from '#lib/auth/index.ts';
@@ -56,7 +57,7 @@ export async function load({ fetch, locals, params }) {
   const lang = getLocale();
 
   // The session.
-  const { session } = await locals.safeGetSession();
+  const { session, user: verifiedUser } = await locals.safeGetSession();
   if (!session) return redirect(307, buildRoute({ route: 'AdminAppLogin', locale: lang }));
 
   // A caller on the central host for whom no admin project was found to land on: one who may create a project is led to where the first one is made, and the universal load signs anyone else out with `userNotAuthorized`.
@@ -101,7 +102,10 @@ export async function load({ fetch, locals, params }) {
   });
 
   // The gate.
-  const gate = firstNeededGate({ user, secondFactor }, ADMIN_GATES);
+  const gate = firstNeededGate(
+    { user, secondFactor, passwordNeedsSecondFactor: passwordNeedsSecondFactor({ session, user: verifiedUser }) },
+    ADMIN_GATES
+  );
   const { projectId } = locals;
   const [disabledFeatures, withheldFeatures, projects] = await Promise.all([
     disabledFeaturesOf({ fetch, locals }),

@@ -91,7 +91,7 @@ afterEach(() => {
 });
 
 /** Mount the screen as the Admin App's page renders it, with a store of the password that answers as given. */
-function mountScreen(answer: DataApiActionResult = { type: 'success' }) {
+function mountScreen(answer: DataApiActionResult = { type: 'success' }, secondFactorNeeded = false) {
   const setPassword = vi.fn(async () => answer);
   const target = document.createElement('div');
   document.body.appendChild(target);
@@ -100,6 +100,7 @@ function mountScreen(answer: DataApiActionResult = { type: 'success' }) {
     props: {
       appName: 'adminApp.login.appSubtitle',
       email: ADDRESS,
+      secondFactorNeeded,
       setPassword,
       homeHref: '/admin',
       testId: 'admin-password-reset'
@@ -128,6 +129,14 @@ describe('PasswordResetScreen', () => {
     expect(target.querySelector('[data-testid="admin-password-reset"]')).not.toBeNull();
     expect(target.querySelector('[data-testid="password-reset-email"]')?.textContent?.trim()).toBe(ADDRESS);
     expect(target.textContent).toContain('adminApp.login.appSubtitle');
+  });
+
+  it('asks for the second factor in place of the form while the session owes it', () => {
+    const { target } = mountScreen(undefined, true);
+
+    expect(target.querySelector('[data-testid="password-reset-second-factor"]')).not.toBeNull();
+    expect(target.querySelector('[data-testid="second-factor-form"]')).not.toBeNull();
+    expect(target.querySelector('input[type="password"]')).toBeNull();
   });
 
   it('saves the password once and leads to the home address it is given, with the loads rerun', async () => {

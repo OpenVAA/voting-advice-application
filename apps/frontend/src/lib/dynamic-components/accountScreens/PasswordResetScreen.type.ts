@@ -10,6 +10,10 @@ export type PasswordResetScreenProps = {
    */
   email?: string;
   /**
+   * Whether the session must give the account's second factor before a password can be saved. The screen then asks for its code in place of the form.
+   */
+  secondFactorNeeded: boolean;
+  /**
    * The app's own store of a new password for the signed-in account.
    */
   setPassword: (opts: { password: string }) => Promise<DataApiActionResult>;

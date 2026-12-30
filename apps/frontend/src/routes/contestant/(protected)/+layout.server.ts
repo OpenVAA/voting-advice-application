@@ -25,7 +25,13 @@ import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { firstNeededGate } from '#lib/auth/gates/index.ts';
-import { contestantLockOf, isActAs, isAdminOnly, readAdminProjectGrants } from '#lib/auth/index.ts';
+import {
+  contestantLockOf,
+  isActAs,
+  isAdminOnly,
+  passwordNeedsSecondFactor,
+  readAdminProjectGrants
+} from '#lib/auth/index.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
@@ -50,7 +56,7 @@ export async function load(event) {
   const dataWriter = createDataWriter({ fetch, locals });
 
   // Stage 1: the session.
-  const { session } = await locals.safeGetSession();
+  const { session, user: verifiedUser } = await locals.safeGetSession();
   if (!session)
     return redirect(
       307,
@@ -142,8 +148,12 @@ export async function load(event) {
     const admin = await readUser();
     if (!admin) return await signOutToLogin(event, lang, 'loginFailed');
     const secondFactor = await dataWriter.getSecondFactor().catch(() => ({ enrolled: true, owed: true }));
-    if (firstNeededGate({ user: admin, secondFactor }, ADMIN_GATES) !== null)
-      return redirectToAdminApp(303, adminApp, adminContestantPage);
+    const facts = {
+      user: admin,
+      secondFactor,
+      passwordNeedsSecondFactor: session !== null && passwordNeedsSecondFactor({ session, user: verifiedUser })
+    };
+    if (firstNeededGate(facts, ADMIN_GATES) !== null) return redirectToAdminApp(303, adminApp, adminContestantPage);
     const appSettings = await readAppSettings();
     if (!getServedEntityTypes(appSettings).includes(type as ServedEntityType))
       return redirectToAdminApp(303, adminApp, adminContestantPage);
