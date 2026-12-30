@@ -808,6 +808,7 @@ props ButtonProps.suffixProps?: HTMLAttributes<HTMLSpanElement> | undefined
 props ButtonProps.target?: null | string | undefined
 props ButtonProps.text: string
 props ButtonProps.tight?: boolean | undefined
+props ButtonProps.tooltipAlign?: "center" | "end" | undefined
 props ButtonProps.type?: null | string | undefined
 props ButtonProps.value?: null | string | undefined
 props ButtonProps.variant?: "floating-icon" | "icon" | "main" | "normal" | "prominent" | "responsive-icon" | "secondary" | null | undefined
