@@ -91,7 +91,7 @@ export function appPageUrl({
  * @param tokenHash - The token hash the auth service issued
  * @param type - Which of the three types the link names
  * @param app - The app the request was made in
- * @returns The confirm page URL with the two query parameters `token_hash` and `type`, and `next` after them when {@link APP_NEXT} names a path for the app, each encoded by the URL API
+ * @returns The confirm page URL with the query parameter `type`, and `next` after it when {@link APP_NEXT} names a path for the app, and the token as the fragment `token_hash=…`, which a browser sends to no server, so no access log on the way holds it
  * @throws {Error} As {@link confirmPageUrl} does, and when `type` is not one of the three
  */
 export function buildSignInLink({
@@ -111,10 +111,10 @@ export function buildSignInLink({
     throw new Error('The link type is not one a mailed link names.');
   }
   const url = new URL(confirmPageUrl({ origin, locale }));
-  url.searchParams.set('token_hash', tokenHash);
   url.searchParams.set('type', type);
   const next = APP_NEXT[app];
   if (typeof next === 'string') url.searchParams.set('next', next);
+  url.hash = new URLSearchParams({ token_hash: tokenHash }).toString();
   return url.toString();
 }
 

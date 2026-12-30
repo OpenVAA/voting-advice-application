@@ -3,10 +3,12 @@ import { countVisit } from './count';
 
 const PROJECT = '00000000-0000-0000-0000-0000000000a1';
 const SECRET = 'server-secret-fixture-0123456789';
+/** The credential the frontend server derives from {@link SECRET}. */
+const CREDENTIAL = 'qB5dU-q2lMsWB7UhzdDuTozcgdqkUVLt7Zjy2Fof7_k';
 
 function deps(over: Partial<Parameters<typeof countVisit>[0]> = {}) {
   return {
-    presented: SECRET as string | null,
+    presented: CREDENTIAL as string | null,
     secret: SECRET as string | undefined,
     readBody: vi.fn(async (): Promise<unknown> => ({ project_id: PROJECT })),
     count: vi.fn(async (): Promise<unknown> => true),
@@ -23,12 +25,15 @@ describe('countVisit', () => {
     expect(d.log).not.toHaveBeenCalled();
   });
 
-  it.each([null, '', 'another-secret'])('refuses the credential %j before it reads the body', async (presented) => {
-    const d = deps({ presented });
-    await expect(countVisit(d)).resolves.toEqual({ status: 401, body: { status: 'unauthorized' } });
-    expect(d.readBody).not.toHaveBeenCalled();
-    expect(d.count).not.toHaveBeenCalled();
-  });
+  it.each([null, '', 'another-secret', SECRET])(
+    'refuses the credential %j before it reads the body',
+    async (presented) => {
+      const d = deps({ presented });
+      await expect(countVisit(d)).resolves.toEqual({ status: 401, body: { status: 'unauthorized' } });
+      expect(d.readBody).not.toHaveBeenCalled();
+      expect(d.count).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([null, [], {}, { project_id: 'A' }])('counts nothing for the body %j', async (body) => {
     const d = deps({ readBody: vi.fn(async () => body) });

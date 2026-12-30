@@ -1,7 +1,7 @@
 /**
  * Voter-session Edge Function: counts one visit to a project's questions and results against its plan, and says whether the visit may go on.
  *
- * POST /functions/v1/voter-session with the body `{ "project_id": <uuid> }`, called only by the frontend server, which decides what one visit is and presents its secret in `x-identity-callback-secret`; every other caller is answered 401. The answer is `{ admitted }`. Nothing about the visitor is sent to the function, and it writes a log line only when it fails, so no line is written for each visit.
+ * POST /functions/v1/voter-session with the body `{ "project_id": <uuid> }`, called only by the frontend server, which decides what one visit is and presents a credential derived from its secret (`credential.ts`) in `x-identity-callback-secret`; every other caller is answered 401. The answer is `{ admitted }`. Nothing about the visitor is sent to the function, and it writes a log line only when it fails, so no line is written for each visit.
  *
  * Environment variables:
  * - IDENTITY_CALLBACK_SERVER_SECRET: the frontend server's secret, the same value as in the frontend server's environment (required; while it is unset nothing is counted)

@@ -59,8 +59,8 @@ const MESSAGE_DIRECTORIES = readdirSync(MESSAGES, { withFileTypes: true })
   .sort();
 
 /** A link as the function builds it, and the same link as the html part must hold it. */
-const LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&type=magiclink';
-const ESCAPED_LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&amp;type=magiclink';
+const LINK = 'http://localhost:5173/fi/auth/confirm?type=magiclink#token_hash=abc123';
+const ESCAPED_LINK = 'http://localhost:5173/fi/auth/confirm?type=magiclink#token_hash=abc123';
 
 /** The link mails, each with its override name, its sentences and its renderer. */
 const MAILS = [

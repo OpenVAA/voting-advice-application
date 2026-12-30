@@ -216,7 +216,7 @@ describe('confirmAddress: the whole recipe', () => {
     expect(recorded.calls.find(({ step }) => step === 'verifyCurrent')?.args).toEqual([CURRENT_HASHED]);
     const [mail] = recorded.mails;
     const link = new URL(mail.text.split('\n')[1]);
-    expect(link.searchParams.get('token_hash')).toBe(NEW_LINK_TOKEN);
+    expect(new URLSearchParams(link.hash.slice(1)).get('token_hash')).toBe(NEW_LINK_TOKEN);
     expect(mail.text).not.toContain(NEW_HASHED);
     expect(mail.text).not.toContain(CURRENT_HASHED);
     expect(mail.text).not.toContain(CURRENT_LINK_TOKEN);
@@ -269,9 +269,7 @@ describe('confirmAddress: the whole recipe', () => {
     const second = harness({ next: { hashedToken: 'other', actionLinkToken: 'second-new-link-token' } });
     await expect(confirmAddress(request(), CALLER_TOKEN, second.deps)).resolves.toBe('sent');
     expect(steps(second.recorded)).toEqual(steps(first.recorded));
-    expect(new URL(second.recorded.mails[0].text.split('\n')[1]).searchParams.get('token_hash')).toBe(
-      'second-new-link-token'
-    );
+    expect(new URL(second.recorded.mails[0].text.split('\n')[1]).hash).toBe('#token_hash=second-new-link-token');
   });
 
   it('gives no slot back after a mail was sent, and writes no log line', async () => {

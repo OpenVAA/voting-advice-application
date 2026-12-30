@@ -4,9 +4,9 @@
  * No Deno imports and no URL imports, so the module can be imported by both the Edge Function and vitest: what it calls comes in as {@link CountDeps}.
  */
 
+import { presentsVoterSessionCredential } from './credential.ts';
 import { describeFailure, say } from '../_shared/failureDetail.ts';
 import { isPlainObject, isUuid } from '../_shared/guards.ts';
-import { presentsServerCredential } from '../_shared/serverCredential.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 
 /** What {@link countVisit} needs of the request and of the database. */
@@ -35,7 +35,8 @@ export type CountAnswer =
 export async function countVisit({ presented, secret, readBody, count, log }: CountDeps): Promise<CountAnswer> {
   let project: string | undefined;
   try {
-    if (!presentsServerCredential(presented, secret)) return { status: 401, body: { status: 'unauthorized' } };
+    if (!(await presentsVoterSessionCredential(presented, secret)))
+      return { status: 401, body: { status: 'unauthorized' } };
     const body = await readBody().catch(() => null);
     const projectId = isPlainObject(body) ? body.project_id : null;
     if (!isUuid(projectId)) return { status: 400, body: { status: 'bad-request' } };
