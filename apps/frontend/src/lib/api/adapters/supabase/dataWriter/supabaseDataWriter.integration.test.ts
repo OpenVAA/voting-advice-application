@@ -113,6 +113,12 @@ async function createEditor(
   });
   if (grantError) throw new Error(`insert grant failed: ${grantError.message}`);
 
+  // An editor's writes are refused until the project's terms of use are accepted.
+  const { error: termsError } = await service
+    .from('terms_of_use_acceptances')
+    .insert({ user_id: data.user.id, project_id: DEFAULT_PROJECT_ID });
+  if (termsError) throw new Error(`insert terms acceptance failed: ${termsError.message}`);
+
   // Signed in after the grant was written, so the token the session carries holds it.
   const client = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
