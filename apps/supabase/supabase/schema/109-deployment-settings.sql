@@ -33,6 +33,8 @@ FROM
 --
 -- The migration ships `behind_cloudflare` false. Hosted Supabase is behind Cloudflare, so a hosted deployment needs it true. A self-hosted gateway qualifies only when its origin accepts connections from Cloudflare alone; otherwise a client can send its own `cf-connecting-ip`. A deployment's value is written by the bootstrap script `infra/scripts/bootstrap.sql`, and the local stack's by seed.sql.
 --
+-- The five `retention_*_days` columns are how long the deployment keeps what the application stores without an end of its own, which private.run_retention (534-retention.sql) applies. Each is a number of days, and NULL keeps the store without limit, which is how every one ships: a deployment's operator decides each period and writes it by hand or with `infra/scripts/retention.sql`. `retention_feedback_days` counts from a feedback row's `created_at`. `retention_invitation_days` counts from an invitation's claim, or from its expiry when it was never claimed; an open invitation that does not expire is kept. `retention_unused_account_days` counts from the last sign-in (or the creation) of a sign-in account that is left over (private.user_is_left_over), and is at least 7, so an account in the middle of registering is not taken. `retention_audit_log_days` counts from an audit row's `created_at`. `retention_mailing_days` counts from the end of a mailing that was sent or stopped, and takes its recipient rows with it; a draft and a mailing still being sent are kept. Support tickets (180 days after resolution, 113-support-tickets.sql), throttle rows (two days after their window began) and expired upload slots (a day after expiry) have fixed periods and no column.
+--
 -- Only the owner reads or writes it: the owner's functions read it, seed.sql writes the local stack's row, and the bootstrap script writes a deployment's. RLS is enabled with no policy and every API role's privileges are revoked.
 --------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS private.deployment_settings (
@@ -70,7 +72,19 @@ CREATE TABLE IF NOT EXISTS private.deployment_settings (
   -- The calls a connected program may make for one user in a minute.
   program_calls_per_minute integer NOT NULL DEFAULT 120 CONSTRAINT deployment_settings_program_calls_per_minute_check CHECK (program_calls_per_minute > 0),
   -- The largest change a connected program may preview, in bytes of its JSON.
-  program_change_max_bytes integer NOT NULL DEFAULT 2000000 CONSTRAINT deployment_settings_program_change_max_bytes_check CHECK (program_change_max_bytes > 0)
+  program_change_max_bytes integer NOT NULL DEFAULT 2000000 CONSTRAINT deployment_settings_program_change_max_bytes_check CHECK (program_change_max_bytes > 0),
+  -- Whose administrative grants count only in a session that gave a second factor: `global`, the holders of a global grant, or `all`, everyone. An account with a verified factor is asked for it under either. Under `all`, which is also the value a deployment updated to this column gets, every administrator must enrol a factor before their next administrative request.
+  admin_second_factor text NOT NULL DEFAULT 'all' CONSTRAINT deployment_settings_admin_second_factor_check CHECK (admin_second_factor IN ('global', 'all')),
+  -- The days a feedback row is kept. NULL keeps it without limit.
+  retention_feedback_days integer CONSTRAINT deployment_settings_retention_feedback_days_check CHECK (retention_feedback_days > 0),
+  -- The days a claimed or expired invitation is kept. NULL keeps it without limit.
+  retention_invitation_days integer CONSTRAINT deployment_settings_retention_invitation_days_check CHECK (retention_invitation_days > 0),
+  -- The days a left-over sign-in account is kept after its last sign-in, at least 7. NULL keeps it without limit.
+  retention_unused_account_days integer CONSTRAINT deployment_settings_retention_unused_account_days_check CHECK (retention_unused_account_days >= 7),
+  -- The days a row of the admin audit log is kept. NULL keeps it without limit.
+  retention_audit_log_days integer CONSTRAINT deployment_settings_retention_audit_log_days_check CHECK (retention_audit_log_days > 0),
+  -- The days a sent or stopped mailing is kept. NULL keeps it without limit.
+  retention_mailing_days integer CONSTRAINT deployment_settings_retention_mailing_days_check CHECK (retention_mailing_days > 0)
 );
 
 INSERT INTO

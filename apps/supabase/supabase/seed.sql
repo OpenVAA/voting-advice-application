@@ -46,6 +46,13 @@ UPDATE private.deployment_settings
 SET
   program_secret_hash = 'bf5f337b23589d19720733a69a2b54ab215c2acf9105a93b050f03efa28f5266';
 
+-- Second factor for the local stack
+--
+-- The migration default asks every administrator for a second factor. The local stack asks the holders of a global grant alone, so that the seeded project admin signs in with a password. Never apply this seed to a deployment.
+UPDATE private.deployment_settings
+SET
+  admin_second_factor = 'global';
+
 -- Default account for single-tenant deployment
 INSERT INTO
   accounts (id, name)

@@ -42,6 +42,16 @@ CREATE TRIGGER validate_entity_color
 BEFORE INSERT OR UPDATE OF color ON public.organizations FOR EACH ROW
 EXECUTE FUNCTION public.validate_entity_color ();
 
+-- Bounds what one row may store, for every writer; the function is declared in 011-validation-functions.sql.
+CREATE TRIGGER validate_entity_size
+BEFORE INSERT OR UPDATE ON public.organizations FOR EACH ROW
+EXECUTE FUNCTION public.validate_entity_size ();
+
+-- Leaves the custom data to administrators; the function is declared in 011-validation-functions.sql.
+CREATE TRIGGER enforce_entity_admin_columns
+BEFORE UPDATE OF custom_data ON public.organizations FOR EACH ROW
+EXECUTE FUNCTION public.enforce_entity_admin_columns ();
+
 -- Gates the confirmation flag and freezes the name and the short name of a confirmed entity; the function is declared in 011-validation-functions.sql. The `UPDATE OF` list makes the trigger fire only when a statement sets one of these columns, and the arguments name the two protected columns. A protected column is in both lists: one that is an argument only is never checked, because the trigger does not fire for it.
 CREATE TRIGGER enforce_entity_immutability
 BEFORE UPDATE OF name,
@@ -91,6 +101,16 @@ EXECUTE FUNCTION public.enforce_row_version ();
 CREATE TRIGGER validate_entity_color
 BEFORE INSERT OR UPDATE OF color ON public.candidates FOR EACH ROW
 EXECUTE FUNCTION public.validate_entity_color ();
+
+-- Bounds what one row may store, for every writer; the function is declared in 011-validation-functions.sql.
+CREATE TRIGGER validate_entity_size
+BEFORE INSERT OR UPDATE ON public.candidates FOR EACH ROW
+EXECUTE FUNCTION public.validate_entity_size ();
+
+-- Leaves the custom data to administrators; the function is declared in 011-validation-functions.sql.
+CREATE TRIGGER enforce_entity_admin_columns
+BEFORE UPDATE OF custom_data ON public.candidates FOR EACH ROW
+EXECUTE FUNCTION public.enforce_entity_admin_columns ();
 
 -- Gates the confirmation flag and freezes the names and the short name of a confirmed candidate; the function is declared in 011-validation-functions.sql. The `UPDATE OF` list makes the trigger fire only when a statement sets one of these columns, so `upsert_answers`, which sets only the answers column, never enters it. The arguments name the three protected columns. A protected column is in both lists: one that is an argument only is never checked, because the trigger does not fire for it.
 CREATE TRIGGER enforce_entity_immutability
@@ -143,6 +163,16 @@ CREATE TRIGGER validate_entity_color
 BEFORE INSERT OR UPDATE OF color ON public.factions FOR EACH ROW
 EXECUTE FUNCTION public.validate_entity_color ();
 
+-- Bounds what one row may store, for every writer; the function is declared in 011-validation-functions.sql.
+CREATE TRIGGER validate_entity_size
+BEFORE INSERT OR UPDATE ON public.factions FOR EACH ROW
+EXECUTE FUNCTION public.validate_entity_size ();
+
+-- Leaves the custom data to administrators; the function is declared in 011-validation-functions.sql.
+CREATE TRIGGER enforce_entity_admin_columns
+BEFORE UPDATE OF custom_data ON public.factions FOR EACH ROW
+EXECUTE FUNCTION public.enforce_entity_admin_columns ();
+
 -- Gates the confirmation flag and freezes the name and the short name of a confirmed entity; the function is declared in 011-validation-functions.sql. The `UPDATE OF` list makes the trigger fire only when a statement sets one of these columns, and the arguments name the two protected columns. A protected column is in both lists: one that is an argument only is never checked, because the trigger does not fire for it.
 CREATE TRIGGER enforce_entity_immutability
 BEFORE UPDATE OF name,
@@ -190,6 +220,16 @@ EXECUTE FUNCTION public.enforce_row_version ();
 CREATE TRIGGER validate_entity_color
 BEFORE INSERT OR UPDATE OF color ON public.alliances FOR EACH ROW
 EXECUTE FUNCTION public.validate_entity_color ();
+
+-- Bounds what one row may store, for every writer; the function is declared in 011-validation-functions.sql.
+CREATE TRIGGER validate_entity_size
+BEFORE INSERT OR UPDATE ON public.alliances FOR EACH ROW
+EXECUTE FUNCTION public.validate_entity_size ();
+
+-- Leaves the custom data to administrators; the function is declared in 011-validation-functions.sql.
+CREATE TRIGGER enforce_entity_admin_columns
+BEFORE UPDATE OF custom_data ON public.alliances FOR EACH ROW
+EXECUTE FUNCTION public.enforce_entity_admin_columns ();
 
 -- Gates the confirmation flag and freezes the name and the short name of a confirmed entity; the function is declared in 011-validation-functions.sql. The `UPDATE OF` list makes the trigger fire only when a statement sets one of these columns, and the arguments name the two protected columns. A protected column is in both lists: one that is an argument only is never checked, because the trigger does not fire for it.
 CREATE TRIGGER enforce_entity_immutability

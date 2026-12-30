@@ -18,11 +18,18 @@
 -- - private.question_hidden_as_draft(boolean, uuid) - the draft rule: whether a question is hidden as a draft, itself or through its category; called by the two question SELECT policies, get_questions, private.question_is_draft and storage_path_is_public
 -- - private.question_is_draft(uuid, uuid) - whether a question of a project is a draft or in a draft category; called by validate_answers_jsonb
 -- - private.grant_reaches_project(grant_scope_type, entity_type, uuid, uuid) - whether one grant reaches a project; executable by no API role
+-- - private.holds_global_grant() - whether the caller holds a grant on the whole deployment; executable by no API role
+-- - private.session_gave_second_factor() - whether the caller's token is at assurance level `aal2`
+-- - private.deployment_requires_second_factor() - whether the deployment requires a second factor of the caller, with or without a factor on the account
+-- - private.second_factor_required() - whether the caller must give a second factor to act as an administrator
+-- - private.second_factor_owed() - whether the caller's session lacks a second factor it must give; user_can and user_has_account_grant then count no administrative grant
+-- - get_caller_second_factor() - whether the caller has a verified factor, whether the session owes one and whether the deployment requires one, for the Admin App's gate
 -- - user_can(grant_scope_type, uuid, grant_permission, entity_type) - may the caller do this verb to this object; the one predicate the RLS policies delegate their authority decision to
 -- - user_has_account_grant(uuid) - whether the caller holds any role on an account or on one of its projects
 -- - private.project_contestant_editing(uuid) - how far an entity's own editor may edit the entity in a project: open, nominationsLocked or locked
 -- - effective_contestant_editing(uuid) - the answer of private.project_contestant_editing, readable by anon and authenticated
--- - private.project_contestant_app_closed(uuid) - whether a project's Contestant App is switched off; executable by no API role
+-- - private.contestant_data_date_reached(jsonb) - whether the date stored settings state for deleting contestant data is today or earlier; executable by no API role
+-- - private.project_contestant_app_closed(uuid) - whether a project's Contestant App is switched off or its contestant data is due for deletion; executable by no API role
 -- - private.nomination_exists_in_contest(entity_type, uuid, uuid, uuid, integer) - whether an entity is already nominated at a contest
 -- - private.nomination_id_in_contest(entity_type, uuid, uuid, uuid, integer) - the id of an entity's nomination at a contest
 -- - private.caller_nominated_in_contest(uuid, uuid, integer, grant_permission, entity_type[]) - whether the caller holds a permission on an entity of one of the named types nominated at a contest
@@ -48,7 +55,7 @@
 --
 -- Revoking EXECUTE is not the fix, because a policy expression runs with the querying role's privileges and would fail with `permission denied`. The helpers therefore live in `private`, which is not in PostgREST's exposed schemas (config.toml `[api] schemas`), while the API roles keep USAGE and EXECUTE so policies and SECURITY INVOKER functions, which both run as the caller, can call them. Every call site qualifies the name, so no search_path decides which function runs.
 --
--- What stays in `public`: `user_can` (the Edge Functions call it over RPC) and `user_has_account_grant`, which answer only about the caller's own rows of public.grants; `grant_role_permissions` (the matrix, no row data); `project_open_for_voters` (the frontend calls it); `get_public_app_settings` in 106-app-settings.sql (the frontend calls it, and it returns eight fixed settings values and ten fixed branding members and never a row: whether the Contestant app is accessible, how far contestants may edit their entities, the entity types it serves with the registration modes of each, whether usage events are tracked, whether analytics is on, its consent and visit-id modes, and whether the footer shows the OpenVAA credit; and the project's theme, font, favicon, publisher logo, publisher name, voter poster, Contestant App poster, Admin App poster, share image and partner logos); and the two storage path helpers (caller-scoped or public by definition). 07-rpc-security.test.sql holds a census of every anon- and authenticated-executable SECURITY DEFINER function in `public`, so a new one has to be added there on purpose.
+-- What stays in `public`: `user_can` (the Edge Functions call it over RPC) and `user_has_account_grant`, which answer only about the caller's own rows of public.grants; `grant_role_permissions` (the matrix, no row data); `project_open_for_voters` (the frontend calls it); `get_public_app_settings` in 106-app-settings.sql (the frontend calls it, and it returns eight fixed settings values, the `privacy` group and ten fixed branding members and never a row: whether the Contestant app is accessible, how far contestants may edit their entities, the entity types it serves with the registration modes of each, whether usage events are tracked, whether analytics is on, its consent and visit-id modes, and whether the footer shows the OpenVAA credit; the publisher's privacy details; and the project's theme, font, favicon, publisher logo, publisher name, voter poster, Contestant App poster, Admin App poster, share image and partner logos); and the two storage path helpers (caller-scoped or public by definition). 07-rpc-security.test.sql holds a census of every anon- and authenticated-executable SECURITY DEFINER function in `public`, so a new one has to be added there on purpose.
 --------------------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS private;
 
@@ -606,6 +613,110 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- holds_global_grant: does the caller hold a grant on the whole deployment?
+--
+-- Such a user always owes a second factor (private.deployment_requires_second_factor) and may not connect a program (531-connected-program-rpcs.sql), because the user's rights reach every project of every account. SECURITY DEFINER because public.grants is closed to every API role. Only definer functions call it, as their owner, so no API role holds EXECUTE: the REVOKE after the grant on the `private` schema below takes it away.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.holds_global_grant () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.grants g
+    WHERE g.user_id = (SELECT auth.uid()) AND g.scope = 'global'
+  );
+$$;
+
+--------------------------------------------------------------------------------
+-- session_gave_second_factor: is the caller's token at assurance level `aal2`?
+--
+-- A token without the `aal` claim counts as one factor. Stated once for private.second_factor_owed below and public.allow_program (531-connected-program-rpcs.sql), which records it. It reads the caller's own token alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.session_gave_second_factor () RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE((SELECT auth.jwt()) ->> 'aal', 'aal1') = 'aal2';
+$$;
+
+--------------------------------------------------------------------------------
+-- deployment_requires_second_factor: does the deployment require a second factor of the caller?
+--
+-- True for a holder of a global grant, and for anyone when the deployment's `admin_second_factor` is `all`, whether or not the account has a factor. Such a caller cannot do without a factor: one who removes theirs is asked to enrol again at once.
+--
+-- SECURITY DEFINER because it reads private.deployment_settings, which no API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.deployment_requires_second_factor () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT private.holds_global_grant()
+    OR COALESCE((SELECT d.admin_second_factor FROM private.deployment_settings d) = 'all', false);
+$$;
+
+--------------------------------------------------------------------------------
+-- second_factor_required: must the caller give a second factor to act as an administrator?
+--
+-- True for an account with a verified factor and for a caller of whom the deployment requires one (private.deployment_requires_second_factor), whether or not the session gave it.
+--
+-- SECURITY DEFINER because it reads auth.mfa_factors, which no API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.second_factor_required () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified')
+    OR private.deployment_requires_second_factor();
+$$;
+
+--------------------------------------------------------------------------------
+-- second_factor_owed: does the caller's session lack a second factor it must give?
+--
+-- True for a signed-in caller whose token is not at assurance level `aal2` (private.session_gave_second_factor) and who must give a second factor (private.second_factor_required).
+--
+-- A connected program's token is always at `aal1`. In its place counts the session in which the user allowed the program (private.program_access.allowed_with_second_factor), so a program allowed with one factor stops working once its user owes a second, until they allow it again.
+--
+-- While it is true, user_can and user_has_account_grant count none of the caller's global, account and project grants; an entity grant, a contestant's, still counts. get_caller_second_factor below answers it to the Admin App, whose gate asks for the factor.
+--
+-- SECURITY DEFINER because it reads private.program_access, which no API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.second_factor_owed () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT (SELECT auth.uid()) IS NOT NULL
+    AND NOT CASE
+      WHEN private.current_program() IS NULL THEN private.session_gave_second_factor()
+      ELSE EXISTS (
+        SELECT 1 FROM private.program_access a
+        WHERE a.user_id = (SELECT auth.uid()) AND a.client_id = private.current_program() AND a.allowed_with_second_factor
+      )
+    END
+    AND private.second_factor_required();
+$$;
+
+--------------------------------------------------------------------------------
+-- get_caller_second_factor: what the Admin App asks the caller's second factor by
+--
+-- Returns one jsonb object of three keys: `enrolled`, whether the caller's account has a verified factor; `owed`, as private.second_factor_owed answers it; and `required`, as private.deployment_requires_second_factor answers it, so that the Admin App does not offer to turn the factor off where the deployment would ask for a new one at once. It answers for `auth.uid()` alone and takes no project.
+--
+-- SECURITY DEFINER because it reads auth.mfa_factors. `authenticated` alone holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.get_caller_second_factor () RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object(
+    'enrolled', EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified'),
+    'owed', private.second_factor_owed(),
+    'required', private.deployment_requires_second_factor()
+  );
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.get_caller_second_factor ()
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.get_caller_second_factor () TO authenticated;
+
+--------------------------------------------------------------------------------
 -- user_can: may the caller do this verb to this object?
 --
 -- The predicate the RLS policies delegate their authority decision to. It checks one grant at a time, and a grant says yes only when both halves say yes:
@@ -638,6 +749,7 @@ DECLARE
   g_permissions public.grant_permission[];
   v_project_id uuid;
   v_account_id uuid;
+  v_second_factor_owed boolean := private.second_factor_owed();
 BEGIN
   IF p_scope IS NULL OR p_permission IS NULL THEN RETURN false; END IF;
 
@@ -663,6 +775,9 @@ BEGIN
     FROM public.grants gr
     WHERE gr.user_id = (SELECT auth.uid())
   LOOP
+    -- An administrative grant does not count in a session that owes a second factor.
+    CONTINUE WHEN v_second_factor_owed AND g.scope <> 'entity';
+
     -- Half 1: the verb. This is the only place user_can consults the matrix.
     g_permissions := public.grant_role_permissions(g.scope, g.role, g.target_type);
     CONTINUE WHEN g_permissions IS NULL OR NOT (p_permission = ANY (g_permissions));
@@ -744,6 +859,7 @@ SET
     SELECT 1
     FROM public.grants g
     WHERE g.user_id = (SELECT auth.uid())
+      AND NOT private.second_factor_owed()
       AND private.current_program() IS NULL
       AND (
         (g.scope = 'global' AND g.role = 'admin')
@@ -809,11 +925,30 @@ EXECUTE ON FUNCTION public.effective_contestant_editing (uuid) TO anon,
 authenticated;
 
 --------------------------------------------------------------------------------
+-- contestant_data_date_reached: is the date these settings state for deleting contestant data today or earlier?
+--
+-- The date is the app setting `privacy.deleteContestantDataOn`, a `YYYY-MM-DD` string. A missing key and a value that is not such a date answer false. Stated once for private.project_contestant_app_closed below, which closes the Contestant App from that day, and private.delete_contestant_data_due (534-retention.sql), which deletes from that day.
+--
+-- It reads no table. Only definer functions call it, as their owner, so no API role holds EXECUTE: the REVOKE after the grant on the `private` schema below takes it away.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.contestant_data_date_reached (p_settings jsonb) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    p_settings #>> '{privacy,deleteContestantDataOn}' ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
+      AND p_settings #>> '{privacy,deleteContestantDataOn}' <= to_char(current_date, 'YYYY-MM-DD'),
+    false
+  );
+$$;
+
+--------------------------------------------------------------------------------
 -- project_contestant_app_closed: is this project's Contestant App switched off?
 --
 -- The switch is the app setting `access.contestantApp`, stored in the project's row of public.app_settings. While it is off, no entity invitation is honoured and no identity-provider registration is made: private.invitation_mode_allowed (506-invitation-rpcs.sql) refuses every entity-scope invitation, and public.identity_provider_entity_types below answers no entity type, so an identity provider registers no one.
 --
--- It reads as project_contestant_editing does, for a key of its own. A missing project, a project whose lifecycle status is not `active` and one whose plan's time for the Contestant App has run out read as closed, so none ever opens anything; a project with no settings row, or a row that does not hold the key, reads as open, which is the shipped default of the setting. Only the JSON boolean false closes: the value is compared as jsonb, so the string "false", a number and a JSON null are open.
+-- A project whose contestant data is due for deletion (private.contestant_data_date_reached) reads as closed whatever the switch says: the nightly clean-up would delete a contestant who registered after that day.
+--
+-- It reads as project_contestant_editing does, for a key of its own. A missing project, a project whose lifecycle status is not `active` and one whose plan's time for the Contestant App has run out read as closed, so none ever opens anything; a project with no settings row, or a row that holds neither the key nor a date that is reached, reads as open, which is the shipped default of the setting. Of the switch's values only the JSON boolean false closes: the value is compared as jsonb, so the string "false", a number and a JSON null are open.
 --
 -- SECURITY DEFINER because public.projects and public.app_settings both have row-level security enabled. Only definer functions call it, as their owner, so no API role holds EXECUTE: the grant on the `private` schema below reaches it, and the REVOKE after that grant takes it away again.
 --------------------------------------------------------------------------------
@@ -824,6 +959,7 @@ SET
     (
       SELECT COALESCE(
         (SELECT s.settings #> '{access,contestantApp}' = 'false'::jsonb
+                OR private.contestant_data_date_reached(s.settings)
            FROM public.app_settings s
           WHERE s.project_id = p.id),
         false
@@ -1010,7 +1146,7 @@ FROM
   authenticated,
   service_role;
 
--- The grant above also reaches the two helpers defined before it that no policy calls: private.grant_reaches_project, which user_can asks, and private.project_contestant_app_closed, which invitation_mode_allowed and identity_provider_entity_types ask. Their callers are definer functions, so no role but the owner may execute them.
+-- The grant above also reaches the four helpers defined before it that no policy calls: private.grant_reaches_project, which user_can asks, private.project_contestant_app_closed, which invitation_mode_allowed and identity_provider_entity_types ask, private.contestant_data_date_reached, which project_contestant_app_closed and delete_contestant_data_due ask, and private.holds_global_grant, which deployment_requires_second_factor, allow_program and admit_program_request ask. Their callers are definer functions, so no role but the owner may execute them.
 REVOKE
 EXECUTE ON FUNCTION private.grant_reaches_project (
   public.grant_scope_type,
@@ -1018,7 +1154,9 @@ EXECUTE ON FUNCTION private.grant_reaches_project (
   uuid,
   uuid
 ),
-private.project_contestant_app_closed (uuid)
+private.project_contestant_app_closed (uuid),
+private.contestant_data_date_reached (jsonb),
+private.holds_global_grant ()
 FROM
   PUBLIC,
   anon,

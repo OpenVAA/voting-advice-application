@@ -1442,14 +1442,18 @@ SELECT
         AND (t.tgtype & 1) <> 0
     ),
     'alliances.cleanup_image_on_update
+alliances.enforce_entity_admin_columns
 alliances.enforce_entity_immutability
 alliances.enforce_external_id_immutability
 alliances.enforce_row_version
 alliances.enforce_terms_of_use_accepted
 alliances.set_updated_at
 alliances.validate_entity_color
+alliances.validate_entity_size
+alliances.validate_upload_slot_field
 candidates.cleanup_answer_files_on_update
 candidates.cleanup_image_on_update
+candidates.enforce_entity_admin_columns
 candidates.enforce_entity_immutability
 candidates.enforce_external_id_immutability
 candidates.enforce_row_version
@@ -1457,22 +1461,30 @@ candidates.enforce_terms_of_use_accepted
 candidates.set_updated_at
 candidates.validate_answers_before_insert_or_update
 candidates.validate_entity_color
+candidates.validate_entity_size
+candidates.validate_upload_slot_field
 factions.cleanup_image_on_update
+factions.enforce_entity_admin_columns
 factions.enforce_entity_immutability
 factions.enforce_external_id_immutability
 factions.enforce_row_version
 factions.enforce_terms_of_use_accepted
 factions.set_updated_at
 factions.validate_entity_color
+factions.validate_entity_size
+factions.validate_upload_slot_field
 organizations.cleanup_answer_files_on_update
 organizations.cleanup_image_on_update
+organizations.enforce_entity_admin_columns
 organizations.enforce_entity_immutability
 organizations.enforce_external_id_immutability
 organizations.enforce_row_version
 organizations.enforce_terms_of_use_accepted
 organizations.set_updated_at
 organizations.validate_answers_before_insert_or_update
-organizations.validate_entity_color',
+organizations.validate_entity_color
+organizations.validate_entity_size
+organizations.validate_upload_slot_field',
     'the row-level BEFORE UPDATE triggers on the four entity tables are exactly these. A BEFORE trigger that modified a protected column without the statement naming it would escape the column restriction, so the population is bounded here'
   );
 

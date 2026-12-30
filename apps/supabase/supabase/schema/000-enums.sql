@@ -10,7 +10,7 @@
 -- - storage_verb - the read/write split storage_path_can maps to two different permissions
 -- - nomination_shape - which of the four nomination flows an election runs; the type of elections.nomination_shape
 -- - nomination_admission - what a nomination shape answers for one entity type; the type nomination_shape_rule returns
--- - identity_identifier_kind - the kinds of personal identifier an identity provider gives
+-- - identity_identifier_kind - the kinds of personal identifier an identity provider gives; its member `identity_code` is retired and stored by no row
 CREATE TYPE public.question_type AS ENUM(
   'text',
   'number',
@@ -94,5 +94,5 @@ CREATE TYPE public.project_status AS ENUM('active', 'suspended', 'archived');
 -- How a host of public.project_domains came to name its project: `subdomain` is one label under the deployment's tenant zone, and `custom` is any other host.
 CREATE TYPE public.project_domain_kind AS ENUM('subdomain', 'custom');
 
--- The kinds of personal identifier an identity provider gives of an account's holder; the type of private.identity_identifiers.kind (506-invitation-rpcs.sql).
+-- The kinds of personal identifier an identity provider gives of an account's holder; the type of private.identity_identifiers.kind (506-invitation-rpcs.sql). `identity_code` is retired and kept only because an enum member cannot be removed without rewriting the table: no row may hold it (the CHECK `identity_identifiers_no_identity_code`), and public.identity_identifiers_store accepts the key from an identity provider and does not keep it. A function that lists the kinds therefore leaves it out by name.
 CREATE TYPE public.identity_identifier_kind AS ENUM('identity_code', 'birth_date', 'other');

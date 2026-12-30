@@ -24,7 +24,7 @@
 --
 -- `role` is the widest reaching grant as `{ "scope", "role" }`: global before account before project before entity, and within a scope `admin` before `editor`.
 --
--- `permissions` is the set of verbs `user_can('project', <project>, <verb>)` answers true for, in the enum's order, and 89-user-projects.test.sql pins it equal to that answer for every fixture identity. It is computed as user_can decides: a global, account or project grant contributes its whole matrix row, and an entity grant contributes `project.read_structure` alone, and only when its own row holds that verb (user_can's project-read branch). A project reached only by grants that contribute nothing is listed with `[]`.
+-- `permissions` is the set of verbs the caller's grants give in the project, in the enum's order: the verbs `user_can('project', <project>, <verb>)` answers true for in a session that owes no second factor, and 89-user-projects.test.sql pins it equal to that answer for every fixture identity. While the session owes a second factor (private.second_factor_owed) the list is the same, and user_can answers false for the verbs a global, account or project grant gives until the factor is given: the Admin App reads the list to show its gate, not to decide a write. It is computed as user_can decides: a global, account or project grant contributes its whole matrix row, and an entity grant contributes `project.read_structure` alone, and only when its own row holds that verb (user_can's project-read branch). A project reached only by grants that contribute nothing is listed with `[]`.
 --
 -- A connected program's token is answered the chosen projects alone (private.within_program_reach).
 --

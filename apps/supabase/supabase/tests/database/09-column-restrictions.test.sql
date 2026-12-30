@@ -330,12 +330,14 @@ SELECT
   );
 
 SELECT
-  lives_ok (
+  throws_ok (
     format(
       $$UPDATE organizations SET custom_data = '{"note":"New note"}'::jsonb WHERE id = '%s'$$,
       test_id ('org_a')
     ),
-    'Organization admin can update custom_data on own organization'
+    '42501',
+    NULL,
+    'Organization admin cannot update custom_data on own organization: it is an administrator''s column'
   );
 
 SELECT

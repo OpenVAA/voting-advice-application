@@ -122,7 +122,7 @@ EXECUTE ON FUNCTION public.project_features (uuid) TO authenticated;
 --
 -- With true, the caller asks to be notified of the support requests filed in the project; with false, they stop. It writes only the caller's own row of private.admin_contact_opt_ins and stores no address: the notification goes to the caller's own address, read when it is sent. A repeated opt-in keeps the first opt-in time, and an opt-out of a caller who is not opted in changes nothing.
 --
--- The caller must hold a direct project-admin grant on the project. An admin of its account or a global admin reaches the project too, but is not one of its admins to notify, so they are refused with 42501 like every other caller, a project that does not exist included. A NULL argument is refused with 22023. The grant row is locked FOR KEY SHARE until the caller's transaction ends, so an opt-in never outlives a grant deleted while it was written: consent is given per grant. The condition is the one private.is_direct_project_admin asks; it is written out here because the row must be locked, so a change to one is a change to both.
+-- The caller must hold a direct project-admin grant on the project. An admin of its account or a global admin reaches the project too, but is not one of its admins to notify, so they are refused with 42501 like every other caller, a project that does not exist included. A session that owes a second factor (private.second_factor_owed) is refused with 42501 too, before the grant is read: the grant is read here and not through user_can, which counts no administrative grant in such a session. A NULL argument is refused with 22023. The grant row is locked FOR KEY SHARE until the caller's transaction ends, so an opt-in never outlives a grant deleted while it was written: consent is given per grant. The condition is the one private.is_direct_project_admin asks; it is written out here because the row must be locked, so a change to one is a change to both.
 --
 -- Each call that changes the state writes one `contact.opt_in` row of the audit log, naming the caller as actor and subject, with `{opted_in}` in its details.
 --
@@ -137,6 +137,11 @@ BEGIN
   IF p_project_id IS NULL OR p_opt_in IS NULL THEN
     RAISE EXCEPTION 'set_admin_contact_opt_in: p_project_id and p_opt_in must be stated'
       USING ERRCODE = '22023';
+  END IF;
+
+  IF private.second_factor_owed() THEN
+    RAISE EXCEPTION 'set_admin_contact_opt_in: the caller does not hold a project admin grant on the project'
+      USING ERRCODE = '42501';
   END IF;
 
   -- The grant is locked until this transaction ends, so a concurrent deletion of it waits for the opt-in to commit and its trigger then ends the opt-in; a deletion that came first leaves no row to lock.

@@ -376,6 +376,78 @@
     {
       "file": "00093_answer_saving_settings.sql",
       "sha256": "4235587b555524ccfe6287c76f0da5d0aafdd409bd30b1898d88eeb80969b271"
+    },
+    {
+      "file": "00094_anon_execute_administrative_functions.sql",
+      "sha256": "bb0fd6e066e80748fe4a3427beb9f8dc319c4f19345aaf48e1bcf02b4ef8e6aa"
+    },
+    {
+      "file": "00095_admin_second_factor.sql",
+      "sha256": "17d0ba35944534afd3fd48508225037339402650eb15f9c2961032f0fbfd24be"
+    },
+    {
+      "file": "00096_no_identity_codes.sql",
+      "sha256": "c181648dcae85ea7e19ac9873d1fd388706656214f8e0280d1d51e6b34a1e794"
+    },
+    {
+      "file": "00097_templates_after_second_factor.sql",
+      "sha256": "a50efcb27db46f2ae8fefed93d0661984199be6bce90c2fdc1eac8e684c646ce"
+    },
+    {
+      "file": "00098_upload_slots.sql",
+      "sha256": "a94def905cc0252b578006db638afa0cb10cd021bcd054254191b967fef83a87"
+    },
+    {
+      "file": "00099_entity_size_limits.sql",
+      "sha256": "4b7473ea755f688f67a18efcef5bd9d803771c94af47f21308039c23e34dafd1"
+    },
+    {
+      "file": "00100_admin_upload_slot.sql",
+      "sha256": "d94ef1f5ac199d883dd56a2154e023c86b742ccfd3c0bc31644c9035a653588b"
+    },
+    {
+      "file": "00101_retention.sql",
+      "sha256": "a5b349659533d2a172024264b762eff18964f5eb59385e4fac9ef2d161d1d245"
+    },
+    {
+      "file": "00102_connected_program_limits.sql",
+      "sha256": "ad881627f1f142c1de94d7d6572138294ae128c86764c0b38ba8acbf9c3d960c"
+    },
+    {
+      "file": "00103_code_invitations_expire.sql",
+      "sha256": "64214543760af4c44990da9ed14be10f75cfd7cba38ba0ba40df64979042c6df"
+    },
+    {
+      "file": "00104_retention_audit_mailings_project_date.sql",
+      "sha256": "243054df746c674f41508088039c7841aa52c11ac1705ed757405a21b8439578"
+    },
+    {
+      "file": "00105_upload_and_entity_write_limits.sql",
+      "sha256": "1a10ef20b3fea96b29f263f779fa837cb8553f1d65e9b7be6482ee9926cd6c18"
+    },
+    {
+      "file": "00106_official_list_age.sql",
+      "sha256": "fa8545f1950cb33f8085400b8651543175d8d45fca25f4208107ece636f168f4"
+    },
+    {
+      "file": "00107_retention_settings_and_names.sql",
+      "sha256": "058541d64765197e4b74c43f3a9e75e9c401a95e10bdde5ccb85cf7bba4a22c0"
+    },
+    {
+      "file": "00108_upload_limits.sql",
+      "sha256": "bf673ce523cb92ba81c5e0ce2d56ee169c165e8fdb18fb0f121e7c9387075692"
+    },
+    {
+      "file": "00109_second_factor_programs_public_settings.sql",
+      "sha256": "3d11db344e7c78d5f7231e9194f3d8706d244af4e7989a61bf4c72c2d7c0270e"
+    },
+    {
+      "file": "00110_question_ai_drafts.sql",
+      "sha256": "5548f5b979733e4a288021906512b58d133e911356d6ef78653d3229b3acd347"
+    },
+    {
+      "file": "00111_drop_merge_question_custom_data_locale.sql",
+      "sha256": "b263d8398fd04e2c36c5d1cc5d6e39785060fa79ff1dbd2b1c00066310b3db68"
     }
   ]
 }

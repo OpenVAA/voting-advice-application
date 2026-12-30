@@ -142,7 +142,7 @@ export type InvitationTargetType = Enums<'entity_type'>;
 interface InvitationSeedCommon {
   /** The invited address. An item without one gets a generated code. */
   email?: string;
-  /** An ISO timestamp after which the invitation cannot be claimed. Absent means it does not expire. */
+  /** An ISO timestamp after which the invitation cannot be claimed. Absent, an email invitation does not expire and a code invitation expires in 30 days. */
   expires_at?: string;
 }
 

@@ -329,6 +329,7 @@ BEGIN
   claims := json_build_object(
     'sub', p_user_id::text,
     'role', 'authenticated',
+    'aal', 'aal2',
     'grants', v_claims_grants
   )::text;
 
@@ -350,6 +351,7 @@ BEGIN
   claims := json_build_object(
     'sub', p_user_id::text,
     'role', 'authenticated',
+    'aal', 'aal2',
     'user_roles', p_user_roles
   )::text;
 
@@ -471,6 +473,49 @@ BEGIN
   claims := jsonb_set(claims, '{grants}', test_grants_claim(p_user_id));
   PERFORM set_config('request.jwt.claims', claims::text, true);
 END;
+$$;
+
+--------------------------------------------------------------------------------
+-- test_set_aal: set the assurance level of the current session's JWT claims
+--
+-- Called AFTER set_test_user, which signs every user in at `aal2`. A NULL level removes the claim.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION test_set_aal (p_aal text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  claims jsonb := NULLIF(current_setting('request.jwt.claims', true), '')::jsonb;
+BEGIN
+  IF claims IS NULL THEN
+    RAISE EXCEPTION 'test_set_aal(%) called with no JWT claims set; call set_test_user first', p_aal;
+  END IF;
+  claims := CASE WHEN p_aal IS NULL THEN claims - 'aal' ELSE jsonb_set(claims, '{aal}', to_jsonb(p_aal)) END;
+  PERFORM set_config('request.jwt.claims', claims::text, true);
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- test_upload_slot: open an upload slot for a user at a path, as request_upload_slot would
+--
+-- For the tests that insert a storage.objects row as an entity's editor: the insert policy admits the path only while its user has an open slot. The path's first and third segments give the project and the entity. SECURITY DEFINER, so a test may call it after set_test_user.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION test_upload_slot (
+  p_user_name text,
+  p_path text,
+  p_field text DEFAULT 'image',
+  p_max_bytes bigint DEFAULT 20971520
+) RETURNS void LANGUAGE sql SECURITY DEFINER
+SET
+  search_path = public AS $$
+  INSERT INTO private.upload_slots (path, user_id, project_id, entity_id, field, max_bytes, expires_at)
+  VALUES (
+    p_path,
+    test_user_id(p_user_name),
+    split_part(p_path, '/', 1)::uuid,
+    split_part(p_path, '/', 3)::uuid,
+    p_field,
+    p_max_bytes,
+    now() + interval '10 minutes'
+  )
+  ON CONFLICT (path) DO UPDATE SET user_id = EXCLUDED.user_id, expires_at = EXCLUDED.expires_at;
 $$;
 
 --------------------------------------------------------------------------------

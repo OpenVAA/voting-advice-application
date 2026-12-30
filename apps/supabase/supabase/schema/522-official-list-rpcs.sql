@@ -5,7 +5,8 @@
 -- - private.nomination_lines() - nominations and those above each
 -- - private.require_official_list() - refuse a caller who may not confirm the project's nominations
 -- - admin_official_list_data() - the candidates, nominations, constituencies and parties of one election
--- - admin_match_identifiers() - the candidates that identity codes, birth dates or other identifiers name
+-- - private.birth_date_of() - the date of a stored birth date
+-- - admin_match_identifiers() - the candidates that birth dates, ages on election day or other identifiers name
 -- - private.nomination_publish() - confirm a nomination, its entity and everything they stand under
 -- - admin_apply_official_list() - confirm, correct, add and unconfirm nominations, all or nothing
 --
@@ -175,9 +176,28 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
+-- birth_date_of: the date a stored birth date's match key is of
+--
+-- A key of eight digits is read as year, month and day. Anything else, and a day there is not, is NULL.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.birth_date_of (p_match_key text) RETURNS date LANGUAGE plpgsql IMMUTABLE
+SET
+  search_path = '' AS $$
+BEGIN
+  IF p_match_key !~ '^[0-9]{8}$' THEN
+    RETURN NULL;
+  END IF;
+  RETURN make_date(substr(p_match_key, 1, 4)::int, substr(p_match_key, 5, 2)::int, substr(p_match_key, 7, 2)::int);
+EXCEPTION
+  WHEN datetime_field_overflow OR invalid_datetime_format THEN
+    RETURN NULL;
+END;
+$$;
+
+--------------------------------------------------------------------------------
 -- admin_match_identifiers: the project's candidates whom a list's personal identifiers name
 --
--- p_kind is a kind of private.identity_identifiers and p_values the list's values, at most 5000, compared by private.identifier_key. A birth date is given as year, month and day.
+-- p_kind is a kind private.identity_identifiers keeps, `birth_date` or `other`, and p_values the list's values, at most 5000, compared by private.identifier_key. A birth date is given as year, month and day. Among birth dates, a whole number of at most three digits is an age in full years on the date of the election p_election_id, and names the candidates whose birth date gives that age then.
 --
 -- Returns `{ "matches": [{ "index", "ids" }], "unidentified": [<candidate id>] }`: for each value that names anybody, its place in p_values from 0 and the candidates; and the candidates none of whose accounts has an identifier of the kind. An account stands for the candidate its identity registered in the project while it still edits it, and otherwise for every candidate it edits. A match confirms the value asked, so the audit row names the candidates matched.
 --
@@ -185,20 +205,32 @@ $$;
 --
 -- Records one `nominations.compare` row of the project in public.admin_audit_log, with the kind, how many values were asked and matched, and the ids of the candidates matched.
 --
--- Refusals: 42501 as private.require_official_list; 22023 for another kind or no list of at most 5000.
+-- Refusals: 42501 as private.require_official_list; 22023 for another kind, for no list of at most 5000, or for an age when p_election_id is no election of the project with a date.
 --
 -- SECURITY DEFINER because no API role reads the identifiers or public.grants.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_match_identifiers (p_project_id uuid, p_kind text, p_values text[]) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.admin_match_identifiers (
+  p_project_id uuid,
+  p_kind text,
+  p_values text[],
+  p_election_id uuid DEFAULT NULL
+) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
   v_matches jsonb;
   v_unidentified jsonb;
+  v_election_date date;
 BEGIN
   PERFORM private.require_official_list(p_project_id);
-  IF p_kind IS NULL OR p_kind <> ALL (enum_range(NULL::public.identity_identifier_kind)::text[]) OR p_values IS NULL OR cardinality(p_values) > 5000 THEN
+  IF p_kind IS NULL OR p_kind NOT IN ('birth_date', 'other') OR p_values IS NULL OR cardinality(p_values) > 5000 THEN
     RAISE EXCEPTION 'admin_match_identifiers: a kind of identifier and at most 5000 values are needed' USING ERRCODE = '22023';
+  END IF;
+  IF p_kind = 'birth_date' AND EXISTS (SELECT 1 FROM unnest(p_values) AS v (value) WHERE private.identifier_key(v.value) ~ '^[0-9]{1,3}$') THEN
+    SELECT e.election_date INTO v_election_date FROM public.elections e WHERE e.id = p_election_id AND e.project_id = p_project_id;
+    IF v_election_date IS NULL THEN
+      RAISE EXCEPTION 'admin_match_identifiers: an age needs an election of the project with a date' USING ERRCODE = '22023';
+    END IF;
   END IF;
 
   WITH held AS (
@@ -223,6 +255,11 @@ BEGIN
     SELECT a.index, jsonb_agg(DISTINCT p.candidate_id) AS ids
     FROM asked a
     JOIN person p ON p.match_key = a.match_key
+      OR (
+        v_election_date IS NOT NULL
+        AND a.match_key ~ '^[0-9]{1,3}$'
+        AND date_part('year', age(v_election_date, private.birth_date_of(p.match_key))) = a.match_key::int
+      )
     GROUP BY a.index
   )
   SELECT
@@ -390,9 +427,10 @@ $$;
 REVOKE
 EXECUTE ON FUNCTION private.nomination_lines (uuid[]),
 private.require_official_list (uuid),
+private.birth_date_of (text),
 private.nomination_publish (uuid, uuid),
 public.admin_official_list_data (uuid, uuid),
-public.admin_match_identifiers (uuid, text, text[]),
+public.admin_match_identifiers (uuid, text, text[], uuid),
 public.admin_apply_official_list (uuid, jsonb)
 FROM
   PUBLIC,
@@ -403,7 +441,8 @@ FROM
 GRANT
 EXECUTE ON FUNCTION private.nomination_lines (uuid[]),
 private.require_official_list (uuid),
+private.birth_date_of (text),
 private.nomination_publish (uuid, uuid),
 public.admin_official_list_data (uuid, uuid),
-public.admin_match_identifiers (uuid, text, text[]),
+public.admin_match_identifiers (uuid, text, text[], uuid),
 public.admin_apply_official_list (uuid, jsonb) TO authenticated;

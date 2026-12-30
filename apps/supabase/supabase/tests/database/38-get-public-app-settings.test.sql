@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (43);
+  plan (44);
 
 SELECT
   create_test_data ();
@@ -38,7 +38,8 @@ SET
       "questions": {"hideHero": true}
     },
     "analytics": {"trackEvents": true, "enabled": false, "consentMode": "free", "visitIdMode": "none", "platform": {"name": "legacy", "code": "x"}, "provider": {"name": "umami", "code": "y"}},
-    "footer": {"showCredit": false, "leak": "leak-footer"}
+    "footer": {"showCredit": false, "leak": "leak-footer"},
+    "privacy": {"controllerName": "Publisher B", "contactEmail": "privacy@b.example.org", "deleteContestantDataOn": "2031-01-01"}
   }'::jsonb,
   customization = '{
     "theme": {"light": {"primary": "#0b5fff", "tint": 0.4}, "dark": {"primary": "#7aa7ff"}},
@@ -280,6 +281,13 @@ SELECT
     'anon reads the stored footer.showCredit of the closed project B, and no other member of the footer'
   );
 
+SELECT
+  is (
+    get_public_app_settings (test_id ('project_b')) -> 'privacy',
+    '{"controllerName": "Publisher B", "contactEmail": "privacy@b.example.org", "deleteContestantDataOn": "2031-01-01"}'::jsonb,
+    'anon reads the stored privacy group of the closed project B, which its privacy page publishes'
+  );
+
 -- The row holds `theme`, `matching`, the `access` gates `voterApp` and `underMaintenance`, `contestantApp.questions`, `analytics.platform`, `analytics.provider` and `footer.leak`; none of them is a key of the answer.
 SELECT
   is (
@@ -298,9 +306,10 @@ SELECT
       'analytics',
       'contestantApp',
       'customization',
-      'footer'
+      'footer',
+      'privacy'
     ],
-    'the answer has exactly the top-level keys access, analytics, contestantApp, customization and footer, so no unrelated root is reachable'
+    'the answer has exactly the top-level keys access, analytics, contestantApp, customization, footer and privacy, so no unrelated root is reachable'
   );
 
 -- The customization holds translation overrides, the FAQ and an unknown root beside the ten branding members; none of them is a key of the customization answered.
@@ -441,7 +450,7 @@ SELECT
 SELECT
   is (
     get_public_app_settings (test_id ('project_a')),
-    '{"access": {"contestantApp": true, "contestantEditing": null}, "analytics": {"trackEvents": false, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": {"candidate": {"registrationModes": ["email"]}}}, "footer": {"showCredit": null}, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": {"path": "a/poster.png"}, "publisherLogo": null, "publisherName": {"en": "Project A"}, "shareImage": null, "theme": null}}'::jsonb,
+    '{"access": {"contestantApp": true, "contestantEditing": null}, "analytics": {"trackEvents": false, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": {"candidate": {"registrationModes": ["email"]}}}, "footer": {"showCredit": null}, "privacy": null, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": {"path": "a/poster.png"}, "publisherLogo": null, "publisherName": {"en": "Project A"}, "shareImage": null, "theme": null}}'::jsonb,
     'anon reads the eight values and the branding of the open project A, and they are A''s own and not B''s'
   );
 
@@ -470,7 +479,7 @@ SELECT
 SELECT
   is (
     get_public_app_settings (test_id ('project_b')),
-    '{"access": {"contestantApp": false, "contestantEditing": "locked"}, "analytics": {"trackEvents": true, "enabled": false, "consentMode": "free", "visitIdMode": "none"}, "contestantApp": {"servedEntityTypes": {"organization": {"registrationModes": []}, "candidate": {"registrationModes": ["code", "email", "code"]}}}, "footer": {"showCredit": false}, "customization": {"theme": {"light": {"primary": "#0b5fff", "tint": 0.4}, "dark": {"primary": "#7aa7ff"}}, "font": {"source": "stylesheet", "family": "Brand Sans", "style": "sans", "stylesheetUrl": "https://fonts.example.org/brand.css"}, "favicon": {"path": "brand/favicon.png", "pathDark": "brand/favicon-dark.png"}, "publisherLogo": {"path": "brand/logo.svg", "pathDark": "brand/logo-dark.svg"}, "publisherName": {"en": "Brand Elections", "fi": "Brändivaalit"}, "poster": {"path": "brand/poster.png", "pathDark": "brand/poster-dark.png", "alt": {"en": "The poster"}}, "contestantPoster": {"path": "brand/contestant-poster.png"}, "adminPoster": {"path": "brand/admin-poster.png", "alt": {"en": "The admin poster", "fi": "Ylläpidon juliste"}}, "shareImage": {"path": "brand/share.png", "alt": {"en": "The share image"}}, "partnerLogos": [{"id": "1b4e28ba-2fa1-41d2-883f-0016d3cca427", "path": "brand/partner.png", "href": "https://partner.example.org/"}]}}'::jsonb,
+    '{"access": {"contestantApp": false, "contestantEditing": "locked"}, "analytics": {"trackEvents": true, "enabled": false, "consentMode": "free", "visitIdMode": "none"}, "contestantApp": {"servedEntityTypes": {"organization": {"registrationModes": []}, "candidate": {"registrationModes": ["code", "email", "code"]}}}, "footer": {"showCredit": false}, "privacy": {"controllerName": "Publisher B", "contactEmail": "privacy@b.example.org", "deleteContestantDataOn": "2031-01-01"}, "customization": {"theme": {"light": {"primary": "#0b5fff", "tint": 0.4}, "dark": {"primary": "#7aa7ff"}}, "font": {"source": "stylesheet", "family": "Brand Sans", "style": "sans", "stylesheetUrl": "https://fonts.example.org/brand.css"}, "favicon": {"path": "brand/favicon.png", "pathDark": "brand/favicon-dark.png"}, "publisherLogo": {"path": "brand/logo.svg", "pathDark": "brand/logo-dark.svg"}, "publisherName": {"en": "Brand Elections", "fi": "Brändivaalit"}, "poster": {"path": "brand/poster.png", "pathDark": "brand/poster-dark.png", "alt": {"en": "The poster"}}, "contestantPoster": {"path": "brand/contestant-poster.png"}, "adminPoster": {"path": "brand/admin-poster.png", "alt": {"en": "The admin poster", "fi": "Ylläpidon juliste"}}, "shareImage": {"path": "brand/share.png", "alt": {"en": "The share image"}}, "partnerLogos": [{"id": "1b4e28ba-2fa1-41d2-883f-0016d3cca427", "path": "brand/partner.png", "href": "https://partner.example.org/"}]}}'::jsonb,
     'a signed-in caller with no grants gets, for the closed project B, the answer anon gets'
   );
 
@@ -489,7 +498,8 @@ SET
       "servedEntityTypes": {"candidate": {"registrationModes": ["email"]}, "alliance": {"registrationModes": ["leak-4"]}}
     },
     "analytics": {"trackEvents": ["leak-5"], "enabled": "leak-24", "consentMode": {"leak-25": true}, "visitIdMode": ["leak-26"]},
-    "footer": {"showCredit": "leak-27"}
+    "footer": {"showCredit": "leak-27"},
+    "privacy": ["leak-28"]
   }'::jsonb,
   customization = '{}'::jsonb
 WHERE
@@ -501,7 +511,7 @@ SELECT
 SELECT
   is (
     get_public_app_settings (test_id ('project_b')),
-    '{"access": {"contestantApp": "invalid", "contestantEditing": "invalid"}, "analytics": {"trackEvents": "invalid", "enabled": "invalid", "consentMode": "invalid", "visitIdMode": "invalid"}, "contestantApp": {"servedEntityTypes": "invalid"}, "footer": {"showCredit": "invalid"}, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": null, "publisherLogo": null, "publisherName": null, "shareImage": null, "theme": null}}'::jsonb,
+    '{"access": {"contestantApp": "invalid", "contestantEditing": "invalid"}, "analytics": {"trackEvents": "invalid", "enabled": "invalid", "consentMode": "invalid", "visitIdMode": "invalid"}, "contestantApp": {"servedEntityTypes": "invalid"}, "footer": {"showCredit": "invalid"}, "privacy": "invalid", "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": null, "publisherLogo": null, "publisherName": null, "shareImage": null, "theme": null}}'::jsonb,
     'a value of the wrong shape and served entity types with a key other than the two are each answered "invalid", and nothing stored under them'
   );
 
@@ -691,7 +701,7 @@ SELECT
 SELECT
   is (
     get_public_app_settings (test_id ('project_b')),
-    '{"access": {"contestantApp": null, "contestantEditing": null}, "analytics": {"trackEvents": null, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": {"organization": {"registrationModes": ["code", "code"]}}}, "footer": {"showCredit": null}, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": null, "publisherLogo": null, "publisherName": null, "shareImage": null, "theme": null}}'::jsonb,
+    '{"access": {"contestantApp": null, "contestantEditing": null}, "analytics": {"trackEvents": null, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": {"organization": {"registrationModes": ["code", "code"]}}}, "footer": {"showCredit": null}, "privacy": null, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": null, "publisherLogo": null, "publisherName": null, "shareImage": null, "theme": null}}'::jsonb,
     'a stored JSON null, the three analytics members included, and served entity types holding one type of the vocabulary are answered as stored'
   );
 
@@ -796,7 +806,7 @@ SELECT
 SELECT
   is (
     get_public_app_settings (test_id ('project_b')),
-    '{"access": {"contestantApp": null, "contestantEditing": null}, "analytics": {"trackEvents": null, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": null}, "footer": {"showCredit": null}, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": null, "publisherLogo": null, "publisherName": null, "shareImage": null, "theme": null}}'::jsonb,
+    '{"access": {"contestantApp": null, "contestantEditing": null}, "analytics": {"trackEvents": null, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": null}, "footer": {"showCredit": null}, "privacy": null, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": null, "publisherLogo": null, "publisherName": null, "shareImage": null, "theme": null}}'::jsonb,
     'a project that declares none of the eight values and none of the ten branding members answers the all-null object'
   );
 
@@ -813,14 +823,14 @@ SELECT
 SELECT
   is (
     get_public_app_settings (test_id ('project_b')),
-    '{"access": {"contestantApp": null, "contestantEditing": null}, "analytics": {"trackEvents": null, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": null}, "footer": {"showCredit": null}, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": null, "publisherLogo": null, "publisherName": null, "shareImage": null, "theme": null}}'::jsonb,
+    '{"access": {"contestantApp": null, "contestantEditing": null}, "analytics": {"trackEvents": null, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": null}, "footer": {"showCredit": null}, "privacy": null, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": null, "publisherLogo": null, "publisherName": null, "shareImage": null, "theme": null}}'::jsonb,
     'a project with no settings row answers the same all-null object'
   );
 
 SELECT
   is (
     get_public_app_settings ('0badc0de-0000-4000-8000-000000000038'::uuid),
-    '{"access": {"contestantApp": null, "contestantEditing": null}, "analytics": {"trackEvents": null, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": null}, "footer": {"showCredit": null}, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": null, "publisherLogo": null, "publisherName": null, "shareImage": null, "theme": null}}'::jsonb,
+    '{"access": {"contestantApp": null, "contestantEditing": null}, "analytics": {"trackEvents": null, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": null}, "footer": {"showCredit": null}, "privacy": null, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": null, "publisherLogo": null, "publisherName": null, "shareImage": null, "theme": null}}'::jsonb,
     'an id that names no project answers the same all-null object as a project with no settings row'
   );
 

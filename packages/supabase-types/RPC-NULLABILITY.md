@@ -33,6 +33,10 @@ at the consumer.
 <!-- BEGIN DERIVED: node scripts/assert-rpc-return-nullability.mjs --write -->
 
 ```text
+apps/supabase/supabase/schema/400-storage.sql:1130  referenced_storage_fields  (RETURNS TABLE at :1130, 2 columns)
+   1. field  text
+   2. path   text
+
 apps/supabase/supabase/schema/503-entity-rpcs.sql:32  get_nominations  (RETURNS TABLE at :38, 31 columns)
    1. id                    uuid
    2. name                  jsonb
@@ -238,6 +242,24 @@ is never NULL either.
 | --- | ------------- | --------- | ------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | 1   | `external_id` | `text`    | `string`     | No                     | **SQL body** — selects `q.external_id` from rows inner-joined on `q.external_id = s.value ->> 'external_id'`, which no NULL satisfies.   | No change needed — the join key, never NULL.                   |
 | 2   | `fits`        | `boolean` | `boolean`    | No                     | **SQL body** — `NOT private.question_change_rechecks_answers(...) OR NOT EXISTS (...)`; both operands are non-null booleans (see above). | No change needed — a boolean expression of two non-null terms. |
+
+## 6. `referenced_storage_fields` — 2 columns, 1 overridden, 1 no-change
+
+Declared in `apps/supabase/supabase/schema/400-storage.sql` as
+`public.referenced_storage_fields (p_row)`; generated `Returns` under `referenced_storage_fields` in
+`src/database.ts`. Every citation in this section is by content, not by line number.
+
+**The decisive body fact.** The function is a `UNION ALL` of two branches over a row read as jsonb,
+and reads no table. Each branch answers one row for each of the keys `path` and `pathDark`, whether
+or not the row holds that key, and `->>` answers NULL for a key that is absent or a JSON null. The
+function's own comment says so: "A path that is absent comes back as NULL".
+
+**Whole-RPC disposition: 1 column widened, 1 dispositioned "no change needed".**
+
+| #   | Column  | SQL type | Generated TS | Semantically nullable? | Evidence                                                                                                                                                                  | Disposition                                            |
+| --- | ------- | -------- | ------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | `field` | `text`   | `string`     | No                     | **SQL body** — the literal `'image'` on the first branch and `a.key`, a key `jsonb_each` answered, on the second; an object's key is never NULL.                          | No change needed — a literal or an object's key.       |
+| 2   | `path`  | `text`   | `string`     | **Yes**                | **SQL body** — `p_row -> 'image' ->> k.key` and `a.value -> 'value' ->> k.key`, for both keys of every image; NULL for a row with no image, or an image with no dark one. | **OVERRIDE** — evidence is the SQL body; no table Row. |
 
 ## Attribution note — one nearby cast that is not this file's business
 

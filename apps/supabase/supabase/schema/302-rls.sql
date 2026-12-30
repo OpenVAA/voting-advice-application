@@ -1073,7 +1073,7 @@ WITH
     )
   );
 
--- Update: `project.edit_questions`. `merge_question_custom_data_locale` (504-admin-rpcs.sql) is SECURITY INVOKER, and both admin job features call it with the initiating admin's own bearer token (`#lib/supabase/job.ts`), so an admin without this permission loses those features silently.
+-- Update: `project.edit_questions`. The language-model jobs do not write here: they store drafts with `save_question_ai_drafts`, and `resolve_question_ai_drafts` (535-question-ai-drafts.sql) publishes an approved draft as the owner after asking the same permission.
 CREATE POLICY "admin_update_questions" ON public.questions
 FOR UPDATE
   TO authenticated USING (
