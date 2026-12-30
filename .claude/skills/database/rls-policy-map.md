@@ -254,7 +254,7 @@ Every row derived from `pg_policies`.
 
 **`program_reach`** (`531-connected-program-rpcs.sql`) is one restrictive policy on each content table that
 `private.program_request_kind` lists: `(SELECT private.current_program()) IS NULL OR
-private.within_program_reach(project_id)`. It keeps a connected program from the published rows of an open project
+project_id = ANY ((SELECT private.program_project_ids())::uuid[])`. It keeps a connected program from the published rows of an open project
 its user did not choose, or whose feature `connected_programs` is off, which `project_open_for_voters` would
 admit. For every other token it is one evaluation per query. A content table added to that list needs it too;
 `99x-connected-programs.test.sql` compares the two.
@@ -478,6 +478,11 @@ The Admin App's contestant writes ask the same capability the audit log's policy
 | `project_delete_private_assets` | DELETE | authenticated |
 | `project_delete_public_assets` | DELETE | authenticated |
 
+`entity_insert_public_assets` and `entity_insert_private_assets` also ask `private.upload_slot_open(name)`: an entity's editor
+uploads only to a path `request_upload_slot` issued to them, while the slot is open. The trigger
+`enforce_upload_limits` on `storage.objects` holds the object to the slot's size and to an image type, and an
+administrator's upload outside a slot to the allowed types and their limits (`400-storage.sql`).
+
 **Two buckets**: `public-assets` and `private-assets`. **Object paths are
 `<project id>/<type segment>/<entity id>/<file>`**, and the type segment is the table name.
 
@@ -550,6 +555,10 @@ ordering is admin-controlled, and a record owner who can rewrite when their row 
 their own edit history. `updated_at` is granted only so that an update can name the version it replaces:
 `enforce_row_version` refuses every value but the stored one (OV007), and `set_updated_at` then stores the
 new one (`99c-content-row-versions.test.sql`).
+
+`custom_data` is in the entity tables' grant lists and is nonetheless an administrator's column: the trigger
+`enforce_entity_admin_columns` refuses a change of it with `42501` unless the caller holds
+`entity.edit_immutable` on the entity.
 
 `confirmed` appears in the grant list and is nonetheless guarded, by the `enforce_entity_immutability` and
 `enforce_nomination_confirmation` triggers: a column grant cannot express an OLD-to-NEW transition rule.

@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (51);
+  plan (61);
 
 SELECT
   create_test_data ();
@@ -229,8 +229,36 @@ SELECT
 
 SELECT
   lives_ok (
-    $$SELECT public.identity_identifiers_store (test_user_id ('candidate_a'), 'sub-' || test_user_id ('candidate_a'), '{"identity_code": "150190-999X", "birth_date": "1990-01-15"}')$$,
-    'OFFICIAL-LIST: a sign-in keeps the identity code and the birth date'
+    $$SELECT public.identity_identifiers_store (test_user_id ('candidate_a'), 'sub-' || test_user_id ('candidate_a'), '{"other": "150190-999X", "birth_date": "1990-01-15"}')$$,
+    'OFFICIAL-LIST: a sign-in keeps another identifier and the birth date'
+  );
+
+SELECT
+  lives_ok (
+    $$SELECT public.identity_identifiers_store (test_user_id ('candidate_a'), 'sub-' || test_user_id ('candidate_a'), '{"identity_code": "150190-999X"}')$$,
+    'OFFICIAL-LIST: a sign-in that gives a personal identity code is accepted'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::int
+      FROM
+        private.identity_identifiers
+      WHERE
+        kind = 'identity_code'
+    ),
+    0,
+    'OFFICIAL-LIST: and the identity code is not kept'
+  );
+
+SELECT
+  throws_ok (
+    $$INSERT INTO private.identity_identifiers (user_id, kind, value) VALUES (test_user_id ('candidate_a'), 'identity_code', '150190-999X')$$,
+    '23514',
+    NULL,
+    'OFFICIAL-LIST: the table refuses a personal identity code'
   );
 
 SELECT
@@ -322,7 +350,7 @@ SELECT
       test_user_id ('candidate_a'),
       test_user_id ('admin_a')
     ) -> 'personal_identifiers',
-    '{"identity_code": "150190-999X", "birth_date": "1990-01-15"}'::jsonb,
+    '{"other": "150190-999X", "birth_date": "1990-01-15"}'::jsonb,
     'OFFICIAL-LIST: the look-up of one account answers its identifiers'
   );
 
@@ -352,7 +380,7 @@ SELECT
   is (
     public.admin_match_identifiers (
       test_id ('project_a'),
-      'identity_code',
+      'other',
       ARRAY['010101-0000', '150190 999x', '']
     ),
     jsonb_build_object(
@@ -397,6 +425,14 @@ SELECT
 
 SELECT
   throws_ok (
+    $$SELECT public.admin_match_identifiers (test_id ('project_a'), 'identity_code', ARRAY['150190-999X'])$$,
+    '22023',
+    NULL,
+    'OFFICIAL-LIST: a list is not matched by personal identity codes'
+  );
+
+SELECT
+  throws_ok (
     $$SELECT public.admin_match_identifiers (test_id ('project_a'), 'other', array_fill('x'::text, ARRAY[5001]))$$,
     '22023',
     NULL,
@@ -437,7 +473,7 @@ SELECT
     jsonb_build_array(
       jsonb_build_object(
         'kind',
-        'identity_code',
+        'other',
         'values',
         3,
         'matched',
@@ -489,7 +525,7 @@ SELECT
     jsonb_array_length(
       public.admin_match_identifiers (
         test_id ('project_a'),
-        'identity_code',
+        'other',
         ARRAY['150190-999X']
       ) -> 'matches' -> 0 -> 'ids'
     ),
@@ -518,7 +554,7 @@ SELECT
   is (
     public.admin_match_identifiers (
       test_id ('project_a'),
-      'identity_code',
+      'other',
       ARRAY['150190-999X']
     ) -> 'matches',
     '[]'::jsonb,
@@ -545,7 +581,7 @@ SELECT
   is (
     public.admin_match_identifiers (
       test_id ('project_a'),
-      'identity_code',
+      'other',
       ARRAY['150190-999X']
     ) -> 'matches' -> 0 -> 'ids',
     jsonb_build_array(test_id ('candidate_a')),
@@ -567,7 +603,7 @@ SELECT
   is (
     public.admin_match_identifiers (
       test_id ('project_a'),
-      'identity_code',
+      'other',
       ARRAY['150190-999X']
     ) -> 'matches' -> 0 -> 'ids',
     jsonb_build_array(test_id ('candidate_a')),
@@ -580,6 +616,126 @@ SELECT
 DELETE FROM public.grants
 WHERE
   target_id = pg_temp.id ('eino');
+
+-- =====================================================================
+-- AGE ON ELECTION DAY
+-- =====================================================================
+UPDATE public.elections
+SET
+  election_date = '2027-01-15'
+WHERE
+  id = test_id ('election_a');
+
+SELECT
+  pg_temp.be ('admin_a');
+
+SELECT
+  is (
+    public.admin_match_identifiers (
+      test_id ('project_a'),
+      'birth_date',
+      ARRAY['36', '37', ' 37 '],
+      test_id ('election_a')
+    ) -> 'matches',
+    jsonb_build_array(
+      jsonb_build_object(
+        'index',
+        1,
+        'ids',
+        jsonb_build_array(test_id ('candidate_a'), test_id ('candidate_a2'))
+      ),
+      jsonb_build_object(
+        'index',
+        2,
+        'ids',
+        jsonb_build_array(test_id ('candidate_a'), test_id ('candidate_a2'))
+      )
+    ),
+    'OFFICIAL-LIST: an age names the candidates of that age on their birthday'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.elections
+SET
+  election_date = '2027-01-14'
+WHERE
+  id = test_id ('election_a');
+
+SELECT
+  pg_temp.be ('admin_a');
+
+SELECT
+  is (
+    public.admin_match_identifiers (
+      test_id ('project_a'),
+      'birth_date',
+      ARRAY['36', '37', '1990-01-15'],
+      test_id ('election_a')
+    ) -> 'matches',
+    jsonb_build_array(
+      jsonb_build_object(
+        'index',
+        0,
+        'ids',
+        jsonb_build_array(test_id ('candidate_a'), test_id ('candidate_a2'))
+      ),
+      jsonb_build_object(
+        'index',
+        2,
+        'ids',
+        jsonb_build_array(test_id ('candidate_a'), test_id ('candidate_a2'))
+      )
+    ),
+    'OFFICIAL-LIST: and one year less the day before, beside a birth date in the same list'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.admin_match_identifiers (test_id ('project_a'), 'birth_date', ARRAY['36'])$$,
+    '22023',
+    NULL,
+    'OFFICIAL-LIST: an age without an election is refused'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.admin_match_identifiers (test_id ('project_a'), 'birth_date', ARRAY['36'], test_id ('election_b'))$$,
+    '22023',
+    NULL,
+    'OFFICIAL-LIST: and with an election of another project'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.elections
+SET
+  election_date = NULL
+WHERE
+  id = test_id ('election_a');
+
+SELECT
+  pg_temp.be ('admin_a');
+
+SELECT
+  throws_ok (
+    $$SELECT public.admin_match_identifiers (test_id ('project_a'), 'birth_date', ARRAY['36'], test_id ('election_a'))$$,
+    '22023',
+    NULL,
+    'OFFICIAL-LIST: and with an election that has no date'
+  );
+
+SELECT
+  is (
+    private.birth_date_of ('19900231'),
+    NULL,
+    'OFFICIAL-LIST: a stored birth date of a day there is not has no age'
+  );
+
+SELECT
+  reset_role ();
 
 -- =====================================================================
 -- WHO MAY

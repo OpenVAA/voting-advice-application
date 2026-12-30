@@ -1,23 +1,6 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
-  graphql_public: {
-    Tables: {
-      [_ in never]: never;
-    };
-    Views: {
-      [_ in never]: never;
-    };
-    Functions: {
-      graphql: { Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json }; Returns: Json };
-    };
-    Enums: {
-      [_ in never]: never;
-    };
-    CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
   public: {
     Tables: {
       accounts: {
@@ -1710,7 +1693,10 @@ export type Database = {
         };
         Returns: Json;
       };
-      admin_match_identifiers: { Args: { p_kind: string; p_project_id: string; p_values: string[] }; Returns: Json };
+      admin_match_identifiers: {
+        Args: { p_election_id?: string; p_kind: string; p_project_id: string; p_values: string[] };
+        Returns: Json;
+      };
       admin_nomination_actions: { Args: { p_actions: Json; p_project_id: string }; Returns: Json };
       admin_official_list_data: { Args: { p_election_id?: string; p_project_id: string }; Returns: Json };
       admin_pending_tasks: {
@@ -1879,6 +1865,7 @@ export type Database = {
       };
       custom_access_token_hook: { Args: { p_event: Json }; Returns: Json };
       delete_account_invitation: { Args: { p_account_id: string; p_invitation_id: string }; Returns: undefined };
+      delete_own_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       delete_plan: { Args: { p_key: string }; Returns: undefined };
       delete_storage_object: { Args: { p_bucket: string; p_file_path: string }; Returns: undefined };
       dismiss_contestant_notice: { Args: { p_project_id: string; p_request_id: string }; Returns: undefined };
@@ -1911,6 +1898,7 @@ export type Database = {
         Returns: Json;
       };
       get_caller_account_state: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_caller_second_factor: { Args: Record<PropertyKey, never>; Returns: Json };
       get_entity_basic_data: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type'] };
         Returns: Json;
@@ -2042,6 +2030,7 @@ export type Database = {
       limit_notice_sent: { Args: { p_project_id: string }; Returns: undefined };
       list_allowed_programs: { Args: Record<PropertyKey, never>; Returns: Json };
       list_program_projects: { Args: Record<PropertyKey, never>; Returns: Json };
+      list_question_ai_drafts: { Args: { p_project_id: string }; Returns: Json };
       mail_allowance: { Args: { p_limit: number; p_project_id: string }; Returns: Json };
       mail_allowance_left: { Args: { p_limit: number; p_project_id: string }; Returns: number };
       mail_allowance_take: {
@@ -2059,10 +2048,6 @@ export type Database = {
           p_table_name: string;
         };
         Returns: undefined;
-      };
-      merge_question_custom_data_locale: {
-        Args: { p_locale: string; p_patch: Json; p_question_id: string };
-        Returns: Json;
       };
       nomination_requests_parent: { Args: { p_custom_data: Json }; Returns: boolean };
       nomination_shape_rule: {
@@ -2090,6 +2075,13 @@ export type Database = {
       };
       purge_support_tickets: { Args: Record<PropertyKey, never>; Returns: number };
       recovery_link_request: { Args: { p_email: string; p_project_id: string }; Returns: Json };
+      referenced_storage_fields: {
+        Args: { p_row: Json };
+        Returns: {
+          field: string;
+          path: string;
+        }[];
+      };
       referenced_storage_paths: { Args: { p_row: Json }; Returns: string[] };
       remove_allowed_program: { Args: { p_client_id: string }; Returns: undefined };
       request_entity_name_change: {
@@ -2101,15 +2093,39 @@ export type Database = {
         };
         Returns: Json;
       };
+      request_upload_slot: {
+        Args: {
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_extension: string;
+          p_field: string;
+        };
+        Returns: Json;
+      };
       resolve_external_ref: { Args: { p_project_id: string; p_ref: Json; p_target_table: string }; Returns: string };
+      resolve_question_ai_drafts: {
+        Args: {
+          p_decision: string;
+          p_expected_version: string;
+          p_list: string;
+          p_locale: string;
+          p_question_id: string;
+        };
+        Returns: undefined;
+      };
       resume_account: { Args: { p_account_id: string; p_reason: string }; Returns: undefined };
       resume_project: { Args: { p_project_id: string; p_reason: string }; Returns: undefined };
       revoke_account_admin: { Args: { p_account_id: string; p_grant_id: string }; Returns: undefined };
+      run_retention: { Args: Record<PropertyKey, never>; Returns: Json };
       save_plan: {
         Args: { p_features: string[]; p_is_default: boolean; p_key: string; p_limits: Json; p_name: string };
         Returns: undefined;
       };
       save_program_preview: { Args: { p_arguments: Json; p_change: string; p_project_id: string }; Returns: Json };
+      save_question_ai_drafts: {
+        Args: { p_drafts: Json; p_locale: string; p_question_id: string };
+        Returns: undefined;
+      };
       send_email_hook: { Args: { event: Json }; Returns: Json };
       set_account_limits: {
         Args: { p_account_id: string; p_allowed_features: string[]; p_limits: Json };
@@ -2369,9 +2385,6 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
-  graphql_public: {
-    Enums: {}
-  },
   public: {
     Enums: {
       category_type: ['info', 'opinion'],

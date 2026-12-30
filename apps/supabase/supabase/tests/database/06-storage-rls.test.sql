@@ -240,6 +240,16 @@ SELECT
   );
 
 SELECT
+  test_upload_slot (
+    'candidate_a',
+    format(
+      '%s/candidates/%s/new-upload.jpg',
+      test_id ('project_a')::text,
+      test_id ('candidate_a')::text
+    )
+  );
+
+SELECT
   lives_ok (
     format(
       $$INSERT INTO storage.objects (id, bucket_id, name) VALUES (gen_random_uuid(), 'public-assets', '%s/candidates/%s/new-upload.jpg')$$,
@@ -279,6 +289,16 @@ SELECT
     'authenticated',
     test_user_id ('organization_a'),
     test_user_grants ('organization_a')
+  );
+
+SELECT
+  test_upload_slot (
+    'organization_a',
+    format(
+      '%s/organizations/%s/org-upload.png',
+      test_id ('project_a')::text,
+      test_id ('org_a')::text
+    )
   );
 
 SELECT

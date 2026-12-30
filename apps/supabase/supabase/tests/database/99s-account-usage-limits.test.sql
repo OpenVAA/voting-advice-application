@@ -93,8 +93,13 @@ CREATE FUNCTION pg_temp.upload_sql (
   SELECT format(
     'INSERT INTO storage.objects (bucket_id, name, metadata) VALUES (''public-assets'', %L, %L)',
     test_id(p_project)::text || '/candidates/' || test_id(p_entity)::text || '/' || p_file,
-    jsonb_build_object('contentLength', p_bytes)
+    jsonb_build_object('contentLength', p_bytes, 'mimetype', 'image/jpeg')
   );
+$fn$;
+
+-- An entity's own editor uploads only to a path a slot was opened for.
+CREATE FUNCTION pg_temp.open_slot (p_project text, p_entity text, p_file text) RETURNS void LANGUAGE sql AS $fn$
+  SELECT test_upload_slot(p_entity, test_id(p_project)::text || '/candidates/' || test_id(p_entity)::text || '/' || p_file, p_file);
 $fn$;
 
 CREATE FUNCTION pg_temp.archive_sql (p_project uuid) RETURNS text LANGUAGE sql AS $fn$
@@ -179,17 +184,17 @@ VALUES
   (
     'public-assets',
     test_id ('project_a')::text || '/candidates/old.jpg',
-    '{"size": 300}'
+    '{"size": 300, "mimetype": "image/jpeg"}'
   ),
   (
     'private-assets',
     '00000000-0000-4000-8000-0000000000a2/project/old.pdf',
-    '{"size": 500}'
+    '{"size": 500, "mimetype": "application/pdf"}'
   ),
   (
     'public-assets',
     test_id ('project_b')::text || '/candidates/old.jpg',
-    '{"size": 7000}'
+    '{"size": 7000, "mimetype": "image/jpeg"}'
   );
 
 SELECT
@@ -230,6 +235,11 @@ SELECT
     ARRAY[FALSE, TRUE],
     'ACCOUNT-USAGE: a user of another account is told nothing of the limit'
   );
+
+SELECT
+  pg_temp.open_slot ('project_a', 'candidate_a', 'big.jpg'),
+  pg_temp.open_slot ('project_a', 'candidate_a', 'fits.jpg'),
+  pg_temp.open_slot ('project_b', 'candidate_b', 'big.jpg');
 
 SELECT
   is (

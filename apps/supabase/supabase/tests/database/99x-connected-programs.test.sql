@@ -356,6 +356,8 @@ SELECT
         'Helper',
         'can_change',
         false,
+        'must_allow_again',
+        false,
         'projects',
         jsonb_build_array(
           jsonb_build_object(
@@ -963,6 +965,22 @@ SELECT
 -- The project's own switch: the feature `connected_programs`
 -- =====================================================================
 SELECT
+  reset_role ();
+
+SELECT
+  is (
+    private.program_request_kind ('POST', p.path),
+    'read',
+    format('PROGRAMS: a program may ask %s', p.path)
+  )
+FROM
+  (
+    VALUES
+      ('/rpc/project_allowed_features'),
+      ('/rpc/project_entitlements')
+  ) AS p (path);
+
+SELECT
   pg_temp.act_as ('account_admin_a', pg_temp.program ());
 
 SELECT
@@ -977,10 +995,29 @@ SELECT
         'programs_on',
         true,
         'can_change',
-        true
+        true,
+        'must_allow_again',
+        false
       )
     ),
     'PROGRAMS: a program is told its chosen projects'
+  );
+
+SELECT
+  ok (
+    public.project_entitlements (pg_temp.project_c ()) ? 'limits',
+    'PROGRAMS: a program reads what the plan of a chosen project allows'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      'SELECT public.project_entitlements (%L)',
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'PROGRAMS: a program cannot read the plan of a project its user did not choose'
   );
 
 SELECT
@@ -1137,6 +1174,77 @@ SELECT
 DELETE FROM private.project_entitlements
 WHERE
   project_id = pg_temp.project_c ();
+
+-- A former administrator who still answers for a candidate: that grant reaches the project, and gives no right to read it as an administrator does.
+DELETE FROM public.grants
+WHERE
+  user_id = test_user_id ('account_admin_a');
+
+INSERT INTO
+  public.candidates (id, project_id, first_name, last_name)
+VALUES
+  (
+    'ffffffff-0000-0000-0000-0000000000c2',
+    pg_temp.project_c (),
+    'Cee',
+    'Two'
+  );
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    test_user_id ('account_admin_a'),
+    'entity',
+    'candidate',
+    'ffffffff-0000-0000-0000-0000000000c2',
+    'editor'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a', pg_temp.program ());
+
+SELECT
+  is (
+    public.list_program_projects (),
+    '[]'::jsonb,
+    'PROGRAMS: the program of a former administrator is told no project'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  reset_role ();
+
+UPDATE public.projects
+SET
+  features = '{llm}'
+WHERE
+  id = pg_temp.project_c ();
+
+SELECT
+  pg_temp.act_as ('account_admin_a', pg_temp.program ());
+
+SELECT
+  is (
+    public.list_program_projects () -> 0 ->> 'programs_on',
+    'false',
+    'PROGRAMS: but one with the feature off, which the user''s grant reaches'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  reset_role ();
+
+DELETE FROM public.grants
+WHERE
+  user_id = test_user_id ('account_admin_a');
+
+SELECT
+  test_seed_identity_grants ('account_admin_a');
 
 SELECT
   is (

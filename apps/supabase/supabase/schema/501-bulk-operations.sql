@@ -563,7 +563,36 @@ $$;
 -- Grant execute to authenticated role
 --
 -- The functions are SECURITY INVOKER, so EXECUTE alone permits no write: every insert, update and delete still passes the table's RLS policies, which admit only callers user_can grants the table's write permission on the target project.
+--
+-- No voter calls them, so anon holds no EXECUTE: Supabase's default privileges grant it on every new public function.
 --------------------------------------------------------------------------------
+REVOKE
+EXECUTE ON FUNCTION public.bulk_import (jsonb)
+FROM
+  PUBLIC,
+  anon;
+
+REVOKE
+EXECUTE ON FUNCTION public.bulk_delete (jsonb)
+FROM
+  PUBLIC,
+  anon;
+
+REVOKE
+EXECUTE ON FUNCTION public.resolve_external_ref (jsonb, text, uuid)
+FROM
+  PUBLIC,
+  anon;
+
+REVOKE
+EXECUTE ON FUNCTION public._bulk_upsert_record (text, jsonb, uuid)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public._bulk_upsert_record (text, jsonb, uuid) TO authenticated;
+
 GRANT
 EXECUTE ON FUNCTION public.bulk_import (jsonb) TO authenticated;
 

@@ -54,7 +54,7 @@ type WithNullableArgs<F extends keyof GeneratedFunctions, K extends keyof Genera
 /**
  * The complete set of RPC return-row corrections. Consumed only by `database.merged.ts`.
  *
- * Columns absent from a member are non-null by evidence, not by omission. On `get_nominations` those are the primary key, the two scope keys, the entity discriminator, and the derived entity key — the last of which is non-null only because the function's WHERE clause drops every row whose entity joins all resolved to NULL. On `get_entity_user_data` they are the primary key, the project key, `updated_at` and `confirmed`, which both UNION branches select from a real row.
+ * Columns absent from a member are non-null by evidence, not by omission. On `get_nominations` those are the primary key, the two scope keys, the entity discriminator, and the derived entity key — the last of which is non-null only because the function's WHERE clause drops every row whose entity joins all resolved to NULL. On `get_entity_user_data` they are the primary key, the project key, `updated_at` and `confirmed`, which both UNION branches select from a real row. On `referenced_storage_fields` it is `field`, a literal on one branch and a jsonb key on the other.
  */
 export type FunctionReturnOverrides = {
   get_nominations: WithReturns<
@@ -80,6 +80,7 @@ export type FunctionReturnOverrides = {
     'get_entity_user_data',
     Nullable<'get_entity_user_data', 'first_name' | 'last_name' | 'subtype' | 'sort_order'>
   >;
+  referenced_storage_fields: WithReturns<'referenced_storage_fields', Nullable<'referenced_storage_fields', 'path'>>;
 };
 
 /**

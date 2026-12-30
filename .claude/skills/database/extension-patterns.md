@@ -175,8 +175,10 @@ Follow these steps to add a new test file:
 
 **Test user helpers:**
 
-- `set_test_user('authenticated', user_id, user_grants)` -- simulates an authenticated user; the claim is projected out of `public.grants` by `test_grants_claim`, the same path the Access Token Hook takes. The third argument WRITES the rows it describes AND asserts they are set-equal to the table's projection; pass `'[]'::jsonb` when the file inserts its own grant rows. The call also records the user's acceptance of every project's terms of use, so a file that tests the acceptance itself first runs `SET LOCAL test.terms_of_use = 'as stored'`
+- `set_test_user('authenticated', user_id, user_grants)` -- simulates an authenticated user, signed in at assurance level `aal2`; the claim is projected out of `public.grants` by `test_grants_claim`, the same path the Access Token Hook takes. The third argument WRITES the rows it describes AND asserts they are set-equal to the table's projection; pass `'[]'::jsonb` when the file inserts its own grant rows. The call also records the user's acceptance of every project's terms of use, so a file that tests the acceptance itself first runs `SET LOCAL test.terms_of_use = 'as stored'`
 - `set_test_user('anon')` -- simulates anonymous user
+- `test_set_aal(level)` -- sets the assurance level of the current claims (`'aal1'`, `'aal2'`, or NULL to remove the claim); call it after `set_test_user`
+- `test_upload_slot(user_name, path, field DEFAULT 'image', max_bytes DEFAULT 20971520)` -- opens an upload slot for the user at the path, as `request_upload_slot` would, for a test that inserts a `storage.objects` row as an entity's editor
 - `reset_role()` -- switches back to postgres superuser for fixture operations
 - `test_user_id('name')` -- returns predictable UUID for named test user (admin_a, admin_b, candidate_a, candidate_b, candidate_a2, organization_a, super_admin, account_admin_a)
 - `test_user_grants('name')` -- returns the `public.grants` ROWS a named identity holds. **There is no `test_user_roles`; 162-15 renamed it, and calling the old name raises `function does not exist`**

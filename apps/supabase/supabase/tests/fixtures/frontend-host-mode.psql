@@ -1,6 +1,6 @@
--- frontend-host-mode.psql: test_project_subdomain_set, the test instrument of the frontend's host-mode E2E run
+-- frontend-host-mode.psql: test_project_subdomain_set and test_admin_second_factor_set, the test instruments of the frontend's host-mode E2E run
 --
--- Installed only by `tests/scripts/e2e-run.sh` under PLAYWRIGHT_FRONTEND_HOST_MODE, never by schema/ or a migration, so a deployment never holds it. The same wrapper drops it at the start of every run without that variable and in the opt-in run's teardown, so no other run finds it installed. It is idempotent. The file is named `.psql` so that `supabase test db`, which runs every `.sql` and `.pg` file under supabase/tests as a test, does not run it as one.
+-- Installed only by `tests/scripts/e2e-run.sh` under PLAYWRIGHT_FRONTEND_HOST_MODE, never by schema/ or a migration, so a deployment never holds it. The same wrapper drops both functions and the table at the start of every run and in the opt-in run's teardown, so no other run finds them installed. It is idempotent. The file is named `.psql` so that `supabase test db`, which runs every `.sql` and `.pg` file under supabase/tests as a test, does not run it as one.
 --
 -- A host-mode frontend serves a project only on a verified host. The service role does not write `public.project_domains`, so this SECURITY DEFINER function, the service role's alone, writes a `subdomain` host under the deployment's tenant zone for a project, primary when the project has none yet. The host is verified only because the subdomain trigger (306-project-domains.sql) verifies every subdomain host on insert; the same trigger refuses a reserved label (OV102) and a deployment with no tenant zone (OV103).
 BEGIN;
@@ -34,6 +34,45 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.test_project_subdomain_set (uuid, text) TO service_role;
+
+-- test_admin_second_factor_before: the deployment's `admin_second_factor` as this file found it, one row. The wrapper's drop writes the value back before it drops the table, also at the start of a run that follows an interrupted one, so no run leaves the deployment asking another set of administrators for a second factor.
+CREATE TABLE IF NOT EXISTS private.test_admin_second_factor_before (
+  only_row boolean PRIMARY KEY DEFAULT true CONSTRAINT test_admin_second_factor_before_one_row CHECK (only_row),
+  value text NOT NULL
+);
+
+REVOKE ALL ON TABLE private.test_admin_second_factor_before
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+INSERT INTO
+  private.test_admin_second_factor_before (value)
+SELECT
+  s.admin_second_factor
+FROM
+  private.deployment_settings s
+ON CONFLICT (only_row) DO NOTHING;
+
+-- test_admin_second_factor_set: who the deployment asks for a second factor, `global` or `all`, for the frontend host-mode run only; answers the value it replaced. No API role writes private.deployment_settings, so this SECURITY DEFINER function, the service role's alone, does; the column's CHECK refuses any other value.
+CREATE OR REPLACE FUNCTION public.test_admin_second_factor_set (p_value text) RETURNS text LANGUAGE sql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  WITH replaced AS (SELECT s.admin_second_factor AS value FROM private.deployment_settings s)
+  UPDATE private.deployment_settings s SET admin_second_factor = p_value FROM replaced WHERE true RETURNING replaced.value;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.test_admin_second_factor_set (text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.test_admin_second_factor_set (text) TO service_role;
 
 COMMIT;
 

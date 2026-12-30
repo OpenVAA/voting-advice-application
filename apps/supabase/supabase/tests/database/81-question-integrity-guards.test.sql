@@ -10,7 +10,6 @@
 -- - 103-questions.sql (question_categories, questions, validate_question_category_project, enforce_row_version)
 -- - 105-answers.sql (validate_question_type_change)
 -- - 501-bulk-operations.sql (bulk_import, resolve_external_ref)
--- - 504-admin-rpcs.sql (merge_question_custom_data_locale)
 -- - 505-question-rpcs.sql (admin_question_answer_counts)
 BEGIN;
 
@@ -21,7 +20,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (38);
+  plan (37);
 
 SELECT
   create_test_data ();
@@ -1228,32 +1227,6 @@ SELECT
     '22023',
     'questions: the version is required',
     'GUARD: a question update naming a NULL version is refused'
-  );
-
-SELECT
-  is (
-    ARRAY[
-      test_sqlstate_as (
-        NULL,
-        $$SELECT public.merge_question_custom_data_locale('eeeeeeee-eeee-eeee-eeee-000000007908', 'en', '{"terms": []}'::jsonb)$$
-      ),
-      test_sqlstate_as (
-        NULL,
-        format(
-          $$UPDATE questions SET sort_order = 7, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
-          (
-            SELECT
-              version
-            FROM
-              versions
-            WHERE
-              name = 'qs_read'
-          )
-        )
-      )
-    ],
-    ARRAY['00000', 'OV007'],
-    'GUARD: merge_question_custom_data_locale is not checked by the version guard'
   );
 
 SELECT

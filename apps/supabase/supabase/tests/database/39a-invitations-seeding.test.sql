@@ -21,7 +21,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (128);
+  plan (131);
 
 -- Create test fixture data
 SELECT
@@ -252,8 +252,8 @@ SELECT
         c.conrelid = 'public.invitations'::regclass
         AND c.contype = 'c'
     ),
-    'invitations_binding_check,invitations_claimed_by_needs_claimed_at_check,invitations_code_hash_format_check,invitations_email_normalised_check,invitations_entity_scope_target_type_check,invitations_pending_email_check,invitations_project_target_check,invitations_role_confers_check,invitations_scope_check,invitations_target_id_scope_check',
-    'the ten named CHECK constraints'
+    'invitations_binding_check,invitations_claimed_by_needs_claimed_at_check,invitations_code_expires_check,invitations_code_hash_format_check,invitations_email_normalised_check,invitations_entity_scope_target_type_check,invitations_pending_email_check,invitations_project_target_check,invitations_role_confers_check,invitations_scope_check,invitations_target_id_scope_check',
+    'the eleven named CHECK constraints'
   );
 
 SELECT
@@ -1443,6 +1443,46 @@ SELECT
     '42501',
     'permission denied for table invitations',
     'a direct insert with no email cannot return its code hash, so its code is known to nobody'
+  );
+
+WITH
+  made AS (
+    INSERT INTO
+      public.invitations (project_id, scope, target_type, target_id, role)
+    VALUES
+      (
+        test_id ('project_a'),
+        'entity',
+        'candidate',
+        '39390000-0000-4000-8000-0000000000c3',
+        'editor'
+      )
+    RETURNING
+      expires_at
+  )
+SELECT
+  ok (
+    (
+      SELECT
+        expires_at BETWEEN now() + interval '29 days' AND now() + interval '31 days'
+      FROM
+        made
+    ),
+    'a code invitation created without an expiry expires in 30 days'
+  );
+
+SELECT
+  throws_ok (
+    $$INSERT INTO public.invitations (project_id, scope, target_type, target_id, role, expires_at) VALUES (test_id('project_a'), 'entity', 'candidate', '39390000-0000-4000-8000-0000000000c3', 'editor', now() + interval '181 days')$$,
+    '22023',
+    'prepare_invitation: a code invitation expires within 180 days',
+    'a code invitation stated to expire more than 180 days ahead is refused'
+  );
+
+SELECT
+  lives_ok (
+    $$INSERT INTO public.invitations (project_id, scope, target_type, target_id, role, email, expires_at) VALUES (test_id('project_a'), 'entity', 'candidate', '39390000-0000-4000-8000-0000000000c3', 'editor', 'late@test.example', now() + interval '400 days')$$,
+    'an email invitation may still expire later than that'
   );
 
 SELECT
