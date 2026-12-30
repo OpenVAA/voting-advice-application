@@ -19,9 +19,9 @@
   import { tick } from 'svelte';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { SecondFactorForm } from '#lib/admin/secondFactor/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { SecondFactorForm } from '#lib/dynamic-components/secondFactor/index.ts';
   import { refreshAll } from '$app/navigation';
   import type { PageData } from './$types';
 

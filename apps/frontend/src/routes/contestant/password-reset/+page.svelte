@@ -10,6 +10,7 @@ Lets a signed-in user set a new password, through the shared `PasswordResetScree
 
 ## Data
 
+- `secondFactorNeeded`: Whether the account's second factor is asked for before the form, from the page's server load.
 - `email`: The address of the signed-in user, from the page's server load. When the account has none, the label and the address are left out together.
 
 ## Settings
@@ -39,6 +40,7 @@ Lets a signed-in user set a new password, through the shared `PasswordResetScree
 <PasswordResetScreen
   appName={contestantAppName}
   email={data.email}
+  secondFactorNeeded={data.secondFactorNeeded}
   {setPassword}
   homeHref={getRoute.current('ContestantAppHome')}
   testId="contestant-password-reset" />
