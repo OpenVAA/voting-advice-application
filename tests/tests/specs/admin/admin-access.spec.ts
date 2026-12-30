@@ -629,7 +629,7 @@ test.describe("the Admin App's layout", () => {
         measured.clientWidth - measured.padding - 2
       );
       expect(measured.ingress, `the ingress's width on ${route}`).toBeLessThanOrEqual(36 * measured.rem + 1);
-      expect(measured.title, `the title block's width on ${route}`).toBeLessThanOrEqual(36 * measured.rem + 1);
+      expect(measured.title, `the title's width on ${route}`).toBeLessThanOrEqual(36 * measured.rem + 1);
     }
   });
 });

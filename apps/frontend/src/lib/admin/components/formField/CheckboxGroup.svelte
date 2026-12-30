@@ -39,8 +39,8 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
 
 <script lang="ts">
   import { Icon } from '#lib/components/icon/index.ts';
-  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { labelClass } from '#lib/components/input/shared.ts';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import type { CheckboxGroupProps } from './CheckboxGroup.type';
 
   const uid = $props.id();

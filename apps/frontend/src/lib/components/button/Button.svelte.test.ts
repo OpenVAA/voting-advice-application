@@ -337,6 +337,14 @@ describe('Button — disabled with a tooltip reason', () => {
     expect(onDisabledPress).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['center', false],
+    ['end', true]
+  ] as const)('stands the tooltip at the %s of the button', (tooltipAlign, atEnd) => {
+    const button = render({ text: 'Save', disabled: true, disabledReason: 'No changes to save', tooltipAlign });
+    expect(tooltipOf(button)?.classList.contains('tooltip-end')).toBe(atEnd);
+  });
+
   it('has no tooltip, no reason and calls onclick once enabled', () => {
     const onclick = vi.fn();
     const button = render({ text: 'Save', disabled: false, disabledReason: 'No changes to save', onclick });

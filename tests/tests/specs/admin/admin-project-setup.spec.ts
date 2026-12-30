@@ -289,7 +289,7 @@ test('entities are added by hand, and candidates with nominations and invitation
   expect((await svc.rowsOf('factions')).map(({ confirmed }) => confirmed)).toEqual([true]);
   await checkState(
     page,
-    { name: 'admin-faction', routeId: 'AdminAppFaction', contentTestId: 'admin-factions-save' },
+    { name: 'admin-faction', routeId: 'AdminAppFaction', contentTestId: 'admin-factions-field-confirmed' },
     testInfo
   );
 

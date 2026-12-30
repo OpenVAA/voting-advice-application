@@ -74,7 +74,7 @@ The frame of every protected Admin page: the title with the page's actions on it
     {/if}
     <div class="gap-x-lg gap-y-sm flex flex-wrap items-start">
       <div class="gap-xs flex min-w-0 grow basis-[16rem] flex-col">
-        <h1 tabindex="-1" class="my-0 text-start" data-testid="admin-page-title">{title}</h1>
+        <h1 tabindex="-1" class="my-0 max-w-xl text-start" data-testid="admin-page-title">{title}</h1>
         {#if ingress}
           <div class="text-secondary max-w-xl" data-testid="admin-page-ingress">
             {@render ingress()}
@@ -100,6 +100,7 @@ The frame of every protected Admin page: the title with the page's actions on it
                   onclick={onSelect}
                   {disabled}
                   {disabledReason}
+                  tooltipAlign="end"
                   data-testid={testId} />
               {/each}
             </div>

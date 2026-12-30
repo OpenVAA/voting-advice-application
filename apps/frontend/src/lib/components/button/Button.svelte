@@ -33,6 +33,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 
 ### Callbacks
 
+- `tooltipAlign`: Where the tooltip of a `disabledReason` stands: `'center'` over the button or `'end'`, with its end at the button's, for a button at the end of the page. Default: `'center'`
 - `onDisabledPress`: Called when the button is pressed while it is disabled with a `disabledReasonId` or a `disabledReason`, e.g. to move focus to the field that needs attention.
 
 ### Snippet Props
@@ -86,6 +87,7 @@ text="Add to list">
     disabled = undefined,
     disabledReasonId = undefined,
     disabledReason = undefined,
+    tooltipAlign = 'center',
     onDisabledPress = undefined,
     onclick = undefined,
     loading = undefined,
@@ -298,8 +300,9 @@ text="Add to list">
 
 <!-- A button given a `disabledReason` always sits in the tooltip wrapper, layout-neutral while it is enabled, so that it keeps its element, and its focus, when it is disabled or enabled. -->
 {#if disabledReason}
-  <span class={disabledWithReason ? 'tooltip' : 'contents'} data-tip={disabledWithReason ? disabledReason : undefined}
-    >{@render element()}</span
+  <span
+    class={disabledWithReason ? ['tooltip', tooltipAlign === 'end' && 'tooltip-end'] : 'contents'}
+    data-tip={disabledWithReason ? disabledReason : undefined}>{@render element()}</span
   >{#if disabledWithReason}<span id={tooltipReasonId} hidden>{disabledReason}</span>{/if}
 {:else}
   {@render element()}

@@ -176,6 +176,7 @@ Make it the last child of the form or section it acts for. With `sticky` it span
         {...submitDisabledReasonId
           ? { disabledReasonId: submitDisabledReasonId }
           : { disabledReason: submitDisabledReason }}
+        tooltipAlign="end"
         {onDisabledPress}
         onclick={submitType === 'button' ? onSubmit : undefined}
         data-testid={submitTestId} />
