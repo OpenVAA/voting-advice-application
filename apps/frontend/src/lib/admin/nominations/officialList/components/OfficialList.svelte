@@ -42,7 +42,7 @@ An official nomination list compared with the project, and the nominations confi
   import ListSection from './ListSection.svelte';
   import UnknownValues from './UnknownValues.svelte';
   import { nominationRefusalKey } from '../../labels';
-  import { columnsOf, criteriaOf, guessMapping, headersOf, isHeaderRow, rowsOf } from '../columns';
+  import { columnsOf, criteriaOf, guessMapping, headersOf, isAge, isHeaderRow, rowsOf } from '../columns';
   import { changeOf, compareList, fullNameOf } from '../compareList';
   import { listLabelsOf, rowNameOf } from '../listLabels';
   import { ROW_STATUSES } from '../officialList.type';
@@ -141,14 +141,16 @@ An official nomination list compared with the project, and the nominations confi
     for (const kind of PERSONAL_IDENTIFIER_KINDS) {
       if (!criteria.includes(kind)) continue;
       const given = rows.filter(({ identifiers }) => identifiers[kind]);
-      const result = await commands.matchIdentifiers({
-        kind,
-        // An identifier longer than any there is names nobody.
-        values: given.map(({ identifiers }) => identifiers[kind]!.slice(0, OFFICIAL_LIST_MAX_VALUE_LENGTH))
-      });
+      // An identifier longer than any there is names nobody.
+      const values = given.map(({ identifiers }) => identifiers[kind]!.slice(0, OFFICIAL_LIST_MAX_VALUE_LENGTH));
+      const result = await commands.matchIdentifiers(
+        // An age among the birth dates is counted on the day of the election.
+        kind === 'birth_date' ? { kind, electionId: data.election.id, values } : { kind, values }
+      );
       if (result.type !== 'success') {
         busy = undefined;
-        notice = { tone: 'error', text: t('adminApp.officialList.compareFailed') };
+        const ages = kind === 'birth_date' && given.some(({ identifiers }) => isAge(identifiers.birth_date!));
+        notice = { tone: 'error', text: t(`adminApp.officialList.${ages ? 'compareFailedAge' : 'compareFailed'}`) };
         return;
       }
       matches[kind] = new Map(result.data.matches.map(({ index, ids }) => [given[index].index, ids]));

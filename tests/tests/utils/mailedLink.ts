@@ -1,13 +1,13 @@
 /**
  * The one thing a test does to a link it received by mail, the assertion that the link is the kind of link the test expects, and the way a test opens it.
  *
- * The `account-access` Edge Function mails `<SITE_URL>/<locale>/auth/confirm?token_hash=…&type=<type>`, where the type names the mail: `magiclink` in the sign-in mail, `recovery` in the recovery mail and `email_change` in the address-confirmation mail. A link a request made in the Admin App earns carries a third parameter, `next=/admin`, after the type. `SITE_URL` is the function's own configuration; a run serves the application on the origin {@link runOriginFromEnv} names, which can be another host or port. So a test that opens a received link replaces its scheme, host and port with the run's origin, and nothing else.
+ * The `account-access` Edge Function mails `<SITE_URL>/<locale>/auth/confirm?type=<type>#token_hash=…`, where the type names the mail: `magiclink` in the sign-in mail, `recovery` in the recovery mail and `email_change` in the address-confirmation mail. A link a request made in the Admin App earns carries a third parameter, `next=/admin`, after the type. `SITE_URL` is the function's own configuration; a run serves the application on the origin {@link runOriginFromEnv} names, which can be another host or port. So a test that opens a received link replaces its scheme, host and port with the run's origin, and nothing else.
  *
  * The link opens the confirm page, which verifies the link only when its Continue button is pressed. A test opens a link as a person does, through {@link openMailedLink}: it goes to the link and presses Continue.
  *
  * WHAT IS NORMALISED: the origin, by {@link toRunOrigin}. Path, query and fragment come out byte for byte as they went in.
  *
- * WHAT IS NEVER BUILT HERE: the path, the locale segment, the parameter names, the type and the token. Each is taken from the mail, and {@link assertSignInLinkShape} asserts every one of them before a test uses the link: the path for the locale, exactly the two parameters, or the three with the `next` the test names, and the one type the test names out of {@link MailedLinkType}. A link that lacks the shape — a link of another type among them — is refused, never repaired.
+ * WHAT IS NEVER BUILT HERE: the path, the locale segment, the parameter names, the type and the token. Each is taken from the mail, and {@link assertSignInLinkShape} asserts every one of them before a test uses the link: the path for the locale, exactly the `type` in the query, or the two parameters with the `next` the test names, exactly the `token_hash` in the fragment, and the one type the test names out of {@link MailedLinkType}. A link that lacks the shape — a link of another type among them — is refused, never repaired.
  *
  * Nothing here logs or throws a link, a query string or a token. An error names what differs: a path, a parameter name, a type.
  */
@@ -18,10 +18,10 @@ import type { Page } from '@playwright/test';
 export { centralOriginFromEnv, runOriginFromEnv } from './runOrigin';
 
 /** The parameters a mailed link's query holds, sorted. */
-const SIGN_IN_LINK_PARAMETERS = ['token_hash', 'type'];
+const SIGN_IN_LINK_PARAMETERS = ['type'];
 
 /** The parameters a mailed link a request made in an app earns holds, sorted. */
-const APP_LINK_PARAMETERS = ['next', 'token_hash', 'type'];
+const APP_LINK_PARAMETERS = ['next', 'type'];
 
 /** The `type` a mailed link can carry: `magiclink` in the sign-in mail, for a first-time and a returning user alike, `recovery` in the recovery mail and `email_change` in the address-confirmation mail. */
 export type MailedLinkType = 'magiclink' | 'recovery' | 'email_change';
@@ -35,7 +35,7 @@ const ORIGIN_PART = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i;
 /**
  * Assert that a received link is a confirm page link of one type for a locale, and return its token.
  *
- * It holds when the link parses as a URL whose path is exactly `/<locale>/auth/confirm`, whose query holds exactly the parameters `token_hash` and `type`, once each, and `next` too when one is asked for, whose `type` is the one asked for, whose `next` is the one asked for, whose `token_hash` is not empty, and which carries no credentials and no fragment. The origin is not asserted here: it is the function's `SITE_URL`.
+ * It holds when the link parses as a URL whose path is exactly `/<locale>/auth/confirm`, whose query holds exactly the parameter `type`, once, and `next` too when one is asked for, whose `type` is the one asked for, whose `next` is the one asked for, whose fragment holds exactly a `token_hash` that is not empty, and which carries no credentials. The origin is not asserted here: it is the function's `SITE_URL`.
  *
  * @param link - The link as read from the mail.
  * @param options.locale - The locale that was requested.
@@ -80,13 +80,16 @@ export function assertSignInLinkShape(
     throw new Error(`assertSignInLinkShape: the type is not ${expectedType}`);
   }
 
-  const token = url.searchParams.get('token_hash');
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  if ([...fragment.keys()].join(',') !== 'token_hash') {
+    throw new Error('assertSignInLinkShape: the fragment does not hold exactly the parameter token_hash');
+  }
+  const token = fragment.get('token_hash');
   if (!token) throw new Error('assertSignInLinkShape: the token_hash is empty');
 
   if (url.username !== '' || url.password !== '') {
     throw new Error('assertSignInLinkShape: the link carries credentials');
   }
-  if (url.hash !== '') throw new Error('assertSignInLinkShape: the link carries a fragment');
 
   return token;
 }

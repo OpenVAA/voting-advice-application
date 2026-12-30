@@ -25,10 +25,15 @@ import type {
   RequestNameChangeResult,
   RequestPasswordRecoveryOptions,
   RequestSignInLinkOptions,
+  SecondFactorEnrollment,
+  SecondFactorState,
+  SecondFactorVerifyResult,
   SetAnswersOptions,
   SetAnswersResult,
   SetEntityNominationsOptions,
   SetEntityNominationsResult,
+  SetPasswordOptions,
+  SetPasswordResult,
   SetPropertiesOptions,
   SignOutOrigin,
   UpdateEntityPropertiesResult,
@@ -128,8 +133,34 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._onSignOut(handler);
   }
 
-  setPassword(opts: { password: string }): DWReturnType<DataApiActionResult> {
+  setPassword(opts: SetPasswordOptions): DWReturnType<SetPasswordResult> {
     return this._setPassword(opts);
+  }
+
+  deleteAccount(): DWReturnType<DataApiActionResult> {
+    return this._deleteAccount();
+  }
+
+  getSecondFactor(): DWReturnType<SecondFactorState> {
+    return this._getSecondFactor();
+  }
+
+  enrollSecondFactor(): DWReturnType<SecondFactorEnrollment> {
+    return this._enrollSecondFactor();
+  }
+
+  async verifySecondFactor(opts: { code: string; factorId?: string }): DWReturnType<SecondFactorVerifyResult> {
+    const result = await this._verifySecondFactor(opts);
+    // The server records a refusal; the answer to the user does not wait on that.
+    if (result.type === 'failure')
+      void this.post({
+        url: `${UNIVERSAL_API_ROUTES.secondFactorRefused}${result.reason === 'throttled' ? '?throttled' : ''}`
+      }).catch(() => undefined);
+    return result;
+  }
+
+  removeSecondFactor(): DWReturnType<DataApiActionResult> {
+    return this._removeSecondFactor();
   }
 
   acceptTermsOfUse(): DWReturnType<DataApiActionResult> {
@@ -219,7 +250,15 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _getBasicUserData(): DWReturnType<BasicUserData>;
   protected abstract _getProjectGrants(): DWReturnType<Array<GrantClaim>>;
   protected abstract _onSignOut(handler: (origin: SignOutOrigin) => void): () => void;
-  protected abstract _setPassword(opts: { password: string }): DWReturnType<DataApiActionResult>;
+  protected abstract _setPassword(opts: SetPasswordOptions): DWReturnType<SetPasswordResult>;
+  protected abstract _deleteAccount(): DWReturnType<DataApiActionResult>;
+  protected abstract _getSecondFactor(): DWReturnType<SecondFactorState>;
+  protected abstract _enrollSecondFactor(): DWReturnType<SecondFactorEnrollment>;
+  protected abstract _verifySecondFactor(opts: {
+    code: string;
+    factorId?: string;
+  }): DWReturnType<SecondFactorVerifyResult>;
+  protected abstract _removeSecondFactor(): DWReturnType<DataApiActionResult>;
   protected abstract _acceptTermsOfUse(): DWReturnType<DataApiActionResult>;
   /**
    * Store the signed-in user's own settings; see `DataWriter.updateUserSettings`.

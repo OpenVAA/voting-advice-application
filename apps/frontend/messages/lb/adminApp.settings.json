@@ -71,6 +71,10 @@
       "analytics": {
         "title": "Statistiken",
         "intro": "Wat iwwer d’Benotzung vun den Appe gezielt gëtt."
+      },
+      "privacy": {
+        "title": "Informatiounen iwwer den Dateschutz",
+        "intro": "Wien fir déi perséinlech Date verantwortlech ass. D’Dateschutzsäite weisen dës nieft deem, wat d’Appen aus deenen anere Parameteren ofleeden. D’Säite zielen och d’Servicer op, déi d’Date veraarbechten, an d’Rechter vum Lieser; fir se anescht ze formuléieren, ännert d’Texter ënner „privacy.details“ op der Säit Texter."
       }
     },
     "fields": {
@@ -223,7 +227,7 @@
         "trackEvents": "Och zielen, wat d’Visiteure maachen",
         "trackEventsHint": "Ouni dëst ginn nëmmen d’Säitenopruff gezielt.",
         "consentMode": "Accord",
-        "consentModeHint": "Kläert déi legal Basis, ier Dir ouni Accord zielt.",
+        "consentModeHint": "Zielen ouni ze froen schéckt och d'Äntwerte vum Wieler, ouni Verbindung ënnereneen a mat der Zäit op déi voll Stonn ofgerënnt. Eng Fuerschungskennung gëtt awer eréischt no der Zoustëmmung vum Wieler geschéckt. Kläert déi legal Basis, ier Dir dat wielt.",
         "visitIdMode": "ID vun der Visitt"
       },
       "frontPage": {
@@ -243,6 +247,22 @@
       "video": {
         "waitingLoop": "D’Waardeschläif vum Video spillen, bis de Wieler op Start dréckt",
         "startMode": "Wéi e Video ouni Waardeschläif start"
+      },
+      "privacy": {
+        "controllerName": "Verantwortleche fir d’Veraarbechtung",
+        "controllerNameHint": "D’Organisatioun, déi fir déi perséinlech Date verantwortlech ass.",
+        "contactEmail": "Adress fir Dateschutzfroen",
+        "contactEmailHint": "Wann d’Feld eidel ass, gëtt d’Kontaktadress gewisen.",
+        "dataProtectionOfficer": "Dateschutzbeoptraagten",
+        "supervisoryAuthority": "Dateschutzautoritéit",
+        "supervisoryAuthorityHint": "D’Autoritéit, bei där eng Persoun eng Plainte areeche kann.",
+        "supervisoryAuthorityUrl": "Webadress vun der Autoritéit",
+        "processors": "Aner Ënneroptragsveraarbechter",
+        "processorsHint": "D’Firmen, déi d’Date fir Iech veraarbechten, zum Beispill fir Hosting, E-Mail an Analys, a wou si dat maachen.",
+        "aiProcessing": "KI-Tools veraarbechten d’Texter vun de Kandidaten",
+        "aiProcessingHint": "Schalt dëst un, ier Dir d’KI-Tools benotzt. D’Dateschutzsäit vun der Kandidaten-App seet dat dann.",
+        "deleteContestantDataOn": "Konten a Kontaktdate vun de Kandidate läschen den",
+        "deleteContestantDataOnHint": "Vun dësem Dag un ginn d’Login-Konte vun de Kandidaten a Parteien, hir Invitatiounen, d’Messagen, déi hinne geschéckt goufen, an de Feedback geläscht. Hir publizéiert Äntwerte bleiwen. Loosst et eidel, fir alles ze behalen."
       },
       "answerSaving": {
         "prompt": "D’Wieler froen, ob hir Äntwerte gespäichert solle ginn",
@@ -401,11 +421,14 @@
       "locked": "D’Kandidaten an d’Parteie kënnen näischt méi änneren, a kee ka sech aschreiwen.",
       "registration": "Oppen Invitatioune vun enger Aart, déi Dir ewechgeholl hutt, ginn net méi, bis se nees erlaabt ass.",
       "analyticsOff": "D’Benotzung vun den Appe gëtt net méi gezielt, och net d’Säitenopruff.",
-      "consentFree": "D’Wieler ginn net no hirem Accord gefrot: wat si an der App maachen, gëtt ouni Nofro gezielt."
+      "consentFree": "D’Wieler ginn net no hirem Accord gefrot: wat si an der App maachen, gëtt ouni Nofro gezielt.",
+      "deleteContestantData": "Vun dësem Dag u kënnen d’Kandidaten an d’Parteie sech net méi aschreiwen an net méi invitéiert ginn, an hir Login-Konten, hir Invitatiounen, d’Messagen, déi hinne geschéckt goufen, an de Feedback gi geläscht. Dat kann net réckgängeg gemaach ginn.",
+      "deleteContestantDataNow": "Dësen Dag ass scho komm: d’Läsche gëtt beim nächsten nuetsleche Botzen gemaach."
     },
     "errors": {
       "number": "Schreift eng ganz Zuel.",
       "tooSmall": "D’Zuel muss op d’mannst {min} sinn.",
+      "date": "Schreift en Datum, zum Beispill 2027-06-30.",
       "email": "Schreift eng E-Mail-Adress, zum Beispill name@example.org.",
       "url": "Schreift eng Adress, déi mat https:// ufänkt.",
       "senderName": "Den Numm kann op E-Mailen net benotzt ginn. Benotzt Buschtawen, Zuelen a Leerzeechen an haalt e kuerz.",

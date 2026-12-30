@@ -347,6 +347,8 @@
         "longText": "Pitkä vastaus",
         "longTextHint": "Näytä vastaukselle monirivinen kenttä.",
         "maxlength": "Enimmäispituus (merkkiä)",
+        "maxUploadBytes": "Suurin tiedostokoko (tavua)",
+        "maxUploadBytesHint": "Kokonaisluku väliltä 1048576 (1 Mt) – 20971520 (20 Mt). Jätä tyhjäksi, niin sallitaan enintään 20 Mt:n tiedostot.",
         "min": "Pienin arvo",
         "max": "Suurin arvo",
         "rangeHint": "Aseta molemmat, jotta kysymystä voi käyttää vertailussa.",

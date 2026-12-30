@@ -2,14 +2,14 @@
   "privacy": {
     "analytics": {
       "content": {
-        "free": "Den här applikationen samlar in användningsdata utan att fråga dig separat. Den omfattar dina svar på frågorna, eventuell betydelse som du ger en fråga, tiden du tillbringar i applikationen och de resultat du tittar på. Varje händelse som avslöjar ett svar eller en preferens bär ingen identifierare som delas med någon annan händelse, och sidvisningar bär inte heller någon. Liksom alla andra händelser registrerar den dock tidpunkten då den inträffade. Uppgifterna skickas via webbplatsens egen server, som varken vidarebefordrar din nätverksadress eller din webbläsares identifiering. Inget om detta lagras på din enhet.",
+        "free": "Den här applikationen samlar in användningsdata utan att fråga dig separat. Den omfattar dina svar på frågorna, eventuell betydelse som du ger en fråga, tiden du tillbringar i applikationen och de resultat du tittar på. Varje händelse som avslöjar ett svar eller en preferens bär ingen identifierare som delas med någon annan händelse, och sidvisningar bär inte heller någon. Liksom alla andra händelser registrerar den dock tidpunkten då den inträffade, avrundad nedåt till hel timme. Uppgifterna skickas via webbplatsens egen server, som varken vidarebefordrar din nätverksadress eller din webbläsares identifiering. Inget om detta lagras på din enhet. Om du öppnade applikationen med en forskningslänk tillfrågas du först, och om du säger nej samlas inget annat in än antalet sidvisningar.",
         "gated": "Användningsdata samlas in endast om du samtycker till det. Den omfattar dina svar på frågorna, eventuell betydelse som du ger en fråga, tiden du tillbringar i applikationen och de resultat du tittar på. Händelserna under ett besök kopplas som mest ihop med en identifierare som bara finns i sidans minne och försvinner när sidan laddas om eller stängs. Uppgifterna skickas via webbplatsens egen server, som varken vidarebefordrar din nätverksadress eller din webbläsares identifiering. Inget om detta lagras på din enhet utom ditt val. Ett val som görs i den här webbläsaren gäller den del av applikationen där det gjordes: kandidat- och partiapplikationen har ett eget val, och väljarapplikationen och administrationsapplikationen delar ett annat. Du kan ändra vilket som helst av dem på integritetssidan."
       },
       "gpc": "Om din webbläsare skickar signalen Global Privacy Control samlas ingenting in, inte ens antalet sidvisningar, och du tillfrågas inte. Ingenting lagras för att komma ihåg signalen.",
       "pageviews": "Sidvisningar räknas även när inga andra användningsdata samlas in: vilken typ av sida som öppnades, på vilket språk och hur länge. Uppgifterna omfattar dock inte till exempel vilket partis eller vilken kandidats uppgifter som har visats. Räkningen har ingen identifierare.",
       "survey": "Om du öppnar användarenkäten läggs besökets identifierare till i enkätlänken, så att dina enkätsvar kan kopplas till det här besökets användningsdata.",
       "testCondition": "Det här besöket är en del av en studie där grupper av besökare ser applikationen med olika inställningar. Namnet på din grupp följer med all användningsdata som applikationen skickar, men inte med räkningen av sidvisningar. Det sparas i den här webbläsarfliken tills fliken stängs.",
-      "trackingId": "Den här webbläsarfliken har en forskningsidentifierare från länken som öppnade applikationen. Den sparas tills fliken stängs, följer med varje användningshändelse som applikationen skickar, även de som avslöjar dina svar, och läggs till i länken till användarenkäten när enkäten ber om den.",
+      "trackingId": "Den här webbläsarfliken har en forskningsidentifierare från länken som öppnade applikationen. Den sparas tills fliken stängs. Den följer med de användningshändelser som applikationen skickar, även de som avslöjar dina svar, först när du har samtyckt till insamlingen av användningsdata, och den läggs till i länken till användarenkäten när enkäten ber om den.",
       "title": "Analys"
     },
     "answerSaving": {
@@ -100,6 +100,28 @@
       },
       "title": "Användningsdata"
     },
-    "visitCount": "Applikationen kan räkna hur många gånger den besöks, oavsett vad du väljer om användningsdata. Endast antalet sparas, ingenting om dig. En kaka som inte innehåller någon information om dig kommer ihåg att besöket har räknats, tills webbläsaren stängs."
+    "visitCount": "Applikationen kan räkna hur många gånger den besöks, oavsett vad du väljer om användningsdata. Endast antalet sparas, ingenting om dig. En kaka som inte innehåller någon information om dig kommer ihåg att besöket har räknats, tills webbläsaren stängs.",
+    "aiProcessing": {
+      "title": "Artificiell intelligens",
+      "content": "Utgivaren använder verktyg med artificiell intelligens i den här applikationen. De kommentarer du skriver till dina svar kan behandlas av en språkmodell, till exempel för att utarbeta sammanfattningar av argumenten för och emot en fråga. En människa granskar det verktygen producerar innan det visas."
+    },
+    "details": {
+      "controllerTitle": "Vem ansvarar för dina uppgifter",
+      "controller": "{name} är personuppgiftsansvarig för de personuppgifter som den här applikationen behandlar.",
+      "contact": "Frågor om dina personuppgifter kan du skicka till {email}.",
+      "officer": "Dataskyddsombud: {officer}.",
+      "processorsTitle": "Vilka behandlar uppgifterna åt utgivaren",
+      "hosting": "Uppgifterna lagras i de drift- och databastjänster som webbplatsen körs på.",
+      "mail": "En e-posttjänst levererar de meddelanden som applikationen skickar.",
+      "analytics": "En analystjänst tar emot de användningsdata som beskrivs på den här sidan.",
+      "identity": "När du loggar in med bankidentifiering bekräftar en identifieringstjänst vem du är. Applikationen får ditt namn och ditt födelsedatum från den och lagrar dem med ditt konto.",
+      "ai": "En språkmodell (artificiell intelligens) behandlar frågorna och de kommentarer som kandidater och partier skriver till sina svar, för att göra utkast till sammanfattningar. En människa granskar varje sammanfattning innan den visas.",
+      "deletionTitle": "När personuppgifter raderas",
+      "deletion": "Från och med {date} raderar utgivaren kandidaternas och partiernas inloggningskonton, inbjudningar och meddelanden som skickats till dem samt den respons som getts via den här applikationen. Publicerade svar finns kvar.",
+      "rightsTitle": "Dina rättigheter",
+      "rights": "Du kan begära en kopia av dina personuppgifter, få dem rättade eller raderade och begränsa eller invända mot användningen av dem genom att skriva till adressen ovan.",
+      "authority": "Du kan också klaga hos dataskyddsmyndigheten: {authority}.",
+      "authorityGeneric": "Du kan också klaga hos din dataskyddsmyndighet."
+    }
   }
 }

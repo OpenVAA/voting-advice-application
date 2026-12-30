@@ -94,9 +94,18 @@ function localsWith({
     eq: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn(async () => ({ data: null, error: null }))
   };
-  // Only `auth`, `rpc` and that one table read are stubbed: that is all the decision reaches, and the adapter-boundary guard bans naming the client's own type outside `src/lib/api/adapters/**`, so the object stays structural and is cast once, at the `App.Locals` boundary below.
+  // The project's stored settings, read by the condensation Command: the project tells candidates that AI tools process their texts.
+  const settingsRead = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn(async () => ({ data: { settings: { privacy: { aiProcessing: true } } }, error: null }))
+  };
+  // Only `auth`, `rpc` and those table reads are stubbed: that is all the decision reaches, and the adapter-boundary guard bans naming the client's own type outside `src/lib/api/adapters/**`, so the object stays structural and is cast once, at the `App.Locals` boundary below.
   const supabase = {
-    from: vi.fn((table: string) => (table === 'admin_jobs' ? { insert: jobStart.insert } : acceptanceRead)),
+    from: vi.fn((table: string) => {
+      if (table === 'admin_jobs') return { insert: jobStart.insert };
+      return table === 'app_settings' ? settingsRead : acceptanceRead;
+    }),
     auth: {
       getSession: vi.fn(async () => ({ data: { session }, error: null })),
       getUser: vi.fn(async () =>

@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { COOKIE } from '#lib/cookies/index.ts';
+import { signVisit } from '#lib/server/voterSessionKeys.ts';
 import { POST } from './+server';
 
 const ORIGIN = 'https://vaa.example.org';
 const PROJECT = '00000000-0000-0000-0000-0000000000a1';
 const countVoterSession = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
 vi.mock('#lib/server/voterSession.ts', () => ({ countVoterSession }));
+const constants = vi.hoisted(() => ({ IDENTITY_CALLBACK_SERVER_SECRET: 'secret' as string | undefined }));
+vi.mock('#lib/server/constants.ts', () => ({ constants }));
+const SIGNED = signVisit('secret', PROJECT);
 
 function visit({
   cookie,
@@ -18,13 +22,16 @@ function visit({
   return { answer, cookies };
 }
 
-beforeEach(() => countVoterSession.mockReset().mockResolvedValue(true));
+beforeEach(() => {
+  constants.IDENTITY_CALLBACK_SERVER_SECRET = 'secret';
+  countVoterSession.mockReset().mockResolvedValue(true);
+});
 
 describe('POST /api/voter-session', () => {
   it('counts a browser and remembers it for the session, with nothing about the visitor', async () => {
     const { answer, cookies } = visit();
     await expect((await answer).json()).resolves.toEqual({ admitted: true });
-    expect(cookies.set).toHaveBeenCalledExactlyOnceWith(COOKIE.voterSession, PROJECT, {
+    expect(cookies.set).toHaveBeenCalledExactlyOnceWith(COOKIE.voterSession, SIGNED, {
       path: '/',
       httpOnly: true,
       sameSite: 'lax'
@@ -32,14 +39,26 @@ describe('POST /api/voter-session', () => {
   });
 
   it('does not count a browser it remembers', async () => {
-    const { answer } = visit({ cookie: PROJECT });
+    const { answer } = visit({ cookie: SIGNED });
     await expect((await answer).json()).resolves.toEqual({ admitted: true });
     expect(countVoterSession).not.toHaveBeenCalled();
   });
 
-  it('counts a browser that remembers another project', async () => {
-    await visit({ cookie: 'other' }).answer;
+  it.each([
+    ['another project', signVisit('secret', '00000000-0000-0000-0000-0000000000b2')],
+    ['the project with no signature', PROJECT],
+    ['the project signed with another key', signVisit('another', PROJECT)]
+  ])('counts a browser whose cookie holds %s', async (_what, cookie) => {
+    await visit({ cookie }).answer;
     expect(countVoterSession).toHaveBeenCalledOnce();
+  });
+
+  it('remembers nothing while the secret is unset', async () => {
+    constants.IDENTITY_CALLBACK_SERVER_SECRET = undefined;
+    const { answer, cookies } = visit({ cookie: PROJECT });
+    await expect((await answer).json()).resolves.toEqual({ admitted: true });
+    expect(countVoterSession).toHaveBeenCalledOnce();
+    expect(cookies.set).not.toHaveBeenCalled();
   });
 
   it('does not remember a visit that was refused', async () => {

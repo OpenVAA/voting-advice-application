@@ -7,8 +7,10 @@ const createProject = vi.hoisted(() => vi.fn());
 const getSubdomainAvailability = vi.hoisted(() => vi.fn());
 const createAccountAdminWriter = vi.hoisted(() => vi.fn());
 const listCallerProjects = vi.hoisted(() => vi.fn());
+const getSecondFactor = vi.hoisted(() => vi.fn());
 
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAccountAdminWriter, listCallerProjects }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter: () => ({ getSecondFactor }) }));
 vi.mock('#lib/i18n/index.ts', async (original) => ({ ...(await original<object>()), t: (key: string) => key }));
 
 const { actions, load } = await import('./+page.server');
@@ -71,6 +73,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   createAccountAdminWriter.mockReturnValue({ listAccounts, createProject, getSubdomainAvailability });
   listCallerProjects.mockResolvedValue({ type: 'success', projects: [] });
+  getSecondFactor.mockResolvedValue({ enrolled: true, owed: false, required: true });
   listAccounts.mockResolvedValue({
     type: 'success',
     page: { rows: [account('a')], total: 1, may_operate: false, tenant_zone: 'example.org' }
@@ -137,10 +140,23 @@ describe('the load of the start page', () => {
     await expect(redirectOf(load(makeEvent()))).resolves.toBe('/admin');
   });
 
+  it('sends a caller whose session owes a second factor to the Admin home, which asks for it, before the accounts are read', async () => {
+    getSecondFactor.mockResolvedValue({ enrolled: false, owed: true, required: true });
+    await expect(redirectOf(load(makeEvent()))).resolves.toBe('/admin');
+    expect(listAccounts).not.toHaveBeenCalled();
+  });
+
   it('answers a failed read with a 503', async () => {
     listAccounts.mockResolvedValue({ type: 'failure' });
     const thrown = await load(makeEvent()).catch((e: unknown) => e);
     expect(isHttpError(thrown) && thrown.status).toBe(503);
+  });
+
+  it('answers a failed read of the second factor with a 503', async () => {
+    getSecondFactor.mockRejectedValue(new Error('no answer'));
+    const thrown = await load(makeEvent()).catch((e: unknown) => e);
+    expect(isHttpError(thrown) && thrown.status).toBe(503);
+    expect(listAccounts).not.toHaveBeenCalled();
   });
 });
 

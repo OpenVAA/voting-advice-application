@@ -347,6 +347,8 @@
         "longText": "Long answer",
         "longTextHint": "Show a multi-line box for the answer.",
         "maxlength": "Maximum length (characters)",
+        "maxUploadBytes": "Largest file (bytes)",
+        "maxUploadBytesHint": "A whole number from 1048576 (1 MB) to 20971520 (20 MB). Leave empty to allow files up to 20 MB.",
         "min": "Lowest value",
         "max": "Highest value",
         "rangeHint": "Set both to use the question in matching.",

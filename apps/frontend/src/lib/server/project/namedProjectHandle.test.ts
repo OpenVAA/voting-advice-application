@@ -8,7 +8,7 @@ import { isRedirect } from '@sveltejs/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
 import { ROUTE } from '#lib/routes/index.ts';
-import { createNamedProjectHandle, landingPath } from './namedProjectHandle';
+import { adminHomePath, createNamedProjectHandle, landingPath } from './namedProjectHandle';
 import type { UserProject } from '@openvaa/app-shared';
 import type { Redirect, RequestEvent } from '@sveltejs/kit';
 import type { GrantClaim } from '#lib/auth/index.ts';
@@ -223,12 +223,39 @@ describe('the named-project handle in host mode', () => {
     expect(second.seenProjectId()).toBe(PROJECT_A);
   });
 
-  it('lets a projectless protected request through when the caller has no admin project', async () => {
+  it.each([
+    [ROUTE.AdminAppHome, '/admin'],
+    [ROUTE.AdminAppSecondFactor, '/admin/second-factor']
+  ])('lets a projectless request for %s through when the caller has no admin project', async (routeId, pathname) => {
     for (const projects of [[], [project(PROJECT_E, 'Aardvark', 'entity', 'editor')]]) {
-      const { resolve, seenProjectId } = await run({ projects });
+      const { resolve, redirected, seenProjectId } = await run({ projects, routeId, pathname });
+      expect(redirected).toBeUndefined();
       expect(resolve).toHaveBeenCalledTimes(1);
       expect(seenProjectId()).toBeUndefined();
     }
+  });
+
+  it('redirects a projectless request for any other protected page to the Admin home when the caller has no admin project', async () => {
+    for (const projects of [[], [project(PROJECT_E, 'Aardvark', 'entity', 'editor')]]) {
+      const { resolve, redirected } = await run({ projects, search: '?x=1' });
+      expect(redirected).toMatchObject({ status: 303, location: '/admin' });
+      expect(resolve).not.toHaveBeenCalled();
+    }
+    const localised = await run({ pathname: '/fi/admin/questions' });
+    expect(localised.redirected?.location).toBe('/fi/admin');
+  });
+
+  it('does not loop: the Admin home it redirects to resolves', async () => {
+    const first = await run();
+    const second = await run({ routeId: ROUTE.AdminAppHome, pathname: first.redirected!.location });
+    expect(second.redirected).toBeUndefined();
+    expect(second.resolve).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the start page, which is not protected, alone', async () => {
+    const { resolve, listCallerProjects } = await run({ routeId: ROUTE.AdminAppStart, pathname: '/admin/start' });
+    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(listCallerProjects).not.toHaveBeenCalled();
   });
 
   it("answers 503 to a projectless protected request when the caller's projects cannot be read", async () => {
@@ -327,5 +354,19 @@ describe('landingPath', () => {
 
   it('throws for an id that is not a canonical uuid', () => {
     expect(() => landingPath('/admin', '', 'not-a-uuid')).toThrow();
+  });
+});
+
+describe('adminHomePath', () => {
+  it.each([
+    ['/admin/questions', '/admin'],
+    ['/fi/admin/questions/new', '/fi/admin'],
+    ['/FI/admin', '/fi/admin'],
+    ['/x/admin/questions', '/admin'],
+    ['/fi/x/admin', '/admin'],
+    ['//evil.example/admin', '/admin'],
+    ['/no-admin-segment', '/admin']
+  ])('maps %s to %s', (pathname, expected) => {
+    expect(adminHomePath(pathname)).toBe(expected);
   });
 });

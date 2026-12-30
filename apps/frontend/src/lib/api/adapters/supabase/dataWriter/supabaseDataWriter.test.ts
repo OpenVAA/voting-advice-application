@@ -10,6 +10,7 @@ import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { StoredGrantClaim } from '#lib/auth/roles.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
+import type * as EntityImageUpload from '../utils/entityImageUpload';
 
 // Mock the public environment record before any imports that depend on it
 vi.mock('#lib/utils/publicEnv.ts', () => ({
@@ -29,6 +30,34 @@ const NEW_VERSION = '2026-11-30T10:05:00.654321+00:00';
 
 // Mock #lib/i18n so tests can assert locale flow into _logout's server POST. The mock replaces the whole module, so the pool-locale test and the project's offered locales are supplied too.
 const i18nMocks = vi.hoisted(() => ({ getLocale: vi.fn(() => 'en'), getDefaultLocale: vi.fn(() => 'en') }));
+// The database's slot answer is stood in for, so a test's own `rpc` mock answers only the write it is about: the helper is the real one, handed a client whose `request_upload_slot` issues a path of the upload convention with the 20 MiB limit.
+vi.mock('../utils/entityImageUpload', async (importOriginal) => {
+  const actual = await importOriginal<typeof EntityImageUpload>();
+  type Options = Parameters<typeof actual.uploadEntityFileToSlot>[0];
+  type SlotArgs = { p_entity_type: string; p_entity_id: string; p_extension: string };
+  return {
+    ...actual,
+    uploadEntityFileToSlot: (options: Options) =>
+      actual.uploadEntityFileToSlot({
+        ...options,
+        client: Object.create(options.client, {
+          rpc: {
+            value: (name: string, args: SlotArgs) =>
+              name === 'request_upload_slot'
+                ? Promise.resolve({
+                    data: {
+                      path: `${PROJECT_ID}/${args.p_entity_type}s/${args.p_entity_id}/${crypto.randomUUID()}.${args.p_extension}`,
+                      maxBytes: 20971520
+                    },
+                    error: null
+                  })
+                : options.client.rpc(name as never, args as never)
+          }
+        })
+      })
+  };
+});
+
 vi.mock('#lib/i18n/index.ts', () => ({
   getLocale: i18nMocks.getLocale,
   getDefaultLocale: i18nMocks.getDefaultLocale,
@@ -83,6 +112,7 @@ function createMockSupabaseClient() {
       getUser: vi.fn(),
       getSession: vi.fn(),
       setSession: vi.fn(),
+      mfa: { listFactors: vi.fn(), challengeAndVerify: vi.fn() },
       onAuthStateChange: vi.fn((callback: AuthListener) => {
         authListeners.add(callback);
         const subscription = { unsubscribe: vi.fn(() => authListeners.delete(callback)) };
@@ -487,15 +517,38 @@ describe('SupabaseDataWriter', () => {
   });
 
   describe('setPassword', () => {
-    it('calls updateUser with the new password', async () => {
+    it('calls updateUser with the new password, then ends the other sessions', async () => {
       mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });
+      mockSupabase.auth.signOut.mockResolvedValue({ error: null });
 
       const result = await writer.setPassword({
         password: 'newpass'
       });
 
       expect(mockSupabase.auth.updateUser).toHaveBeenCalledWith({ password: 'newpass' });
+      expect(mockSupabase.auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'others' });
       expect(result).toEqual({ type: 'success' });
+    });
+
+    it('sends the current password when one is given', async () => {
+      mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });
+      await writer.setPassword({ password: 'newpass', currentPassword: 'oldpass' });
+      expect(mockSupabase.auth.updateUser).toHaveBeenCalledWith({ password: 'newpass', current_password: 'oldpass' });
+    });
+
+    it('keeps the new password when the other sessions cannot be ended', async () => {
+      mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });
+      mockSupabase.auth.signOut.mockRejectedValue(new Error('offline'));
+      expect(await writer.setPassword({ password: 'newpass' })).toEqual({ type: 'success' });
+    });
+
+    it.each([
+      ['current_password_required', 'current-password-required'],
+      ['current_password_invalid', 'current-password-wrong']
+    ])('answers a refusal naming its reason for %s, and ends no session', async (code, reason) => {
+      mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: { code, message: 'x' } });
+      expect(await writer.setPassword({ password: 'newpass' })).toEqual({ type: 'refused', reason });
+      expect(mockSupabase.auth.signOut).not.toHaveBeenCalled();
     });
 
     it('throws Error on Supabase failure', async () => {
@@ -505,6 +558,109 @@ describe('SupabaseDataWriter', () => {
       });
 
       await expect(writer.setPassword({ password: 'x' })).rejects.toThrow('Password too short');
+    });
+  });
+
+  describe('deleteAccount', () => {
+    it('calls delete_own_account and answers a success', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+      expect(await writer.deleteAccount()).toEqual({ type: 'success' });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('delete_own_account');
+    });
+
+    it('answers a failure when the database refuses the caller', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'x' } });
+      expect(await writer.deleteAccount()).toEqual({ type: 'failure' });
+    });
+
+    it('throws on any other error', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: 'XX000', message: 'down' } });
+      await expect(writer.deleteAccount()).rejects.toThrow('deleteAccount: down');
+    });
+  });
+
+  describe('getSecondFactor', () => {
+    it('answers the three facts the database gives for the caller', async () => {
+      const state = { enrolled: true, owed: false, required: true };
+      mockSupabase.rpc.mockResolvedValue({ data: state, error: null });
+      expect(await writer.getSecondFactor()).toEqual(state);
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_caller_second_factor');
+    });
+
+    it('reads an answer that does not say whether the factor is required as not requiring it', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: { enrolled: true, owed: false }, error: null });
+      expect(await writer.getSecondFactor()).toEqual({ enrolled: true, owed: false, required: false });
+    });
+
+    it('throws on an answer that lacks whether the factor is set up or owed, or says it in another type', async () => {
+      for (const data of [{ enrolled: true }, { owed: false }, { enrolled: true, owed: false, required: 'yes' }]) {
+        mockSupabase.rpc.mockResolvedValue({ data, error: null });
+        await expect(writer.getSecondFactor()).rejects.toThrow();
+      }
+    });
+  });
+
+  describe('verifySecondFactor', () => {
+    /** The writer's own `fetch`, through which the refusal is posted. */
+    let post: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      post = vi.fn().mockResolvedValue(new Response('{"type":"success"}', { status: 200 }));
+      writer = new SupabaseDataWriter({
+        fetch: post as unknown as typeof fetch,
+        client: asSupabaseMock(mockSupabase),
+        projectId: null
+      });
+    });
+
+    it('answers a success for a right code of the factor given, and posts nothing', async () => {
+      mockSupabase.auth.mfa.challengeAndVerify.mockResolvedValue({ data: {}, error: null });
+      expect(await writer.verifySecondFactor({ code: '123456', factorId: 'f-1' })).toEqual({ type: 'success' });
+      expect(mockSupabase.auth.mfa.challengeAndVerify).toHaveBeenCalledWith({ factorId: 'f-1', code: '123456' });
+      expect(mockSupabase.auth.mfa.listFactors).not.toHaveBeenCalled();
+      expect(post).not.toHaveBeenCalled();
+    });
+
+    it("checks the code against the account's verified factor when none is given", async () => {
+      mockSupabase.auth.mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: 'f-2' }], all: [] }, error: null });
+      mockSupabase.auth.mfa.challengeAndVerify.mockResolvedValue({ data: {}, error: null });
+      await writer.verifySecondFactor({ code: '123456' });
+      expect(mockSupabase.auth.mfa.challengeAndVerify).toHaveBeenCalledWith({ factorId: 'f-2', code: '123456' });
+    });
+
+    it.each([
+      [422, 'wrong', '/api/auth/second-factor-refused'],
+      [429, 'throttled', '/api/auth/second-factor-refused?throttled']
+    ])(
+      'answers a failure for a %i naming the reason %s, and posts the refusal to the server',
+      async (status, reason, url) => {
+        mockSupabase.auth.mfa.challengeAndVerify.mockResolvedValue({ data: null, error: { status, message: 'x' } });
+        expect(await writer.verifySecondFactor({ code: '123456', factorId: 'f-1' })).toEqual({
+          type: 'failure',
+          reason
+        });
+        expect(post).toHaveBeenCalledExactlyOnceWith(url, expect.objectContaining({ method: 'POST' }));
+      }
+    );
+
+    it('answers the failure when the post of the refusal fails', async () => {
+      post.mockRejectedValue(new Error('offline'));
+      mockSupabase.auth.mfa.challengeAndVerify.mockResolvedValue({ data: null, error: { status: 422, message: 'x' } });
+      expect(await writer.verifySecondFactor({ code: '123456', factorId: 'f-1' })).toEqual({
+        type: 'failure',
+        reason: 'wrong'
+      });
+    });
+
+    it('throws on any other error, and posts nothing', async () => {
+      mockSupabase.auth.mfa.challengeAndVerify.mockResolvedValue({
+        data: null,
+        error: { status: 500, message: 'down' }
+      });
+      await expect(writer.verifySecondFactor({ code: '123456', factorId: 'f-1' })).rejects.toThrow(
+        'verifySecondFactor: down'
+      );
+      expect(post).not.toHaveBeenCalled();
     });
   });
 
@@ -638,7 +794,7 @@ describe('SupabaseDataWriter', () => {
       expect(uploadMock).toHaveBeenCalledWith(
         expect.stringMatching(new RegExp(`^${PROJECT_ID}/candidates/entity-1/.*\\.png$`)),
         mockFile,
-        { cacheControl: '31536000, immutable', upsert: true }
+        { cacheControl: '31536000, immutable', upsert: false }
       );
 
       // Verify RPC was called with path object instead of File
@@ -810,6 +966,26 @@ describe('SupabaseDataWriter', () => {
       expect(result).toEqual({ type: 'storageFull' });
       expect(removeMock).toHaveBeenCalledWith([uploadMock.mock.calls[0][0]]);
       expect(mockSupabase.rpc.mock.calls.map(([name]) => name)).toEqual(['storage_has_room']);
+    });
+
+    it("answers fileTooLarge with the limit when a file is over its question's, and removes the files uploaded before it", async () => {
+      const uploadMock = vi.fn().mockResolvedValue({ data: { path: 'uploaded' }, error: null });
+      const removeMock = vi.fn().mockResolvedValue({ data: [], error: null });
+      mockSupabase.storage.from.mockReturnValue({ upload: uploadMock, remove: removeMock });
+      const file = new File(['data'], 'img.jpg', { type: 'image/jpeg' });
+      const tooLarge = new File(['data'], 'large.jpg', { type: 'image/jpeg' });
+      Object.defineProperty(tooLarge, 'size', { value: 20971521 });
+
+      const result = await writer.updateAnswers({
+        expectedVersion: VERSION,
+        target: { type: 'candidate', id: 'entity-1' },
+        answers: { 'q-first': { value: file }, 'q-second': { value: tooLarge } }
+      });
+
+      expect(result).toEqual({ type: 'fileTooLarge', maxBytes: 20971520 });
+      expect(uploadMock).toHaveBeenCalledTimes(1);
+      expect(removeMock).toHaveBeenCalledWith([uploadMock.mock.calls[0][0]]);
+      expect(mockSupabase.rpc).not.toHaveBeenCalled();
     });
 
     it('throws on Storage upload error', async () => {
@@ -3145,6 +3321,23 @@ describe('SupabaseDataWriter', () => {
 
       expect(result).toEqual({ type: 'storageFull' });
       expect(mockSupabase.rpc.mock.calls.map(([name]) => name)).toEqual(['storage_has_room']);
+    });
+
+    it("answers fileTooLarge with the limit when the image is over the field's, and writes nothing", async () => {
+      const uploadMock = vi.fn();
+      mockSupabase.storage.from.mockReturnValue({ upload: uploadMock });
+      const image = new File(['x'], 'p.png', { type: 'image/png' });
+      Object.defineProperty(image, 'size', { value: 20971521 });
+
+      const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
+        target: { type: 'candidate', id: 'entity-1' },
+        properties: { image: { file: image } }
+      });
+
+      expect(result).toEqual({ type: 'fileTooLarge', maxBytes: 20971520 });
+      expect(uploadMock).not.toHaveBeenCalled();
+      expect(mockSupabase.rpc).not.toHaveBeenCalled();
     });
 
     it('clears the image column on null, uploads nothing and returns no image', async () => {

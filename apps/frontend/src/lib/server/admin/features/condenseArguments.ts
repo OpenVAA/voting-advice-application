@@ -2,7 +2,7 @@ import { handleQuestion } from '@openvaa/argument-condensation';
 import { ENTITY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { loadElectionData } from '#lib/admin/utils/loadElectionData.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { getLLMProvider } from '../../llm/llmProvider';
+import { getLLMProvider, newAiProvenance } from '../../llm/llmProvider';
 import { createJobRecorder } from '../jobs/jobRecord';
 import { createJobSource } from '../jobs/jobSource';
 import { LiveJob } from '../jobs/liveJob';
@@ -133,7 +133,7 @@ export async function condenseArguments({
     }
 
     // 4) LLM setup
-    const llm = getLLMProvider();
+    const llm = getLLMProvider({ jobId, projectId: source.locals.projectId });
 
     // 5) Run condensation sequentially per question
     for (let i = 0; i < supportedQuestions.length; i++) {
@@ -149,7 +149,7 @@ export async function condenseArguments({
         question,
         entities,
         options: {
-          llmProvider: llm, // Model configured in llmProvider (currently gpt-4o-mini)
+          llmProvider: llm,
           language: locale,
           runId,
           maxCommentsPerGroup: 1000,
@@ -170,30 +170,24 @@ export async function condenseArguments({
         continue;
       }
 
+      // Saved as drafts: voters keep the arguments approved earlier until an administrator approves these.
+      const ai = newAiProvenance();
       const condensedArguments: Array<QuestionArguments> = condensationResults.map(({ condensationType, data }) => ({
         type: condensationType,
-        arguments: data.arguments.map(({ id, text }) => ({ id, content: text }))
+        arguments: data.arguments.map(({ id, text }) => ({ id, content: text })),
+        ai
       }));
 
-      // Save the condensation results to the question's customData
       controller.report('info', 'adminApp.jobs.log.savingArguments', { name: question.name });
 
       try {
-        // Only this locale's list is replaced; the arguments generated in the other locales are kept.
-        const result = await adminWriter.updateQuestionLocale({
+        // Only this locale's drafts are replaced; those of the other locales are kept.
+        await adminWriter.saveQuestionAiDrafts({
           id: question.id,
           locale,
-          data: { customData: { arguments: condensedArguments } }
+          drafts: { arguments: condensedArguments }
         });
-
-        if (result.type === 'success') {
-          controller.report('info', 'adminApp.jobs.log.argumentsSaved', { name: question.name });
-        } else {
-          controller.report('warning', 'adminApp.jobs.log.argumentsSaveFailed', {
-            name: question.name,
-            detail: JSON.stringify(result)
-          });
-        }
+        controller.report('info', 'adminApp.jobs.log.argumentsSaved', { name: question.name });
       } catch (error) {
         const message = (error as Error).message ?? JSON.stringify(error);
         controller.report('warning', 'adminApp.jobs.log.argumentsSaveFailed', { name: question.name, detail: message });

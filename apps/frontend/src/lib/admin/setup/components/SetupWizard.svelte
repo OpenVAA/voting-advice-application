@@ -6,6 +6,7 @@ The questions that set an empty project up, one step at a time, sent together fr
 
 - **Steps:** Continue checks the step and shows what is wrong in an error summary, and Back keeps the answers. Each new step takes focus on its heading, which says how far the wizard is.
 - **Languages first:** the names are asked in the languages chosen in the first step. A name in a language that is taken away afterwards is not saved.
+- **Privacy details:** the two facts the privacy pages cannot work out, the controller's name and the address for privacy questions, are asked before the summary, and either can be left empty.
 - **Offered answers:** the arrangements of the constituencies follow the number of elections, and who can use the Contestant App follows who is nominated.
 - **Leaving:** while an answer has been changed, a navigation away is held by a dialog.
 
@@ -32,7 +33,14 @@ See `SetupWizardProps`.
   import { goto } from '$app/navigation';
   import ConstituenciesStep from './ConstituenciesStep.svelte';
   import ElectionsStep from './ElectionsStep.svelte';
-  import { DEFAULT_LOCALE_FIELD, LOCALES_FIELD, setupControlId, setupId } from './setupControlId';
+  import {
+    CONTACT_EMAIL_FIELD,
+    CONTROLLER_NAME_FIELD,
+    DEFAULT_LOCALE_FIELD,
+    LOCALES_FIELD,
+    setupControlId,
+    setupId
+  } from './setupControlId';
   import SetupSummary from './SetupSummary.svelte';
   import {
     effectiveRegistration,
@@ -115,7 +123,9 @@ See `SetupWizardProps`.
       case 'tooLong':
         return t('adminApp.collections.errors.tooLong', { max: MAX_NAME_LENGTH });
       case 'invalid':
-        return t('adminApp.collections.errors.invalid');
+        return t(
+          field === setupField.contactEmail ? 'adminApp.settings.errors.email' : 'adminApp.collections.errors.invalid'
+        );
       case 'missing':
         switch (field) {
           case setupField.locales:
@@ -269,6 +279,21 @@ See `SetupWizardProps`.
     {#if noBankIdId}
       <p id={noBankIdId} class="small-info">{t('adminApp.setup.registration.noBankId')}</p>
     {/if}
+  {:else if step === 'privacy'}
+    <p>{t('adminApp.setup.privacy.hint')}</p>
+    <SettingControl
+      field={CONTROLLER_NAME_FIELD}
+      id={setupId('privacy-controllerName')}
+      value={answers.privacy.controllerName || null}
+      onChange={(name) => (answers.privacy.controllerName = (name as string | null) ?? '')}
+      {choices} />
+    <SettingControl
+      field={CONTACT_EMAIL_FIELD}
+      id={setupId(setupField.contactEmail)}
+      value={answers.privacy.contactEmail || null}
+      onChange={(email) => (answers.privacy.contactEmail = (email as string | null) ?? '')}
+      error={errorOn(setupField.contactEmail)}
+      {choices} />
   {:else}
     <SetupSummary
       {answers}

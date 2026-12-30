@@ -18,7 +18,6 @@
       "privileged": "Dëse Kont huet, oder ass invitéiert fir, méi Zougang wéi e Kandidat a kann dofir hei net geännert ginn.",
       "signInMethod": "Loggt sech an mat",
       "identifiers": {
-        "identity_code": "Matricule",
         "birth_date": "Gebuertsdatum",
         "other": "En aneren Identifiant"
       }

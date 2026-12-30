@@ -9,6 +9,7 @@
       "types": "Who is nominated",
       "constituencies": "Constituencies",
       "registration": "Who answers the questions",
+      "privacy": "Privacy details",
       "summary": "Check the answers"
     },
     "languages": {
@@ -50,6 +51,9 @@
       "hint": "They answer in the Contestant App themselves. Choose nobody if you enter the answers yourselves: the Contestant App is then closed.",
       "noBankId": "Signing in with bank ID is not offered, because it has not been taken into use in this installation."
     },
+    "privacy": {
+      "hint": "The privacy pages are written from your settings. Only these two cannot be worked out. You can leave them empty for now and fill them in later in Settings, with the other privacy details."
+    },
     "summary": {
       "defaultLanguage": "{language} (default)",
       "heldIn": "Held in",
@@ -73,6 +77,7 @@
       "nested": "For each smaller constituency, choose the larger one it is part of.",
       "questions": "Write the questions and publish them.",
       "contestants": "Add the parties and candidates with their nominations.",
+      "privacy": "Fill in who is responsible for the personal data. The privacy pages of the voter's and the contestant's apps name them.",
       "change": "Change the answers",
       "workbook": "Fill all of the above in one Excel workbook instead, if you like. It is made for this project: export it, fill it in and import it."
     },

@@ -2,14 +2,14 @@
   "privacy": {
     "analytics": {
       "content": {
-        "free": "Cette application collecte des données d’utilisation sans vous le demander séparément. Elles comprennent vos réponses aux questions, l’importance que vous accordez éventuellement à une question, le temps passé dans l’application et les résultats que vous consultez. Chaque évènement qui révèle une réponse ou une préférence ne porte aucun identifiant partagé avec un autre évènement, et les pages vues n’en portent pas non plus. Comme tout autre évènement, il enregistre toutefois l’heure à laquelle il s’est produit. Les données passent par le propre serveur de ce site, qui ne transmet ni votre adresse réseau ni l’identification de votre navigateur. Rien n’est enregistré à ce sujet sur votre appareil.",
+        "free": "Cette application collecte des données d’utilisation sans vous le demander séparément. Elles comprennent vos réponses aux questions, l’importance que vous accordez éventuellement à une question, le temps passé dans l’application et les résultats que vous consultez. Chaque évènement qui révèle une réponse ou une préférence ne porte aucun identifiant partagé avec un autre évènement, et les pages vues n’en portent pas non plus. Comme tout autre évènement, il enregistre toutefois l’heure à laquelle il s’est produit, arrondie à l’heure inférieure. Les données passent par le propre serveur de ce site, qui ne transmet ni votre adresse réseau ni l’identification de votre navigateur. Rien n’est enregistré à ce sujet sur votre appareil. Si vous avez ouvert l’application par un lien de recherche, la question vous est d’abord posée, et si vous refusez, seul le nombre de pages vues est collecté.",
         "gated": "Les données d’utilisation ne sont collectées que si vous l’acceptez. Elles comprennent vos réponses aux questions, l’importance que vous accordez éventuellement à une question, le temps passé dans l’application et les résultats que vous consultez. Les évènements d’une même visite sont tout au plus reliés par un identifiant conservé uniquement dans la mémoire de la page, qui disparaît lorsque la page est rechargée ou fermée. Les données passent par le propre serveur de ce site, qui ne transmet ni votre adresse réseau ni l’identification de votre navigateur. Rien n’est enregistré à ce sujet sur votre appareil, hormis votre choix. Un choix fait dans ce navigateur s’applique à la partie de l’application où il a été fait : l’application des candidats et des partis a son propre choix, et l’application des électeurs et l’application d’administration en partagent un autre. Vous pouvez modifier l’un comme l’autre sur la page Confidentialité."
       },
       "gpc": "Si votre navigateur envoie le signal Global Privacy Control, rien n’est collecté, pas même le comptage des pages vues, et la question ne vous est pas posée. Rien n’est enregistré pour mémoriser ce signal.",
       "pageviews": "Les pages vues sont comptées même lorsqu’aucune autre donnée d’utilisation n’est collectée : le type de page ouverte, la langue et la durée. Ces données n’indiquent toutefois pas, par exemple, de quel parti ou de quel candidat les informations ont été consultées. Ce comptage ne comporte aucun identifiant.",
       "survey": "Si vous ouvrez l’enquête auprès des utilisateurs, l’identifiant de la visite est ajouté au lien de l’enquête afin que vos réponses à l’enquête puissent être reliées aux données d’utilisation de cette visite.",
       "testCondition": "Cette visite fait partie d’une étude dans laquelle des groupes de visiteurs voient l’application avec des paramètres différents. Le nom de votre groupe accompagne toutes les données d’utilisation que cette application envoie, mais pas le comptage des pages vues. Il est conservé dans cet onglet du navigateur jusqu’à sa fermeture.",
-      "trackingId": "Cet onglet du navigateur conserve un identifiant de recherche provenant du lien qui a ouvert l’application. Il est conservé jusqu’à la fermeture de l’onglet, accompagne chaque événement d’utilisation que cette application envoie, y compris ceux qui révèlent vos réponses, et est ajouté au lien de l’enquête auprès des utilisateurs lorsque l’enquête le demande.",
+      "trackingId": "Cet onglet du navigateur conserve un identifiant de recherche provenant du lien qui a ouvert l’application. Il est conservé jusqu’à la fermeture de l’onglet. Il n’accompagne les événements d’utilisation que cette application envoie, y compris ceux qui révèlent vos réponses, qu’après que vous avez accepté la collecte des données d’utilisation, et il est ajouté au lien de l’enquête auprès des utilisateurs lorsque l’enquête le demande.",
       "title": "Statistiques"
     },
     "answerSaving": {
@@ -100,6 +100,28 @@
       },
       "title": "Données d’utilisation"
     },
-    "visitCount": "L’application peut compter le nombre de ses visites, quel que soit votre choix concernant les données d’utilisation. Seul le nombre est enregistré, rien à votre sujet. Un cookie qui ne contient aucune information à votre sujet retient, jusqu’à la fermeture du navigateur, que la visite a été comptée."
+    "visitCount": "L’application peut compter le nombre de ses visites, quel que soit votre choix concernant les données d’utilisation. Seul le nombre est enregistré, rien à votre sujet. Un cookie qui ne contient aucune information à votre sujet retient, jusqu’à la fermeture du navigateur, que la visite a été comptée.",
+    "aiProcessing": {
+      "title": "Intelligence artificielle",
+      "content": "L’éditeur utilise des outils d’intelligence artificielle dans cette application. Les commentaires que vous écrivez à vos réponses peuvent être traités par un modèle de langage, par exemple pour rédiger des synthèses des arguments pour et contre une question. Une personne relit ce que les outils produisent avant qu’il ne soit affiché."
+    },
+    "details": {
+      "controllerTitle": "Qui est responsable de vos données",
+      "controller": "{name} est le responsable du traitement des données personnelles que cette application traite.",
+      "contact": "Pour toute question sur vos données personnelles, écrivez à {email}.",
+      "officer": "Délégué à la protection des données : {officer}.",
+      "processorsTitle": "Qui traite les données pour l’éditeur",
+      "hosting": "Les données sont conservées par les services d’hébergement et de base de données sur lesquels ce site fonctionne.",
+      "mail": "Un service de courrier électronique achemine les messages que l’application envoie.",
+      "analytics": "Un service de mesure d’audience reçoit les données d’utilisation décrites sur cette page.",
+      "identity": "Lorsque vous vous connectez par identification bancaire, un service d’identification confirme qui vous êtes. L’application reçoit de ce service votre nom et votre date de naissance et les conserve avec votre compte.",
+      "ai": "Un modèle de langage (intelligence artificielle) traite les questions et les commentaires que les candidats et les partis ajoutent à leurs réponses, afin de rédiger des projets de résumés. Une personne relit chaque résumé avant qu’il soit affiché.",
+      "deletionTitle": "Quand les données personnelles sont supprimées",
+      "deletion": "À partir du {date}, l’éditeur supprime les comptes de connexion des candidats et des partis, les invitations et les messages qui leur ont été envoyés, ainsi que les commentaires donnés via cette application. Les réponses publiées restent.",
+      "rightsTitle": "Vos droits",
+      "rights": "Vous pouvez demander une copie de vos données personnelles, les faire rectifier ou effacer, et limiter leur utilisation ou vous y opposer, en écrivant à l’adresse ci-dessus.",
+      "authority": "Vous pouvez aussi introduire une réclamation auprès de l’autorité de protection des données : {authority}.",
+      "authorityGeneric": "Vous pouvez aussi introduire une réclamation auprès de votre autorité de protection des données."
+    }
   }
 }

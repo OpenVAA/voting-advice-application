@@ -1,0 +1,37 @@
+{
+  "adminApp.secondFactor": {
+    "form": {
+      "checking": "Vérification…",
+      "codeLabel": "Code à six chiffres",
+      "confirm": "Continuer",
+      "failed": "Le code n’a pas pu être vérifié. Réessayez.",
+      "qrAlt": "Code QR pour l’application d’authentification",
+      "secretLabel": "Si vous ne pouvez pas scanner le code, saisissez cette clé dans l’application :",
+      "setUpFailed": "La configuration n’a pas pu démarrer. Réessayez.",
+      "stepApp": "Ouvrez une application d’authentification sur votre téléphone, par exemple Google Authenticator, Microsoft Authenticator ou 1Password.",
+      "stepCode": "Saisissez le code à six chiffres affiché par l’application.",
+      "stepScan": "Ajoutez un compte dans l’application en scannant ce code QR.",
+      "throttled": "Trop de codes ont été essayés. Patientez un instant, puis saisissez le code affiché par l’application.",
+      "tryAgain": "Réessayer",
+      "wrongCode": "Ce code est incorrect ou trop ancien. Saisissez le code que l’application affiche maintenant."
+    },
+    "gate": {
+      "title": "Connexion en deux étapes",
+      "whySetUp": "Votre compte nécessite une seconde étape à la connexion : un code fourni par une application d’authentification sur votre téléphone. Configurez-la maintenant pour continuer.",
+      "whyVerify": "Saisissez le code que votre application d’authentification affiche pour ce compte."
+    },
+    "page": {
+      "intro": "Avec la connexion en deux étapes, vous vous connectez à l’application d’administration avec votre mot de passe et un code fourni par une application d’authentification sur votre téléphone.",
+      "lost": "Si vous perdez votre téléphone, demandez aux personnes qui gèrent ce service de réinitialiser la connexion en deux étapes de votre compte.",
+      "off": "La connexion en deux étapes est désactivée pour votre compte. Configurez-la ici :",
+      "on": "La connexion en deux étapes est activée pour votre compte.",
+      "remove": "Désactiver la connexion en deux étapes",
+      "removeFailed": "La connexion en deux étapes n’a pas pu être désactivée. Réessayez.",
+      "replace": "Configurer une nouvelle application d’authentification",
+      "requiredInfo": "Votre compte doit avoir la connexion en deux étapes : elle ne peut donc pas être désactivée. Vous pouvez remplacer l’application d’authentification : celle que vous utilisez cesse de fonctionner et vous en configurez une nouvelle aussitôt.",
+      "title": "Connexion en deux étapes",
+      "turnedOff": "La connexion en deux étapes est maintenant désactivée pour votre compte.",
+      "turnedOn": "La connexion en deux étapes est maintenant activée pour votre compte."
+    }
+  }
+}

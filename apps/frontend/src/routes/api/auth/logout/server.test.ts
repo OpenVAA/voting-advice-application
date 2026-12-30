@@ -39,6 +39,13 @@ describe('POST /api/auth/logout', () => {
     expect(await response.json()).toEqual({ ok: true, type: 'success' });
   });
 
+  it('tells the browser to drop its cache of the origin, and nothing else, only when the sign-out succeeded', async () => {
+    const { event, signOut } = eventWith();
+    expect((await POST(event)).headers.get('clear-site-data')).toBe('"cache"');
+    signOut.mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError', message: 'fetch failed' } } as never);
+    expect((await POST(event)).headers.has('clear-site-data')).toBe(false);
+  });
+
   it('answers a failure, never success, when the sign-out failed and the session cookies may still be set', async () => {
     const { event, signOut } = eventWith();
     signOut.mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError', message: 'fetch failed' } } as never);

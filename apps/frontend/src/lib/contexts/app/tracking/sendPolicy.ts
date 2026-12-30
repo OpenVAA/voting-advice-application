@@ -21,20 +21,26 @@ export function consentPreferenceKey(routeId: string | null | undefined): Consen
  *
  * A grant of the voter app's choice that was not made while a research tracking id was held was given under the text that calls the data anonymous. While the tab holds a tracking id such a grant reads as not made, so nothing is sent under it and the voter is asked again. A refusal always stands, and so does the Contestant App's own choice.
  *
+ * Where the deployment declares a prior consent of its research participants, a held tracking id reads as a grant unless the voter has refused here.
+ *
  * @param input.key - The member of `UserPreferences` the choice is stored under.
  * @param input.choice - The stored choice, if any.
  * @param input.holdsTrackingId - Whether the tab holds a research tracking id.
+ * @param input.priorConsent - Whether the deployment declares that the holders of a tracking id consented beforehand.
  * @returns The consent that applies, or `undefined` when no choice does.
  */
 export function applicableConsent({
   key,
   choice,
-  holdsTrackingId
+  holdsTrackingId,
+  priorConsent
 }: {
   key: ConsentPreferenceKey;
   choice: ConsentChoice | undefined;
   holdsTrackingId: boolean;
+  priorConsent: boolean;
 }): ConsentStatus | undefined {
+  if (key === 'dataCollection' && holdsTrackingId && priorConsent && choice?.consent !== 'denied') return 'granted';
   if (key === 'dataCollection' && holdsTrackingId && choice?.consent === 'granted' && !choice.coversTrackingId)
     return undefined;
   return choice?.consent;
@@ -50,6 +56,8 @@ export type SendPolicyInput = {
   trackEvents: boolean;
   /** The visitor's consent that applies on the current route (`applicableConsent`), or `undefined` when no choice does. */
   consent: ConsentStatus | undefined;
+  /** Whether the tab holds a research tracking id. */
+  holdsTrackingId?: boolean;
 };
 
 /**
@@ -73,19 +81,25 @@ export function maySendPageview(input: SendPolicyInput): boolean {
   return relayUsable(input);
 }
 
-/** Every other event needs a usable relay, `trackEvents`, and either consent-free mode or a granted consent. */
+/** Every other event needs a usable relay, `trackEvents`, and either consent-free mode or a granted consent. A holder of a research tracking id who was asked and refused has none sent, in consent-free mode too. */
 export function maySendEvents(input: SendPolicyInput): boolean {
+  if (input.holdsTrackingId === true && input.consent === 'denied') return false;
   return (
     relayUsable(input) && input.trackEvents && (input.projection.consentMode === 'free' || input.consent === 'granted')
   );
 }
 
-/** The voter's consent prompt is shown when events could be sent in gated mode, the voter app is open and no choice has been made. */
+/** The research tracking id goes with events only under a granted consent, in consent-free mode too: it ties the events to one respondent. */
+export function mayAttachTrackingId(input: SendPolicyInput): boolean {
+  return maySendEvents(input) && input.consent === 'granted';
+}
+
+/** The voter's consent prompt is shown when events could be sent, the voter app is open, no choice has been made, and the mode is gated or the tab holds a research tracking id, which is sent only under a grant. */
 export function shouldShowVoterPrompt(input: SendPolicyInput & { voterAppAccessible: boolean }): boolean {
   return (
     relayUsable(input) &&
     input.trackEvents &&
-    input.projection.consentMode === 'gated' &&
+    (input.projection.consentMode === 'gated' || input.holdsTrackingId === true) &&
     input.voterAppAccessible &&
     (input.consent === undefined || input.consent === 'indetermined')
   );

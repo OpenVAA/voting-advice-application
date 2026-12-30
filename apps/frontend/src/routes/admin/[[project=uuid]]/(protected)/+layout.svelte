@@ -5,6 +5,7 @@
 - Only displays children if user is authenticated with admin privileges
 - Handles loading and error states
 - Renders the view of the gate the server load reported (see `#lib/admin/gates`) in place of the page, and moves focus to it when it replaced another view without a navigation
+- A request that names no project has no user data: its gate, the second factor a session owes, is rendered without any
 
 -->
 
@@ -38,6 +39,8 @@
     // Update admin context with user data
     if (data.userData) {
       adminCtx.userData = data.userData;
+      ready = true;
+    } else if (data.gate != null) {
       ready = true;
     } else {
       error = new Error('No user data available');

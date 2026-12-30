@@ -1,10 +1,22 @@
 {
   "contestantApp.settings": {
+    "deleteAccount": {
+      "confirm": "Oui, supprimer mon compte",
+      "error": "Votre compte n’a pas pu être supprimé. Réessayez ou contactez l’assistance.",
+      "info": "Cela supprime votre compte de connexion et tout ce qui y est enregistré. Votre profil public et vos réponses restent jusqu’à ce que l’éditeur de cette application les retire : demandez-le via l’assistance. Cette action est irréversible.",
+      "refused": "Ce compte administre aussi ce service : il ne peut donc pas être supprimé ici. Contactez l’assistance.",
+      "start": "Supprimer mon compte",
+      "title": "Supprimer votre compte"
+    },
     "emailDescription": "Nous utilisons cet e-mail pour vous contacter et pour la réinitialisation du mot de passe. Il ne sera pas affiché sur votre profil public.",
     "emailPendingInfo": "Cette adresse n’a pas encore été confirmée. Tant que vous n’avez pas ouvert le lien que nous y avons envoyé, connectez-vous avec un Bank ID.",
     "ingress": "Ces paramètres affectent uniquement la façon dont vous utilisez cette application. Les informations saisies ici ne seront pas rendues publiques.",
     "mailLanguage": "Les e-mails qui vous sont adressés sont envoyés dans la langue dans laquelle vous avez utilisé cette application pour la dernière fois.",
     "password": {
+      "current": "Mot de passe actuel",
+      "currentInfo": "Inutile si vous vous êtes connecté avec un lien que nous vous avons envoyé par e-mail.",
+      "currentRequired": "Saisissez votre mot de passe actuel pour le modifier.",
+      "currentWrong": "Le mot de passe actuel n’est pas correct.",
       "update": "Mettre à jour le mot de passe",
       "updated": "Le mot de passe a été mis à jour !"
     },

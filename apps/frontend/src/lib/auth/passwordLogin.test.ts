@@ -2,6 +2,7 @@ import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { passwordLogin } from './passwordLogin';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS, hasAnyGrant, parseGrantClaims, readGrants, readSessionGrants } from './roles';
+import type { LogRecord } from '@openvaa/app-shared';
 import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
 import type { PasswordLoginContext } from './passwordLogin';
 import type { GrantClaim, GrantShape, StoredGrantClaim } from './roles';
@@ -149,6 +150,26 @@ describe('passwordLogin', () => {
     expect(outcome).toEqual({ ok: false, status: 429, reason: 'rateLimited' });
     expect(claimInvitations).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('records one security event per refused sign-in, naming the entry point and nothing of the credentials', async () => {
+    const records: Array<LogRecord> = [];
+    configureLogger({ level: 'warn', sink: (record) => records.push(record) });
+
+    await login(contextWith({ signInError: { message: 'Invalid login credentials' } }).context, CONTESTANT_GRANTS);
+    await login(contextWith({ signInError: { message: 'Rate limit', status: 429 } }).context, CONTESTANT_GRANTS);
+    await login(
+      contextWith({ session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) } }).context,
+      ADMIN_GRANTS
+    );
+    await login(contextWith().context, CONTESTANT_GRANTS);
+
+    expect(records.filter((r) => r.msg === 'security-event').map((r) => r.attributes)).toEqual([
+      { event: 'sign-in-failed', entry: 'Test login' },
+      { event: 'sign-in-throttled', entry: 'Test login' },
+      { event: 'sign-in-not-allowed', entry: 'Test login' }
+    ]);
+    expect(JSON.stringify(records)).not.toMatch(/someone@example\.com|correct horse/);
   });
 
   it('never reaches the claim or the refresh when the backend rejects the credentials', async () => {

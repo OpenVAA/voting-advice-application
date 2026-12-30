@@ -19,7 +19,6 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
   import type { SetupAnswers } from '#lib/admin/setup/projectSetup.ts';
   import type { SetupReply } from '#lib/admin/setup/setupReply.type.ts';
   import type { LocaleRouting } from '#lib/i18n/routing.ts';
-  import type { Route } from '#lib/routes/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { PageData } from './$types';
 
@@ -52,8 +51,14 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
   }
 </script>
 
-{#snippet link(route: Route, title: TranslationKey)}
-  <Button href={getRoute.current(route)} class="w-auto" text={t(title)} icon="next" iconPos="right" />
+{#snippet link(route: Parameters<typeof getRoute.current>[0], title: TranslationKey, testId?: string)}
+  <Button
+    href={getRoute.current(route)}
+    class="w-auto"
+    text={t(title)}
+    icon="next"
+    iconPos="right"
+    data-testid={testId} />
 {/snippet}
 
 <AdminPage title={t('adminApp.setup.title')}>
@@ -100,16 +105,20 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
               {@render link('AdminAppContestants', 'adminApp.contestants.title')}
             </div>
           </li>
+          <li>
+            <div class="flex flex-col items-start">
+              <p>{t('adminApp.setup.done.privacy')}</p>
+              {@render link(
+                { route: 'AdminAppSettingsGroup', group: 'privacy' },
+                'adminApp.settings.groups.privacy.title',
+                'admin-setup-next-privacy'
+              )}
+            </div>
+          </li>
         </ol>
         <div class="flex flex-col items-start">
           <p>{t('adminApp.setup.done.workbook')}</p>
-          <Button
-            href={getRoute.current('AdminAppProjectFile')}
-            class="w-auto"
-            text={t('adminApp.project.transfer.title')}
-            icon="next"
-            iconPos="right"
-            data-testid="admin-setup-workbook" />
+          {@render link('AdminAppProjectFile', 'adminApp.project.transfer.title', 'admin-setup-workbook')}
         </div>
       </section>
       <Button

@@ -17,7 +17,7 @@ export const OFFICIAL_LIST_TEST_IDS = Object.freeze({
   mapping: 'admin-list-mapping',
   compare: 'admin-list-compare',
   summary: 'admin-list-summary',
-  withoutIdentityCode: 'admin-list-unidentified-identity_code',
+  withoutIdentifier: 'admin-list-unidentified-other',
   values: 'admin-list-values',
   section: 'admin-list-section-',
   row: 'admin-list-row',
@@ -68,9 +68,9 @@ export function createAdminOfficialList(page: Page) {
       await expect(page.getByTestId(OFFICIAL_LIST_TEST_IDS.summary)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
-    /** Open the list of the candidates who have no identity code to be compared by. */
-    async openWithoutIdentityCode(): Promise<void> {
-      const expander = page.getByTestId(OFFICIAL_LIST_TEST_IDS.withoutIdentityCode);
+    /** Open the list of the candidates who have no identifier to be compared by. */
+    async openWithoutIdentifier(): Promise<void> {
+      const expander = page.getByTestId(OFFICIAL_LIST_TEST_IDS.withoutIdentifier);
       await expander.getByRole('button').click();
       await expect(expander.getByRole('region')).toBeVisible();
     },

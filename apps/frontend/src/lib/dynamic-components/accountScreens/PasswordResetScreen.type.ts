@@ -1,4 +1,4 @@
-import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { SetPasswordResult } from '#lib/api/base/dataWriter.type.ts';
 
 export type PasswordResetScreenProps = {
   /**
@@ -12,7 +12,7 @@ export type PasswordResetScreenProps = {
   /**
    * The app's own store of a new password for the signed-in account.
    */
-  setPassword: (opts: { password: string }) => Promise<DataApiActionResult>;
+  setPassword: (opts: { password: string }) => Promise<SetPasswordResult>;
   /**
    * The address of the app's home, opened with the loads rerun once the password has been saved.
    */

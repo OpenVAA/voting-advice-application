@@ -141,7 +141,15 @@ export async function load(event) {
     const adminContestantPage = { route: 'AdminAppContestant', locale: lang, entityType: type, entityId: id } as const;
     const admin = await readUser();
     if (!admin) return await signOutToLogin(event, lang, 'loginFailed');
-    if (firstNeededGate({ user: admin }, ADMIN_GATES) !== null)
+    const secondFactor = await dataWriter.getSecondFactor().catch((e) => {
+      log.error(
+        `[Contestant App protected layout] Error reading the second factor: ${e?.message ?? 'No error message'}`,
+        { err: e }
+      );
+      return undefined;
+    });
+    // The Admin App's load answers a second factor that could not be read.
+    if (!secondFactor || firstNeededGate({ user: admin, secondFactor }, ADMIN_GATES) !== null)
       return redirectToAdminApp(303, adminApp, adminContestantPage);
     const appSettings = await readAppSettings();
     if (!getServedEntityTypes(appSettings).includes(type as ServedEntityType))

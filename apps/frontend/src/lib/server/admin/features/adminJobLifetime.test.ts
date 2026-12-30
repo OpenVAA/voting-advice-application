@@ -111,7 +111,7 @@ const mocks = vi.hoisted(() => {
         record(jobId, own);
         return 'running' as const;
       }),
-      updateQuestionLocale: vi.fn(async () => ({ type: 'success' }) as const)
+      saveQuestionAiDrafts: vi.fn(async () => undefined)
     };
   });
 

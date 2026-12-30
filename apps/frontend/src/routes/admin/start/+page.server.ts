@@ -7,6 +7,7 @@
 import { log } from '@openvaa/app-shared';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { createAccountAdminWriter, listCallerProjects } from '#lib/api/adminWriter.ts';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { ADMIN_GRANTS } from '#lib/auth/index.ts';
 import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -32,7 +33,7 @@ export type StartAccount = { id: string; name: string };
 export type StartBlock = 'no-account' | 'suspended' | 'no-room';
 
 /**
- * Answer the accounts with room for a project, why there is none, and the zone subdomains lie under. A caller with no session is sent to the login page, and one who reaches a project, whose request names one or who administers no account, to the Admin home, which refuses the last.
+ * Answer the accounts with room for a project, why there is none, and the zone subdomains lie under. A caller with no session is sent to the login page, and one who reaches a project, whose request names one or who administers no account, to the Admin home, which refuses the last. A caller whose session owes a second factor is sent to the Admin home too, which asks for it: until it is given the database counts none of the caller's accounts.
  */
 export async function load({ fetch, locals }: RequestEvent): Promise<{
   accounts: Array<StartAccount>;
@@ -43,6 +44,14 @@ export async function load({ fetch, locals }: RequestEvent): Promise<{
   const { session } = await locals.safeGetSession();
   if (!session) redirect(307, buildRoute({ route: 'AdminAppLogin', locale }));
   if (locals.projectId !== undefined) redirect(303, buildRoute({ route: 'AdminAppHome', locale }));
+  const secondFactor = await createDataWriter({ fetch, locals, projectId: null })
+    .getSecondFactor()
+    .catch((e) => {
+      log.error('[Admin App start page] The second factor could not be read.', { err: e });
+      return undefined;
+    });
+  if (!secondFactor) error(503, t('error.default'));
+  if (secondFactor.owed) redirect(303, buildRoute({ route: 'AdminAppHome', locale }));
   const [projects, accounts] = await Promise.all([
     listCallerProjects({ fetch, locals }),
     createAccountAdminWriter({ fetch, locals }).listAccounts({ page: 1 })

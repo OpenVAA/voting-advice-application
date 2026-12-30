@@ -88,11 +88,11 @@ const ProjectLocaleSettingsSchema = z.object({
 });
 
 /**
- * Place the eight values `get_public_app_settings` answers at their storage paths, as a value for `StoredSettingsSchema` to validate.
+ * Place the eight values and the `privacy` object `get_public_app_settings` answers at their storage paths, as a value for `StoredSettingsSchema` to validate.
  *
- * Only `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `footer.showCredit` and the four members of `analytics` (`trackEvents`, `enabled`, `consentMode`, `visitIdMode`) are copied, whatever else the answer carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional, not nullable.
+ * Only `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `footer.showCredit`, the four members of `analytics` (`trackEvents`, `enabled`, `consentMode`, `visitIdMode`) and `privacy` are copied, whatever else the answer carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional, not nullable. So is a `privacy` that is not an object: the function answers the string `invalid` for a stored value of another type.
  * @param answer - The function's answer, narrowed to an object.
- * @returns The unvalidated stored settings, holding at most those eight members.
+ * @returns The unvalidated stored settings, holding at most those eight members and `privacy`.
  */
 function storedPublicSettings(answer: Record<string, unknown>): Record<string, unknown> {
   const access = isPlainObject(answer.access) ? answer.access : {};
@@ -114,6 +114,7 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
     if (analytics[key] != null) analyticsMembers[key] = analytics[key];
   }
   if (Object.keys(analyticsMembers).length > 0) settings.analytics = analyticsMembers;
+  if (isPlainObject(answer.privacy)) settings.privacy = answer.privacy;
   return settings;
 }
 
@@ -289,7 +290,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * Preview is decided by RLS, not by a role check. `authenticated_select_app_settings` returns the row to any grant holder of the project, so a signed-in admin or candidate gets the real voter app; anon, or a signed-in user with no grant, reads zero rows and gets the maintenance page.
    *
-   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics`, `footer` and `contestantApp` roots, each built over the shipped defaults. Eight stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes`, whether the footer names OpenVAA in `footer.showCredit`, and in `analytics` the tracking switch `trackEvents`, the project's switch `enabled` and its `consentMode` and `visitIdMode`. The two switches keep their shipped defaults from `dynamicSettings.analytics` when nothing valid is stored, and an absent mode leaves the deployment's to apply. An invalid analytics member leaves the whole `analytics` root at the shipped defaults, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}). An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
+   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true`, the `access`, `analytics`, `footer` and `contestantApp` roots, each built over the shipped defaults, and the stored `privacy` object when there is one, so that the privacy pages of a closed project name its controller. Eight other stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes`, whether the footer names OpenVAA in `footer.showCredit`, and in `analytics` the tracking switch `trackEvents`, the project's switch `enabled` and its `consentMode` and `visitIdMode`. The two switches keep their shipped defaults from `dynamicSettings.analytics` when nothing valid is stored, and an absent mode leaves the deployment's to apply. An invalid analytics member leaves the whole `analytics` root at the shipped defaults, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}). An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
    *
    * Limitation: nothing else that is stored is honoured for that caller. `access.underMaintenance`, `contestantApp.questions` and every other stored setting stay at their shipped defaults on the sign-in pages of a closed project.
    *
@@ -337,6 +338,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           ...shipped,
           servedEntityTypes: declared.contestantApp?.servedEntityTypes ?? shipped.servedEntityTypes
         },
+        ...(declared.privacy ? { privacy: declared.privacy } : {}),
         ...(contact ? { admin: contact } : {})
       };
     }

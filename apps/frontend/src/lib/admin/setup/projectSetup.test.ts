@@ -33,6 +33,7 @@ function answersOf(values: Partial<SetupAnswers> = {}): SetupAnswers {
     arrangement: 'single',
     groupNames: { 'whole-area': { fi: 'Kaupunki' } },
     registration: { candidate: { registrationModes: ['email'] } },
+    privacy: { controllerName: ' City of Oak ', contactEmail: 'privacy@example.org' },
     ...values
   };
 }
@@ -171,7 +172,8 @@ describe('the number of an election', () => {
       defaultLocale: 'fi',
       constituencyGroups: [],
       registration: null,
-      contestantApp: false
+      contestantApp: false,
+      privacy: { controllerName: '', contactEmail: '' }
     };
     expect(initialAnswers({ ...stored, elections }, OPTIONS).elections.map(({ number }) => number)).toEqual([3, 2]);
   });
@@ -187,13 +189,24 @@ describe('setupSettings', () => {
     expect(setupSettings(answersOf(), OPTIONS.modes)).toEqual({
       'access.contestantApp': true,
       'contestantApp.servedEntityTypes': { candidate: { registrationModes: ['email'] } },
-      'results.sections': ['candidate', 'organization']
+      'results.sections': ['candidate', 'organization'],
+      'privacy.controllerName': 'City of Oak',
+      'privacy.contactEmail': 'privacy@example.org'
     });
   });
 
   it('closes the Contestant App when nobody registers', () => {
     const settings = setupSettings(answersOf({ registration: {} }), OPTIONS.modes);
-    expect(settings).toEqual({ 'access.contestantApp': false, 'results.sections': ['candidate', 'organization'] });
+    expect(settings).toMatchObject({
+      'access.contestantApp': false,
+      'results.sections': ['candidate', 'organization']
+    });
+    expect(settings).not.toHaveProperty('contestantApp.servedEntityTypes');
+  });
+
+  it('stores a privacy detail left empty as none', () => {
+    const settings = setupSettings(answersOf({ privacy: { controllerName: '', contactEmail: '' } }), OPTIONS.modes);
+    expect(settings).toMatchObject({ 'privacy.controllerName': null, 'privacy.contactEmail': null });
   });
 });
 
@@ -206,7 +219,8 @@ describe('initialAnswers', () => {
         elections: [],
         constituencyGroups: [],
         registration: { candidate: { registrationModes: ['email'] } },
-        contestantApp: true
+        contestantApp: true,
+        privacy: { controllerName: '', contactEmail: '' }
       },
       OPTIONS
     );
@@ -240,7 +254,8 @@ describe('initialAnswers', () => {
       elections: elections.toReversed(),
       constituencyGroups: groups,
       registration: answers.registration as never,
-      contestantApp: true
+      contestantApp: true,
+      privacy: answers.privacy
     };
     expect(isSetupOnly(stored)).toBe(true);
     expect(initialAnswers(stored, OPTIONS)).toEqual({
@@ -255,7 +270,13 @@ describe('initialAnswers', () => {
       { id: 'new', external_id: 'districts', name: {} }
     ];
     const elections = [{ id: 'e', external_id: 'election-1', name: {}, constituency_group_ids: ['new'] }];
-    const stored = { locales: ['fi'], defaultLocale: 'fi', registration: null, contestantApp: false };
+    const stored = {
+      locales: ['fi'],
+      defaultLocale: 'fi',
+      registration: null,
+      contestantApp: false,
+      privacy: { controllerName: '', contactEmail: '' }
+    };
     expect(initialAnswers({ ...stored, elections, constituencyGroups }, OPTIONS).arrangement).toBe('shared');
     expect(initialAnswers({ ...stored, elections: [], constituencyGroups }, OPTIONS).arrangement).toBe('single');
   });

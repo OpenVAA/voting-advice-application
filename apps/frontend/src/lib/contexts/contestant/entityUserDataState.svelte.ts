@@ -528,7 +528,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
    * @param target - The entity written.
    * @param sent - The answers sent, a copy the caller compares its draft with once they are stored.
    * @param expectedVersion - The version the write carries.
-   * @returns `changed`, `answerOutsideLimit` with the question whose answer was refused, `failure` for an unverified answer, `answersLocked` or `storageFull` as the write answered it, or `saved` with the version the stored write answered.
+   * @returns `changed`, `answerOutsideLimit` with the question whose answer was refused, `failure` for an unverified answer, `answersLocked`, `storageFull` or `fileTooLarge` as the write answered it, or `saved` with the version the stored write answered.
    */
   async #writeAnswers(
     key: string,
@@ -553,7 +553,8 @@ class EntityUserDataStateImpl implements EntityUserDataState {
       this.#recordVersion(key, result.version);
       return { type: 'failure' };
     }
-    if (result.type === 'answersLocked' || result.type === 'storageFull') return result;
+    if (result.type === 'answersLocked' || result.type === 'storageFull' || result.type === 'fileTooLarge')
+      return result;
     this.#recordVersion(key, result.version);
     if (this.#isLoaded(key)) {
       this.#applyWrite(result.answers, sent);
@@ -627,7 +628,8 @@ class EntityUserDataStateImpl implements EntityUserDataState {
         break;
       }
       // The answers this save has stored stay drafted, and the properties it has not stored stay staged.
-      if (result.type === 'answersLocked' || result.type === 'storageFull') return result;
+      if (result.type === 'answersLocked' || result.type === 'storageFull' || result.type === 'fileTooLarge')
+        return result;
       version = result.version;
       this.#recordVersion(key, version);
       savedProperties.push(...given);

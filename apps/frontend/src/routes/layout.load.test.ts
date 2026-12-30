@@ -92,7 +92,12 @@ function runLoad(defaultLocale: string, projectId: string | null = PROJECT, offe
 
 describe('root universal load', () => {
   it('forwards the projection the server load returned', async () => {
-    const analytics: AnalyticsProjection = { active: true, consentMode: 'free', visitIdMode: 'none' };
+    const analytics: AnalyticsProjection = {
+      active: true,
+      consentMode: 'free',
+      visitIdMode: 'none',
+      researchPriorConsent: false
+    };
 
     const result = await load({
       data: { supabaseCookies: [], analytics, projectId: PROJECT },

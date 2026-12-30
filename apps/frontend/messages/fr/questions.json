@@ -1,6 +1,7 @@
 {
   "questions": {
     "additionalActions": "Actions supplémentaires pour cette question",
+    "aiGenerated": "Rédigé avec l’aide de l’IA et vérifié par l’éditeur.",
     "answers": {
       "bothHaventAnswered": "Ni vous ni {entity} n’avez répondu à cette question",
       "entityHasntAnswered": "{entity} n’a pas répondu à cette question",

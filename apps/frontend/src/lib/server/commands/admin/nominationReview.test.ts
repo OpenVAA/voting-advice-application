@@ -80,16 +80,29 @@ describe('matchIdentifiers', () => {
   it.each([
     { kind: 'sub', values: [] },
     { kind: 'other', values: 'x' },
-    { kind: 'other', values: ['a'.repeat(65)] }
+    { kind: 'other', values: ['a'.repeat(65)] },
+    { kind: 'birth_date', values: ['37'], electionId: 'x' },
+    { kind: 'birth_date', values: ['37'] },
+    { kind: 'other', values: ['a'], electionId: ID }
   ])('refuses %j', async (payload) => {
     expect(await runTestCommand('matchIdentifiers', payload, { writer })).toMatchObject({ status: 400 });
     expect(writer.matchIdentifiers).not.toHaveBeenCalled();
   });
 
+  it('passes the election an age is counted on', async () => {
+    writer.matchIdentifiers.mockResolvedValue({ type: 'success', matches: [], unidentified: [] });
+    const payload = { kind: 'birth_date', values: ['37'], electionId: ID };
+    expect(await runTestCommand('matchIdentifiers', payload, { writer })).toMatchObject({
+      type: 'success',
+      data: { type: 'matched', matches: [], unidentified: [] }
+    });
+    expect(writer.matchIdentifiers).toHaveBeenCalledWith(payload);
+  });
+
   it('logs and answers no identifier when the look-up fails', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     writer.matchIdentifiers.mockResolvedValue({ type: 'failure', code: 'XX000' });
-    const payload = { kind: 'identity_code', values: ['010190-999X'] };
+    const payload = { kind: 'other', values: ['person-999X'] };
     const result = await runTestCommand('matchIdentifiers', payload, { writer });
     expect(result).toMatchObject({ status: 500 });
     expect(JSON.stringify([logged.mock.calls, result])).not.toContain('999X');

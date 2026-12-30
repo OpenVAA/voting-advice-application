@@ -15,6 +15,7 @@ The project's question categories in stored order, each with its questions, thei
 - Import questions and Export questions follow Add category. Import is always enabled; Export is disabled, with its reason, while the project has no category. Each opens its dialog, which never navigates, and focus returns to the button when it closes. A saved import reloads the list and says what it created and updated in the page banner; an export names its file, its counts and the images it left out there.
 - Add category, the page's focal action, opens the new-category page; it is shown whenever the list was read, and again in the empty state of a project with no category. After a category is created the page says so. Each category header has Edit category, which opens the category's page.
 - Each category header's first action is Add question, described by the category's heading, which opens the new-question page with the category chosen; an empty category offers it again in its empty state. Each question's name is a link to its editor, and is plain text in reorder mode.
+- What a language model or a connected program wrote and nobody has approved yet is reviewed below the list, in `AiDraftReview`; the section is absent while there is none, and stays once shown, so its outcome is announced.
 - After a question is deleted focus moves to its category heading, or to the total line when that heading is not listed; after a category is deleted, to the next category's heading, or to Add category when there is none.
 - The page banner is always mounted, so an outcome written into it is announced; a refusal is shown in an alert banner below it. When the filters are set and a write takes the item out of the list, the banner says so and focus moves to the item's category heading, or to the total line when the category is no longer listed either.
 - Reorder questions enters reorder mode, held in page state, not the URL. It is absent when the project has no category and disabled, with its reason, while a filter is set, since the order covers every question. In reorder mode the filters, the total line, Add category and every action give way to the instructions above the list and, after it, the kit's save row with Discard new order left of Save order, which stays at the bottom of the window while the list is on screen; each category and question has a drag handle, Move up and Move down, and questions move only within their own category. Sections and rows are rendered by position, so a focused Move button keeps focus. Each move, by button or by drag, is announced in an assertive live region that is always mounted; after a button move focus stays on the moved item's button of the same direction, else its other one, and after a drop it goes to the dropped item's Move up, else its Move down.
@@ -29,6 +30,7 @@ The project's question categories in stored order, each with its questions, thei
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FilterBar } from '#lib/admin/components/filterBar/index.ts';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
+  import { AiDraftReview } from '#lib/admin/components/languageFeatures/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { DeleteQuestionBody, QuestionCategorySection } from '#lib/admin/questions/components/index.ts';
@@ -77,6 +79,13 @@ The project's question categories in stored order, each with its questions, thei
   const query = $derived(parseQuestionListQuery(new URLSearchParams(page.url.search)));
   const list = $derived(buildQuestionList({ categories: data.categories, questions: data.questions, query }));
   const filtered = $derived(hasActiveFilter(query));
+
+  let hadDrafts = false;
+  /** Whether the review of drafts is shown: from the first draft on, also after the last one is reviewed. */
+  const reviewShown = $derived.by(() => {
+    if (data.drafts?.length !== 0) hadDrafts = true;
+    return hadDrafts;
+  });
 
   /** The elections and constituencies the filters choose from, the root layout's; none when they could not be read. */
   const scopeChoices = $derived(scopeChoicesOf(data.electionData, data.constituencyData));
@@ -801,6 +810,10 @@ The project's question categories in stored order, each with its questions, thei
               {emptyAction} />
           {/each}
         </div>
+      {/if}
+
+      {#if reviewShown}
+        <AiDraftReview drafts={data.drafts} data-testid="admin-questions-drafts" />
       {/if}
     {/if}
   </div>

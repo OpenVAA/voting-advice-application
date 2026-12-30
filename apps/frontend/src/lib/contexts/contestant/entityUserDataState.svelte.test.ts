@@ -1988,31 +1988,37 @@ describe('entityUserDataState — the write queue, saveAnswers and resetUnsaved(
     expect(store.unsavedProperties).toEqual(['firstName']);
   });
 
-  it.each(['answersLocked', 'storageFull'] as const)(
-    'answers %s and keeps the draft and the staged properties when the property write is refused for it',
-    async (type) => {
+  const REFUSALS = [
+    { type: 'answersLocked' },
+    { type: 'storageFull' },
+    { type: 'fileTooLarge', maxBytes: 1024 }
+  ] as const;
+
+  it.each(REFUSALS)(
+    'answers $type and keeps the draft and the staged properties when the property write is refused for it',
+    async (refusal) => {
       const { store, updateEntityProperties } = setup();
-      updateEntityProperties.mockResolvedValueOnce({ type });
+      updateEntityProperties.mockResolvedValueOnce(refusal);
       store.setAnswer('q1', { value: 1 });
       store.setProperty('candidate', 'firstName', 'Ada');
       flushSync();
-      expect(await store.save()).toEqual({ type });
+      expect(await store.save()).toEqual(refusal);
       flushSync();
       expect(store.unsavedQuestionIds).toEqual(['q1']);
       expect(store.unsavedProperties).toEqual(['firstName']);
     }
   );
 
-  it.each(['answersLocked', 'storageFull'] as const)(
-    'answers %s, writes no property and keeps everything when the answer write is refused for it',
-    async (type) => {
+  it.each(REFUSALS)(
+    'answers $type, writes no property and keeps everything when the answer write is refused for it',
+    async (refusal) => {
       const { store, updateAnswers, updateEntityProperties } = setup();
-      updateAnswers.mockResolvedValue({ type });
+      updateAnswers.mockResolvedValue(refusal);
       store.setAnswer('q1', { value: 1 });
       store.setProperty('candidate', 'firstName', 'Ada');
       flushSync();
-      expect(await store.saveAnswers(['q1'])).toEqual({ type });
-      expect(await store.save()).toEqual({ type });
+      expect(await store.saveAnswers(['q1'])).toEqual(refusal);
+      expect(await store.save()).toEqual(refusal);
       flushSync();
       expect(updateEntityProperties).not.toHaveBeenCalled();
       expect(store.unsavedQuestionIds).toEqual(['q1']);

@@ -38,6 +38,8 @@ test.describe.configure({ mode: 'serial' });
 const ELECTION = 'Archipelago council election';
 const PARISH_ELECTION = 'Parish election';
 const GROUP = 'Islands';
+const CONTROLLER = 'Archipelago Election Office';
+const PRIVACY_ADDRESS = 'privacy@example.org';
 const ISLANDS = ['east-island', 'west-island'] as const;
 const TABLES = ['elections', 'constituency_groups', 'constituencies', 'question_categories', 'questions'] as const;
 
@@ -152,6 +154,14 @@ const LATER_STEPS: ReadonlyArray<WizardStep> = [
       await page.getByTestId('admin-setup-registration-candidate').check();
       await page.getByTestId('admin-setup-registration-candidate-email').check();
     }
+  },
+  {
+    name: 'admin-setup-privacy',
+    contentTestId: 'admin-setting-privacy.contactEmail',
+    answer: async (page) => {
+      await page.getByTestId('admin-setting-privacy.controllerName').fill(CONTROLLER);
+      await page.getByTestId('admin-setting-privacy.contactEmail').fill(PRIVACY_ADDRESS);
+    }
   }
 ];
 
@@ -181,6 +191,7 @@ async function refuseElections(page: Page): Promise<void> {
 /** Wait for the page after a setup, once it has taken `created` out of its address. */
 async function expectSetUp(page: Page): Promise<void> {
   await expect(page.getByTestId('admin-setup-workbook')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await expect(page.getByTestId('admin-setup-next-privacy')).toHaveAttribute('href', /\/settings\/privacy$/);
   await expect(page).not.toHaveURL(/created/);
 }
 
@@ -253,6 +264,10 @@ test('the wizard asks for what is missing and sets the project up', async ({ pag
     { name: inEveryLocale(ELECTION), nomination_shape: 'organization_list_and_independents' }
   ]);
   expect(await svc.rowsOf('constituency_groups')).toMatchObject([{ name: inEveryLocale(GROUP) }]);
+  expect((await svc.getAppSettings())?.privacy).toMatchObject({
+    controllerName: CONTROLLER,
+    contactEmail: PRIVACY_ADDRESS
+  });
 });
 
 test('the wizard taken again replaces what it made, and keeps the election that stays', async ({ page }) => {
@@ -269,6 +284,7 @@ test('the wizard taken again replaces what it made, and keeps the election that 
   await fillNames(page, 'admin-setup-group-districts-2', 'Parishes');
   await nextStep(page);
   await nextStep(page);
+  await nextStep(page);
   await page.getByTestId('admin-setup-next').click();
   await expect(page.getByTestId('admin-setup-workbook')).toBeVisible({ timeout: TIMEOUTS.slowPage });
   expect(await externalIdsOf('constituency_groups')).toEqual(['districts-1', 'districts-2']);
@@ -282,6 +298,8 @@ test('the wizard taken again replaces what it made, and keeps the election that 
   await page.getByTestId('admin-setup-arrangement-shared').check();
   await fillNames(page, 'admin-setup-group-districts', GROUP);
   await nextStep(page);
+  await nextStep(page);
+  await expect(page.getByTestId('admin-setting-privacy.controllerName')).toHaveValue(CONTROLLER);
   await nextStep(page);
   await page.getByTestId('admin-setup-next').click();
   await expect(page.getByTestId('admin-setup-workbook')).toBeVisible({ timeout: TIMEOUTS.slowPage });

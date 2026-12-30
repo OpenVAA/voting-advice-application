@@ -3,6 +3,8 @@
 
 After the two dynamic texts it shows a section on usage data, `privacy.usageData.title` and `privacy.usageData.content.gated` or `privacy.usageData.content.free` by the consent mode (`projection.consentMode`), when `analytics.trackEvents` is on and analytics is active (`projection.active` of the app context's `analyticsPolicy`). The keys are not dynamic, so an override of the dynamic texts does not remove the section. The visitor's own Global Privacy Control signal does not hide it: the terms are the same for every user.
 
+Last it shows a section on artificial intelligence, `privacy.aiProcessing.title` and `privacy.aiProcessing.content`, when the publisher has turned on `privacy.aiProcessing`.
+
 ### Dynamic component
 
 Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
@@ -44,6 +46,7 @@ A dynamic text shown in another language than the page carries that language as 
   const showUsageData = $derived(
     ctx.appSettings.analytics.trackEvents && ctx.analyticsPolicy.current.projection.active
   );
+  const showAiProcessing = $derived(ctx.appSettings.privacy?.aiProcessing === true);
 </script>
 
 {#if t('dynamic.contestantAppPrivacy.registryStatement.title') && registryStatement}
@@ -75,6 +78,14 @@ A dynamic text shown in another language than the page carries that language as 
           ? t('privacy.usageData.content.gated')
           : t('privacy.usageData.content.free')}
       </p>
+    </div>
+  </section>
+{/if}
+{#if showAiProcessing}
+  <section data-testid="terms-ai-processing">
+    <h2>{t('privacy.aiProcessing.title')}</h2>
+    <div class="prose">
+      <p>{t('privacy.aiProcessing.content')}</p>
     </div>
   </section>
 {/if}

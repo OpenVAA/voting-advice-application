@@ -35,6 +35,7 @@
       "required": "Vælg, hvordan du vil registrere dig."
     },
     "passwordValidation": {
+      "contextWord": "Undgå at bruge tjenestens navn i adgangskoden",
       "length": "Mindst {minPasswordLength} tegn",
       "lowercase": "Lille bogstav",
       "number": "Tal",

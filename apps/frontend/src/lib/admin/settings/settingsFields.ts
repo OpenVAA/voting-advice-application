@@ -43,6 +43,8 @@ export type SettingType =
   /** An http or https address. */
   | 'url'
   | 'email'
+  /** A calendar day, `YYYY-MM-DD`. */
+  | 'date'
   | 'senderName'
   | 'choice'
   | 'choiceList'
@@ -220,6 +222,9 @@ const PREVIEW_CONTENTS = { score: 'adminApp.settings.options.score' } as const s
   TranslationKey
 >;
 
+/** The longest name of a controller. */
+export const CONTROLLER_NAME_MAX_LENGTH = 200;
+
 /** The groups, in the order they are listed. */
 export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
   {
@@ -263,6 +268,34 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
     fields: [
       appField('admin.email', 'email', { hint: 'adminApp.settings.fields.admin.emailHint' }),
       appField('mail.senderName', 'senderName', { hint: 'adminApp.settings.fields.mail.senderNameHint' })
+    ]
+  },
+  {
+    id: 'privacy',
+    ...APP_GROUP,
+    title: 'adminApp.settings.groups.privacy.title',
+    intro: 'adminApp.settings.groups.privacy.intro',
+    fields: [
+      appField('privacy.controllerName', 'text', {
+        hint: 'adminApp.settings.fields.privacy.controllerNameHint',
+        maxLength: CONTROLLER_NAME_MAX_LENGTH
+      }),
+      appField('privacy.contactEmail', 'email', { hint: 'adminApp.settings.fields.privacy.contactEmailHint' }),
+      appField('privacy.dataProtectionOfficer', 'text', { maxLength: 200 }),
+      appField('privacy.supervisoryAuthority', 'text', {
+        hint: 'adminApp.settings.fields.privacy.supervisoryAuthorityHint',
+        maxLength: 200
+      }),
+      appField('privacy.supervisoryAuthorityUrl', 'url', { maxLength: 2000 }),
+      appField('privacy.processors', 'localized', {
+        hint: 'adminApp.settings.fields.privacy.processorsHint',
+        multiline: true,
+        maxLength: 5000
+      }),
+      appField('privacy.aiProcessing', 'boolean', { hint: 'adminApp.settings.fields.privacy.aiProcessingHint' }),
+      appField('privacy.deleteContestantDataOn', 'date', {
+        hint: 'adminApp.settings.fields.privacy.deleteContestantDataOnHint'
+      })
     ]
   },
   {

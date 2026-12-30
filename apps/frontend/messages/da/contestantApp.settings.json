@@ -1,10 +1,22 @@
 {
   "contestantApp.settings": {
+    "deleteAccount": {
+      "confirm": "Ja, slet min konto",
+      "error": "Din konto kunne ikke slettes. Prøv igen, eller kontakt support.",
+      "info": "Dette sletter din loginkonto og alt, der er gemt sammen med den. Din offentlige profil og dine svar bliver, indtil udgiveren af valgtesten fjerner dem: bed om det via support. Dette kan ikke fortrydes.",
+      "refused": "Denne konto administrerer også tjenesten, så den kan ikke slettes her. Kontakt support.",
+      "start": "Slet min konto",
+      "title": "Slet din konto"
+    },
     "emailDescription": "Vi bruger denne e-mail til at kontakte dig og til nulstilling af adgangskode. Den vises ikke på din offentlige profil.",
     "emailPendingInfo": "Denne adresse er ikke bekræftet endnu. Indtil du åbner linket, vi sendte til den, skal du logge ind med BankID.",
     "ingress": "Disse indstillinger påvirker kun, hvordan du bruger denne app. Oplysninger du angiver her, vises ikke offentligt.",
     "mailLanguage": "E-mails til dig sendes på det sprog, du sidst brugte denne app på.",
     "password": {
+      "current": "Nuværende adgangskode",
+      "currentInfo": "Ikke nødvendig, hvis du loggede ind med et link, vi sendte dig på e-mail.",
+      "currentRequired": "Indtast din nuværende adgangskode for at ændre den.",
+      "currentWrong": "Den nuværende adgangskode er ikke rigtig.",
       "update": "Opdater adgangskode",
       "updated": "Adgangskoden er opdateret!"
     },

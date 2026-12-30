@@ -27,6 +27,7 @@
       "./messages/{locale}/adminApp.project.json",
       "./messages/{locale}/adminApp.questionInfo.json",
       "./messages/{locale}/adminApp.questions.json",
+      "./messages/{locale}/adminApp.secondFactor.json",
       "./messages/{locale}/adminApp.support.json",
       "./messages/{locale}/adminApp.settings.json",
       "./messages/{locale}/adminApp.setup.json",

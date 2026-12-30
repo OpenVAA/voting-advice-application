@@ -12,7 +12,8 @@ import {
   MAX_PAGEVIEW_DURATION_MS,
   MAX_VISIT_ID_SKEW_MS,
   PAGEVIEW_DURATION_ROUNDING_MS,
-  RELAY_PATH
+  RELAY_PATH,
+  SENSITIVE_EVENT_TIME_ROUNDING_MS
 } from '#lib/analytics/constants.ts';
 import { inBatches, SAMPLE_ID, SAMPLE_OTHER_ID, VALID_EVENTS } from '#lib/analytics/events.fixtures.ts';
 import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
@@ -58,7 +59,8 @@ const LOG_CONFIG: AnalyticsConfig = {
   provider: 'log',
   consentMode: 'gated',
   visitIdMode: 'memory',
-  flushIntervalMs: 2000
+  flushIntervalMs: 2000,
+  researchPriorConsent: false
 };
 
 /** The project settings of every case that does not give its own: a project that stores no analytics setting. */
@@ -871,6 +873,16 @@ describe('relay: the research fields', () => {
     expect(find(queued, 'answer')).toMatchObject(RESEARCH);
     expect(find(queued, 'answer')).not.toHaveProperty('visitId');
     expect(find(queued, 'pageview')).not.toHaveProperty('trackingId');
+  });
+
+  it('consent mode free: the time of a sensitive event is rounded down to the hour, and no other time is', async () => {
+    const free = await call(post(researchBatch()), { ...LOG_CONFIG, consentMode: 'free' });
+    const gated = await call(post(researchBatch()), LOG_CONFIG);
+    const hour = SENSITIVE_EVENT_TIME_ROUNDING_MS;
+    const coarse = find(free.queued, 'answer')?.time ?? NaN;
+    expect(coarse % hour).toBe(0);
+    expect((find(gated.queued, 'answer')?.time ?? NaN) - coarse).toBeLessThan(hour + 60000);
+    expect(find(free.queued, 'menu_open')?.time).toBe(find(gated.queued, 'menu_open')?.time);
   });
 
   it('visit-id mode none: both fields are carried and no visit id', async () => {

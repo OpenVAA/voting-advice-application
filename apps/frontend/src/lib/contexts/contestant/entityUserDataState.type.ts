@@ -47,6 +47,7 @@ export type EntityUserDataStateOptions = {
  * - `answerOutsideLimit`: the answer to the question `questionId` names is outside one of its limits. Nothing was stored, the drafts are kept and the questions were read again, so the inputs hold the current limit. Saving again is refused until that answer is corrected.
  * - `answersLocked`: the project's answers are locked. Nothing was stored, and the drafts are kept.
  * - `storageFull`: there is no room for a file of the answers. Nothing was stored, and the drafts are kept.
+ * - `fileTooLarge`: a file of the answers is larger than its question takes, `maxBytes` at most. Nothing was stored, and the drafts are kept.
  * - `failure`: the write could not be confirmed, and the drafts are kept.
  */
 export type SaveAnswersResult =
@@ -55,6 +56,7 @@ export type SaveAnswersResult =
   | { type: 'answerOutsideLimit'; questionId: Id }
   | { type: 'answersLocked' }
   | { type: 'storageFull' }
+  | { type: 'fileTooLarge'; maxBytes: number }
   | { type: 'failure' };
 
 /**
@@ -65,6 +67,7 @@ export type SaveAnswersResult =
  * - `answerOutsideLimit`: the answer to the question `questionId` names is outside one of its limits. Nothing of the save was stored, everything unsaved is kept and the questions were read again, so the inputs hold the current limit. Saving again is refused until that answer is corrected.
  * - `answersLocked`: the project's answers are locked. Every drafted answer and every property it did not store is kept.
  * - `storageFull`: there is no room for the image or another file. Every drafted answer and every property it did not store is kept.
+ * - `fileTooLarge`: the image or another file is larger than its field takes, `maxBytes` at most. Every drafted answer and every property it did not store is kept.
  * - `failure`: the save could not be confirmed. Every unsaved answer and property it did not store is kept, so the save can be made again.
  */
 export type SaveUserDataResult =
@@ -79,6 +82,7 @@ export type SaveUserDataResult =
   | { type: 'answerOutsideLimit'; questionId: Id }
   | { type: 'answersLocked' }
   | { type: 'storageFull' }
+  | { type: 'fileTooLarge'; maxBytes: number }
   | { type: 'failure' };
 
 /**

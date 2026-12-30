@@ -132,15 +132,22 @@ describe('TypeSettings', () => {
     await expectNoAxeViolations(target);
   });
 
-  it.each(['boolean', 'image', 'date'] as const)(
-    '%s: says the type has no settings, with no fieldset',
-    async (type) => {
-      const target = render({ type });
-      expect(target.querySelector('fieldset')).toBeNull();
-      expect(target.textContent?.trim()).toBe(`${S}.none`);
-      await expectNoAxeViolations(target);
-    }
-  );
+  it('image: Largest file, a whole number of bytes up to 20 MiB, with its hint', async () => {
+    const target = render({ type: 'image', settings: { maxUploadBytes: '1048576' } });
+    const field = setting(target, 'maxUploadBytes')!;
+    expect(field.name).toBe('settings.maxUploadBytes');
+    expect([field.min, field.max, field.value]).toEqual(['1048576', '20971520', '1048576']);
+    expect(labelOf(target, field)).toBe(`${S}.maxUploadBytes`);
+    expect(target.textContent).toContain(`${S}.maxUploadBytesHint`);
+    await expectNoAxeViolations(target);
+  });
+
+  it.each(['boolean', 'date'] as const)('%s: says the type has no settings, with no fieldset', async (type) => {
+    const target = render({ type });
+    expect(target.querySelector('fieldset')).toBeNull();
+    expect(target.textContent?.trim()).toBe(`${S}.none`);
+    await expectNoAxeViolations(target);
+  });
 
   it.each(['singleChoiceOrdinal', 'singleChoiceCategorical'] as const)('%s: shows no settings', (type) => {
     const target = render({ type });

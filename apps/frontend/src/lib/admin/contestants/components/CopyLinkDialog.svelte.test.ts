@@ -38,7 +38,7 @@ vi.mock('$app/navigation', () => ({
 const CopyLinkDialog = (await import('./CopyLinkDialog.svelte')).default;
 
 const TEST_ID = 'copy';
-const LINK = 'https://vaa.example.test/en/auth/confirm?token_hash=abc&type=recovery';
+const LINK = 'https://vaa.example.test/en/auth/confirm?type=recovery#token_hash=abc';
 
 let restoreDialogs: () => void;
 let teardown: Array<() => void> = [];

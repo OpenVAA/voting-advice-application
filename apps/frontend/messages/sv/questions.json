@@ -1,6 +1,7 @@
 {
   "questions": {
     "additionalActions": "Ytterligare åtgärder för denna fråga",
+    "aiGenerated": "Skriven med hjälp av AI och granskad av utgivaren.",
     "answers": {
       "bothHaventAnswered": "Varken du eller {entity} har svarat på denna fråga",
       "entityHasntAnswered": "{entity} har inte svarat på denna fråga",

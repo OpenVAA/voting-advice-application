@@ -2,6 +2,25 @@ export const minPasswordLength = 8;
 /** Number of character repetitions not allowed */
 const repetitionLimit = 4;
 
+/** The shortest word the context-word rule looks for: a shorter one would refuse too many ordinary passwords. */
+const minContextWordLength = 4;
+/** Words about this product that a password must not contain, whatever the deployment is called. */
+export const productContextWords = ['openvaa', 'vaalikone', 'valkompass', 'valgkompas'];
+
+/**
+ * Checks if the given password contains one of the context words, compared without case.
+ *
+ * @param password - The password to check.
+ * @param contextWords - Names and phrases of the deployment; each is split into its words, and words shorter than four characters are not looked for.
+ * @returns `true` if the password contains such a word, `false` otherwise.
+ */
+function containsContextWord(password: string, contextWords: ReadonlyArray<string>): boolean {
+  const lower = password.toLowerCase();
+  return [...productContextWords, ...contextWords]
+    .flatMap((phrase) => phrase.toLowerCase().split(/[^\p{L}\p{N}]+/u))
+    .some((word) => word.length >= minContextWordLength && lower.includes(word));
+}
+
 export interface ValidationDetail {
   /** True if requirement is valid. Otherwise false */
   status: boolean;
@@ -53,13 +72,18 @@ function containsCharacter(password: string, condition: (char: string) => boolea
 }
 
 /**
- * Validates the given password and username according to the defined rules. Only the length and the absence of the username are enforced. The four character classes are shown and count towards the password's strength, but none is required, so the suggestions browsers and password managers make, passphrases among them, are accepted.
+ * Validates the given password and username according to the defined rules. Only the length and the absence of the username and of the context words are enforced. The four character classes are shown and count towards the password's strength, but none is required, so the suggestions browsers and password managers make, passphrases among them, are accepted.
  *
  * @param password - The password to validate.
  * @param username - The username the password must not contain.
+ * @param contextWords - Names of the deployment the password must not contain.
  * @returns The validation details for each rule.
  */
-function passwordValidation(password: string, username: string): Record<string, ValidationDetail> {
+function passwordValidation(
+  password: string,
+  username: string,
+  contextWords: ReadonlyArray<string>
+): Record<string, ValidationDetail> {
   // Construct the validation object with all requirements
   const result: Record<string, ValidationDetail> = {
     length: {
@@ -90,6 +114,12 @@ function passwordValidation(password: string, username: string): Record<string, 
     username: {
       status: username === '' || !password.toLowerCase().includes(username.toLowerCase()),
       message: 'contestantApp.register.passwordValidation.username',
+      negative: true,
+      enforced: true
+    },
+    contextWord: {
+      status: !containsContextWord(password, contextWords),
+      message: 'contestantApp.register.passwordValidation.contextWord',
       negative: true,
       enforced: true
     },
@@ -124,10 +154,15 @@ function isValid(validation: Record<string, ValidationDetail>): boolean {
  *
  * @param password - The password to validate.
  * @param username - The username the password must not contain. Default: `''`
+ * @param contextWords - Names of the deployment, such as the application's name, that the password must not contain beside `productContextWords`. Default: none
  * @returns The validation status and the details for each requirement.
  */
-export function validatePasswordDetails(password: string, username = ''): PasswordValidation {
-  const validation = passwordValidation(password, username);
+export function validatePasswordDetails(
+  password: string,
+  username = '',
+  contextWords: ReadonlyArray<string> = []
+): PasswordValidation {
+  const validation = passwordValidation(password, username, contextWords);
   return {
     status: isValid(validation),
     details: validation

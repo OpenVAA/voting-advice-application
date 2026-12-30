@@ -7,6 +7,7 @@
  *  - expectHostModeRun()                       — the run names its tenant and central hosts, and the central host serves no voter page.
  *  - theOneCentralLink(email, subject, shape)  — the one link of the one mail an address holds, on the central origin.
  *  - mapSubdomain(projectId, label)            — give a project a verified subdomain host; answers the host.
+ *  - setAdminSecondFactor(value)               — set who the deployment asks for a second factor; answers the value it replaced.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`. No link or token is logged.
  */
@@ -73,4 +74,25 @@ export async function mapSubdomain(projectId: string, label: string): Promise<st
   );
   if (error) throw new Error(`mapSubdomain: test_project_subdomain_set failed for ${label}: ${error.message}`);
   return String(host);
+}
+
+/** Who the deployment asks for a second factor: the holders of a global grant alone, or every administrator. */
+export type AdminSecondFactor = 'global' | 'all';
+
+/**
+ * Set who the deployment asks for a second factor. The wrapper installs the database function this calls for a host-mode run alone, and puts the value the run began with back at its end; a test that changes the value puts the answered one back itself, so that the tests after it meet the value they were written for.
+ *
+ * @param value - The value of `private.deployment_settings.admin_second_factor`.
+ * @returns The value it replaced.
+ */
+export async function setAdminSecondFactor(value: AdminSecondFactor): Promise<AdminSecondFactor> {
+  const { data: replaced, error } = await createServiceRoleClient(supabaseUrl(), supabaseSecretKey()).rpc(
+    'test_admin_second_factor_set',
+    { p_value: value }
+  );
+  if (error)
+    throw new Error(`setAdminSecondFactor: test_admin_second_factor_set failed for ${value}: ${error.message}`);
+  if (replaced !== 'global' && replaced !== 'all')
+    throw new Error(`setAdminSecondFactor: test_admin_second_factor_set answered ${String(replaced)}`);
+  return replaced;
 }

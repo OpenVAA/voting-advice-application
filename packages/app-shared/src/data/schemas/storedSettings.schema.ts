@@ -319,6 +319,24 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
       })
       .optional(),
     /**
+     * `privacy` holds the publisher's own facts for the privacy pages. The lengths bound what a page prints.
+     */
+    privacy: z
+      .strictObject({
+        controllerName: z.string().max(200).optional(),
+        contactEmail: z.email().optional(),
+        dataProtectionOfficer: z.string().max(200).optional(),
+        supervisoryAuthority: z.string().max(200).optional(),
+        supervisoryAuthorityUrl: z
+          .url({ protocol: /^https?$/ })
+          .max(2000)
+          .optional(),
+        processors: LocalizedStringSchema.optional(),
+        aiProcessing: z.boolean().optional(),
+        deleteContestantDataOn: z.iso.date().optional()
+      })
+      .optional(),
+    /**
      * `ext` is the member a downstream deployment owns: any JSON object, whose inner keys are the downstream's own and are not checked. Upstream never reads or writes it. It is as public as the rest of the row (voters read it), so it never holds a secret. The write route is the one `DynamicSettings.ext` names. A value that is not an object fails at the path `ext`, and partial preserve drops `ext` alone.
      */
     ext: z.record(z.string(), z.json()).optional()

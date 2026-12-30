@@ -37,6 +37,12 @@ export const VALID_EVENTS = {
       duration: 12_300
     }
   },
+  adminAiDrafts_reviewed: {
+    name: 'adminAiDrafts_reviewed',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { decision: 'approve', kind: 'arguments' }
+  },
   adminBranding_saved: {
     name: 'adminBranding_saved',
     ago: 200,
@@ -109,6 +115,12 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { action: 'allow', access: 'read' }
   },
+  adminSecondFactor_changed: {
+    name: 'adminSecondFactor_changed',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { action: 'setUp' }
+  },
   adminSettings_saved: {
     name: 'adminSettings_saved',
     ago: 200,
@@ -153,6 +165,7 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { choice: 'device', from: 'beforeQuestions' }
   },
+  contestantAccount_deleted: { name: 'contestantAccount_deleted', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   contestantAnswer_saved: {
     name: 'contestantAnswer_saved',
     ago: 300,

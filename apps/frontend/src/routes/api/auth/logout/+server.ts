@@ -16,6 +16,8 @@ import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
  *
  * A failed sign-out is answered with status 502 and a failure. The auth client may or may not have removed the session by then: it has when the auth service's answer is what failed, and has not when the session could not be read to begin with. So a caller must not take the user for signed out.
  *
+ * A sign-out that succeeded tells the browser to drop what it cached from this origin (`Clear-Site-Data: "cache"`), so that Back shows no signed-in page. Storage and cookies are left: the origin may also hold a voter's saved answers and consent.
+ *
  * @returns A json `Response` with a `DataApiActionResult`.
  */
 export async function POST(event: RequestEvent): Promise<Response> {
@@ -25,5 +27,5 @@ export async function POST(event: RequestEvent): Promise<Response> {
     log.error(`[auth/logout] sign-out failed: ${error.name}`);
     return json({ ok: false, type: 'failure' } as DataApiActionResult, { status: 502 });
   }
-  return json({ ok: true, type: 'success' } as DataApiActionResult);
+  return json({ ok: true, type: 'success' } as DataApiActionResult, { headers: { 'clear-site-data': '"cache"' } });
 }

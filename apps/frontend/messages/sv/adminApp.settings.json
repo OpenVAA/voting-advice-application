@@ -71,6 +71,10 @@
       "analytics": {
         "title": "Statistik",
         "intro": "Vad som räknas om användningen av apparna."
+      },
+      "privacy": {
+        "title": "Dataskyddsuppgifter",
+        "intro": "Vem som ansvarar för personuppgifterna. Integritetssidorna visar dessa vid sidan av det som apparna härleder ur de övriga inställningarna. Sidorna räknar dessutom upp de tjänster som behandlar uppgifterna och läsarens rättigheter; vill du uttrycka dem med andra ord ändrar du texterna under ”privacy.details” på sidan Texter."
       }
     },
     "fields": {
@@ -223,7 +227,7 @@
         "trackEvents": "Räkna även vad besökarna gör",
         "trackEventsHint": "Utan detta räknas bara sidvisningar.",
         "consentMode": "Samtycke",
-        "consentModeHint": "Klarlägg den rättsliga grunden innan du räknar utan samtycke.",
+        "consentModeHint": "Räkning utan att fråga skickar också väljarens svar, utan koppling till varandra och med tiden avrundad till hel timme. En forskningsidentifierare skickas ändå först när väljaren har samtyckt. Klarlägg den rättsliga grunden innan du väljer detta.",
         "visitIdMode": "Besöks-id"
       },
       "frontPage": {
@@ -243,6 +247,22 @@
       "video": {
         "waitingLoop": "Spela videons vänteslinga tills väljaren trycker på spela",
         "startMode": "Hur en video utan vänteslinga startar"
+      },
+      "privacy": {
+        "controllerName": "Personuppgiftsansvarig",
+        "controllerNameHint": "Organisationen som ansvarar för personuppgifterna.",
+        "contactEmail": "Adress för dataskyddsfrågor",
+        "contactEmailHint": "Om fältet är tomt visas kontaktadressen.",
+        "dataProtectionOfficer": "Dataskyddsombud",
+        "supervisoryAuthority": "Dataskyddsmyndighet",
+        "supervisoryAuthorityHint": "Myndigheten som en person kan klaga hos.",
+        "supervisoryAuthorityUrl": "Myndighetens webbadress",
+        "processors": "Övriga personuppgiftsbiträden",
+        "processorsHint": "Företagen som behandlar uppgifterna åt dig, till exempel för drift, e-post och analys, och var de gör det.",
+        "aiProcessing": "AI-verktyg behandlar kandidaternas texter",
+        "aiProcessingHint": "Slå på detta innan du använder AI-verktygen. Kandidatappens integritetssida berättar då om det.",
+        "deleteContestantDataOn": "Radera kandidaternas konton och kontaktuppgifter den",
+        "deleteContestantDataOnHint": "Från och med den här dagen raderas kandidaternas och partiernas inloggningskonton, inbjudningar, meddelanden som skickats till dem och responsen. Publicerade svar finns kvar. Lämna tomt för att behålla allt."
       },
       "answerSaving": {
         "prompt": "Fråga väljarna om svaren ska sparas",
@@ -401,11 +421,14 @@
       "locked": "Kandidater och partier kan inte längre ändra något, och ingen kan registrera sig.",
       "registration": "Öppna inbjudningar av ett slag som du tagit bort slutar fungera tills det tillåts igen.",
       "analyticsOff": "Användningen av apparna räknas inte längre, inte heller sidvisningar.",
-      "consentFree": "Väljarna tillfrågas inte om samtycke: vad de gör i appen räknas utan att fråga."
+      "consentFree": "Väljarna tillfrågas inte om samtycke: vad de gör i appen räknas utan att fråga.",
+      "deleteContestantData": "Från och med den här dagen kan kandidater och partier inte längre registrera sig eller bjudas in, och deras inloggningskonton, inbjudningar, meddelanden som skickats till dem och responsen raderas. Detta kan inte ångras.",
+      "deleteContestantDataNow": "Den här dagen har redan kommit: raderingen görs vid nästa nattliga rensning."
     },
     "errors": {
       "number": "Skriv ett heltal.",
       "tooSmall": "Talet måste vara minst {min}.",
+      "date": "Skriv ett datum, till exempel 2027-06-30.",
       "email": "Skriv en e-postadress, till exempel name@example.org.",
       "url": "Skriv en adress som börjar med https://.",
       "senderName": "Namnet kan inte användas på e-post. Använd bokstäver, siffror och mellanslag och håll det kort.",

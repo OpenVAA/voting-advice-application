@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { createServiceRoleClient } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
-import { createAdminForgotPasswordPage } from '../../fixtures/admin/admin-account-flows';
+import { createAdminForgotPasswordPage, setUpSecondFactor } from '../../fixtures/admin/admin-account-flows';
 import { createAdminContestantPage } from '../../fixtures/admin/adminContestants.fixture';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
 import { createNominationsPanel } from '../../fixtures/admin/adminNominationsPanel.fixture';
 import { createAdminSetPasswordGate } from '../../fixtures/admin/adminSetPasswordGate.fixture';
 import { createContestantActAsBanner } from '../../fixtures/contestant/contestantActAsBanner.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
-import { expectHostModeRun, theOneCentralLink } from '../../fixtures/host-mode/hostMode.fixture';
+import { expectHostModeRun, setAdminSecondFactor, theOneCentralLink } from '../../fixtures/host-mode/hostMode.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
 import { TIMEOUTS } from '../../helpers';
-import { rpcAs, signInWithPassword } from '../../utils/authApi';
+import { rpcAs, signInWithSecondFactor } from '../../utils/authApi';
 import { assertAxeScan } from '../../utils/axeScan';
 import {
   ADMIN_ACROSS_HOSTS_ADDRESS_PREFIX as ADDRESS_PREFIX,
@@ -27,6 +27,7 @@ import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
+import type { AdminSecondFactor } from '../../fixtures/host-mode/hostMode.fixture';
 
 /**
  * # The Admin App's flows that cross hosts
@@ -43,12 +44,13 @@ import type { Page } from '@playwright/test';
  * 7. While the Contestant App is closed, an administrator still signs in on the project host from a contestant's link and acts as the contestant, and a visitor who opens the sign-in page there is shown the maintenance page.
  * 8. An administrator signed in on the project host who opens a contestant that does not exist is led to the central host's contestants.
  * 9. A person invited to administer an account that has no project asks for a mail on the central host, opens its link and is asked for the account's first project; creating it leads to the set-password gate of that project's Admin App, and then to its home.
+ * 10. While the deployment asks every administrator for a second factor, an account's administrator with no project and no factor is shown the set-up in place of the start page, also when opening the start page's address, and reaches the start page once the code is given.
  *
  * Each test makes the user it needs, so none depends on another's outcome. Whether a request sent a mail is read from the request's completion witness, never from a fixed wait.
  *
  * ## What it writes
  *
- * Users and invitations under the spec's address prefix, removed before and after with their grants; `afterAll` asserts that nothing is left. It reads one candidate of the base dataset and changes nothing of it. Test 9 makes an account named after the prefix, with the project created in it, and removes both. Test 7 closes the Contestant App in the project's settings and opens it again, in the test's own hook and once more in `afterAll`.
+ * Users and invitations under the spec's address prefix, removed before and after with their grants; `afterAll` asserts that nothing is left. It reads one candidate of the base dataset and changes nothing of it. Tests 9 and 10 each make an account named after the prefix, test 9 with the project created in it, and both are removed. Test 10 sets the deployment's `admin_second_factor` to `all` and puts the value it replaced back in the test's own hook. Test 7 closes the Contestant App in the project's settings and opens it again, in the test's own hook and once more in `afterAll`.
  *
  * Rigidity contract: hard assertions only, none soft, none inside a try-catch or a swallowed promise. No token, link or password is logged.
  */
@@ -72,12 +74,18 @@ test.use({ baseURL: centralOrigin });
 const ACCOUNT_NAME = `${ADDRESS_PREFIX}account`;
 const START_LABEL = 'admin-start';
 
+/** The account of the second-factor test, which gets no project. */
+const SECOND_FACTOR_ACCOUNT_NAME = `${ADDRESS_PREFIX}second-factor-account`;
+
 const service = createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
 
-/** Remove the account of the start page's test with every project in it. */
+/** Remove the spec's two accounts with every project in them. */
 async function removeAccount(): Promise<void> {
-  const { data, error } = await service.from('accounts').select('id').eq('name', ACCOUNT_NAME);
-  if (error) throw new Error(`reading the test account failed: ${error.message}`);
+  const { data, error } = await service
+    .from('accounts')
+    .select('id')
+    .in('name', [ACCOUNT_NAME, SECOND_FACTOR_ACCOUNT_NAME]);
+  if (error) throw new Error(`reading the test accounts failed: ${error.message}`);
   for (const { id } of data) {
     const projects = await service.from('projects').delete().eq('account_id', id);
     const account = await service.from('accounts').delete().eq('id', id);
@@ -86,20 +94,26 @@ async function removeAccount(): Promise<void> {
   }
 }
 
+/** Make an account with no project; answers its id. */
+async function createAccount(name: string): Promise<string> {
+  const { data: account, error } = await service.from('accounts').insert({ name }).select('id').single();
+  if (error) throw new Error(`creating the test account failed: ${error.message}`);
+  return account.id;
+}
+
 /** Make the account of the start page's test, with no project, and invite an address to administer it, as a global admin. */
 async function accountInviting(email: string): Promise<string> {
-  const { data: account, error } = await service.from('accounts').insert({ name: ACCOUNT_NAME }).select('id').single();
-  if (error) throw new Error(`creating the test account failed: ${error.message}`);
+  const accountId = await createAccount(ACCOUNT_NAME);
   const operator = await flow.createUserWithPassword();
   const operatorId = (await new SupabaseAdminClient().getAuthUserByEmail(operator.email))?.id;
   const granted = await service
     .from('grants')
     .insert({ user_id: String(operatorId), scope: 'global', role: 'admin', target_type: null, target_id: null });
   if (granted.error) throw new Error(`the operator's grant failed: ${granted.error.message}`);
-  const { accessToken } = await signInWithPassword(operator);
-  const { status } = await rpcAs('invite_account_admin', { p_account_id: account.id, p_email: email }, accessToken);
+  const { accessToken } = await signInWithSecondFactor(operator);
+  const { status } = await rpcAs('invite_account_admin', { p_account_id: accountId, p_email: email }, accessToken);
   expect(status, 'the invitation').toBe(200);
-  return account.id;
+  return accountId;
 }
 
 test.beforeAll(async () => {
@@ -363,4 +377,42 @@ test('admin across hosts: a person invited to an account with no project creates
   await gate.setPassword(freshPassword());
   const { data: project } = await service.from('projects').select('id').eq('account_id', accountId).single();
   await createAdminLoginPage(page).expectProjectHome({ origin: centralOrigin, projectId: String(project?.id) });
+});
+
+test.describe('admin across hosts: the deployment asks every administrator for a second factor', () => {
+  let replaced: AdminSecondFactor | undefined;
+
+  test.beforeEach(async () => {
+    replaced = await setAdminSecondFactor('all');
+  });
+
+  test.afterEach(async () => {
+    if (replaced) await setAdminSecondFactor(replaced);
+    replaced = undefined;
+  });
+
+  test('admin across hosts: an account administrator with no project sets up a second factor before the start page', async ({
+    page
+  }) => {
+    const { email, password } = await flow.createUserWithPassword();
+    await new SupabaseAdminClient().grantAccount(email, await createAccount(SECOND_FACTOR_ACCOUNT_NAME), 'admin');
+
+    const loginPage = createAdminLoginPage(page);
+    await loginPage.goToPage(LOCALE);
+    await loginPage.login(email, password);
+    const gate = page.getByTestId(testIds.admin.secondFactor.gate);
+    const startPage = page.getByTestId(testIds.admin.start.page);
+    await expect(gate, 'the second-factor view after the sign-in').toBeVisible({ timeout: TIMEOUTS.slowPage });
+    await expect(startPage, 'the start page while the code is owed').toHaveCount(0);
+
+    await page.goto('/admin/start');
+    await expect(gate, "the second-factor view at the start page's address").toBeVisible({
+      timeout: TIMEOUTS.slowPage
+    });
+    await expect(startPage, 'the start page while the code is owed').toHaveCount(0);
+
+    await setUpSecondFactor(page);
+    await expect(startPage).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    await expectAt(page, centralOrigin, '/admin/start', 'the start page');
+  });
 });

@@ -18,7 +18,12 @@ const HOST = 'https://posthog.example';
 const KEY = 'phc_test_key';
 
 /** The settings every configuration of this file holds besides the provider; the factory does not read them. */
-const SETTINGS = { consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 } as const;
+const SETTINGS = {
+  consentMode: 'gated',
+  visitIdMode: 'memory',
+  flushIntervalMs: 2000,
+  researchPriorConsent: false
+} as const;
 
 /**
  * Stand-in dependencies that record what a provider does with them.

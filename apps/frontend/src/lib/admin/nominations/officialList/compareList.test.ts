@@ -72,7 +72,7 @@ const DATA: OfficialListData = {
   ]
 };
 
-const HEADER = ['Number', 'Name', 'Personal ID', 'Constituency', 'Party'];
+const HEADER = ['Number', 'Name', 'Identifier', 'Constituency', 'Party'];
 
 function compare(table: Array<Array<string>>, input: Partial<CompareInput> = {}, header = HEADER) {
   const list: ListTable = { header, rows: table };
@@ -91,9 +91,9 @@ function compare(table: Array<Array<string>>, input: Partial<CompareInput> = {},
 
 function byCode(...ids: Array<[number, string]>) {
   return {
-    matches: { identity_code: new Map(ids.map(([index, id]) => [index, [id]])) },
+    matches: { other: new Map(ids.map(([index, id]) => [index, [id]])) },
     unidentified: {
-      identity_code: new Set(DATA.candidates.map(({ id }) => id).filter((id) => !ids.some(([, own]) => own === id)))
+      other: new Set(DATA.candidates.map(({ id }) => id).filter((id) => !ids.some(([, own]) => own === id)))
     }
   };
 }
@@ -216,7 +216,7 @@ describe('compareList', () => {
   it('does not suggest for bulk a namesake whose own identity code is another', () => {
     const { rows } = compare([['2', 'Maija Virtanen', 'z', 'North', 'Red Party']], {
       matches: {},
-      unidentified: { identity_code: new Set<string>() }
+      unidentified: { other: new Set<string>() }
     });
     expect(rows[0]).toMatchObject({ status: 'choose', suggestions: [{ candidateId: 'maija', strong: false }, {}] });
   });

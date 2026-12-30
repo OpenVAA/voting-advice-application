@@ -112,6 +112,12 @@ function errorScreen(code: string): string {
 
 const INVALID_STATE = errorScreen('invalid_state');
 
+/** The nonce the provider stub's token carries. */
+const STUB_NONCE = 'n-1';
+
+/** As the nonce cookie's value: the request carries no nonce cookie. */
+const NO_NONCE = '';
+
 /**
  * Build a minimal `RequestEvent` for the GET handler.
  *
@@ -125,9 +131,12 @@ function createEvent(
   initialCookies: Record<string, string> = {},
   { origin = ORIGIN, projectId = PROJECT_ID }: { origin?: string; projectId?: string | null } = {}
 ) {
-  const store = new Map(Object.entries(initialCookies));
+  // Every flow carries the nonce the provider stub answers with, unless the test names the cookie itself; `NO_NONCE` leaves it out.
+  const flowCookies: Record<string, string> = { [COOKIE.oidcNonce]: STUB_NONCE, ...initialCookies };
+  if (flowCookies[COOKIE.oidcNonce] === NO_NONCE) delete flowCookies[COOKIE.oidcNonce];
+  const store = new Map(Object.entries(flowCookies));
   const url = new URL(`${origin}/api/oidc/callback?${query}`);
-  const cookieHeader = Object.entries(initialCookies)
+  const cookieHeader = Object.entries(flowCookies)
     .map(([name, value]) => `${name}=${value}`)
     .join('; ');
   return {
@@ -158,7 +167,7 @@ function stubProvider(provider: IdentityProvider) {
   const exchange = vi.spyOn(provider, 'exchangeCodeForToken').mockResolvedValue({ idToken: 'test.id.token' });
   vi.spyOn(provider, 'getIdTokenClaims').mockResolvedValue({
     success: true,
-    data: { firstName: 'Test', lastName: 'Candidate', identifier: 'test-sub', extractedClaims: {} }
+    data: { firstName: 'Test', lastName: 'Candidate', identifier: 'test-sub', extractedClaims: {}, nonce: STUB_NONCE }
   });
   return exchange;
 }
@@ -246,13 +255,27 @@ describe('GET /api/oidc/callback', () => {
       expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcNonce, { path: '/' });
     });
 
+    it.each([
+      ['another nonce than the flow was started with', { [COOKIE.oidcNonce]: 'n-2' }],
+      ['a nonce when the browser holds none', { [COOKIE.oidcNonce]: NO_NONCE }]
+    ])('refuses a token that carries %s as invalid_token, registering nobody', async (_name, nonceCookie) => {
+      const event = createEvent(`code=c-1&state=${S1}`, { [COOKIE.oidcState]: S1, ...nonceCookie });
+      await expect(GET(event)).rejects.toMatchObject({
+        status: 303,
+        location: expect.stringContaining('invalid_token')
+      });
+      expect(invoke).not.toHaveBeenCalled();
+      expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcNonce, { path: '/' });
+    });
+
     it('exchanges the code when the state matches, registers the user and sends them to the app root, setting no cookie that holds the token', async () => {
       const event = createEvent(`code=c-1&state=${S1}`, { [COOKIE.oidcState]: S1, [COOKIE.oidcNonce]: 'n-1' });
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: HOME });
       expect(exchange).toHaveBeenCalledTimes(1);
       expect(exchange).toHaveBeenCalledWith({
         authorizationCode: 'c-1',
-        redirectUri: 'http://localhost/api/oidc/callback'
+        redirectUri: 'http://localhost/api/oidc/callback',
+        state: expect.any(String)
       });
       expect(tokenWasSetInACookie(event)).toBe(false);
       expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcState, { path: '/' });
@@ -272,7 +295,8 @@ describe('GET /api/oidc/callback', () => {
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: HOME });
       expect(exchange).toHaveBeenCalledWith({
         authorizationCode: 'c-1',
-        redirectUri: 'https://t1.vaalit.example/api/oidc/callback'
+        redirectUri: 'https://t1.vaalit.example/api/oidc/callback',
+        state: expect.any(String)
       });
       expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: TENANT_PROJECT_ID }));
     });
@@ -445,7 +469,7 @@ describe('GET /api/oidc/callback', () => {
 
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: HOME });
       expect(exchange.mock.calls).toEqual([
-        [{ authorizationCode: 'c-1', redirectUri: 'https://admin.zone/api/oidc/central-callback' }]
+        [{ authorizationCode: 'c-1', redirectUri: 'https://admin.zone/api/oidc/central-callback', state }]
       ]);
       expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: TENANT_PROJECT_ID }));
     });

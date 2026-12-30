@@ -117,7 +117,7 @@ export interface ContestantAdminWriter {
    * @param id - The entity the invitation must be to.
    * @param invitationId - The invitation.
    * @param options.email - The new address of an email invitation.
-   * @param options.expiresAt - When the new invitation expires; never when absent.
+   * @param options.expiresAt - When the new invitation expires. Absent, an email invitation never expires and a code invitation expires in 30 days.
    * @returns The new invitation and its code, once, or `forbidden` (an invitation of another entity or project included), `invalid` or a failure.
    */
   replaceInvitation(

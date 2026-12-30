@@ -87,7 +87,12 @@ const RootLayout = (await import('./+layout.svelte')).default;
 const LAYOUT_DATA = { appSettingsData: {}, appCustomizationData: {}, electionData: [], constituencyData: [] };
 
 /** An active deployment in the default modes. */
-const PROJECTION: AnalyticsProjection = { active: true, consentMode: 'gated', visitIdMode: 'memory' };
+const PROJECTION: AnalyticsProjection = {
+  active: true,
+  consentMode: 'gated',
+  visitIdMode: 'memory',
+  researchPriorConsent: false
+};
 
 /** A visitor who has granted consent, so the buffered events travel with the pageview. */
 const PREFERENCES = { dataCollection: { consent: 'granted', date: '2026-10-19' } } as UserPreferences;

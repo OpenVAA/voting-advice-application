@@ -9,7 +9,8 @@ The settings of one question type in the Admin App's question editor, each poste
 - **Several texts:** Fewest and Most rows, each at least 1.
 - **Several choices:** Fewest choices, from 0, and Most choices, from 1.
 - **Preference order:** Fewest and Most ranked, from 1 up to the current number of choices. With `rankingNote`, a warning says that adding a choice is refused while the stored answers rank every former choice, and offers to set Most ranked to the stored count: the button fills it, moves focus to it and fires an `input` event so the form reads it.
-- Yes or no, image and date say that they have no settings; the single-choice types show nothing, as their choices are their settings.
+- **Image:** Largest file, in bytes, from 1048576 to 20971520.
+- Yes or no and date say that they have no settings; the single-choice types show nothing, as their choices are their settings.
 - Each field shows its own error.
 
 ### Properties
@@ -35,7 +36,7 @@ The settings of one question type in the Admin App's question editor, each poste
   import { tick, untrack } from 'svelte';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { TYPE_SETTING_KEYS } from '#lib/admin/questions/questionForm.ts';
+  import { MAX_UPLOAD_BYTES, MIN_UPLOAD_BYTES, TYPE_SETTING_KEYS } from '#lib/admin/questions/questionForm.ts';
   import { questionFormErrorMessage } from '#lib/admin/questions/questionFormMessages.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -63,7 +64,7 @@ The settings of one question type in the Admin App's question editor, each poste
   /** The two-field row of a type with a lower and an upper bound, and the hint under it. */
   type BoundRow = { fields: [NumberSetting, NumberSetting]; hint?: TranslationKey; step?: 'any' };
 
-  const NO_SETTINGS: ReadonlyArray<string> = ['boolean', 'image', 'date'];
+  const NO_SETTINGS: ReadonlyArray<string> = ['boolean', 'date'];
 
   /** The numeric settings as typed, by key. */
   const numbers = $state<Record<string, string | number | null>>(
@@ -178,6 +179,19 @@ The settings of one question type in the Admin App's question editor, each poste
           data-testid="admin-question-editor-setting-longText" />
         {@render numberField(
           { key: 'maxlength', label: 'adminApp.questions.editor.settings.maxlength', min: 1 },
+          undefined,
+          undefined
+        )}
+      {/if}
+      {#if type === 'image'}
+        {@render numberField(
+          {
+            key: 'maxUploadBytes',
+            label: 'adminApp.questions.editor.settings.maxUploadBytes',
+            min: MIN_UPLOAD_BYTES,
+            max: MAX_UPLOAD_BYTES,
+            hint: 'adminApp.questions.editor.settings.maxUploadBytesHint'
+          },
           undefined,
           undefined
         )}

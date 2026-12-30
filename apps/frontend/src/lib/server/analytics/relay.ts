@@ -22,7 +22,8 @@ import {
   MAX_BODY_BYTES,
   MAX_PAGEVIEW_DURATION_MS,
   MAX_VISIT_ID_SKEW_MS,
-  PAGEVIEW_DURATION_ROUNDING_MS
+  PAGEVIEW_DURATION_ROUNDING_MS,
+  SENSITIVE_EVENT_TIME_ROUNDING_MS
 } from '#lib/analytics/constants.ts';
 import { effectiveModes } from '#lib/analytics/effectiveProjection.ts';
 import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
@@ -157,7 +158,15 @@ function buildEvent(
       }
     };
   }
-  const built: AnalyticsEvent = { name: event.name, time, app, project, host, attributes: { ...event.attributes } };
+  const coarse = config.consentMode === 'free' && isSensitiveEvent(event.name);
+  const built: AnalyticsEvent = {
+    name: event.name,
+    time: coarse ? Math.floor(time / SENSITIVE_EVENT_TIME_ROUNDING_MS) * SENSITIVE_EVENT_TIME_ROUNDING_MS : time,
+    app,
+    project,
+    host,
+    attributes: { ...event.attributes }
+  };
   const visitId = keptVisitId(event, config, receivedAt);
   if (visitId !== undefined) built.visitId = visitId;
   // Unlike the visit id, the research fields go on sensitive events and in visit-id mode none too; see phase 228.

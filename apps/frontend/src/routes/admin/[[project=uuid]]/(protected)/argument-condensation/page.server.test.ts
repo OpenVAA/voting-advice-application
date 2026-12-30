@@ -1,5 +1,5 @@
 /**
- * The argument condensation page's load: it answers 404 when the project's enabled features lack `llm`, leaves an unreadable list to the admin layout's gate, and reads no features for a caller that layout refuses or does not admit.
+ * The argument condensation page's load: it answers 404 when the project's enabled features lack `llm`, leaves an unreadable list to the admin layout's gate, and reads no features for a caller that layout refuses or does not admit. `noticeOff` is true only when the project's stored `privacy.aiProcessing` was read and is not on.
  *
  * The gate is the real `requireFeaturePage`; the admin writer's feature read is stubbed, so each case sets the one answer the gate reads.
  *
@@ -14,11 +14,16 @@ import type { createAdminWriter } from '#lib/api/adminWriter.ts';
 type EnabledFeaturesOutcome = Awaited<ReturnType<ReturnType<typeof createAdminWriter>['getEnabledFeatures']>>;
 
 const mocks = vi.hoisted(() => ({
-  getEnabledFeatures: vi.fn<() => Promise<EnabledFeaturesOutcome>>()
+  getEnabledFeatures: vi.fn<() => Promise<EnabledFeaturesOutcome>>(),
+  getStoredSettings: vi.fn()
 }));
 
 vi.mock('#lib/api/adminWriter.ts', () => ({
-  createAdminWriter: vi.fn(() => ({ getEnabledFeatures: mocks.getEnabledFeatures }))
+  createAdminWriter: vi.fn(() => ({
+    getEnabledFeatures: mocks.getEnabledFeatures,
+    listQuestionAiDrafts: async () => ({ type: 'success', questions: [] }),
+    getStoredSettings: mocks.getStoredSettings
+  }))
 }));
 vi.mock('#lib/server/admin/features/condenseArguments.ts', () => ({ condenseArguments: vi.fn() }));
 
@@ -39,6 +44,8 @@ function run(parent: () => Promise<unknown> = async () => ({ admitted: true })) 
 
 beforeEach(() => {
   mocks.getEnabledFeatures.mockReset();
+  mocks.getStoredSettings.mockReset();
+  mocks.getStoredSettings.mockResolvedValue({ type: 'success', settings: { privacy: { aiProcessing: true } } });
 });
 
 describe('the argument condensation load', () => {
@@ -56,13 +63,28 @@ describe('the argument condensation load', () => {
     ['has a list that cannot be read', { type: 'forbidden' }]
   ])("answers the project's condensation languages when the project %s", async (_label, outcome) => {
     mocks.getEnabledFeatures.mockResolvedValue(outcome);
-    await expect(run()).resolves.toEqual({ languages: LANGUAGES });
+    await expect(run()).resolves.toEqual({ languages: LANGUAGES, noticeOff: false, drafts: [] });
     expect(mocks.getEnabledFeatures).toHaveBeenCalledTimes(1);
   });
 
   it('answers no languages and reads no features for a caller the layout does not admit', async () => {
-    await expect(run(async () => ({ admitted: false }))).resolves.toEqual({ languages: [] });
+    await expect(run(async () => ({ admitted: false }))).resolves.toEqual({
+      languages: [],
+      noticeOff: false,
+      drafts: []
+    });
     expect(mocks.getEnabledFeatures).not.toHaveBeenCalled();
+    expect(mocks.getStoredSettings).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, unknown, boolean]>([
+    ['is off', { type: 'success', settings: { privacy: { aiProcessing: false } } }, true],
+    ['is not stored', { type: 'success', settings: {} }, true],
+    ['cannot be read', { type: 'failure' }, false]
+  ])('answers `noticeOff` when the AI processing notice %s', async (_label, stored, noticeOff) => {
+    mocks.getEnabledFeatures.mockResolvedValue({ type: 'success', features: ['llm'] });
+    mocks.getStoredSettings.mockResolvedValue(stored);
+    await expect(run()).resolves.toMatchObject({ noticeOff });
   });
 
   it("rejects with the parent's refusal and reads no features", async () => {

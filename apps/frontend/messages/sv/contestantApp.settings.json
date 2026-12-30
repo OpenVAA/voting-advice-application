@@ -1,10 +1,22 @@
 {
   "contestantApp.settings": {
+    "deleteAccount": {
+      "confirm": "Ja, ta bort mitt konto",
+      "error": "Ditt konto kunde inte tas bort. Försök igen eller kontakta supporten.",
+      "info": "Detta tar bort ditt inloggningskonto och allt som sparats med det. Din offentliga profil och dina svar finns kvar tills valkompassens utgivare tar bort dem: be om det via supporten. Detta kan inte ångras.",
+      "refused": "Det här kontot administrerar också tjänsten, så det kan inte tas bort här. Kontakta supporten.",
+      "start": "Ta bort mitt konto",
+      "title": "Ta bort ditt konto"
+    },
     "emailDescription": "Vi använder denna e-post för att kontakta dig och för återställning av lösenord. Den kommer inte att visas i din offentliga profil.",
     "emailPendingInfo": "Den här adressen har inte bekräftats ännu. Tills du öppnar länken vi skickade till den loggar du in med bank-id.",
     "ingress": "Dessa inställningar påverkar endast hur du använder denna applikation. Ingen information du anger här kommer att visas för allmänheten.",
     "mailLanguage": "E-post till dig skickas på det språk du senast använde den här applikationen på.",
     "password": {
+      "current": "Nuvarande lösenord",
+      "currentInfo": "Behövs inte om du loggade in med en länk som vi skickade per e-post.",
+      "currentRequired": "Ange ditt nuvarande lösenord för att byta det.",
+      "currentWrong": "Det nuvarande lösenordet stämmer inte.",
       "update": "Uppdatera lösenord",
       "updated": "Lösenordet har uppdaterats!"
     },

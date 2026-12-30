@@ -132,3 +132,21 @@ describe('QuestionArguments — headings and order', () => {
     ]);
   });
 });
+
+describe('QuestionArguments, a language model’s arguments', () => {
+  it('shows them as text, never as markup, with the notice that marks them as machine-written', () => {
+    const ai = { model: 'm', generatedAt: '2026-01-01T00:00:00.000Z', approved: true };
+    mountSubject(
+      question(OBJECT_TYPE.SingleChoiceOrdinalQuestion, [
+        { ...group(ARGUMENT_TYPE.LikertPros, '<em>model</em>'), ai },
+        group(ARGUMENT_TYPE.LikertCons, '<em>person</em>')
+      ])
+    );
+    const [pros, cons] = Array.from(target.querySelectorAll('[data-testid^="voter-questions-argument-group-"]'));
+    expect(pros.querySelector('li')?.textContent).toBe('<em>model</em>');
+    expect(pros.querySelector('em')).toBeNull();
+    expect(pros.querySelector('[data-ai-generated]')?.textContent).toBe('questions.aiGenerated');
+    expect(cons.querySelector('em')?.textContent).toBe('person');
+    expect(cons.querySelector('[data-ai-generated]')).toBeNull();
+  });
+});

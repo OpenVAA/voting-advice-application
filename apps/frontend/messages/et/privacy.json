@@ -2,14 +2,14 @@
   "privacy": {
     "analytics": {
       "content": {
-        "free": "See rakendus kogub kasutusandmeid sinult eraldi küsimata. Need hõlmavad sinu vastuseid küsimustele, küsimusele antud võimalikku olulisust, rakenduses veedetud aega ja vaadatud tulemusi. Iga sündmus, mis paljastab vastuse või eelistuse, ei kanna ühtegi tunnust, mida jagaks mõni teine sündmus, ja ka lehevaatamised ei kanna tunnust. Nagu iga teinegi sündmus, salvestab see siiski oma toimumise aja. Andmed saadetakse selle saidi enda serveri kaudu, mis ei edasta sinu võrguaadressi ega brauseri tunnusandmeid. Sinu seadmesse ei salvestata selle kohta midagi.",
+        "free": "See rakendus kogub kasutusandmeid sinult eraldi küsimata. Need hõlmavad sinu vastuseid küsimustele, küsimusele antud võimalikku olulisust, rakenduses veedetud aega ja vaadatud tulemusi. Iga sündmus, mis paljastab vastuse või eelistuse, ei kanna ühtegi tunnust, mida jagaks mõni teine sündmus, ja ka lehevaatamised ei kanna tunnust. Nagu iga teinegi sündmus, salvestab see siiski oma toimumise aja täistunni täpsusega. Andmed saadetakse selle saidi enda serveri kaudu, mis ei edasta sinu võrguaadressi ega brauseri tunnusandmeid. Sinu seadmesse ei salvestata selle kohta midagi. Kui avasid rakenduse uurimislingiga, küsitakse sinult enne, ja kui keeldud, kogutakse ainult lehevaatamiste arvu.",
         "gated": "Kasutusandmeid kogutakse ainult siis, kui sa sellega nõustud. Need hõlmavad sinu vastuseid küsimustele, küsimusele antud võimalikku olulisust, rakenduses veedetud aega ja vaadatud tulemusi. Ühe külastuse sündmused seotakse kõige enam tunnusega, mida hoitakse ainult lehe mälus ja mis kaob, kui leht uuesti laaditakse või suletakse. Andmed saadetakse selle saidi enda serveri kaudu, mis ei edasta sinu võrguaadressi ega brauseri tunnusandmeid. Sinu seadmesse ei salvestata selle kohta midagi peale sinu valiku. Selles brauseris tehtud valik kehtib selle rakenduse osa kohta, kus see tehti: kandidaatide ja erakondade rakendusel on oma valik ning valijarakendus ja haldusrakendus jagavad teist. Sa saad mõlemat privaatsuslehel muuta."
       },
       "gpc": "Kui sinu brauser saadab Global Privacy Control signaali, ei koguta midagi, isegi mitte lehevaatamiste arvu, ja sinult ei küsita. Signaali meelespidamiseks ei salvestata midagi.",
       "pageviews": "Lehevaatamisi loendatakse ka siis, kui muid kasutusandmeid ei koguta: mis tüüpi leht avati, mis keeles ja kui kauaks. Need andmed ei sisalda aga näiteks seda, millise erakonna või kandidaadi andmeid vaadati. Loendusel ei ole tunnust.",
       "survey": "Kui avad kasutajaküsitluse, lisatakse külastuse tunnus küsitluse lingile, et sinu küsitluse vastuseid saaks siduda selle külastuse kasutusandmetega.",
       "testCondition": "See külastus on osa uuringust, milles külastajate rühmad näevad rakendust erinevate seadetega. Sinu rühma nimi lisatakse kõigile kasutusandmetele, mida see rakendus saadab, kuid mitte lehevaatamiste loendusele. Seda hoitakse selles brauseri vahekaardis, kuni vahekaart suletakse.",
-      "trackingId": "See brauseri vahekaart hoiab uurimistunnust lingist, millega rakendus avati. Seda hoitakse, kuni vahekaart suletakse, see lisatakse igale kasutussündmusele, mille see rakendus saadab, ka neile, mis näitavad sinu vastuseid, ning see lisatakse kasutajaküsitluse lingile, kui küsitlus seda küsib.",
+      "trackingId": "See brauseri vahekaart hoiab uurimistunnust lingist, millega rakendus avati. Seda hoitakse, kuni vahekaart suletakse. See lisatakse kasutussündmustele, mille see rakendus saadab, ka neile, mis näitavad sinu vastuseid, alles pärast seda, kui oled kasutusandmete kogumisega nõustunud, ning see lisatakse kasutajaküsitluse lingile, kui küsitlus seda küsib.",
       "title": "Analüütika"
     },
     "answerSaving": {
@@ -100,6 +100,28 @@
       },
       "title": "Kasutusandmed"
     },
-    "visitCount": "Rakendus võib loendada, mitu korda seda külastatakse, olenemata sellest, mida sa kasutusandmete kohta valid. Salvestatakse ainult arv, mitte midagi sinu kohta. Küpsis, mis ei sisalda sinu kohta mingit teavet, mäletab kuni brauseri sulgemiseni, et külastus on loendatud."
+    "visitCount": "Rakendus võib loendada, mitu korda seda külastatakse, olenemata sellest, mida sa kasutusandmete kohta valid. Salvestatakse ainult arv, mitte midagi sinu kohta. Küpsis, mis ei sisalda sinu kohta mingit teavet, mäletab kuni brauseri sulgemiseni, et külastus on loendatud.",
+    "aiProcessing": {
+      "title": "Tehisintellekt",
+      "content": "Väljaandja kasutab selles rakenduses tehisintellekti tööriistu. Keelemudel võib töödelda kommentaare, mille oma vastustele kirjutad, näiteks selleks, et koostada kokkuvõtteid küsimuse poolt- ja vastuargumentidest. Inimene vaatab tööriistade loodu üle enne selle näitamist."
+    },
+    "details": {
+      "controllerTitle": "Kes vastutab teie andmete eest",
+      "controller": "{name} on selle rakenduse töödeldavate isikuandmete vastutav töötleja.",
+      "contact": "Oma isikuandmeid puudutavad küsimused saatke aadressile {email}.",
+      "officer": "Andmekaitseametnik: {officer}.",
+      "processorsTitle": "Kes töötleb andmeid väljaandja nimel",
+      "hosting": "Andmeid hoitakse majutus- ja andmebaasiteenustes, millel see sait töötab.",
+      "mail": "E-posti teenus edastab rakenduse saadetavad sõnumid.",
+      "analytics": "Analüütikateenus saab sellel lehel kirjeldatud kasutusandmed.",
+      "identity": "Kui logite sisse pangatuvastusega, kinnitab tuvastusteenus teie isiku. Rakendus saab sealt teie nime ja sünnikuupäeva ning salvestab need teie konto juurde.",
+      "ai": "Keelemudel (tehisintellekt) töötleb küsimusi ning kommentaare, mille kandidaadid ja erakonnad oma vastustele kirjutavad, et koostada kokkuvõtete mustandeid. Inimene vaatab iga kokkuvõtte enne selle näitamist üle.",
+      "deletionTitle": "Millal isikuandmed kustutatakse",
+      "deletion": "Alates {date} kustutab väljaandja kandidaatide ja erakondade sisselogimiskontod, neile saadetud kutsed ja sõnumid ning selle rakenduse kaudu antud tagasiside. Avaldatud vastused jäävad alles.",
+      "rightsTitle": "Teie õigused",
+      "rights": "Võite küsida oma isikuandmete koopiat, lasta neid parandada või kustutada ning piirata nende kasutamist või esitada sellele vastuväite, kirjutades ülaltoodud aadressile.",
+      "authority": "Võite esitada ka kaebuse andmekaitseasutusele: {authority}.",
+      "authorityGeneric": "Võite esitada ka kaebuse oma andmekaitseasutusele."
+    }
   }
 }

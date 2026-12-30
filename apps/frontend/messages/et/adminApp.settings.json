@@ -71,6 +71,10 @@
       "analytics": {
         "title": "Analüütika",
         "intro": "Mida rakenduste kasutamise kohta loendatakse."
+      },
+      "privacy": {
+        "title": "Andmekaitse andmed",
+        "intro": "Kes vastutab isikuandmete eest. Privaatsuslehed näitavad neid selle kõrval, mille rakendused tuletavad muudest seadetest. Lehed loetlevad lisaks teenused, mis andmeid töötlevad, ja lugeja õigused; kui soovid neid teisiti sõnastada, muuda lehel Tekstid tekste, mille võti algab „privacy.details“."
       }
     },
     "fields": {
@@ -223,7 +227,7 @@
         "trackEvents": "Loenda ka külastajate tegevusi",
         "trackEventsHint": "Ilma selleta loendatakse ainult lehevaatamisi.",
         "consentMode": "Nõusolek",
-        "consentModeHint": "Enne nõusolekuta loendamist tee selgeks selle õiguslik alus.",
+        "consentModeHint": "Küsimata loendamisel saadetakse ka valija vastused, omavahel sidumata ja täistunnini ümardatud ajaga. Uuringutunnus saadetakse siiski alles pärast valija nõusolekut. Tee õiguslik alus selgeks enne selle valimist.",
         "visitIdMode": "Külastuse tunnus"
       },
       "frontPage": {
@@ -243,6 +247,22 @@
       "video": {
         "waitingLoop": "Mängi video ootelõiku, kuni valija video käivitab",
         "startMode": "Kuidas ootelõiguta video algab"
+      },
+      "privacy": {
+        "controllerName": "Vastutav töötleja",
+        "controllerNameHint": "Organisatsioon, kes vastutab isikuandmete eest.",
+        "contactEmail": "Aadress andmekaitseküsimuste jaoks",
+        "contactEmailHint": "Kui väli on tühi, näidatakse kontaktaadressi.",
+        "dataProtectionOfficer": "Andmekaitseametnik",
+        "supervisoryAuthority": "Andmekaitseasutus",
+        "supervisoryAuthorityHint": "Asutus, kellele inimene saab kaebuse esitada.",
+        "supervisoryAuthorityUrl": "Asutuse veebiaadress",
+        "processors": "Muud töötlejad",
+        "processorsHint": "Ettevõtted, kes töötlevad andmeid teie nimel, näiteks majutuse, e-posti ja analüütika jaoks, ning kus nad seda teevad.",
+        "aiProcessing": "Tehisintellekti tööriistad töötlevad kandidaatide tekste",
+        "aiProcessingHint": "Lülitage see sisse enne tehisintellekti tööriistade kasutamist. Kandidaadirakenduse privaatsusleht teatab sellest.",
+        "deleteContestantDataOn": "Kustuta kandidaatide kontod ja kontaktandmed kuupäeval",
+        "deleteContestantDataOnHint": "Alates sellest päevast kustutatakse kandidaatide ja erakondade sisselogimiskontod, kutsed, neile saadetud sõnumid ja tagasiside. Avaldatud vastused jäävad alles. Jäta tühjaks, kui midagi ei kustutata."
       },
       "answerSaving": {
         "prompt": "Küsi valijatelt, kas vastused salvestada",
@@ -401,11 +421,14 @@
       "locked": "Kandidaadid ja erakonnad ei saa enam midagi muuta ning keegi ei saa registreeruda.",
       "registration": "Eemaldatud liiki avatud kutsed ei tööta, kuni see liik on taas lubatud.",
       "analyticsOff": "Rakenduste kasutust, ka lehevaatamisi, enam ei loendata.",
-      "consentFree": "Valijatelt nõusolekut ei küsita: nende tegevust rakenduses loendatakse küsimata."
+      "consentFree": "Valijatelt nõusolekut ei küsita: nende tegevust rakenduses loendatakse küsimata.",
+      "deleteContestantData": "Alates sellest päevast ei saa kandidaadid ja erakonnad enam registreeruda ega neid kutsuda ning nende sisselogimiskontod, kutsed, neile saadetud sõnumid ja tagasiside kustutatakse. Seda ei saa tagasi võtta.",
+      "deleteContestantDataNow": "See päev on juba käes: kustutamine tehakse järgmise öise puhastuse ajal."
     },
     "errors": {
       "number": "Kirjuta täisarv.",
       "tooSmall": "Arv peab olema vähemalt {min}.",
+      "date": "Kirjuta kuupäev, näiteks 2027-06-30.",
       "email": "Kirjuta üks e-posti aadress, näiteks name@example.org.",
       "url": "Kirjuta aadress, mille alguses on https://.",
       "senderName": "Seda nime ei saa e-kirjadel kasutada. Kasuta tähti, numbreid ja tühikuid ning ole lühike.",

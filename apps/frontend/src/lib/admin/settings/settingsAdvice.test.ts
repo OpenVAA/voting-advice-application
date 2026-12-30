@@ -121,6 +121,23 @@ describe('settingEffects', () => {
     expect(effects('access', narrow, wide)).toEqual([]);
   });
 
+  it('says what a day for deleting contestant data does when it is set or moved, and that a day reached deletes at once', () => {
+    const key = 'privacy.deleteContestantDataOn';
+    const group = groupOf('privacy')!;
+    function said(before: string | null, after: string | null): Array<string> {
+      return settingEffects(group, { [key]: before }, { [key]: after }, undefined, '2027-06-30').map(({ message }) =>
+        message.split('.').at(-1)!
+      );
+    }
+    expect(said(null, '2027-07-01')).toEqual(['deleteContestantData']);
+    expect(said('2027-07-01', '2027-08-01')).toEqual(['deleteContestantData']);
+    expect(said(null, '2027-06-30')).toEqual(['deleteContestantData', 'deleteContestantDataNow']);
+    expect(said('2027-07-01', '2027-01-01')).toEqual(['deleteContestantData', 'deleteContestantDataNow']);
+    expect(said('2027-07-01', '2027-07-01')).toEqual([]);
+    expect(said('2027-07-01', null)).toEqual([]);
+    expect(said('2027-07-01', '')).toEqual([]);
+  });
+
   it('says what counting without consent does, only when it begins', () => {
     const key = 'analytics.consentMode';
     expect(effects('analytics', { [key]: null }, { [key]: 'free' })).toEqual(['consentFree']);

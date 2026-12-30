@@ -35,6 +35,7 @@
       "required": "Välj hur du vill registrera dig."
     },
     "passwordValidation": {
+      "contextWord": "Undvik att använda tjänstens namn i lösenordet",
       "length": "Minst {minPasswordLength} tecken",
       "lowercase": "Liten bokstav",
       "number": "Nummer",

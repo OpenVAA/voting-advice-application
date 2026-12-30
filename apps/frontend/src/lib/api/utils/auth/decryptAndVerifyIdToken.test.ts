@@ -1,9 +1,9 @@
 /**
  * JWE decryption tests for decryptAndVerifyIdToken.
  *
- * Tests that the shared core correctly decrypts JWE tokens encrypted with both the RSA-OAEP and the RSA-OAEP-256 (Idura) algorithms, returns the verified inner-JWT payload, binds `aud`/`iss`, and throws its discriminating coded errors.
+ * Tests that the shared core decrypts a JWE token whose key is wrapped with RSA-OAEP-256 and refuses one wrapped with RSA-OAEP, returns the verified inner-JWT payload, binds `aud`/`iss`, and throws its discriminating coded errors.
  *
- * These are the only in-tree tests that exercise real JWE decryption end to end for both encryption algorithms. Most of them call the core with an EXPLICIT `options` object rather than `defaultOptions`, which is load-bearing: it keeps them independent of the module-level env parse. The two fail-closed tests in `claim binding` are the deliberate exception -- the `?? ''` env default they guard against exists ONLY on the `defaultOptions` path, so an explicit `options` object cannot see it.
+ * These are the only in-tree tests that exercise the core's real JWE decryption end to end. Most of them call the core with an EXPLICIT `options` object rather than `defaultOptions`, which is load-bearing: it keeps them independent of the module-level env parse. The two fail-closed tests in `claim binding` are the deliberate exception -- the `?? ''` env default they guard against exists ONLY on the `defaultOptions` path, so an explicit `options` object cannot see it.
  *
  * @vitest-environment node
  */
@@ -100,7 +100,7 @@ describe('decryptAndVerifyIdToken', () => {
   let rsaOaep256EncPriv: CryptoKey;
   let rsaOaep256EncPrivJwk: jose.JWK;
 
-  // `createTestJwe` takes a whole TestKeySet (no hand-rolled builder). Both sets deliberately carry the SAME signing key, so the single-key local JWKS above stays unambiguous while the two encryption algorithms differ.
+  // `createTestJwe` takes a whole TestKeySet (no hand-rolled builder). Both sets deliberately carry the SAME signing key, so the single-key local JWKS above stays unambiguous while the two key-management algorithms differ.
   let rsaOaepKeys: TestKeySet;
   let rsaOaep256Keys: TestKeySet;
 
@@ -146,41 +146,21 @@ describe('decryptAndVerifyIdToken', () => {
   });
 
   describe('RSA-OAEP decryption', () => {
-    it('decrypts an RSA-OAEP JWE and returns a payload carrying birthdate', async () => {
+    it('refuses a JWE whose header names RSA-OAEP, though the configured key declares it', async () => {
       const jwe = await createTestJwe(
         { given_name: 'Matti', family_name: 'Virtanen', birthdate: '1985-06-15' },
         rsaOaepKeys,
         { encAlg: 'RSA-OAEP', issuer: 'test-issuer', audience: 'test-client' }
       );
 
-      const payload = await decryptAndVerifyIdToken(jwe, {
-        privateEncryptionJWKSet: [rsaOaepEncPrivJwk],
-        publicSignatureJWKSetUri: 'https://test.example/.well-known/jwks',
-        audience: 'test-client',
-        issuer: 'test-issuer'
-      });
-
-      expect(payload.birthdate).toBe('1985-06-15');
-      // Also assert a second claim, so the test proves the decrypt produced THIS token rather than merely producing some payload.
-      expect(payload.given_name).toBe('Matti');
-    });
-
-    it('returns a payload carrying given_name and family_name', async () => {
-      const jwe = await createTestJwe(
-        { given_name: 'Liisa', family_name: 'Korhonen', birthdate: '1990-03-22' },
-        rsaOaepKeys,
-        { encAlg: 'RSA-OAEP', issuer: 'test-issuer', audience: 'test-client' }
-      );
-
-      const payload = await decryptAndVerifyIdToken(jwe, {
-        privateEncryptionJWKSet: [rsaOaepEncPrivJwk],
-        publicSignatureJWKSetUri: 'https://test.example/.well-known/jwks',
-        audience: 'test-client',
-        issuer: 'test-issuer'
-      });
-
-      expect(payload.given_name).toBe('Liisa');
-      expect(payload.family_name).toBe('Korhonen');
+      await expect(
+        decryptAndVerifyIdToken(jwe, {
+          privateEncryptionJWKSet: [rsaOaepEncPrivJwk],
+          publicSignatureJWKSetUri: 'https://test.example/.well-known/jwks',
+          audience: 'test-client',
+          issuer: 'test-issuer'
+        })
+      ).rejects.toMatchObject({ code: 'ERR_JOSE_ALG_NOT_ALLOWED' });
     });
   });
 
@@ -206,6 +186,7 @@ describe('decryptAndVerifyIdToken', () => {
 
       expect(payload.given_name).toBe('Pekka');
       expect(payload.family_name).toBe('Lahtinen');
+      expect(payload.birthdate).toBe('1978-11-30');
       expect(payload.sub).toBe('idura-subject-123');
     });
   });
@@ -214,8 +195,8 @@ describe('decryptAndVerifyIdToken', () => {
     it('throws ERR_JWKS_EMPTY when no decryption JWKs are configured', async () => {
       const jwe = await createTestJwe(
         { given_name: 'Test', family_name: 'User', birthdate: '2000-01-01' },
-        rsaOaepKeys,
-        { encAlg: 'RSA-OAEP', issuer: 'test-issuer', audience: 'test-client' }
+        rsaOaep256Keys,
+        { encAlg: 'RSA-OAEP-256', issuer: 'test-issuer', audience: 'test-client' }
       );
 
       // Assert the CAUSE, not just that it rejected. A bare rejection is satisfied by any failure whatsoever -- a bad signature, a wrong audience, or a function that has stopped succeeding altogether -- so it cannot distinguish this test from its sibling below, whose title names a different cause.
@@ -234,35 +215,35 @@ describe('decryptAndVerifyIdToken', () => {
     it('throws ERR_JWK_KID_MISMATCH when the configured set carries a different kid', async () => {
       const jwe = await createTestJwe(
         { given_name: 'Test', family_name: 'User', birthdate: '2000-01-01' },
-        rsaOaepKeys,
-        { encAlg: 'RSA-OAEP', issuer: 'test-issuer', audience: 'test-client' }
+        rsaOaep256Keys,
+        { encAlg: 'RSA-OAEP-256', issuer: 'test-issuer', audience: 'test-client' }
       );
 
       // A DIFFERENT code from the sibling above: that fixture is a misconfiguration (no JWKs configured at all), this one is a key-rotation miss (a JWK set that does not carry the token's kid). The two codes are what make the two titles differ observably. Do not weaken this to a bare `toThrow` rejection matcher: `toThrow` matches the MESSAGE, and this message carries the incoming kid, which the sibling below asserts must stay present -- two matchers pinning the same string is how a leak-safety rule stops being changeable.
       await expect(
         decryptAndVerifyIdToken(jwe, {
-          // Wrong key set: the Idura key won't match the RSA-OAEP kid
-          privateEncryptionJWKSet: [rsaOaep256EncPrivJwk],
+          // Wrong key set: the same key under a kid the token does not name
+          privateEncryptionJWKSet: [{ ...rsaOaep256EncPrivJwk, kid: 'other-enc-key' }],
           publicSignatureJWKSetUri: 'https://test.example/.well-known/jwks',
           audience: 'test-client',
           issuer: 'test-issuer'
         })
       ).rejects.toMatchObject({ code: 'ERR_JWK_KID_MISMATCH' });
 
-      // The leak-safety bar the core's own comment block states, asserted rather than claimed. The surfaced message must carry ONLY the INCOMING kid ('oaep-enc-key', which came from the caller's own token and is an identifier, not a secret); never the CONFIGURED kid ('idura-enc-key'), never the issuer, never the audience. The `includes` half is as load-bearing as the three `!includes` halves: it is what makes a future over-redaction red instead of silently passing. Do not weaken this to a bare code check -- the code is already asserted above, and a code check cannot see a message that started leaking.
+      // The leak-safety bar the core's own comment block states, asserted rather than claimed. The surfaced message must carry ONLY the INCOMING kid ('idura-enc-key', which came from the caller's own token and is an identifier, not a secret); never the CONFIGURED kid ('other-enc-key'), never the issuer, never the audience. The `includes` half is as load-bearing as the three `!includes` halves: it is what makes a future over-redaction red instead of silently passing. Do not weaken this to a bare code check -- the code is already asserted above, and a code check cannot see a message that started leaking.
       await expect(
         decryptAndVerifyIdToken(jwe, {
-          privateEncryptionJWKSet: [rsaOaep256EncPrivJwk],
+          privateEncryptionJWKSet: [{ ...rsaOaep256EncPrivJwk, kid: 'other-enc-key' }],
           publicSignatureJWKSetUri: 'https://test.example/.well-known/jwks',
           audience: 'test-client',
           issuer: 'test-issuer'
         })
       ).rejects.toSatisfy(
         (e: Error) =>
-          !e.message.includes('idura-enc-key') &&
+          !e.message.includes('other-enc-key') &&
           !e.message.includes('test-issuer') &&
           !e.message.includes('test-client') &&
-          e.message.includes('oaep-enc-key')
+          e.message.includes('idura-enc-key')
       );
     });
   });
@@ -278,15 +259,15 @@ describe('decryptAndVerifyIdToken', () => {
     // These two use an EXPLICIT options object, unlike the `defaultOptions` tests below.
     // That is the point: `DecryptAndVerifyOptions` declares `audience?`/`issuer?` optional, so a guard living only in the `defaultOptions` getters would be positional -- it would protect today's two production callers and nobody else. Omitting each field here proves the check is enforced on the CALL PATH. Delete the call-path guard and these go green while the token is accepted with no relying-party binding at all.
     it('rejects an explicit options object that omits audience', async () => {
-      const jwe = await createTestJwe(claimPayload, rsaOaepKeys, {
-        encAlg: 'RSA-OAEP',
+      const jwe = await createTestJwe(claimPayload, rsaOaep256Keys, {
+        encAlg: 'RSA-OAEP-256',
         issuer: 'test-issuer',
         audience: 'test-client'
       });
 
       await expect(
         decryptAndVerifyIdToken(jwe, {
-          privateEncryptionJWKSet: [rsaOaepEncPrivJwk],
+          privateEncryptionJWKSet: [rsaOaep256EncPrivJwk],
           publicSignatureJWKSetUri: 'https://test.example/.well-known/jwks',
           issuer: 'test-issuer'
         })
@@ -294,15 +275,15 @@ describe('decryptAndVerifyIdToken', () => {
     });
 
     it('rejects an explicit options object that omits issuer', async () => {
-      const jwe = await createTestJwe(claimPayload, rsaOaepKeys, {
-        encAlg: 'RSA-OAEP',
+      const jwe = await createTestJwe(claimPayload, rsaOaep256Keys, {
+        encAlg: 'RSA-OAEP-256',
         issuer: 'test-issuer',
         audience: 'test-client'
       });
 
       await expect(
         decryptAndVerifyIdToken(jwe, {
-          privateEncryptionJWKSet: [rsaOaepEncPrivJwk],
+          privateEncryptionJWKSet: [rsaOaep256EncPrivJwk],
           publicSignatureJWKSetUri: 'https://test.example/.well-known/jwks',
           audience: 'test-client'
         })
@@ -319,14 +300,14 @@ describe('decryptAndVerifyIdToken', () => {
       ['a single space', ' '],
       ['tabs and spaces', '\t  \t']
     ])('rejects a blank publicSignatureJWKSetUri (%s) with ERR_JWKS_URI_UNCONFIGURED', async (_label, uri) => {
-      const jwe = await createTestJwe(claimPayload, rsaOaepKeys, {
-        encAlg: 'RSA-OAEP',
+      const jwe = await createTestJwe(claimPayload, rsaOaep256Keys, {
+        encAlg: 'RSA-OAEP-256',
         issuer: 'test-issuer',
         audience: 'test-client'
       });
 
       const caught = await decryptAndVerifyIdToken(jwe, {
-        privateEncryptionJWKSet: [rsaOaepEncPrivJwk],
+        privateEncryptionJWKSet: [rsaOaep256EncPrivJwk],
         publicSignatureJWKSetUri: uri,
         audience: 'test-client',
         issuer: 'test-issuer'
@@ -344,8 +325,8 @@ describe('decryptAndVerifyIdToken', () => {
     });
 
     it('rejects a token whose aud names a different relying party', async () => {
-      const jwe = await createTestJwe(claimPayload, rsaOaepKeys, {
-        encAlg: 'RSA-OAEP',
+      const jwe = await createTestJwe(claimPayload, rsaOaep256Keys, {
+        encAlg: 'RSA-OAEP-256',
         issuer: 'test-issuer',
         audience: 'some-other-clients-id'
       });
@@ -353,7 +334,7 @@ describe('decryptAndVerifyIdToken', () => {
       // Assert the CLAIM as well as the code: `ERR_JWT_CLAIM_VALIDATION_FAILED` alone is shared with the issuer sibling below, so the code by itself cannot tell the two titles apart. `claim` is what makes each title observably true.
       await expect(
         decryptAndVerifyIdToken(jwe, {
-          privateEncryptionJWKSet: [rsaOaepEncPrivJwk],
+          privateEncryptionJWKSet: [rsaOaep256EncPrivJwk],
           publicSignatureJWKSetUri: 'https://test.example/.well-known/jwks',
           audience: 'test-client',
           issuer: 'test-issuer'
@@ -362,15 +343,15 @@ describe('decryptAndVerifyIdToken', () => {
     });
 
     it('rejects a token minted by a different issuer', async () => {
-      const jwe = await createTestJwe(claimPayload, rsaOaepKeys, {
-        encAlg: 'RSA-OAEP',
+      const jwe = await createTestJwe(claimPayload, rsaOaep256Keys, {
+        encAlg: 'RSA-OAEP-256',
         issuer: 'https://evil-idp.example',
         audience: 'test-client'
       });
 
       await expect(
         decryptAndVerifyIdToken(jwe, {
-          privateEncryptionJWKSet: [rsaOaepEncPrivJwk],
+          privateEncryptionJWKSet: [rsaOaep256EncPrivJwk],
           publicSignatureJWKSetUri: 'https://test.example/.well-known/jwks',
           audience: 'test-client',
           issuer: 'test-issuer'
@@ -380,14 +361,14 @@ describe('decryptAndVerifyIdToken', () => {
 
     it('fails closed with ERR_AUDIENCE_UNCONFIGURED rather than accepting a foreign-audience token', async () => {
       // These four tests are the only ones in the file that go through `defaultOptions` (no explicit `options` argument) -- that is the code path production uses, and the only one where the `?? ''` default can be observed at all.
-      const jwe = await createTestJwe(claimPayload, rsaOaepKeys, {
-        encAlg: 'RSA-OAEP',
+      const jwe = await createTestJwe(claimPayload, rsaOaep256Keys, {
+        encAlg: 'RSA-OAEP-256',
         issuer: 'test-issuer',
         audience: 'some-other-clients-id'
       });
       const configuredJwks = mockConstants.IDENTITY_PROVIDER_DECRYPTION_JWKS;
       const configuredAudience = mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID;
-      mockConstants.IDENTITY_PROVIDER_DECRYPTION_JWKS = JSON.stringify([rsaOaepEncPrivJwk]);
+      mockConstants.IDENTITY_PROVIDER_DECRYPTION_JWKS = JSON.stringify([rsaOaep256EncPrivJwk]);
       mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = '';
 
       let caught: unknown;
@@ -407,14 +388,14 @@ describe('decryptAndVerifyIdToken', () => {
     });
 
     it('fails closed with ERR_ISSUER_UNCONFIGURED rather than accepting a foreign-issuer token', async () => {
-      const jwe = await createTestJwe(claimPayload, rsaOaepKeys, {
-        encAlg: 'RSA-OAEP',
+      const jwe = await createTestJwe(claimPayload, rsaOaep256Keys, {
+        encAlg: 'RSA-OAEP-256',
         issuer: 'https://evil-idp.example',
         audience: 'test-client'
       });
       const configuredJwks = mockConstants.IDENTITY_PROVIDER_DECRYPTION_JWKS;
       const configuredIssuer = mockConstants.IDENTITY_PROVIDER_ISSUER;
-      mockConstants.IDENTITY_PROVIDER_DECRYPTION_JWKS = JSON.stringify([rsaOaepEncPrivJwk]);
+      mockConstants.IDENTITY_PROVIDER_DECRYPTION_JWKS = JSON.stringify([rsaOaep256EncPrivJwk]);
       mockConstants.IDENTITY_PROVIDER_ISSUER = '';
 
       let caught: unknown;
@@ -437,14 +418,14 @@ describe('decryptAndVerifyIdToken', () => {
     const claimPayload = { given_name: 'Test', family_name: 'User', birthdate: '2000-01-01' };
 
     async function verifyOnce(): Promise<void> {
-      const jwe = await createTestJwe(claimPayload, rsaOaepKeys, {
-        encAlg: 'RSA-OAEP',
+      const jwe = await createTestJwe(claimPayload, rsaOaep256Keys, {
+        encAlg: 'RSA-OAEP-256',
         issuer: 'test-issuer',
         audience: 'test-client'
       });
 
       await decryptAndVerifyIdToken(jwe, {
-        privateEncryptionJWKSet: [rsaOaepEncPrivJwk],
+        privateEncryptionJWKSet: [rsaOaep256EncPrivJwk],
         publicSignatureJWKSetUri: 'https://test.example/.well-known/jwks',
         audience: 'test-client',
         issuer: 'test-issuer'

@@ -30,6 +30,7 @@ async function loadRuntime(provider: AnalyticsConfig['provider']) {
     consentMode: 'gated',
     visitIdMode: 'memory',
     flushIntervalMs: 2000,
+    researchPriorConsent: false,
     ...(provider === 'posthog' ? { posthog: { host: 'https://posthog.example', key: 'k' } } : {})
   };
   vi.doMock('./env', () => ({ analyticsConfig: config }));

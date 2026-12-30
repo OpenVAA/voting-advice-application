@@ -30,8 +30,10 @@ describe('frontend vocabulary matches the database enums', () => {
     expect([...PROJECT_STATUSES].sort()).toEqual([...databaseEnums.project_status].sort());
   });
 
-  it('has the same kinds of personal identifier', () => {
-    expect(PERSONAL_IDENTIFIER_KINDS).toEqual(databaseEnums.identity_identifier_kind);
+  it('has the kinds of personal identifier the database keeps: all but the identity code', () => {
+    expect(PERSONAL_IDENTIFIER_KINDS).toEqual(
+      databaseEnums.identity_identifier_kind.filter((kind) => kind !== 'identity_code')
+    );
   });
 
   it('has the same entity types', () => {
