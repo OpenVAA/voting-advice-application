@@ -444,3 +444,5 @@ matches the phase-151 scripts byte for byte. `.claude/skills/ship-review-stack/s
 and `.claude/skills/ship-review-stack/sources/hygiene-grep-report.sh` were extended in place, with the `infra/` scan root and the
 lettered-decision, two-letter task and phase-plan id rows. `sources/` is the maintained copy, and the
 phase-151 scripts are only where it started.
+
+**Reviewed 2026-12-30** at the merge of the security audit's stack. The audit reported `DRIFT 10 commits, 1 files` under the `.agents` target: `.agents/code-review-checklist.md` gained the sections _Action Chain_ and _Security and privacy policy_ and reworded several items. _Shipping a Large Branch_, the section the disposition step reads, is unchanged, and nothing this skill says became untrue.
