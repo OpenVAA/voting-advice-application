@@ -44,7 +44,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test as base } from '@playwright/test';
-import { kitSaveRow, openFilters } from './adminKit.fixture';
+import { kitSaveRow, openFilters, openMenu } from './adminKit.fixture';
 import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { createNominationsPanel } from './adminNominationsPanel.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
@@ -525,6 +525,15 @@ export function createAdminContestantsList(page: Page) {
     /** A row's cell in a field column. */
     fieldCell(rowName: string, column: ContestantFieldColumn): Locator {
       return this.row(rowName).getByTestId(fieldCellTestId(column));
+    },
+
+    /** Switch on columns the table does not show until the admin asks for them. */
+    async showColumns(...columns: Array<ContestantFieldColumn>): Promise<void> {
+      const picker = page.getByTestId(`${LIST_TEST_IDS.table}-columns`);
+      await openMenu(picker);
+      for (const column of columns) await page.getByTestId(`${LIST_TEST_IDS.table}-columns-${column}`).check();
+      await page.keyboard.press('Escape');
+      await expect(picker).toHaveAttribute('aria-expanded', 'false');
     },
 
     /** The link of a row's name. */

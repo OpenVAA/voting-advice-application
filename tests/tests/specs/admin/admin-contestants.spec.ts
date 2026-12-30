@@ -224,6 +224,7 @@ test.describe('the contestant list', () => {
     const menu = createNavMenu(page);
     await menu.openMobileNav();
     await menu.expectItemLeadsTo(title, listPath);
+    await menu.closeNavByEscape();
 
     await expect(page.getByTestId(LIST_TEST_IDS.tabs).getByTestId(`tab-${LIST_TAB_INDEX.candidate}`)).toHaveAttribute(
       'aria-selected',
@@ -246,6 +247,9 @@ test.describe('the contestant list', () => {
 
     await expect(await list.cell(fullNameOf(CANDIDATE_B), ELECTION_NAMES.municipal)).toHaveText('2 nominations');
     await expect(await list.cell(fullNameOf(CANDIDATE_B), ELECTION_NAMES.regional)).toHaveText('');
+    // The external id and the identifier are columns the admin switches on.
+    await expect(list.fieldCell(fullNameOf(CANDIDATE_C), 'externalId')).toHaveCount(0);
+    await list.showColumns('externalId', 'identifier');
     await expect(list.fieldCell(fullNameOf(CANDIDATE_C), 'externalId')).toHaveText(CANDIDATE_C.externalId);
 
     const fix = fullNameOf(CANDIDATE_FIX);

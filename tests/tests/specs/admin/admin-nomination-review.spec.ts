@@ -499,8 +499,8 @@ test.describe("the Admin App's Pending tasks queue", () => {
     const queue = createAdminPendingTasksQueue(page);
     await signInToAdminApp(page, personas.admin);
     await queue.open(REQUESTED_PARTY);
+    await queue.checkbox(GROUP).check();
     await expect(queue.bulkBar()).toBeVisible();
-    await expect(queue.checkbox(GROUP)).toBeVisible();
     await expect(queue.resolveButton(GROUP)).toBeVisible();
     const answered = await rpcAs(personas.admin, 'admin_nomination_actions', call);
     expect(answered.status).toBe(200);
