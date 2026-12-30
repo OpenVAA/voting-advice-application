@@ -9,6 +9,6 @@
     "emitDeclarationOnly": true
   },
   "include": ["src/**/*"],
-  "exclude": ["tests/**/*"],
+  "exclude": ["tests/**/*", "**/*.test.ts"],
   "references": [{ "path": "../core/tsconfig.json" }, { "path": "../app-shared/tsconfig.json" }]
 }

@@ -256,8 +256,9 @@ The most important data structures you need to know about are:
 5. Add your prompts to .yaml files in their respective directories. Mandatory fields for the yamls are: 'promptId' and 'promptText'. Please respect these exact field names.
 6. Please use the syntax {{variable}} for variables as the tests and the prompt embedding functions look for this exact pattern.
 7. Use the exact same embedding variable names: 'topic', 'arguments' and 'comments'. These are standardized across the argument condensation package.
-8. Configure the promptIds you want to use. PromptIds are passed in to the condensation process the 'prompts' variable of the API.
-9. Condense!
+8. Write the prompt so that it refers to the comments and the arguments as data given after the instructions. Only `topic` is put into the prompt text. `comments`, `arguments` and every other variable are replaced there by a reference to a named data block, their values are sent in a separate user message, and a guard sentence in the prompt's language, telling the model not to follow instructions inside data blocks, is appended to the prompt (see [`separateUntrustedData.ts`](src/core/utils/condensation/separateUntrustedData.ts)). Add the reference and the guard sentence of your language to `DATA_BLOCK_TEXTS` there, and the language to `CONDENSATION_LANGUAGES` in [`src/api.ts`](src/api.ts). A new variable whose value administrators write, and not candidates, must be added to `TRUSTED_VARIABLES`.
+9. Configure the promptIds you want to use. PromptIds are passed in to the condensation process the 'prompts' variable of the API.
+10. Condense!
 
 ## Improvements
 

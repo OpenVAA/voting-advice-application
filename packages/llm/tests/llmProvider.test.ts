@@ -1,13 +1,15 @@
 // Import mocked functions
+import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { generateObject, NoObjectGeneratedError as MockNoObjectGeneratedError, streamText } from 'ai';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { LLMProvider } from '../src/llm-providers/llmProvider';
+import { DEFAULT_MAX_OUTPUT_TOKENS } from '../src/llm-providers/provider.types';
 import { calculateLLMCost, getModelPricing } from '../src/utils/costCalculation';
 import type { AsyncIterableStream, LanguageModelUsage, StreamTextResult, ToolSet } from 'ai';
-import type { ProviderConfig } from '../src/llm-providers/provider.types';
+import type { KeyedProviderConfig } from '../src/llm-providers/provider.types';
 
 // Mock the AI SDK
 vi.mock('ai', async () => {
@@ -33,6 +35,19 @@ vi.mock('@ai-sdk/openai', () => ({
       provider: 'openai'
     }))
   }))
+}));
+
+// Mock the Amazon Bedrock provider and the AWS credential chain
+vi.mock('@ai-sdk/amazon-bedrock', () => ({
+  createAmazonBedrock: vi.fn(() => ({
+    languageModel: vi.fn((modelName: string) => ({
+      modelName,
+      provider: 'bedrock'
+    }))
+  }))
+}));
+vi.mock('@aws-sdk/credential-providers', () => ({
+  fromNodeProviderChain: vi.fn(() => 'credential-chain')
 }));
 
 // Mock the Google provider
@@ -94,7 +109,7 @@ function createMockTextStream(chunks: Array<string>): AsyncIterableStream<string
 
 describe('LLMProvider', () => {
   let provider: LLMProvider;
-  let mockProviderConfig: ProviderConfig;
+  let mockProviderConfig: KeyedProviderConfig;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -139,6 +154,35 @@ describe('LLMProvider', () => {
       expect(mockCreateOpenAI).toHaveBeenCalledWith({
         apiKey: 'test-api-key'
       });
+    });
+
+    it('builds Amazon Bedrock with the Region and the credential chain, and no key', () => {
+      provider = new LLMProvider({
+        provider: 'bedrock',
+        region: 'eu-north-1',
+        modelConfig: { primary: 'eu.anthropic.claude-haiku-5-5' }
+      });
+
+      expect(vi.mocked(createAmazonBedrock)).toHaveBeenCalledWith({
+        region: 'eu-north-1',
+        credentialProvider: 'credential-chain'
+      });
+      expect(mockCreateOpenAI).not.toHaveBeenCalled();
+    });
+
+    it('sends no temperature to Amazon Bedrock and the given one elsewhere', async () => {
+      const call = { schema: z.object({ a: z.string() }), messages: [], temperature: 0.7 };
+      mockGenerateObject.mockResolvedValue({ object: { a: 'b' }, usage: {} } as never);
+
+      await new LLMProvider({
+        provider: 'bedrock',
+        region: 'eu-north-1',
+        modelConfig: { primary: 'eu.anthropic.claude-haiku-5-5' }
+      }).generateObject(call);
+      expect(mockGenerateObject.mock.calls.at(-1)?.[0].temperature).toBeUndefined();
+
+      await new LLMProvider(mockProviderConfig).generateObject(call);
+      expect(mockGenerateObject.mock.calls.at(-1)?.[0].temperature).toBe(0.7);
     });
 
     it('should create an instance with valid Google config', () => {
@@ -201,6 +245,7 @@ describe('LLMProvider', () => {
         messages: options.messages,
         allowSystemInMessages: false,
         temperature: undefined,
+        maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
         maxRetries: 3
       });
 
@@ -252,6 +297,7 @@ describe('LLMProvider', () => {
         messages: options.messages,
         allowSystemInMessages: false,
         temperature: 0.7,
+        maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
         maxRetries: 5
       });
     });
@@ -643,6 +689,7 @@ describe('LLMProvider', () => {
         model: expect.objectContaining({ modelName: 'gpt-4o-mini' }),
         messages: options.messages,
         temperature: undefined,
+        maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
         tools: undefined,
         stopWhen: undefined
       });
@@ -727,6 +774,7 @@ describe('LLMProvider', () => {
         model: expect.anything(),
         messages: options.messages,
         temperature: 0.8,
+        maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
         tools: mockTools,
         stopWhen: mockStopWhen
       });
@@ -1469,6 +1517,104 @@ describe('LLMProvider', () => {
           total: 0.003
         });
       });
+    });
+  });
+
+  describe('limits', () => {
+    const schema = z.object({ name: z.string() });
+    const options = { schema, messages: [{ role: 'user' as const, content: 'Test' }] };
+    const streamOptions = {
+      modelConfig: { primary: 'gpt-4o-mini' },
+      messages: [{ role: 'user' as const, content: 'Test' }]
+    };
+
+    it("sends the configured output limit, and a call's own limit over it", async () => {
+      mockGenerateObject.mockResolvedValue({ object: { name: 'a' }, usage: makeUsage(10, 5) } as never);
+      provider = new LLMProvider({ ...mockProviderConfig, limits: { maxOutputTokens: 300 } });
+
+      await provider.generateObject(options);
+      await provider.generateObject({ ...options, maxOutputTokens: 50 });
+
+      expect(mockGenerateObject.mock.calls.map(([call]) => call.maxOutputTokens)).toEqual([300, 50]);
+    });
+
+    it('refuses a call once the token budget is used up, and reports each call without its text', async () => {
+      mockGenerateObject.mockResolvedValue({ object: { name: 'a' }, usage: makeUsage(100, 50) } as never);
+      const onCall = vi.fn();
+      provider = new LLMProvider({ ...mockProviderConfig, limits: { tokenBudget: 120 }, onCall });
+
+      await provider.generateObject(options);
+      await expect(provider.generateObject(options)).rejects.toThrow('The token budget of this job is used up');
+
+      expect(mockGenerateObject).toHaveBeenCalledTimes(1);
+      expect(provider.cumulativeTokens).toBe(150);
+      expect(onCall.mock.calls.map(([record]) => record)).toEqual([
+        { model: 'gpt-4o-mini', outcome: 'success', inputTokens: 100, outputTokens: 50, latencyMs: expect.any(Number) },
+        { model: 'gpt-4o-mini', outcome: 'refused-budget', inputTokens: 0, outputTokens: 0, latencyMs: 0 }
+      ]);
+    });
+
+    it('reports a failed call, and a listener that throws fails nothing', async () => {
+      const onCall = vi.fn(() => {
+        throw new Error('listener');
+      });
+      provider = new LLMProvider({ ...mockProviderConfig, onCall });
+      mockGenerateObject.mockRejectedValueOnce(new Error('network'));
+      await expect(provider.generateObject(options)).rejects.toThrow('network');
+      expect(onCall).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'error' }));
+
+      mockGenerateObject.mockResolvedValue({ object: { name: 'a' }, usage: makeUsage(1, 1) } as never);
+      await expect(provider.generateObject(options)).resolves.toMatchObject({ object: { name: 'a' } });
+    });
+
+    it('sends the output limit with a streamed call, and counts and reports it', async () => {
+      const usage = Promise.resolve(makeUsage(100, 50));
+      mockStreamText.mockReturnValue({ usage } as unknown as ReturnType<typeof streamText>);
+      const onCall = vi.fn();
+      provider = new LLMProvider({ ...mockProviderConfig, limits: { maxOutputTokens: 300 }, onCall });
+
+      provider.streamText({ ...streamOptions });
+      provider.streamText({ ...streamOptions, maxOutputTokens: 50 });
+      await usage;
+
+      expect(mockStreamText.mock.calls.map(([call]) => call.maxOutputTokens)).toEqual([300, 50]);
+      expect(provider.cumulativeTokens).toBe(300);
+      expect(onCall).toHaveBeenCalledTimes(2);
+      expect(onCall).toHaveBeenLastCalledWith({
+        model: 'gpt-4o-mini',
+        outcome: 'success',
+        inputTokens: 100,
+        outputTokens: 50,
+        latencyMs: expect.any(Number)
+      });
+    });
+
+    it('refuses a streamed call once the token budget is used up', async () => {
+      const usage = Promise.resolve(makeUsage(100, 50));
+      mockStreamText.mockReturnValue({ usage } as unknown as ReturnType<typeof streamText>);
+      const onCall = vi.fn();
+      provider = new LLMProvider({ ...mockProviderConfig, limits: { tokenBudget: 120 }, onCall });
+
+      provider.streamText({ ...streamOptions });
+      await usage;
+      expect(() => provider.streamText({ ...streamOptions })).toThrow('The token budget of this job is used up');
+
+      expect(mockStreamText).toHaveBeenCalledTimes(1);
+      expect(onCall).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'refused-budget', latencyMs: 0 }));
+    });
+
+    it('reports a streamed call whose usage never arrives as failed', async () => {
+      const usage = Promise.reject(new Error('stream broke'));
+      const onCall = vi.fn();
+      // The provider derives `costs` from the same promise: a caller that reads it meets the failure there.
+      mockStreamText.mockReturnValue({ usage } as unknown as ReturnType<typeof streamText>);
+      provider = new LLMProvider({ ...mockProviderConfig, onCall });
+
+      const result = provider.streamText({ ...streamOptions });
+      await expect(result.costs).rejects.toThrow('stream broke');
+
+      expect(onCall).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'error', inputTokens: 0 }));
+      expect(provider.cumulativeTokens).toBe(0);
     });
   });
 });

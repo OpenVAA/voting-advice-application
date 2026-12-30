@@ -9,7 +9,7 @@
     "emitDeclarationOnly": true
   },
   "include": ["src/**/*"],
-  "exclude": ["tests/**/*"],
+  "exclude": ["tests/**/*", "**/*.test.ts"],
   "references": [
     { "path": "../core/tsconfig.json" },
     { "path": "../data/tsconfig.json" },

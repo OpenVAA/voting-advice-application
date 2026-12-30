@@ -1,3 +1,4 @@
+import type { ProviderConfig } from './llm-providers/provider.types';
 import type { ModelPricing } from './utils/costCalculation.type';
 
 /** Pricing per million tokens in USD
@@ -21,8 +22,13 @@ export const MODEL_PRICING: Record<string, Record<string, ModelPricing>> = {
   google: {
     'gemini-2.5-flash-preview-09-2025': { input: 0.3, output: 2.5, cachedInput: 0.0 }, // NaN cached input
     'gemini-2.5-pro': { input: 1.25, output: 10.0, cachedInput: 0.0 }
+  },
+  // On-demand prices of the EU inference profiles (AWS price list, 2026-12-22). A model without a row is costed at 0.
+  bedrock: {
+    'eu.anthropic.claude-haiku-4-5-20251001-v1:0': { input: 1.1, cachedInput: 0.11, output: 5.5 },
+    'eu.anthropic.claude-haiku-5-5': { input: 0.11, cachedInput: 0.011, output: 0.55 }
   }
-};
+} satisfies Record<ProviderConfig['provider'], Record<string, ModelPricing>>;
 
 /**
  * Check if a provider is supported
