@@ -3,9 +3,9 @@
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest. The configured secret is a parameter: the caller reads the environment.
  *
- * SHARED. `identity-callback` and `voter-session` import it by relative path.
+ * SHARED. `identity-callback` and `voter-session` import it by relative path. `voter-session` takes the header's name from here and accepts a credential derived from the secret (its `credential.ts`), never the secret itself.
  *
- * WHY THE FUNCTIONS ANSWER THE FRONTEND SERVER ALONE. `identity-callback` turns a verified ID token into a session, and `voter-session` uses up one of a project's visits. Each is reachable directly at its public address, and the anonymous key is public, so without a credential anyone could call it past the frontend's own checks. The frontend server holds a secret no browser sees and sends it in {@link SERVER_CREDENTIAL_HEADER}; a request without it gets nothing.
+ * WHY THE FUNCTIONS ANSWER THE FRONTEND SERVER ALONE. `identity-callback` turns a verified ID token into a session, and `voter-session` uses up one of a project's visits. Each is reachable directly at its public address, and the anonymous key is public, so without a credential anyone could call it past the frontend's own checks. The frontend server holds a secret no browser sees and sends it, or for `voter-session` a credential derived from it, in {@link SERVER_CREDENTIAL_HEADER}; a request without it gets nothing.
  *
  * WHY THE COMPARISON TAKES CONSTANT TIME. A comparison that stops at the first differing byte answers sooner the earlier the difference, which lets a caller recover the secret one byte at a time by timing. The header is compared through `constantTimeEqual`, whose running time depends on the presented value's length alone.
  *

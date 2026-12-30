@@ -248,7 +248,7 @@ describe('a successful issue', () => {
     const { deps, recorded } = harness();
     await issueSignInLink(request({ locale: 'fi' }), deps);
     const [mail] = recorded.mails;
-    const link = `${ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`;
+    const link = `${ORIGIN}/fi/auth/confirm?type=magiclink#token_hash=${TOKEN_HASH}`;
     expect(mail.subject).toBe(renderSignInMail('fi', '').subject);
     expect(mail.text).toContain(link);
     expect(mail.html).toContain(link.replace('&', '&amp;'));
@@ -613,7 +613,7 @@ describe('issueRecoveryLink: an address the database answers recovery for', () =
     const { deps, recorded } = harness();
     await issueRecoveryLink(recoveryRequest({ locale: 'fi' }), deps);
     const mail = onlyMail(recorded);
-    const link = `${ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`;
+    const link = `${ORIGIN}/fi/auth/confirm?type=recovery#token_hash=${RECOVERY_TOKEN_HASH}`;
     expect(mail.subject).toBe(renderRecoveryMail('fi', '').subject);
     expect(mail.subject).not.toBe(renderSignInMail('fi', '').subject);
     expect(mail.text).toContain(link);
@@ -657,7 +657,7 @@ describe('issueRecoveryLink: an address the database answers sign-in for', () =>
     const { deps, recorded } = harness({ recovery: async () => ({ address: invitee, mail: 'sign-in' }) });
     await issueRecoveryLink(recoveryRequest({ email: 'someone.else@example.org', locale: 'fi' }), deps);
     const mail = onlyMail(recorded);
-    const link = `${ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`;
+    const link = `${ORIGIN}/fi/auth/confirm?type=magiclink#token_hash=${TOKEN_HASH}`;
     expect(onlyCall(recorded, 'createPasswordlessUser').args).toEqual([invitee]);
     expect(onlyCall(recorded, 'mintMagicLink').args).toEqual([invitee]);
     expect(mail.to).toBe(invitee);
@@ -893,20 +893,20 @@ describe('the app a recovery request was made in', () => {
   it('puts the Admin App’s path into the recovery link of a request made there, after the type', async () => {
     const { deps, recorded } = harness();
     await issueRecoveryLink(recoveryRequest({ app: 'admin' }), deps);
-    const link = `${ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery&next=%2Fadmin`;
+    const link = `${ORIGIN}/fi/auth/confirm?type=recovery&next=%2Fadmin#token_hash=${RECOVERY_TOKEN_HASH}`;
     expect(onlyMail(recorded).text).toContain(link);
   });
 
   it('puts it into the sign-in link an address with only an invitation is mailed', async () => {
     const { deps, recorded } = harness({ recovery: signInAnswer });
     await issueRecoveryLink(recoveryRequest({ app: 'admin' }), deps);
-    const link = `${ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink&next=%2Fadmin`;
+    const link = `${ORIGIN}/fi/auth/confirm?type=magiclink&next=%2Fadmin#token_hash=${TOKEN_HASH}`;
     expect(onlyMail(recorded).text).toContain(link);
   });
 
   it.each([
-    ['the recovery link', {}, `token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`],
-    ['the sign-in link', { recovery: signInAnswer }, `token_hash=${TOKEN_HASH}&type=magiclink`]
+    ['the recovery link', {}, `type=recovery#token_hash=${RECOVERY_TOKEN_HASH}`],
+    ['the sign-in link', { recovery: signInAnswer }, `type=magiclink#token_hash=${TOKEN_HASH}`]
   ] as Array<[string, Behaviour, string]>)(
     'mails %s of a request that names no app with no `next`',
     async (_kind, behaviour, query) => {
@@ -921,7 +921,7 @@ describe('the app a recovery request was made in', () => {
   it('mails the sign-in link of a link request with no `next`', async () => {
     const { deps, recorded } = harness();
     await issueSignInLink(request(), deps);
-    expect(onlyMail(recorded).text).toContain(`${ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`);
+    expect(onlyMail(recorded).text).toContain(`${ORIGIN}/fi/auth/confirm?type=magiclink#token_hash=${TOKEN_HASH}`);
     expect(onlyMail(recorded).text).not.toContain('next=');
   });
 });
@@ -936,7 +936,7 @@ describe('the origin a link starts with, by its app', () => {
     await issueRecoveryLink(recoveryRequest({ app: 'admin' }), deps);
     expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${ADMIN_ORIGIN}/fi/auth/confirm`]);
     expect(onlyMail(recorded).text).toContain(
-      `${ADMIN_ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery&next=%2Fadmin`
+      `${ADMIN_ORIGIN}/fi/auth/confirm?type=recovery&next=%2Fadmin#token_hash=${RECOVERY_TOKEN_HASH}`
     );
     expect(onlyMail(recorded).text).not.toContain(PROJECT_ORIGIN);
   });
@@ -945,7 +945,7 @@ describe('the origin a link starts with, by its app', () => {
     const { deps, recorded } = harness({ ...origins, recovery: signInAnswer });
     await issueRecoveryLink(recoveryRequest({ app: 'admin' }), deps);
     expect(onlyMail(recorded).text).toContain(
-      `${ADMIN_ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink&next=%2Fadmin`
+      `${ADMIN_ORIGIN}/fi/auth/confirm?type=magiclink&next=%2Fadmin#token_hash=${TOKEN_HASH}`
     );
   });
 
@@ -954,7 +954,7 @@ describe('the origin a link starts with, by its app', () => {
     await issueRecoveryLink(recoveryRequest(), deps);
     expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${PROJECT_ORIGIN}/fi/auth/confirm`]);
     expect(onlyMail(recorded).text).toContain(
-      `${PROJECT_ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`
+      `${PROJECT_ORIGIN}/fi/auth/confirm?type=recovery#token_hash=${RECOVERY_TOKEN_HASH}`
     );
     expect(onlyMail(recorded).text).not.toContain(ADMIN_ORIGIN);
   });
@@ -964,7 +964,7 @@ describe('the origin a link starts with, by its app', () => {
     await issueSignInLink(request(), deps);
     expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${PROJECT_ORIGIN}/fi/auth/confirm`]);
     expect(onlyMail(recorded).text).toContain(
-      `${PROJECT_ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`
+      `${PROJECT_ORIGIN}/fi/auth/confirm?type=magiclink#token_hash=${TOKEN_HASH}`
     );
   });
 });
@@ -1156,7 +1156,7 @@ describe("the project's mail settings", () => {
     const [mail] = recorded.mails;
     expect(mail.locale).toBe('fi');
     expect(mail.subject).toBe(renderRecoveryMail('fi', '', BRANDED).subject);
-    expect(mail.text).toContain(`${ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`);
+    expect(mail.text).toContain(`${ORIGIN}/fi/auth/confirm?type=recovery#token_hash=${RECOVERY_TOKEN_HASH}`);
   });
 
   it.each([
@@ -1176,7 +1176,7 @@ describe("the project's mail settings", () => {
       const [mail] = recorded.mails;
       expect(mail.locale).toBe('fi');
       expect(mail.subject).toBe(render('fi', '').subject);
-      expect(mail.text).toContain(`${ORIGIN}/fi/auth/confirm?token_hash=`);
+      expect(mail.text).toMatch(new RegExp(`${ORIGIN}/fi/auth/confirm\\?type=(magiclink|recovery)#token_hash=`));
     }
   );
 

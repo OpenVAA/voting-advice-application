@@ -224,17 +224,16 @@ describe('identity key uniqueness', () => {
 describe('extractIdentifiers', () => {
   const config = PROVIDER_CONFIGS['idura-ftn'];
 
-  it('answers the identity code and the birth date by kind, trimmed', () => {
-    expect(extractIdentifiers({ sub: 's', hetu: ' 150190-999X ', birthdate: '1990-01-15' }, config)).toStrictEqual({
-      identity_code: '150190-999X',
+  it('answers the birth date, trimmed, and never the identity code', () => {
+    expect(extractIdentifiers({ sub: 's', hetu: '150190-999X', birthdate: ' 1990-01-15 ' }, config)).toStrictEqual({
       birth_date: '1990-01-15'
     });
   });
 
-  it.each([undefined, null, '', '   ', 150190, { value: '150190-999X' }, 'x'.repeat(65)])(
-    'leaves out an identity code of %j',
-    (hetu) => {
-      expect(extractIdentifiers({ hetu, birthdate: '1990-01-15' }, config)).toStrictEqual({ birth_date: '1990-01-15' });
+  it.each([undefined, null, '', '   ', 19900115, { value: '1990-01-15' }, 'x'.repeat(65)])(
+    'leaves out a birth date of %j',
+    (birthdate) => {
+      expect(extractIdentifiers({ birthdate }, config)).toStrictEqual({});
     }
   );
 });

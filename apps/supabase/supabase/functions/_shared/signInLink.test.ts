@@ -104,7 +104,7 @@ describe('buildSignInLink', () => {
         type: 'magiclink',
         app: 'contestant'
       })
-    ).toBe('http://p1.localhost:5173/sv/auth/confirm?token_hash=abc123&type=magiclink');
+    ).toBe('http://p1.localhost:5173/sv/auth/confirm?type=magiclink#token_hash=abc123');
   });
 
   const LINK_TYPES: Array<LinkType> = ['magiclink', 'recovery', 'email_change'];
@@ -117,22 +117,21 @@ describe('buildSignInLink', () => {
   );
 
   it.each(EVERY_LOCALE_AND_TYPE)(
-    'builds the link for %s of the type %s with exactly the two query parameters',
+    'builds the link for %s of the type %s with the type alone in its query and the token in its fragment',
     (locale, type) => {
       const link = new URL(buildSignInLink({ origin: ORIGIN, locale, tokenHash: 'abc123', type, app: 'contestant' }));
       expect(link.origin).toBe(ORIGIN);
       expect(link.pathname).toBe(`/${locale}/auth/confirm`);
-      expect([...link.searchParams.keys()]).toEqual(['token_hash', 'type']);
-      expect(link.searchParams.get('token_hash')).toBe('abc123');
+      expect([...link.searchParams.keys()]).toEqual(['type']);
       expect(link.searchParams.get('type')).toBe(type);
-      expect(link.hash).toBe('');
+      expect(link.hash).toBe('#token_hash=abc123');
     }
   );
 
-  it('writes the sign-in link character for character as `<confirm page>?token_hash=<token>&type=magiclink`', () => {
+  it('writes the sign-in link character for character as `<confirm page>?type=magiclink#token_hash=<token>`', () => {
     expect(
       buildSignInLink({ origin: ORIGIN, locale: 'fi', tokenHash: 'abc123', type: 'magiclink', app: 'contestant' })
-    ).toBe(`${ORIGIN}/fi/auth/confirm?token_hash=abc123&type=magiclink`);
+    ).toBe(`${ORIGIN}/fi/auth/confirm?type=magiclink#token_hash=abc123`);
   });
 
   it('writes the recovery link as the sign-in link with the type recovery and no other difference', () => {
@@ -150,8 +149,8 @@ describe('buildSignInLink', () => {
       type: 'recovery',
       app: 'contestant'
     });
-    expect(recovery).toBe(`${ORIGIN}/fi/auth/confirm?token_hash=abc123&type=recovery`);
-    expect(recovery).toBe(signIn.replace(/magiclink$/, 'recovery'));
+    expect(recovery).toBe(`${ORIGIN}/fi/auth/confirm?type=recovery#token_hash=abc123`);
+    expect(recovery).toBe(signIn.replace('type=magiclink', 'type=recovery'));
   });
 
   it('writes the address-confirmation link as the sign-in link with the type email_change and no other difference', () => {
@@ -169,8 +168,8 @@ describe('buildSignInLink', () => {
       type: 'email_change',
       app: 'contestant'
     });
-    expect(confirmation).toBe(`${ORIGIN}/fi/auth/confirm?token_hash=abc123&type=email_change`);
-    expect(confirmation).toBe(signIn.replace(/magiclink$/, 'email_change'));
+    expect(confirmation).toBe(`${ORIGIN}/fi/auth/confirm?type=email_change#token_hash=abc123`);
+    expect(confirmation).toBe(signIn.replace('type=magiclink', 'type=email_change'));
   });
 
   it.each(LINK_TYPES.map((type) => [type]))(
@@ -178,10 +177,10 @@ describe('buildSignInLink', () => {
     (type) => {
       const tokenHash = 'a&type=invite=b#c&next=https://elsewhere.example';
       const link = new URL(buildSignInLink({ origin: ORIGIN, locale: 'en', tokenHash, type, app: 'contestant' }));
-      expect(link.searchParams.get('token_hash')).toBe(tokenHash);
-      expect(link.searchParams.getAll('type')).toEqual([type]);
-      expect([...link.searchParams.keys()]).toEqual(['token_hash', 'type']);
-      expect(link.hash).toBe('');
+      const fragment = new URLSearchParams(link.hash.slice(1));
+      expect([...fragment.keys()]).toEqual(['token_hash']);
+      expect(fragment.get('token_hash')).toBe(tokenHash);
+      expect([...link.searchParams.entries()]).toEqual([['type', type]]);
     }
   );
 
@@ -223,7 +222,7 @@ describe('buildSignInLink', () => {
     it('writes the recovery link for the Admin App with `next` after `type`, as the URL API encodes it', () => {
       expect(
         buildSignInLink({ origin: ORIGIN, locale: 'fi', tokenHash: 'abc123', type: 'recovery', app: 'admin' })
-      ).toBe(`${ORIGIN}/fi/auth/confirm?token_hash=abc123&type=recovery&next=%2Fadmin`);
+      ).toBe(`${ORIGIN}/fi/auth/confirm?type=recovery&next=%2Fadmin#token_hash=abc123`);
     });
 
     it.each(LINK_TYPES.map((type) => [type]))(
@@ -239,7 +238,7 @@ describe('buildSignInLink', () => {
         const forAdmin = new URL(
           buildSignInLink({ origin: ORIGIN, locale: 'en', tokenHash: 'abc123', type, app: 'admin' })
         );
-        expect([...forAdmin.searchParams.keys()]).toEqual(['token_hash', 'type', 'next']);
+        expect([...forAdmin.searchParams.keys()]).toEqual(['type', 'next']);
         expect(forAdmin.searchParams.get('next')).toBe('/admin');
         forAdmin.searchParams.delete('next');
         expect(forAdmin.toString()).toBe(plain);
@@ -250,7 +249,7 @@ describe('buildSignInLink', () => {
       const link = new URL(
         buildSignInLink({ origin: ORIGIN, locale: 'fi', tokenHash: 'abc123', type: 'magiclink', app: 'contestant' })
       );
-      expect([...link.searchParams.keys()]).toEqual(['token_hash', 'type']);
+      expect([...link.searchParams.keys()]).toEqual(['type']);
     });
 
     it.each([['__proto__'], ['constructor'], ['toString']])(
@@ -363,7 +362,7 @@ describe('mintAccountLink', () => {
       app: 'admin'
     });
     expect(calls).toEqual([['mintRecoveryToken', ADDRESS]]);
-    expect(link).toBe(`${ORIGIN}/fi/auth/confirm?token_hash=tokenhash0123&type=recovery&next=%2Fadmin`);
+    expect(link).toBe(`${ORIGIN}/fi/auth/confirm?type=recovery&next=%2Fadmin#token_hash=tokenhash0123`);
   });
 
   it('creates the passwordless user before minting the token, for a sign-in link', async () => {
@@ -379,7 +378,7 @@ describe('mintAccountLink', () => {
       ['createPasswordlessUser', ADDRESS],
       ['mintMagicLink', ADDRESS]
     ]);
-    expect(link).toBe(`${ORIGIN}/en/auth/confirm?token_hash=tokenhash0123&type=magiclink`);
+    expect(link).toBe(`${ORIGIN}/en/auth/confirm?type=magiclink#token_hash=tokenhash0123`);
   });
 
   it.each([[''], [null], [undefined]])('throws when the auth service issued the token hash %j', async (hash) => {

@@ -275,12 +275,12 @@ describe('renderLinkMailHtml', () => {
     locale: 'fi',
     appName: 'Vaalikone',
     intro: 'Avaa tämä linkki:',
-    link: 'http://localhost:5173/fi/auth/confirm?token_hash=abc&type=magiclink',
+    link: 'http://localhost:5173/fi/auth/confirm?type=magiclink#token_hash=abc',
     linkLabel: 'Kirjaudu',
     once: 'Linkki toimii kerran.',
     ignore: 'Jos et pyytänyt linkkiä, ohita viesti.'
   };
-  const ESCAPED_LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc&amp;type=magiclink';
+  const ESCAPED_LINK = 'http://localhost:5173/fi/auth/confirm?type=magiclink#token_hash=abc';
   const LOGO_URL = `${ORIGIN}/storage/v1/object/public/public-assets/${PROJECT}/project/branding/${UUID}.png`;
   const BUTTON = { background: '#6b2d7a', color: '#ffffff' };
 
