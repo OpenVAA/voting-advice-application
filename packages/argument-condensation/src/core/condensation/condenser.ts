@@ -6,6 +6,7 @@ import { ResponseWithArgumentsSchema } from './responseValidators';
 import { MODEL_DEFAULTS } from '../../defaultValues';
 import { CondensationOperations } from '../types';
 import { calculateStepWeights, createBatches, LatencyTracker, normalizeArgumentLists, validatePlan } from '../utils';
+import { promptMessages, separateUntrustedData } from '../utils/condensation/separateUntrustedData';
 import { OperationTreeBuilder } from '../utils/operationTrees/operationTreeBuilder';
 import type { Controller } from '@openvaa/core';
 import type { LLMObjectGenerationResult, LLMProvider } from '@openvaa/llm';
@@ -367,16 +368,17 @@ export class Condenser {
 
       // Load prompt from centralized registry with variables
       const promptId = isFirstBatch ? params.initialBatchPromptId : params.refinementPromptId;
+      const separated = separateUntrustedData(templateVariables, this.language);
       const { promptText } = await loadPrompt({
         promptId,
         language: this.language,
-        variables: templateVariables,
+        variables: separated.templateVariables,
         throwIfVarsMissing: false,
         fallbackLocalization: false // argument condensation is an operation with potentially hundreds of llm calls, so using a non-native prompt is probably not the best idea
       });
 
       // Prepare messages for LLM
-      const messages = [{ role: 'system' as const, content: promptText }];
+      const messages = promptMessages(promptText, this.language, separated.dataMessage);
 
       // Track latency for this LLM call
       const callOperationId = `refine_${nodeId}`;
@@ -386,7 +388,7 @@ export class Condenser {
       const llmResult = await this.input.options.llmProvider.generateObject({
         schema: ResponseWithArgumentsSchema,
         messages,
-        // The whole prompt is sent as a system message, which AI SDK 7 rejects unless this is set. NOTE: the template interpolates candidate-written comments, so untrusted text runs with system-role authority here, an open prompt-injection risk until the template moves to `instructions` and the comments to a user message.
+        // The instructions are sent as a system message, which AI SDK 7 rejects unless this is set. The candidates' comments travel as data in the user message.
         allowSystemInMessages: true,
         temperature: 0.7,
         maxRetries: 3
@@ -753,15 +755,15 @@ export class Condenser {
     // Stage 2: transform each item into an LLM input using operation-specific logic
     const llmInputs = await Promise.all(
       items.map(async (item, i) => {
-        const templateVariables = prepareTemplateVars(item, i);
+        const separated = separateUntrustedData(prepareTemplateVars(item, i), this.language);
         const { promptText } = await loadPrompt({
           promptId,
           language: this.language,
-          variables: templateVariables,
+          variables: separated.templateVariables,
           throwIfVarsMissing: false
         });
         return {
-          messages: [{ role: 'system' as const, content: promptText }],
+          messages: promptMessages(promptText, this.language, separated.dataMessage),
           temperature: 0.7
         };
       })
@@ -776,7 +778,7 @@ export class Condenser {
         requests: llmInputs.map((input) => ({
           schema: ResponseWithArgumentsSchema,
           messages: input.messages,
-          // The whole prompt is sent as a system message, which AI SDK 7 rejects unless this is set. NOTE: the templates interpolate candidate-written comments, or arguments the model condensed from them, so untrusted text runs with system-role authority here, an open prompt-injection risk until the templates move to `instructions` and the comments to a user message.
+          // The instructions are sent as a system message, which AI SDK 7 rejects unless this is set. The candidates' comments, and arguments condensed from them, travel as data in the user message.
           allowSystemInMessages: true,
           temperature: input.temperature,
           maxRetries: 3,

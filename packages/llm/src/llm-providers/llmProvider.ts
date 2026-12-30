@@ -1,11 +1,15 @@
+import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
+import { fromNodeProviderChain } from '@aws-sdk/credential-providers';
 import { generateObject, NoObjectGeneratedError, streamText } from 'ai';
+import { DEFAULT_MAX_OUTPUT_TOKENS, LLMBudgetExceededError } from './provider.types';
 import { getFallbackModel } from '../fallbackModels';
 import { calculateLLMCost, getModelPricing } from '../utils/costCalculation';
 import type { Controller } from '@openvaa/core';
 import type { LanguageModelUsage as TokenUsage, Provider, ToolSet } from 'ai';
 import type {
+  LLMCallRecord,
   LLMObjectGenerationOptions,
   LLMObjectGenerationResult,
   LLMStreamOptions,
@@ -24,6 +28,8 @@ export class LLMProvider {
   private provider: Provider;
   public config: ProviderConfig;
   public cumulativeCosts: number = 0;
+  /** The tokens, input and output together, the calls of this instance have used. */
+  public cumulativeTokens: number = 0;
 
   constructor(config: ProviderConfig) {
     this.config = config;
@@ -36,9 +42,11 @@ export class LLMProvider {
         return createOpenAI({ apiKey: config.apiKey });
       case 'google':
         return createGoogle({ apiKey: config.apiKey });
+      case 'bedrock':
+        return createAmazonBedrock({ region: config.region, credentialProvider: fromNodeProviderChain() });
       // Add other providers as needed and update the provider config to support them
       default:
-        throw new Error(`Unsupported provider: ${config.provider}`);
+        throw new Error(`Unsupported provider: ${(config as { provider: string }).provider}`);
     }
   }
 
@@ -67,6 +75,8 @@ export class LLMProvider {
         // Check if an abort has been requested. Throws AbortError if so.
         options.controller?.checkAbort();
         const model = options.modelConfig?.primary ?? this.config.modelConfig.primary; // TODO: add fallback selection & osv.
+        this.refuseOverBudget(model);
+        const callStart = performance.now();
 
         // Generation call which throws on validation failures
         const result = await generateObject({
@@ -77,9 +87,15 @@ export class LLMProvider {
           ...(options.prompt !== undefined ? { prompt: options.prompt } : { messages: options.messages ?? [] }),
           // The SDK rejects `role: 'system'` entries in `messages` unless this is set. Keep that safe default and let each caller opt in explicitly, so a caller that forwards a client-supplied message array never inherits the opt-in.
           allowSystemInMessages: options.allowSystemInMessages ?? false,
-          temperature: options.temperature,
+          temperature: this.temperatureFor(options.temperature),
+          maxOutputTokens: options.maxOutputTokens ?? this.config.limits?.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
           maxRetries: options.maxRetries ?? 3 // Retries for network errors
+        }).catch((error) => {
+          this.settle(model, 'error', NoObjectGeneratedError.isInstance(error) ? error.usage : undefined, callStart);
+          throw error;
         });
+
+        this.settle(model, 'success', result.usage, callStart);
 
         const costs = this.calculateCosts(model, result.usage);
         this.cumulativeCosts += costs.total; // GenerateMultipleParallel calls this method internally so this tracks its costs as well
@@ -94,6 +110,8 @@ export class LLMProvider {
         };
       } catch (error) {
         lastError = error;
+
+        if (error instanceof LLMBudgetExceededError) throw error;
 
         // Retry on validation failure
         if (NoObjectGeneratedError.isInstance(error)) {
@@ -187,19 +205,30 @@ export class LLMProvider {
     const startTime = performance.now();
     const model =
       options.modelConfig?.primary ?? getFallbackModel(this.config.provider, options.modelConfig?.primary ?? 'unknown');
+    this.refuseOverBudget(model);
 
     const result = streamText({
       instructions: options.instructions ?? options.system,
       model: this.provider.languageModel(model),
       messages: options.messages ?? [],
-      temperature: options.temperature,
+      temperature: this.temperatureFor(options.temperature),
+      maxOutputTokens: options.maxOutputTokens ?? this.config.limits?.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
       tools: options.tools,
       stopWhen: options.stopWhen
     });
 
+    // Count and report the call when its usage is known, without blocking the return. The caller meets a failed stream on the result itself, so the rejection is only reported here.
+    result.usage.then(
+      (usage) => this.settle(model, 'success', usage, startTime),
+      () => this.settle(model, 'error', undefined, startTime)
+    );
+
     // Calculate costs asynchronously without blocking the return.
-    const costs = result.usage.then((usage) => this.calculateCosts(model, usage));
-    costs.then((costs) => (this.cumulativeCosts += costs.total));
+    const costs = result.usage.then((usage) => {
+      const callCosts = this.calculateCosts(model, usage);
+      this.cumulativeCosts += callCosts.total;
+      return callCosts;
+    });
 
     const enhancedResult = Object.assign(result, {
       latencyMs: performance.now() - startTime,
@@ -209,6 +238,44 @@ export class LLMProvider {
     });
 
     return enhancedResult as unknown as LLMStreamResult<TOOLS>; // it is this type, even if TS doesn't believe
+  }
+
+  /**
+   * Refuse a call that would start with the token budget used up, and report the refusal.
+   * @throws {LLMBudgetExceededError} When the instance has a budget and has reached it.
+   */
+  private refuseOverBudget(model: string): void {
+    const budget = this.config.limits?.tokenBudget;
+    if (budget === undefined || this.cumulativeTokens < budget) return;
+    this.settle(model, 'refused-budget');
+    throw new LLMBudgetExceededError(this.cumulativeTokens, budget);
+  }
+
+  /**
+   * Close one call: count its tokens and hand its record to the configured listener, whose failure never fails the call.
+   * @param usage - The tokens the call used, when the provider reported them.
+   * @param callStart - When the call was sent. Left out for a call that was never sent.
+   */
+  private settle(model: string, outcome: LLMCallRecord['outcome'], usage?: TokenUsage, callStart?: number): void {
+    const inputTokens = usage?.inputTokens ?? 0;
+    const outputTokens = usage?.outputTokens ?? 0;
+    this.cumulativeTokens += inputTokens + outputTokens;
+    try {
+      this.config.onCall?.({
+        model,
+        outcome,
+        inputTokens,
+        outputTokens,
+        latencyMs: callStart === undefined ? 0 : performance.now() - callStart
+      });
+    } catch {
+      // A listener that throws must not turn a finished call into a failed one.
+    }
+  }
+
+  /** The temperature sent with a call. The Claude models served through Amazon Bedrock refuse a request that sets a sampling parameter, so none is sent there. */
+  private temperatureFor(temperature: number | undefined): number | undefined {
+    return this.config.provider === 'bedrock' ? undefined : temperature;
   }
 
   private calculateCosts(model: string, usage: TokenUsage) {

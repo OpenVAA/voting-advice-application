@@ -57,6 +57,28 @@ console.log(result.latencyMs); // 1234
 console.log(result.attempts); // 1
 ```
 
+## Providers and limits
+
+`provider` is `openai` or `google`, each with an `apiKey`, or `bedrock` (Amazon Bedrock), which takes a `region` and no key:
+
+```typescript
+const llm = new LLMProvider({
+  provider: 'bedrock',
+  region: 'eu-north-1',
+  modelConfig: { primary: 'eu.anthropic.claude-haiku-5-5' },
+  limits: { tokenBudget: 200_000, maxOutputTokens: 4000 },
+  onCall: (record) => console.info('llm-call', record)
+});
+```
+
+- **Credentials.** Bedrock is called with the AWS credentials of the environment, found by the AWS SDK's default chain: a task role, a profile or the standard `AWS_*` variables.
+- **Token budget.** `limits.tokenBudget` is the most tokens, input and output together, the instance may use. A call that starts at or over it is refused with `LLMBudgetExceededError`. Without it the instance is unlimited.
+- **Output limit.** `limits.maxOutputTokens` is the most tokens one answer may hold; a call's own `maxOutputTokens` wins over it. The default is 8,000 (`DEFAULT_MAX_OUTPUT_TOKENS`).
+- **Call records.** `onCall` is called once per call to a model, also for a failed or refused one, with the model, the outcome, the token counts and the latency, and never a text.
+- **Temperature.** No `temperature` is sent to Bedrock, whose Claude models refuse a request that sets a sampling parameter.
+
+The limits and `onCall` hold for `generateObject`, `generateObjectParallel` and `streamText` alike. A streamed call is counted and reported when its usage is known, that is, after the stream ends.
+
 ## Core Functionality
 
 ### Object Generation with Validation Retries
@@ -214,6 +236,21 @@ const costs = calculateLLMCost({
 });
 // costs.output includes reasoning tokens (AI SDK 7 counts them inside outputTokens), costs.reasoning reports that part separately, and costs.total is input + output.
 ```
+
+### Untrusted text
+
+Text written by third parties, such as candidates' comments, is prepared before it goes near a prompt:
+
+```typescript
+import { looksLikeInjection, sanitizeUntrustedText } from '@openvaa/llm';
+
+const text = sanitizeUntrustedText(comment, 2000); // NFKC, hidden and control characters removed, whitespace collapsed, cut to 2000 characters
+if (looksLikeInjection(text)) {
+  // The text reads as an instruction to the model: leave it out, or flag it.
+}
+```
+
+`looksLikeInjection` is a heuristic over a short list of English, Finnish and Swedish phrasings. It misses others, so it does not replace keeping untrusted text out of the instructions and sending it as data.
 
 ### Prompt Template Variables
 

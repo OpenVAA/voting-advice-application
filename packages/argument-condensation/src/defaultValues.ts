@@ -52,6 +52,9 @@ export const COMMENT_PROCESSING = {
   /** Minimum number of comments required for meaningful condensation results */
   MIN_COMMENTS_THRESHOLD: 10,
 
+  /** The most characters of one comment that are sent to the model; the rest is cut */
+  MAX_COMMENT_LENGTH: 2000,
+
   /** Character to token ratio used for token estimation */
   CHAR_TO_TOKEN_RATIO: 4,
 
