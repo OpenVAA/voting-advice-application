@@ -216,6 +216,12 @@ variable "vpc_cidr" {
   }
 }
 
+variable "hsts_include_subdomains" {
+  description = "Whether the Strict-Transport-Security header also binds every subdomain of the site's name to HTTPS for a year. Set it only when every subdomain is served over HTTPS and will stay so: a browser that has seen the header refuses plain HTTP there until the year has passed."
+  type        = bool
+  default     = false
+}
+
 variable "price_class" {
   description = "The CDN's price class, which sets the edge locations it serves from."
   type        = string
@@ -245,6 +251,58 @@ variable "relay_rate_limit" {
     )
     error_message = "relay_rate_limit needs window_seconds of 60, 120, 300 or 600 and an integer limit from 10 to 2000000000."
   }
+}
+
+variable "managed_rules" {
+  description = "How the web ACL treats a request that matches AWS's managed common or known-bad-inputs rule group: \"count\" only counts it, \"block\" refuses it. Null, the default, adds neither group. Start with count and read the metrics before blocking. The common group's body-size rule, which matches every body over 8 KB, only counts in both modes, so that the Admin App's imports and uploads pass and the server's BODY_SIZE_LIMIT stays the one limit on a body's size. Either value creates the web ACL, with the needs and the base cost relay_rate_limit describes, plus about 2 US dollars a month for the two groups."
+  type        = string
+  default     = null
+  nullable    = true
+
+  validation {
+    condition     = var.managed_rules == null ? true : contains(["count", "block"], var.managed_rules)
+    error_message = "managed_rules must be null, \"count\" or \"block\"."
+  }
+}
+
+variable "llm" {
+  description = "Switches the AI features of the Admin App to Amazon Bedrock in this region: model is the EU inference profile's id, such as eu.anthropic.claude-haiku-5-5, and task_role_arn the frontend task role the bootstrap root makes for a deployment whose entry names the same llm_model. The task then runs with that role and receives LLM_PROVIDER, LLM_MODEL and LLM_BEDROCK_REGION. Null, the default, gives the task no role and none of the three."
+  type = object({
+    model         = string
+    task_role_arn = string
+  })
+  default  = null
+  nullable = true
+
+  validation {
+    condition     = var.llm == null ? true : can(regex("^eu\\.[a-z0-9.:-]+$", var.llm.model)) && startswith(var.llm.task_role_arn, "arn:aws:iam::")
+    error_message = "llm.model must be an EU inference profile id, eu. followed by lower-case letters, digits, dots, colons and hyphens, and llm.task_role_arn an IAM role ARN."
+  }
+}
+
+variable "security_event_alarm_threshold" {
+  description = "Number of security events (failed, throttled or disallowed sign-ins and failed or throttled second factors) within five minutes above which the operator is mailed, on the deployment alert's topic. Null, the default, creates no alarm. Switching it on needs logs:PutMetricFilter, logs:DeleteMetricFilter, cloudwatch:PutMetricAlarm and cloudwatch:DeleteAlarms on the deploy role first."
+  type        = number
+  default     = null
+  nullable    = true
+
+  validation {
+    condition     = var.security_event_alarm_threshold == null ? true : var.security_event_alarm_threshold >= 1 && floor(var.security_event_alarm_threshold) == var.security_event_alarm_threshold
+    error_message = "security_event_alarm_threshold must be null or a whole number of at least 1."
+  }
+}
+
+variable "log_bucket" {
+  description = "Name of the bucket of the account-logs module, in this account and region. Set, the load balancer writes its access logs there under requests/ and the network its flow logs under network/. Both hold network addresses, which are personal data: add them to the record of processing. Null, the default, writes neither. Switching it on needs ec2:CreateFlowLogs, ec2:DeleteFlowLogs, ec2:DescribeFlowLogs, logs:CreateLogDelivery and logs:DeleteLogDelivery on the deploy role first."
+  type        = string
+  default     = null
+  nullable    = true
+}
+
+variable "deletion_protection" {
+  description = "Whether the load balancer refuses to be deleted. On, a destroy of the root fails until it is switched off and applied."
+  type        = bool
+  default     = false
 }
 
 variable "task_ceiling" {

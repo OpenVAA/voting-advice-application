@@ -306,7 +306,7 @@ const BATCHED_BREAK: Array<{ check: string; marker: string }> = [
   { check: 'auth.email-confirm', marker: 'mailer_autoconfirm is true' },
   { check: 'auth.oauth-server', marker: 'oauth_server_enabled is true' },
   { check: 'auth.other-settings', marker: 'password_min_length is 12' },
-  { check: 'api.schemas', marker: 'db_schema is "public"' },
+  { check: 'api.schemas', marker: 'db_schema is "public,graphql_public"' },
   { check: 'functions.deployed', marker: 'contestant-admin' },
   { check: 'functions.verify-jwt', marker: 'identity-callback' },
   { check: 'auth.public-settings', marker: 'disable_signup is false' },
@@ -325,7 +325,7 @@ const BATCHED_BREAK: Array<{ check: string; marker: string }> = [
 function batchedBreak(expected: Expected = fixtureExpected): Responses {
   const responses = correctResponses(expected);
   const m = responses.management;
-  m.postgrest = { ...m.postgrest, max_rows: 500, db_schema: 'public' };
+  m.postgrest = { ...m.postgrest, max_rows: 500, db_schema: 'public,graphql_public' };
   m.auth = {
     ...m.auth,
     hook_custom_access_token_enabled: false,
@@ -492,7 +492,7 @@ describe('readExpected', () => {
   });
 
   it('reads the API settings, and the functions from the directories that hold an index.ts', () => {
-    expect(fixtureExpected.api?.db_schema).toBe('public,graphql_public');
+    expect(fixtureExpected.api?.db_schema).toBe('public');
     expect(fixtureExpected.api?.db_extra_search_path).toBe('public, extensions');
     const slugs = fixtureExpected.functions.map((f) => f.slug);
     expect(slugs).toEqual([...slugs].sort());
@@ -1002,9 +1002,9 @@ describe('the auth checks', () => {
 describe('the API and function checks', () => {
   it('fails only api.schemas when the exposed schemas are planted', () => {
     const responses = correctResponses(fixtureExpected);
-    responses.management.postgrest.db_schema = 'public';
+    responses.management.postgrest.db_schema = 'public,graphql_public';
     expect(failing(responses)).toEqual(['api.schemas']);
-    expect(finding(responses, 'api.schemas')).toContain('db_schema is "public"');
+    expect(finding(responses, 'api.schemas')).toContain('db_schema is "public,graphql_public"');
   });
 
   it('fails only functions.deployed naming a missing function', () => {
@@ -1457,7 +1457,7 @@ function handleManagement(req: IncomingMessage, res: ServerResponse): void {
   if (req.url === project) return send(stub.preflightStatus, { id: REF, status: 'ACTIVE_HEALTHY' });
   if (req.url === `${project}/postgrest`)
     return send(200, {
-      db_schema: 'public,graphql_public',
+      db_schema: 'public',
       db_extra_search_path: 'public, extensions',
       ...stub.responses.management.postgrest,
       jwt_secret: STUB_JWT_SECRET

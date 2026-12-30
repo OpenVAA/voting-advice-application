@@ -50,5 +50,8 @@ RUN yarn workspace @openvaa/frontend build
 ENV BODY_SIZE_LIMIT=16M
 
 EXPOSE 3000
+
+# The server needs no right the image's unprivileged user lacks, and writes no file.
+USER node
 # Exec form, so that Node is the container's first process and receives its signals.
 CMD ["node", "./apps/frontend/build/index.js"]

@@ -20,6 +20,20 @@ log_retention_days = 90
 # SHUTDOWN_TIMEOUT 25, plus the 10-second analytics forward, plus 5: enough for the analytics shutdown flush, which forwards the whole queue in one request bounded by the analytics forward timeout, to complete or time out before the kill.
 stop_timeout_seconds = 40
 
+# The inputs that need `hardening` in this deployment's entry of the bootstrap root's map, applied first. The managed rules only count until their metrics have been read.
+managed_rules                  = "count"
+security_event_alarm_threshold = 20
+log_bucket                     = "openvaa-audit-logs-471112560111"
+
+# Deletion protection stays off: this deployment is destroyed and rebuilt for evidence runs.
+deletion_protection = false
+
+# The AI features of the Admin App call this EU inference profile of Amazon Bedrock with the task role the bootstrap root makes for the same llm_model in this deployment's entry of its map, applied first.
+llm = {
+  model         = "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
+  task_role_arn = "arn:aws:iam::471112560111:role/openvaa/openvaa-staging-frontend-task"
+}
+
 # Bank authentication through Idura's test environment. The three secrets it adds, IDENTITY_PROVIDER_DECRYPTION_JWKS, IDENTITY_CALLBACK_SERVER_SECRET and IDURA_SIGNING_JWKS, are parameters under parameter_path, never here. The Supabase root sets identity_provider with the same type, client id, jwks_uri and issuer.
 identity_provider_type = "idura-ftn"
 
@@ -30,19 +44,20 @@ environment_values = {
   ORIGIN              = "https://staging.openvaa.org"
   ADDRESS_HEADER      = "x-forwarded-for"
   # Two proxies stand in front of the server, CloudFront and then the load balancer, and each appends the address it received the request from. The forwarding headers recorded on the running deployment are what confirm this number.
-  XFF_DEPTH                   = "2"
-  KEEP_ALIVE_TIMEOUT          = "65"
-  HEADERS_TIMEOUT             = "66"
-  BODY_SIZE_LIMIT             = "16M"
-  SHUTDOWN_TIMEOUT            = "25"
-  PUBLIC_LOG_LEVEL            = "warn"
-  ANALYTICS_PROVIDER          = "posthog"
-  ANALYTICS_CONSENT_MODE      = "gated"
-  ANALYTICS_VISIT_ID_MODE     = "memory"
-  ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
-  ANALYTICS_FLUSH_INTERVAL_MS = "2000"
-  DEPLOYMENT_DIAGNOSTICS      = "false"
-  CONNECTED_PROGRAMS          = "false"
+  XFF_DEPTH                        = "2"
+  KEEP_ALIVE_TIMEOUT               = "65"
+  HEADERS_TIMEOUT                  = "66"
+  BODY_SIZE_LIMIT                  = "16M"
+  SHUTDOWN_TIMEOUT                 = "25"
+  PUBLIC_LOG_LEVEL                 = "warn"
+  ANALYTICS_PROVIDER               = "posthog"
+  ANALYTICS_CONSENT_MODE           = "gated"
+  ANALYTICS_VISIT_ID_MODE          = "memory"
+  ANALYTICS_POSTHOG_HOST           = "https://eu.i.posthog.com"
+  ANALYTICS_FLUSH_INTERVAL_MS      = "2000"
+  ANALYTICS_RESEARCH_PRIOR_CONSENT = "false"
+  DEPLOYMENT_DIAGNOSTICS           = "false"
+  CONNECTED_PROGRAMS               = "false"
   # The two URLs verbatim from https://openvaa.test.idura.broker/.well-known/openid-configuration.
   PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = "urn:my:application:identifier:498295"
   IDENTITY_PROVIDER_JWKS_URI         = "https://openvaa.test.idura.broker/.well-known/jwks"

@@ -3,10 +3,10 @@
 /**
  * LINT OF THE CI AND PIPELINE WORKFLOWS.
  *
- * Runs actionlint 1.7.12 from its published container, pinned by digest, on four workflows:
- * `.github/workflows/main.yaml`, the tests and validation that every pull request and every push to `main` runs, and
- * the three of the deploy pipeline, `infra-plan.yml`, `deploy.yml` and `destroy.yml`. The image carries shellcheck, so
- * every `run:` script of the four is checked as well.
+ * Runs actionlint 1.7.12 from its published container, pinned by digest, on five workflows:
+ * `.github/workflows/main.yaml`, the tests and validation that every pull request and every push to `main` runs, the
+ * three of the deploy pipeline, `infra-plan.yml`, `deploy.yml` and `destroy.yml`, and `copy-logs.yml`, the daily copy
+ * of the hosted Supabase logs. The image carries shellcheck, so every `run:` script of the five is checked as well.
  *
  * The repository is mounted read-only, so the lint cannot write into the checkout. No package is installed: the one
  * moving part is the image, and its digest names exactly one build of it.
@@ -14,7 +14,7 @@
  * Usage:
  *   node scripts/lint-workflows.mjs        # or: yarn lint:workflows
  *
- * Output: actionlint's own, one `file:line:col: message` finding per line, nothing when the four files are clean.
+ * Output: actionlint's own, one `file:line:col: message` finding per line, nothing when the five files are clean.
  *
  * Exit codes:
  *   0 - no finding
@@ -34,7 +34,8 @@ const WORKFLOWS = [
   '.github/workflows/main.yaml',
   '.github/workflows/infra-plan.yml',
   '.github/workflows/deploy.yml',
-  '.github/workflows/destroy.yml'
+  '.github/workflows/destroy.yml',
+  '.github/workflows/copy-logs.yml'
 ];
 
 const missing = WORKFLOWS.filter((path) => !existsSync(join(REPO_ROOT, path)));

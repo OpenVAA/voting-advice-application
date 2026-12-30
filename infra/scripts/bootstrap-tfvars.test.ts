@@ -29,6 +29,8 @@ const DECLARED_ATTRIBUTES = [
   'hosted_zone_id',
   'domain',
   'tenant_zone',
+  'llm_model',
+  'hardening',
   'github_environment',
   'github_destroy_environment',
   'registry_name',
@@ -285,11 +287,32 @@ function assigned(text: string, name: string): string | undefined {
 }
 
 /**
- * The values of a deployment's AWS root tfvars that differ from the names the bootstrap root scopes the deploy role and the execution role to. The deploy role may change only resources named `<name_prefix>-<key>…`, tagged `Environment=<key>` and under `/openvaa/<key>/`, so a root that names its resources otherwise is denied at apply.
+ * The two strings of the top-level `llm = { … }` block in the text of a tfvars file, comment lines left out.
+ *
+ * @param text - The file's text.
+ * @returns `model` and `task_role_arn`, each `undefined` when the block does not assign it as one quoted string; `undefined` when the file has no such block.
+ */
+function assignedLlm(text: string): { model: string | undefined; taskRoleArn: string | undefined } | undefined {
+  const body = text
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n');
+  const block = /^llm\s*=\s*\{\n([\s\S]*?)\n\}/m.exec(body)?.[1];
+  if (block === undefined) return undefined;
+  const [model, taskRoleArn] = ['model', 'task_role_arn'].map(
+    (name) => new RegExp(`^\\s+${name}\\s*=\\s*"([^"]*)"\\s*$`, 'm').exec(block)?.[1]
+  );
+  return { model, taskRoleArn };
+}
+
+/**
+ * The values of a deployment's AWS root tfvars that differ from the names the bootstrap root scopes the deploy role and the execution role to, or from the model and the task role it makes for the AI features. The deploy role may change only resources named `<name_prefix>-<key>…`, tagged `Environment=<key>` and under `/openvaa/<key>/`, so a root that names its resources otherwise is denied at apply.
  *
  * @param key - The deployment key.
  * @param path - The tfvars file, relative to the repository root, for the messages.
  * @param text - The file's text.
+ * The task role may invoke only the entry's `llm_model`, so a root that names another model, or sets `llm` without the entry's `llm_model` or the reverse, has AI features that are refused at their first call or a role nothing uses.
+ *
  * @returns One message per differing value, naming the file, the key and both values.
  */
 function awsRootMismatches(key: string, path: string, text: string): Array<string> {
@@ -317,6 +340,25 @@ function awsRootMismatches(key: string, path: string, text: string): Array<strin
       `${path}: registry_url of deployment ${key} is ${JSON.stringify(registryUrl)}, which does not end in /${registryName}`
     );
   }
+  const llm = assignedLlm(text);
+  const llmModel = typeof entry.llm_model === 'string' ? entry.llm_model : undefined;
+  if (llm === undefined && llmModel !== undefined) {
+    mismatches.push(`${path}: llm of deployment ${key} is not set, and its entry's llm_model is "${llmModel}"`);
+  } else if (llm !== undefined && llmModel === undefined) {
+    mismatches.push(`${path}: llm of deployment ${key} is set, and its entry has no llm_model`);
+  } else if (llm !== undefined) {
+    const taskRoleArn = `arn:aws:iam::${account}:role${stringValue('iam_path')}${namePrefix}-${key}-frontend-task`;
+    if (llm.model !== llmModel) {
+      mismatches.push(
+        `${path}: llm.model of deployment ${key} is ${JSON.stringify(llm.model)}, not the entry's llm_model "${llmModel}"`
+      );
+    }
+    if (llm.taskRoleArn !== taskRoleArn) {
+      mismatches.push(
+        `${path}: llm.task_role_arn of deployment ${key} is ${JSON.stringify(llm.taskRoleArn)}, not "${taskRoleArn}"`
+      );
+    }
+  }
   return mismatches;
 }
 
@@ -326,7 +368,7 @@ describe("each deployment's AWS root against the bootstrap root that scopes its 
   });
 
   it.each(AWS_ROOTS)(
-    'names in infra/envs/$key/aws the environment, prefix, account, region, execution role, parameter path and registry the bootstrap root derives',
+    'names in infra/envs/$key/aws the environment, prefix, account, region, execution role, parameter path, registry, model and task role the bootstrap root derives',
     ({ key, path }) => {
       expect(awsRootMismatches(key, path, readFileSync(join(REPO_ROOT, path), 'utf8'))).toEqual([]);
     }
@@ -340,6 +382,25 @@ describe("each deployment's AWS root against the bootstrap root that scopes its 
     expect(awsRootMismatches('staging', path, text)).toEqual([
       `${path}: environment of deployment staging is "example", not "staging"`,
       `${path}: parameter_path of deployment staging is "/openvaa/example/frontend", not "/openvaa/staging/frontend"`
+    ]);
+  });
+
+  it('reports a red copy of the staging AWS root whose llm names another model and another role', () => {
+    const path = 'infra/envs/staging/aws/terraform.tfvars';
+    const text = readFileSync(join(REPO_ROOT, path), 'utf8')
+      .replace(/^(\s+model\s*=\s*)"[^"]*"$/m, '$1"eu.another-model"')
+      .replace(/^(\s+task_role_arn\s*=\s*)"[^"]*"$/m, '$1"arn:aws:iam::471112560111:role/openvaa/another-role"');
+    expect(awsRootMismatches('staging', path, text)).toEqual([
+      `${path}: llm.model of deployment staging is "eu.another-model", not the entry's llm_model "${MAP.staging.llm_model}"`,
+      `${path}: llm.task_role_arn of deployment staging is "arn:aws:iam::471112560111:role/openvaa/another-role", not "arn:aws:iam::471112560111:role/openvaa/openvaa-staging-frontend-task"`
+    ]);
+  });
+
+  it('reports a red copy of the staging AWS root that sets no llm while its entry names a model', () => {
+    const path = 'infra/envs/staging/aws/terraform.tfvars';
+    const text = readFileSync(join(REPO_ROOT, path), 'utf8').replace(/^llm\s*=\s*\{\n[\s\S]*?\n\}\n/m, '');
+    expect(awsRootMismatches('staging', path, text)).toEqual([
+      `${path}: llm of deployment staging is not set, and its entry's llm_model is "${MAP.staging.llm_model}"`
     ]);
   });
 });

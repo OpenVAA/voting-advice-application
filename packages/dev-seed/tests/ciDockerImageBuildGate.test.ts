@@ -109,7 +109,8 @@ describe('the docker-image-build job builds the production image and publishes n
       .map((line) => line.trim())
       .filter((line) => /^(-\s+)?uses:/.test(line))
       .map((line) => line.replace(/^(-\s+)?uses:\s*/, ''));
-    expect(uses).toEqual(['actions/checkout@v7']);
+    expect(uses).toHaveLength(1);
+    expect(uses[0]).toMatch(/^actions\/checkout@[0-9a-f]{40} # v\d+$/);
   });
 
   it('carries no paths-filter and no if: key, so every change runs it', () => {

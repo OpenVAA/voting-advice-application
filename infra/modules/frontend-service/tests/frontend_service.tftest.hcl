@@ -142,23 +142,24 @@ variables {
   parameter_path     = "/openvaa/test/frontend"
   alert_email        = "alerts@example.org"
   environment_values = {
-    PUBLIC_SUPABASE_URL         = "https://example.supabase.co"
-    PUBLIC_PROJECT_ID           = "00000000-0000-0000-0000-000000000001"
-    ORIGIN                      = "https://test.example.org"
-    ADDRESS_HEADER              = "x-forwarded-for"
-    XFF_DEPTH                   = "2"
-    KEEP_ALIVE_TIMEOUT          = "65"
-    HEADERS_TIMEOUT             = "66"
-    BODY_SIZE_LIMIT             = "16M"
-    SHUTDOWN_TIMEOUT            = "25"
-    PUBLIC_LOG_LEVEL            = "warn"
-    ANALYTICS_PROVIDER          = "none"
-    ANALYTICS_CONSENT_MODE      = "gated"
-    ANALYTICS_VISIT_ID_MODE     = "memory"
-    ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
-    ANALYTICS_FLUSH_INTERVAL_MS = "2000"
-    DEPLOYMENT_DIAGNOSTICS      = "false"
-    CONNECTED_PROGRAMS          = "false"
+    PUBLIC_SUPABASE_URL              = "https://example.supabase.co"
+    PUBLIC_PROJECT_ID                = "00000000-0000-0000-0000-000000000001"
+    ORIGIN                           = "https://test.example.org"
+    ADDRESS_HEADER                   = "x-forwarded-for"
+    XFF_DEPTH                        = "2"
+    KEEP_ALIVE_TIMEOUT               = "65"
+    HEADERS_TIMEOUT                  = "66"
+    BODY_SIZE_LIMIT                  = "16M"
+    SHUTDOWN_TIMEOUT                 = "25"
+    PUBLIC_LOG_LEVEL                 = "warn"
+    ANALYTICS_PROVIDER               = "none"
+    ANALYTICS_CONSENT_MODE           = "gated"
+    ANALYTICS_VISIT_ID_MODE          = "memory"
+    ANALYTICS_POSTHOG_HOST           = "https://eu.i.posthog.com"
+    ANALYTICS_FLUSH_INTERVAL_MS      = "2000"
+    ANALYTICS_RESEARCH_PRIOR_CONSENT = "false"
+    DEPLOYMENT_DIAGNOSTICS           = "false"
+    CONNECTED_PROGRAMS               = "false"
   }
 }
 
@@ -170,7 +171,7 @@ run "environment_split" {
       sort([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name])
       == sort([
         for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name
-        if v.source == "value" && try(v.identity_providers, null) == null && try(v.project_resolution, null) != "host"
+        if v.source == "value" && try(v.identity_providers, null) == null && try(v.project_resolution, null) != "host" && !can(v.module_input)
       ])
     )
     error_message = "With no identity provider and no tenant zone, the container's environment must hold exactly the list's value entries that name no identity provider, less the three host-mode entries."
@@ -201,12 +202,17 @@ run "environment_split" {
   }
 
   assert {
+    condition     = jsondecode(aws_ecs_task_definition.app.container_definitions)[0].readonlyRootFilesystem == true
+    error_message = "The container's root filesystem must be read-only."
+  }
+
+  assert {
     condition     = jsondecode(aws_ecs_task_definition.app.container_definitions)[0].image == "000000000000.dkr.ecr.eu-north-1.amazonaws.com/openvaa-frontend@sha256:0000000000000000000000000000000000000000000000000000000000000000"
     error_message = "The image must be the repository URL and the digest."
   }
 
   assert {
-    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host"])
+    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host" && !can(v.module_input)])
     error_message = "With nothing omitted, no tenant zone and connected programs switched off, the task must receive every entry of the list but the three host-mode ones and the programs' secret."
   }
 }
@@ -260,7 +266,7 @@ run "identity_provider_idura" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host"]) + length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if contains(try(v.identity_providers, []), "idura-ftn")])
+    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host" && !can(v.module_input)]) + length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if contains(try(v.identity_providers, []), "idura-ftn")])
     error_message = "With Idura and no tenant zone, the task must also receive every entry that names it."
   }
 }
@@ -338,7 +344,7 @@ run "omit_removes_an_entry" {
   }
 
   assert {
-    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host"]) - 1
+    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host" && !can(v.module_input)]) - 1
     error_message = "An omitted name must be the only one missing from the task's names."
   }
 }
@@ -414,22 +420,23 @@ run "omitted_value_needs_no_value" {
   variables {
     omit_environment = ["ORIGIN"]
     environment_values = {
-      PUBLIC_SUPABASE_URL         = "https://example.supabase.co"
-      PUBLIC_PROJECT_ID           = "00000000-0000-0000-0000-000000000001"
-      ADDRESS_HEADER              = "x-forwarded-for"
-      XFF_DEPTH                   = "2"
-      KEEP_ALIVE_TIMEOUT          = "65"
-      HEADERS_TIMEOUT             = "66"
-      BODY_SIZE_LIMIT             = "16M"
-      SHUTDOWN_TIMEOUT            = "25"
-      PUBLIC_LOG_LEVEL            = "warn"
-      ANALYTICS_PROVIDER          = "none"
-      ANALYTICS_CONSENT_MODE      = "gated"
-      ANALYTICS_VISIT_ID_MODE     = "memory"
-      ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
-      ANALYTICS_FLUSH_INTERVAL_MS = "2000"
-      DEPLOYMENT_DIAGNOSTICS      = "false"
-      CONNECTED_PROGRAMS          = "false"
+      PUBLIC_SUPABASE_URL              = "https://example.supabase.co"
+      PUBLIC_PROJECT_ID                = "00000000-0000-0000-0000-000000000001"
+      ADDRESS_HEADER                   = "x-forwarded-for"
+      XFF_DEPTH                        = "2"
+      KEEP_ALIVE_TIMEOUT               = "65"
+      HEADERS_TIMEOUT                  = "66"
+      BODY_SIZE_LIMIT                  = "16M"
+      SHUTDOWN_TIMEOUT                 = "25"
+      PUBLIC_LOG_LEVEL                 = "warn"
+      ANALYTICS_PROVIDER               = "none"
+      ANALYTICS_CONSENT_MODE           = "gated"
+      ANALYTICS_VISIT_ID_MODE          = "memory"
+      ANALYTICS_POSTHOG_HOST           = "https://eu.i.posthog.com"
+      ANALYTICS_FLUSH_INTERVAL_MS      = "2000"
+      ANALYTICS_RESEARCH_PRIOR_CONSENT = "false"
+      DEPLOYMENT_DIAGNOSTICS           = "false"
+      CONNECTED_PROGRAMS               = "false"
     }
   }
 
@@ -465,21 +472,22 @@ run "host_mode_from_the_tenant_zone" {
   variables {
     tenant_zone = "vaa.test.example.org"
     environment_values = {
-      PUBLIC_SUPABASE_URL         = "https://example.supabase.co"
-      ADDRESS_HEADER              = "x-forwarded-for"
-      XFF_DEPTH                   = "2"
-      KEEP_ALIVE_TIMEOUT          = "65"
-      HEADERS_TIMEOUT             = "66"
-      BODY_SIZE_LIMIT             = "16M"
-      SHUTDOWN_TIMEOUT            = "25"
-      PUBLIC_LOG_LEVEL            = "warn"
-      ANALYTICS_PROVIDER          = "none"
-      ANALYTICS_CONSENT_MODE      = "gated"
-      ANALYTICS_VISIT_ID_MODE     = "memory"
-      ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
-      ANALYTICS_FLUSH_INTERVAL_MS = "2000"
-      DEPLOYMENT_DIAGNOSTICS      = "false"
-      CONNECTED_PROGRAMS          = "false"
+      PUBLIC_SUPABASE_URL              = "https://example.supabase.co"
+      ADDRESS_HEADER                   = "x-forwarded-for"
+      XFF_DEPTH                        = "2"
+      KEEP_ALIVE_TIMEOUT               = "65"
+      HEADERS_TIMEOUT                  = "66"
+      BODY_SIZE_LIMIT                  = "16M"
+      SHUTDOWN_TIMEOUT                 = "25"
+      PUBLIC_LOG_LEVEL                 = "warn"
+      ANALYTICS_PROVIDER               = "none"
+      ANALYTICS_CONSENT_MODE           = "gated"
+      ANALYTICS_VISIT_ID_MODE          = "memory"
+      ANALYTICS_POSTHOG_HOST           = "https://eu.i.posthog.com"
+      ANALYTICS_FLUSH_INTERVAL_MS      = "2000"
+      ANALYTICS_RESEARCH_PRIOR_CONSENT = "false"
+      DEPLOYMENT_DIAGNOSTICS           = "false"
+      CONNECTED_PROGRAMS               = "false"
     }
   }
 
@@ -505,7 +513,7 @@ run "host_mode_from_the_tenant_zone" {
       sort(output.task_environment_names)
       == sort([
         for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name
-        if !can(v.identity_providers) && !can(v.switched_on_by) && !contains(["ORIGIN", "PUBLIC_PROJECT_ID"], v.name)
+        if !can(v.identity_providers) && !can(v.switched_on_by) && !contains(["ORIGIN", "PUBLIC_PROJECT_ID"], v.name) && !can(v.module_input)
       ])
     )
     error_message = "With tenant_zone set the task must receive the list less ORIGIN and PUBLIC_PROJECT_ID, plus the three host-mode entries."
@@ -518,26 +526,70 @@ run "host_mode_value_given_by_the_root_fails" {
   variables {
     tenant_zone = "vaa.test.example.org"
     environment_values = {
-      PUBLIC_SUPABASE_URL         = "https://example.supabase.co"
-      PROJECT_RESOLUTION          = "single"
-      ADDRESS_HEADER              = "x-forwarded-for"
-      XFF_DEPTH                   = "2"
-      KEEP_ALIVE_TIMEOUT          = "65"
-      HEADERS_TIMEOUT             = "66"
-      BODY_SIZE_LIMIT             = "16M"
-      SHUTDOWN_TIMEOUT            = "25"
-      PUBLIC_LOG_LEVEL            = "warn"
-      ANALYTICS_PROVIDER          = "none"
-      ANALYTICS_CONSENT_MODE      = "gated"
-      ANALYTICS_VISIT_ID_MODE     = "memory"
-      ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
-      ANALYTICS_FLUSH_INTERVAL_MS = "2000"
-      DEPLOYMENT_DIAGNOSTICS      = "false"
-      CONNECTED_PROGRAMS          = "false"
+      PUBLIC_SUPABASE_URL              = "https://example.supabase.co"
+      PROJECT_RESOLUTION               = "single"
+      ADDRESS_HEADER                   = "x-forwarded-for"
+      XFF_DEPTH                        = "2"
+      KEEP_ALIVE_TIMEOUT               = "65"
+      HEADERS_TIMEOUT                  = "66"
+      BODY_SIZE_LIMIT                  = "16M"
+      SHUTDOWN_TIMEOUT                 = "25"
+      PUBLIC_LOG_LEVEL                 = "warn"
+      ANALYTICS_PROVIDER               = "none"
+      ANALYTICS_CONSENT_MODE           = "gated"
+      ANALYTICS_VISIT_ID_MODE          = "memory"
+      ANALYTICS_POSTHOG_HOST           = "https://eu.i.posthog.com"
+      ANALYTICS_FLUSH_INTERVAL_MS      = "2000"
+      ANALYTICS_RESEARCH_PRIOR_CONSENT = "false"
+      DEPLOYMENT_DIAGNOSTICS           = "false"
+      CONNECTED_PROGRAMS               = "false"
     }
   }
 
   expect_failures = [aws_ecs_task_definition.app]
+}
+
+run "prior_consent_declaration_fails_with_a_tenant_zone" {
+  command = plan
+
+  variables {
+    tenant_zone = "vaa.test.example.org"
+    environment_values = {
+      PUBLIC_SUPABASE_URL              = "https://example.supabase.co"
+      ADDRESS_HEADER                   = "x-forwarded-for"
+      XFF_DEPTH                        = "2"
+      KEEP_ALIVE_TIMEOUT               = "65"
+      HEADERS_TIMEOUT                  = "66"
+      BODY_SIZE_LIMIT                  = "16M"
+      SHUTDOWN_TIMEOUT                 = "25"
+      PUBLIC_LOG_LEVEL                 = "warn"
+      ANALYTICS_PROVIDER               = "none"
+      ANALYTICS_CONSENT_MODE           = "gated"
+      ANALYTICS_VISIT_ID_MODE          = "memory"
+      ANALYTICS_POSTHOG_HOST           = "https://eu.i.posthog.com"
+      ANALYTICS_FLUSH_INTERVAL_MS      = "2000"
+      ANALYTICS_RESEARCH_PRIOR_CONSENT = "true"
+      DEPLOYMENT_DIAGNOSTICS           = "false"
+      CONNECTED_PROGRAMS               = "false"
+    }
+  }
+
+  expect_failures = [aws_ecs_task_definition.app]
+}
+
+run "prior_consent_declaration_passes_without_a_tenant_zone" {
+  command = plan
+
+  variables {
+    environment_overrides = {
+      ANALYTICS_RESEARCH_PRIOR_CONSENT = "true"
+    }
+  }
+
+  assert {
+    condition     = contains([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.value if e.name == "ANALYTICS_RESEARCH_PRIOR_CONSENT"], "true")
+    error_message = "Without a tenant zone the task must receive the declaration the root gives."
+  }
 }
 
 run "central_host_label_refuses_upper_case" {
@@ -947,13 +999,36 @@ run "cdn" {
 
   assert {
     condition = (
-      length(aws_cloudfront_distribution.this.ordered_cache_behavior) == 1
-      && aws_cloudfront_distribution.this.ordered_cache_behavior[0].path_pattern == "/_app/immutable/*"
+      aws_cloudfront_distribution.this.ordered_cache_behavior[0].path_pattern == "/_app/immutable/*"
       && aws_cloudfront_distribution.this.ordered_cache_behavior[0].cache_policy_id == data.aws_cloudfront_cache_policy.optimized.id
       && aws_cloudfront_distribution.this.ordered_cache_behavior[0].viewer_protocol_policy == "redirect-to-https"
       && data.aws_cloudfront_cache_policy.optimized.name == "Managed-CachingOptimized"
     )
     error_message = "Only /_app/immutable/* may be cached, with the managed CachingOptimized policy."
+  }
+
+  assert {
+    condition = (
+      length(aws_cloudfront_distribution.this.ordered_cache_behavior) == 2
+      && aws_cloudfront_distribution.this.ordered_cache_behavior[1].path_pattern == "/api/*"
+      && aws_cloudfront_distribution.this.ordered_cache_behavior[1].viewer_protocol_policy == "https-only"
+      && aws_cloudfront_distribution.this.ordered_cache_behavior[1].cache_policy_id == data.aws_cloudfront_cache_policy.disabled.id
+      && aws_cloudfront_distribution.this.ordered_cache_behavior[1].origin_request_policy_id == data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+      && aws_cloudfront_distribution.this.ordered_cache_behavior[1].allowed_methods == toset(["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"])
+    )
+    error_message = "The API must be the default behaviour over HTTPS only: nothing cached, everything but the viewer's Host forwarded, all seven methods."
+  }
+
+  assert {
+    condition = (
+      aws_cloudfront_distribution.this.default_cache_behavior[0].response_headers_policy_id == aws_cloudfront_response_headers_policy.security.id
+      && alltrue([for b in aws_cloudfront_distribution.this.ordered_cache_behavior : b.response_headers_policy_id == aws_cloudfront_response_headers_policy.security.id])
+      && aws_cloudfront_response_headers_policy.security.security_headers_config[0].strict_transport_security[0].access_control_max_age_sec == 31536000
+      && aws_cloudfront_response_headers_policy.security.security_headers_config[0].strict_transport_security[0].include_subdomains == false
+      && aws_cloudfront_response_headers_policy.security.security_headers_config[0].content_type_options[0].override == true
+      && aws_cloudfront_response_headers_policy.security.security_headers_config[0].referrer_policy[0].referrer_policy == "strict-origin-when-cross-origin"
+    )
+    error_message = "Every behaviour must carry the security headers policy: a year of HSTS without subdomains by default, nosniff and the referrer policy."
   }
 
   assert {
@@ -1257,6 +1332,229 @@ run "relay_rate_limit_off" {
   assert {
     condition     = output.relay_web_acl_arn == null && output.distribution_web_acl_id == null
     error_message = "With relay_rate_limit unset both web ACL outputs must be null."
+  }
+}
+
+run "managed_rules_count" {
+  command = apply
+
+  variables {
+    managed_rules = "count"
+  }
+
+  assert {
+    condition = (
+      length(aws_wafv2_web_acl.relay) == 1
+      && sort([for r in aws_wafv2_web_acl.relay[0].rule : r.name]) == tolist(["AWSManagedRulesCommonRuleSet", "AWSManagedRulesKnownBadInputsRuleSet"])
+      && alltrue([for r in aws_wafv2_web_acl.relay[0].rule : length(r.override_action[0].count) == 1 && length(r.override_action[0].none) == 0])
+    )
+    error_message = "With managed_rules \"count\" and no relay limit the web ACL must hold the two managed groups alone, both counting only."
+  }
+
+  assert {
+    condition     = aws_cloudfront_distribution.this.web_acl_id == aws_wafv2_web_acl.relay[0].arn
+    error_message = "The distribution must name the web ACL."
+  }
+}
+
+run "managed_rules_block_with_relay_limit" {
+  command = apply
+
+  variables {
+    managed_rules = "block"
+    relay_rate_limit = {
+      limit          = 300
+      window_seconds = 300
+    }
+  }
+
+  assert {
+    condition = (
+      length(aws_wafv2_web_acl.relay[0].rule) == 3
+      && alltrue([for r in aws_wafv2_web_acl.relay[0].rule : length(r.override_action[0].none) == 1 if r.name != "relay-rate"])
+    )
+    error_message = "With both set the web ACL must hold the rate rule and the two managed groups, the groups with their own actions."
+  }
+
+  assert {
+    condition = (
+      length(one([for r in aws_wafv2_web_acl.relay[0].rule : r if r.name == "AWSManagedRulesCommonRuleSet"]).statement[0].managed_rule_group_statement[0].rule_action_override) == 1
+      && one([for r in aws_wafv2_web_acl.relay[0].rule : r if r.name == "AWSManagedRulesCommonRuleSet"]).statement[0].managed_rule_group_statement[0].rule_action_override[0].name == "SizeRestrictions_BODY"
+      && length(one([for r in aws_wafv2_web_acl.relay[0].rule : r if r.name == "AWSManagedRulesCommonRuleSet"]).statement[0].managed_rule_group_statement[0].rule_action_override[0].action_to_use[0].count) == 1
+      && length(one([for r in aws_wafv2_web_acl.relay[0].rule : r if r.name == "AWSManagedRulesKnownBadInputsRuleSet"]).statement[0].managed_rule_group_statement[0].rule_action_override) == 0
+    )
+    error_message = "The common group's body-size rule must only count while the group blocks, and the known-bad-inputs group must carry no override."
+  }
+}
+
+run "managed_rules_refuses_another_word" {
+  command = plan
+
+  variables {
+    managed_rules = "on"
+  }
+
+  expect_failures = [var.managed_rules]
+}
+
+run "log_bucket_off" {
+  command = apply
+
+  assert {
+    condition     = length(aws_flow_log.this) == 0 && length(aws_lb.this.access_logs) == 0
+    error_message = "With log_bucket unset the module must write no flow logs and no access logs."
+  }
+}
+
+run "log_bucket_on" {
+  command = apply
+
+  variables {
+    log_bucket = "openvaa-logs-000000000000"
+  }
+
+  assert {
+    condition = (
+      aws_flow_log.this[0].log_destination == "arn:aws:s3:::openvaa-logs-000000000000/network/"
+      && aws_flow_log.this[0].log_destination_type == "s3"
+      && aws_flow_log.this[0].traffic_type == "ALL"
+    )
+    error_message = "With log_bucket set the network's flow logs must go to the bucket under network/."
+  }
+
+  assert {
+    condition = (
+      one(aws_lb.this.access_logs).enabled
+      && one(aws_lb.this.access_logs).bucket == "openvaa-logs-000000000000"
+      && one(aws_lb.this.access_logs).prefix == "requests"
+    )
+    error_message = "With log_bucket set the load balancer's access logs must go to the bucket under requests/."
+  }
+}
+
+run "security_event_alarm_off" {
+  command = apply
+
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.security_events) == 0 && length(aws_cloudwatch_log_metric_filter.security_events) == 0
+    error_message = "With security_event_alarm_threshold unset the module must create no alarm and no metric filter."
+  }
+
+  assert {
+    condition     = [for s in jsondecode(aws_sns_topic_policy.deployments.policy).Statement : s.Sid] == ["DeploymentFailedRule"]
+    error_message = "With security_event_alarm_threshold unset only the deployment rule may publish to the topic."
+  }
+}
+
+run "security_event_alarm_on" {
+  command = apply
+
+  variables {
+    security_event_alarm_threshold = 20
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_log_metric_filter.security_events[0].pattern == "{ $.msg = \"security-event\" }"
+      && aws_cloudwatch_log_metric_filter.security_events[0].log_group_name == "/openvaa/test/frontend"
+    )
+    error_message = "The metric filter must count the server's security-event lines in the frontend's log group."
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.security_events[0].threshold == 20
+      && aws_cloudwatch_metric_alarm.security_events[0].period == 300
+      && aws_cloudwatch_metric_alarm.security_events[0].comparison_operator == "GreaterThanThreshold"
+      && aws_cloudwatch_metric_alarm.security_events[0].treat_missing_data == "notBreaching"
+      && aws_cloudwatch_metric_alarm.security_events[0].alarm_actions == toset([aws_sns_topic.deployments.arn])
+    )
+    error_message = "The alarm must fire above the threshold within five minutes and publish to the deployment topic."
+  }
+
+  assert {
+    condition     = [for s in jsondecode(aws_sns_topic_policy.deployments.policy).Statement : s.Sid] == ["DeploymentFailedRule", "SecurityEventAlarm"]
+    error_message = "With security_event_alarm_threshold set the alarm may publish to the topic too."
+  }
+}
+
+run "llm_on" {
+  command = apply
+
+  variables {
+    llm = {
+      model         = "eu.anthropic.claude-haiku-5-5"
+      task_role_arn = "arn:aws:iam::000000000000:role/openvaa/openvaa-test-frontend-task"
+    }
+  }
+
+  assert {
+    condition     = aws_ecs_task_definition.app.task_role_arn == "arn:aws:iam::000000000000:role/openvaa/openvaa-test-frontend-task"
+    error_message = "With llm set the task must run with the given task role."
+  }
+
+  assert {
+    condition = (
+      { for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name => e.value if startswith(e.name, "LLM_") }
+      == { LLM_BEDROCK_REGION = "eu-north-1", LLM_MODEL = "eu.anthropic.claude-haiku-5-5", LLM_PROVIDER = "bedrock" }
+    )
+    error_message = "With llm set the task must receive the provider, the model and the module's region."
+  }
+
+  assert {
+    condition     = length(setsubtract(["LLM_BEDROCK_REGION", "LLM_MODEL", "LLM_PROVIDER"], output.task_environment_names)) == 0
+    error_message = "With llm set the task's names must hold the three LLM_ entries of the list."
+  }
+}
+
+run "llm_off" {
+  command = apply
+
+  assert {
+    condition     = length([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name if startswith(e.name, "LLM_")]) == 0
+    error_message = "Without llm the task must receive no LLM_ variable."
+  }
+}
+
+run "llm_value_given_by_the_root_fails" {
+  command = plan
+
+  variables {
+    llm = {
+      model         = "eu.anthropic.claude-haiku-5-5"
+      task_role_arn = "arn:aws:iam::000000000000:role/openvaa/openvaa-test-frontend-task"
+    }
+    environment_overrides = {
+      LLM_MODEL = "eu.another-model"
+    }
+  }
+
+  expect_failures = [aws_ecs_task_definition.app]
+}
+
+run "llm_refuses_a_model_outside_the_eu_profiles" {
+  command = plan
+
+  variables {
+    llm = {
+      model         = "us.anthropic.claude-haiku-5-5"
+      task_role_arn = "arn:aws:iam::000000000000:role/openvaa/openvaa-test-frontend-task"
+    }
+  }
+
+  expect_failures = [var.llm]
+}
+
+run "deletion_protection" {
+  command = apply
+
+  variables {
+    deletion_protection = true
+  }
+
+  assert {
+    condition     = aws_lb.this.enable_deletion_protection == true
+    error_message = "deletion_protection must reach the load balancer."
   }
 }
 

@@ -78,6 +78,7 @@ run "staging_names" {
       deploy_dns            = "openvaa-deploy-dns"
       deploy_observability  = "openvaa-deploy-observability"
       deploy_scaling        = "openvaa-deploy-scaling"
+      deploy_hardening      = "openvaa-deploy-hardening"
     }
     error_message = "Every policy of staging must keep its name."
   }
@@ -308,6 +309,75 @@ run "a_tenant_zone_reaches_its_own_entry_only" {
   assert {
     condition     = module.pipeline_roles["staging"].tenant_zone == null
     error_message = "The deploy role of an entry that names no tenant zone must be granted none."
+  }
+}
+
+run "an_llm_model_makes_a_task_role_for_its_own_entry_only" {
+  command = plan
+
+  variables {
+    deployments = {
+      staging = {
+        github_repository_id       = "546467466"
+        github_repository_owner_id = "115159211"
+        subject_prefix             = "repo:OpenVAA/voting-advice-application"
+        deploy_branches            = ["deploy/staging", "deploy-evidence/*"]
+        hosted_zone_id             = "Z02494181MAM7OCUAIPKC"
+        domain                     = "staging.openvaa.org"
+        github_environment         = "staging"
+        github_destroy_environment = "staging-destroy"
+        registry_name              = "openvaa-frontend"
+        iam_name_prefix            = "openvaa"
+      }
+      "nuorten-2027" = {
+        github_repository_id       = "7654321"
+        github_repository_owner_id = "1234567"
+        subject_prefix             = "repo:EXAMPLE-ORG@1234567/EXAMPLE-REPO@7654321"
+        deploy_branches            = ["deploy/nuorten-2027"]
+        hosted_zone_id             = "Z00000000000000000000"
+        domain                     = "vaa.example.org"
+        llm_model                  = "eu.anthropic.claude-haiku-5-5"
+      }
+    }
+  }
+
+  assert {
+    condition     = module.frontend_task_role["nuorten-2027"].task_role_name == "openvaa-nuorten-2027-frontend-task"
+    error_message = "An entry that names an llm_model must get a task role named <prefix>-<key>-frontend-task."
+  }
+
+  assert {
+    condition     = module.frontend_task_role["staging"].task_role_name == null
+    error_message = "An entry that names no llm_model must get no task role."
+  }
+}
+
+run "no_account_logs_without_the_input" {
+  command = plan
+
+  variables {
+    account_logs = null
+  }
+
+  assert {
+    condition     = length(module.account_logs) == 0 && output.account_logs == null
+    error_message = "Without account_logs the root must make no log bucket and no trail."
+  }
+}
+
+run "account_logs_makes_the_bucket_and_the_trail" {
+  command = plan
+
+  variables {
+    account_logs = {
+      bucket_name       = "openvaa-audit-logs-471112560111"
+      log_copy_subjects = ["repo:OpenVAA/voting-advice-application:ref:refs/heads/main"]
+    }
+  }
+
+  assert {
+    condition     = output.account_logs.bucket_name == "openvaa-audit-logs-471112560111"
+    error_message = "The log bucket must take the name account_logs gives."
   }
 }
 

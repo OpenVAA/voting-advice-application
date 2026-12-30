@@ -98,4 +98,5 @@ infra/scripts/check-deployment-settings.sql
 infra/scripts/grant-project-admin.sql
 infra/scripts/grant-global-admin.sql
 infra/scripts/grant-smoke-contestant.sql
+infra/scripts/retention.sql
 infra/scripts/contestant-access.sql
