@@ -30,8 +30,10 @@
  * Timeout: a hang guard only. Nothing in this file asserts on time.
  */
 
+import { FEATURE_KEYWORDS } from '@openvaa/app-shared';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { totpCode } from '#lib/testing/totp.testUtils.ts';
 import { SupabaseAdminWriter } from './supabaseAdminWriter';
 import { readUserProjects } from '../utils/userProjects';
 import type { Database, Enums } from '@openvaa/supabase-types';
@@ -100,7 +102,7 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
   let adminInvitationId: string;
 
   /**
-   * Create a confirmed user, give it one grant through the service role, and sign it in on a client of its own.
+   * Create a confirmed user, give it one grant through the service role, and sign it in on a client of its own. A holder of a global grant also gives a second factor, without which the database counts none of its grants.
    * @param label - Distinguishes the user's address within the run.
    * @param grant - The grant.
    * @returns The user, whose session is opened after the grant is written.
@@ -121,7 +123,22 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
     });
     const { error: signInError } = await client.auth.signInWithPassword({ email, password: PASSWORD });
     if (signInError) throw new Error(`signInWithPassword failed: ${signInError.message}`);
+    if (grant.scope === 'global') await giveSecondFactor(client);
     return { userId: data.user.id, email, client };
+  }
+
+  /**
+   * Enrol an authenticator app for the signed-in user and give its code, which lifts the session to `aal2`.
+   * @param client - The user's own client.
+   */
+  async function giveSecondFactor(client: SupabaseClient<Database>): Promise<void> {
+    const { data: factor, error: enrollError } = await client.auth.mfa.enroll({ factorType: 'totp' });
+    if (enrollError) throw new Error(`enrolling a factor failed: ${enrollError.message}`);
+    const { error: verifyError } = await client.auth.mfa.challengeAndVerify({
+      factorId: factor.id,
+      code: totpCode(factor.totp.secret)
+    });
+    if (verifyError) throw new Error(`verifying the factor failed: ${verifyError.message}`);
   }
 
   /**
@@ -392,10 +409,10 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       expect(await writerOf(PA, P).getEnabledFeatures()).toEqual({ type: 'success', features: ['x'] });
 
       expect(await accountAdmin.setProjectFeatures(P, null)).toEqual({ type: 'success' });
-      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'success', features: ['llm'] });
+      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'success', features: [...FEATURE_KEYWORDS] });
 
       expect(await writerOf(PA, P).setProjectFeatures(P, [])).toEqual({ type: 'forbidden' });
-      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'success', features: ['llm'] });
+      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'success', features: [...FEATURE_KEYWORDS] });
 
       expect(await writerOf(PA, P).setSupportNotices(true)).toEqual({ type: 'success' });
       expect(await writerOf(PA, P).setSupportNotices(false)).toEqual({ type: 'success' });
