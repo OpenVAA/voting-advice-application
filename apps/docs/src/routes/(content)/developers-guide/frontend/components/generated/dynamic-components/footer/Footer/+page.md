@@ -4,7 +4,11 @@ A template part that is used to show the application's common footer, shown on s
 
 ### Dynamic component
 
-- Accesses `appCustomization` from `AppContext`.
+- Accesses `appCustomization` and `appSettings` from `AppContext`.
+
+### Settings
+
+- `footer.showCredit`: Whether to say that the app is made with OpenVAA.
 
 ### Properties
 

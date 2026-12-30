@@ -365,6 +365,22 @@ On 2026-12-03, the same backup restored to a new project was `ACTIVE_HEALTHY` wi
 
 Each procedure below says what the secret protects, where it lives, how it reaches what uses it, the steps in order, what breaks in between and the check afterwards. Every command takes the secret at a prompt, on standard input or from a file only you can read, so that no value reaches a command line, the process list or a shell history, and no step prints one. Of these procedures, four were carried out on staging, each with its window or its propagation measured: the origin header secret's on 2026-11-20, the publishable and secret keys' on 2026-12-01, and the database password's and the identity-callback server secret's on 2026-12-02. The others are written from the mechanism in the files they name.
 
+### The rotation script
+
+`infra/scripts/rotate-secret.sh` runs the procedures below that can be run without a step in another party's console, and checks each step's answer before the next. It stops at the first answer that differs, names the step in a `failed=<step>` line, and writes every result to a log file, without any secret value. Run it from the repository's root, in a shell signed in to the AWS account and with the Supabase root's `TF_VAR_` variables set as for any plan of it. `infra/scripts/rotate-secret.sh --help` lists the options.
+
+| Procedure           | What it runs                                                                                                          | Section                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `status`            | Reads the age of each parameter of the frontend and names the ones older than `--max-age-days`. Changes nothing       |                                                                               |
+| `parameter`         | Overwrites one hand-made parameter with a value typed at the prompt, starts new tasks, reads the health check         | [§ The two parameters](#the-two-parameters)                                   |
+| `origin-header`     | Applies the replacement only when the plan holds exactly its three changes, and measures the window of `403` answers  | [§ The origin header secret](#the-origin-header-secret)                       |
+| `identity-callback` | Makes the value, sets both sides, and checks that the function takes the new value and refuses the old                | [§ The identity-callback server secret](#the-identity-callback-server-secret) |
+| `database-password` | Makes the password, sets it, checks that it connects and that the old one is refused, sets the deploy job's secret    | [§ The database password](#the-database-password)                             |
+| `smtp-key`          | Replaces the key and applies the Supabase root with the new credential at once                                        | [§ The SES SMTP key](#the-ses-smtp-key)                                       |
+| `access-token`      | Checks the new token, sets the deploy job's secret, and checks that the old token is refused once you have revoked it | [§ The Supabase access token](#the-supabase-access-token)                     |
+
+A plan is applied only when it changes exactly what the procedure names; any other plan is listed by resource and action, and nothing is applied. The publishable and secret keys and the bank sign-in keys stay by hand: the old key's deletion cannot be undone, and a bank sign-in key is registered with the identity provider. The script is tested against stand-ins of the tools (`infra/scripts/rotate-secret.test.ts`), so make its first real run on a staging deployment. Which keys a deployment holds, and how often each is changed, is listed in [`security/KEYS.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/security/KEYS.md).
+
 ### The two parameters
 
 `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, the Supabase project's publishable key, and `ANALYTICS_POSTHOG_KEY`, the PostHog project key the analytics relay forwards events with, are SecureStrings of the AWS parameter store under `/openvaa/<your-environment>/frontend/`, created by hand outside Terraform. Both are `parameter` entries of [`task-environment.json`](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/modules/frontend-service/task-environment.json), and the module's `container_secrets` in `infra/modules/frontend-service/main.tf` gives the task definition each parameter's unversioned ARN. ECS reads the value **when a task starts**, so a running task keeps the value it started with, and a new value reaches only tasks started after it was written.
@@ -433,7 +449,7 @@ The replacement deletes the old key before it creates the new one, and the modul
 
 ### The identity-callback server secret
 
-`IDENTITY_CALLBACK_SERVER_SECRET` proves to the `identity-callback` function that a call comes from the frontend server: the server's `constants.IDENTITY_CALLBACK_SERVER_SECRET` (`apps/frontend/src/lib/server/constants.ts`) is sent in the `x-identity-callback-secret` header by the bank-authentication callback, and the function refuses every call whose header does not match its own value. The two sides must hold the same value. With bank authentication on, the Supabase root sends it to the function from `TF_VAR_identity_callback_server_secret`, and the AWS task reads it from its parameter of that name ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide); neither root reads the other's. With bank authentication off, neither side holds it and there is nothing to rotate.
+`IDENTITY_CALLBACK_SERVER_SECRET` proves to the `identity-callback` function that a call comes from the frontend server: the server's `constants.IDENTITY_CALLBACK_SERVER_SECRET` (`apps/frontend/src/lib/server/constants.ts`) is sent in the `x-identity-callback-secret` header by the bank-authentication callback, and the function refuses every call whose header does not match its own value. The same secret keys three more things: the credential the server presents to `voter-session`, the signature of the visit cookie, and the signed state and the PKCE verifier of a bank sign-in. The two sides must hold the same value. With bank authentication on, the Supabase root sends it to the function from `TF_VAR_identity_callback_server_secret`, and the AWS task reads it from its parameter of that name ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide); neither root reads the other's. With bank authentication off, neither side holds it and there is nothing to rotate; such a deployment counts no visits against a plan.
 
 Keep the old value and make one new value, each in a file that only you can read, and set the new one on both sides back to back. `P` is the AWS root's `parameter_path`:
 
@@ -460,10 +476,32 @@ N=IDENTITY_CALLBACK_SERVER_SECRET
    }
    call "$L/callback"   # expected: 400 bad_request
    call "$L/old"        # expected: 401 refused
+   ```
+
+   That covers `identity-callback` only. `voter-session` takes a credential derived from the secret, the HMAC-SHA-256 of `openvaa/voter-session/credential/v1` under it, in base64url, in the same header. With the credential of the new value it must not answer 401: an empty JSON body is refused for naming no project, `400` with the status `bad-request`, and the credential of the old value is `401` with `unauthorized`:
+
+   ```bash
+   V="https://$REF.supabase.co/functions/v1/voter-session"
+   derive() {
+     python3 - "$1" <<'PY'
+   import base64, hashlib, hmac, sys
+   key = open(sys.argv[1]).read().strip().encode()
+   mac = hmac.new(key, b'openvaa/voter-session/credential/v1', hashlib.sha256)
+   print(base64.urlsafe_b64encode(mac.digest()).rstrip(b'=').decode())
+   PY
+   }
+   visit() {
+     printf 'header = "x-identity-callback-secret: %s"\n' "$(derive "$1")" \
+       | curl -sS -K - -o "$L/answer.json" -w '%{http_code} ' -X POST \
+         -H 'Content-Type: application/json' --data-binary '{}' "$V"
+     jq -r '.status' "$L/answer.json"
+   }
+   visit "$L/callback"   # expected: 400 bad-request
+   visit "$L/old"        # expected: 401 unauthorized
    rm -rf "$L"
    ```
 
-In between, the running tasks send the old value. The function takes the new one during the apply, so from the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`; keep steps 1 and 2 back to back too, since a task a scale-out starts between them holds the new value while the function still has the old. Expected afterwards: the two answers above, a second plan of the Supabase root that reads `No changes`, and `/api/health` answering 200. One identification through the provider, which signs in, is the check of the whole path; it needs a person at the provider's test login.
+In between, the running tasks send the old value. The function takes the new one during the apply, so from the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`; keep steps 1 and 2 back to back too, since a task a scale-out starts between them holds the new value while the function still has the old. A bank sign-in begun before the rotation ends on the error screen, because its state and verifier were made with the old value, and each browser's visit is counted once more after it, because the visit cookie it holds no longer verifies. Expected afterwards: the two answers above, a second plan of the Supabase root that reads `No changes`, and `/api/health` answering 200. One identification through the provider, which signs in, is the check of the whole path; it needs a person at the provider's test login.
 
 On staging, on 2026-12-02, a rotation by this route left a window of **156 seconds at most**, from the apply until the rollout was stable, in which the running task could send a value the function refuses, and a poll once a second through it saw no 5xx; see the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
 
@@ -605,6 +643,54 @@ aws sesv2 create-email-identity --region <region> \
 ```
 
 No personal address is written into Terraform or the repository. On staging, on 2026-10-22, the account read showed production access already enabled in `eu-north-1`, with sending enabled and a 24-hour quota of 50000, so no request was filed and no mailbox was verified: for a fork with a new account, the request is the first step. See [Step 8](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/dns-mail/README.md#step-8-the-production-access-request) and [Step 9](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/dns-mail/README.md#step-9-your-own-mailbox-for-the-sandbox) of the mail runbook, and its [Observations](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/dns-mail/README.md#observations).
+
+## Retention periods
+
+**When:** once when a deployment is set up, and again whenever a period changes. Until a period is set, the store it names is kept without limit.
+
+The daily clean-up removes feedback, invitations, sign-in accounts with no access, audit log rows and mailings once they are older than the deployment's five periods ([Retention and account deletion](/developers-guide/backend/authentication#retention-and-account-deletion)). `infra/scripts/retention.sql` sets and reads them. Run it as the database owner, with the connection in the libpq variables (`PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, `PGPASSWORD`):
+
+```bash
+RETENTION_FEEDBACK_DAYS=365 \
+  RETENTION_INVITATION_DAYS=180 \
+  RETENTION_UNUSED_ACCOUNT_DAYS=90 \
+  RETENTION_AUDIT_LOG_DAYS=365 \
+  RETENTION_MAILING_DAYS=180 \
+  psql -X -f infra/scripts/retention.sql
+```
+
+| Variable                        | Days kept                                                           |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `RETENTION_FEEDBACK_DAYS`       | A feedback row, from when it was stored                             |
+| `RETENTION_INVITATION_DAYS`     | An invitation, from its claim or its expiry                         |
+| `RETENTION_UNUSED_ACCOUNT_DAYS` | A sign-in account with no access, from its last sign-in; at least 7 |
+| `RETENTION_AUDIT_LOG_DAYS`      | A row of the admin audit log                                        |
+| `RETENTION_MAILING_DAYS`        | A sent or stopped mailing with its recipient rows                   |
+
+Each value is a whole number of days, or `none` to keep the store without limit. A variable that is not given leaves the stored period as it is, so a run with none of them only reads.
+
+**Check:** the script prints the five periods as they are stored, each a number or `none`, and then how many rows of each store the next daily clean-up would remove. The count of accounts is an upper bound. Read the counts before the first clean-up runs with a new period: what it removes cannot be brought back.
+
+## A lost second factor
+
+**When:** an administrator has lost the device that holds their authenticator app, and cannot pass the Admin App's second-factor view.
+
+The application has no recovery codes, and one administrator cannot reset another's factor. Confirm who is asking by a channel other than the mail that asks, then remove the account's factors in the Supabase dashboard's SQL editor:
+
+```sql
+DELETE FROM auth.mfa_factors
+WHERE
+  user_id = (
+    SELECT
+      id
+    FROM
+      auth.users
+    WHERE
+      email = '<the administrator''s address>'
+  );
+```
+
+**Check:** the statement reports one deleted row. At the next sign-in the administrator is shown the set-up again. Their sessions made with the lost factor stay signed in until they end, so when the device may be in someone else's hands, also sign the account out everywhere: `DELETE FROM auth.sessions WHERE user_id = ...` with the same sub-select.
 
 ## Admin jobs and more than one task
 

@@ -371,6 +371,34 @@ A run of [the deploy pipeline](#the-deploy-pipeline) takes the three steps in th
 - **Reworded texts.** A `dynamic.` text the project has reworded in only some of its languages is shown in one of those in the others too, in place of the built-in text ([Translations and overrides](/developers-guide/localization/translations-and-overrides#runtime-overrides)).
 - **An archived project** refuses feedback. An active or suspended project takes it as before.
 
+## Upgrading to the security release
+
+A deployment whose database ends at migration `00093` takes the migrations from `00094` on. The steps are those of every deploy, with one before them, in this order:
+
+1. **Apply the Supabase root.** It writes the [hosted settings](/developers-guide/deployment/hosted-settings) the release needs: TOTP as a second factor, the session limits, the current password at a password change, and an API that serves the `public` schema alone. Apply it first: an image that asks administrators for a second factor on a project without TOTP lets no administrator set one up.
+2. **Push the migrations**, with `infra/scripts/push-migrations.sh` as in [The Supabase project](#the-supabase-project), or through the pipeline's confirmed push. Migration `00096` deletes the personal identity codes stored at earlier bank sign-ins; they cannot be restored, and the birth dates stay.
+3. **Deploy the functions**, all of them with one `supabase functions deploy`.
+4. **Deploy the image** of the new commit. Deploy it together with the functions: the frontend server and `voter-session` change their shared credential in the same release.
+
+**What to set.** Each of these has a default that changes what the deployment did before:
+
+- **The second factor.** Every user of the Admin App is asked for one. To ask only the holders of a global grant, run the bootstrap with [`BOOTSTRAP_ADMIN_SECOND_FACTOR=global`](/developers-guide/configuration/environmental-variables).
+- **The AI provider.** `LLM_PROVIDER` now defaults to `bedrock`. A deployment that only sets `LLM_OPENAI_API_KEY` loses its AI tools until it sets `LLM_PROVIDER=openai`, or gives the task a Bedrock role with the `llm` input ([Admin app § The AI provider](/developers-guide/admin-app#the-ai-provider)).
+- **The retention periods.** They ship unset, which keeps everything. Set them with `infra/scripts/retention.sql` ([Operations § Retention periods](/developers-guide/deployment/operations#retention-periods)).
+- **`hsts_include_subdomains`.** Off by default. Turn it on in the AWS root only when every subdomain of the site's name is served over HTTPS ([Security headers](#security-headers)).
+
+A downstream's Admin pages now run under a Content-Security-Policy: see [the downstream contract](/developers-guide/configuration/downstream-contract#admin-app-pages) before upgrading a deployment that has any.
+
+**What the project's users see change:**
+
+- **A second factor.** An administrator is asked for a six-digit code from an authenticator app after the password or the mailed link, and sets it up at the first sign-in ([Admin app § Second factor](/developers-guide/admin-app#second-factor)). Tell the administrators before the upgrade, and see [A lost second factor](/developers-guide/deployment/operations#a-lost-second-factor) for a lost device.
+- **Session limits.** A session ends 7 days after the sign-in and after 8 hours without use, where the hosted project's plan offers the two settings ([Authentication § Known residuals](/developers-guide/backend/authentication#known-residuals)).
+- **The current password.** A signed-in candidate who changes their password is asked for the current one, and the change ends their other sessions ([Login and password reset](/developers-guide/contestant-app/login-and-password-reset)).
+- **Review of generated texts.** A text the AI tools generate from now on is a draft that voters do not see until an administrator approves it, and an approved text is shown with a note that it was written with AI ([Admin app § Review of generated text](/developers-guide/admin-app#review-of-generated-text)).
+- **Upload limits.** A candidate's or party's upload is an image of at most 20 MiB, and an administrator's upload is held to a list of types and sizes ([Authentication § Storage](/developers-guide/backend/authentication#storage)).
+- **The privacy pages.** They show who is responsible for the data once the project's **Privacy** settings name the controller, and tell candidates of the AI processing when the publisher turns that setting on. Set the controller's name before the project opens ([App settings § Privacy](/publishers-guide/app-settings#privacy)).
+- **Deleting an account.** A candidate can delete their own account on the Contestant App's settings page.
+
 ## Resolution modes
 
 The frontend server and the five mailing Edge Functions choose the project they serve in one of two modes ([Environment variables § Project resolution](/developers-guide/configuration/environmental-variables#project-resolution)):
@@ -555,6 +583,26 @@ Both refusals are held by unit tests of the function's modules, with injected an
 
 - **`BODY_SIZE_LIMIT`.** The Admin App's branding editor posts up to four font files or a light and a dark poster in one request, up to about 10.25 MiB without language images. SvelteKit's Node server refuses a body over its limit, which is 512 KiB by default, so the frontend image sets `ENV BODY_SIZE_LIMIT=16M` in `apps/frontend/Dockerfile`, which the question import needs too, and a guard test fails if it is lowered below that size. A candidate's or an organization's image is sent through the server too, so the limit also caps those. A save with many large language images can exceed the limit; the server refuses it, and the editor asks for fewer files at a time. A proxy or load balancer in front of the container must accept a body of the same size.
 - **`ASSETS_URL`.** The sign-in and recovery mails link the project's logo by its public Storage URL, built on this function secret, the browser-facing origin of the Supabase API. `infra/modules/supabase/function-secrets.tf` writes it as the Supabase root's input `assets_url`, which is null by default and then gives the project's own origin, `https://<ref>.supabase.co`. For a project served through a custom API domain, set `assets_url` to that domain's origin, such as `https://api.example.org`, and apply; otherwise the mails link the logo on the default origin. Do not set the secret by hand, because Terraform is its only writer. Without a valid value the mails go out without the logo, and the function logs a line that names the variable.
+
+## Security headers
+
+The frontend server sets these on every response it renders, whatever stands in front of it:
+
+- `Content-Security-Policy`, built by SvelteKit from `csp` in [`kit.config.js`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/kit.config.js): scripts run only from the site's own origin or with the page's nonce; images, media, fonts and font stylesheets load from the site, the Supabase project and any `https:` address; requests go only to the site and the Supabase project (`PUBLIC_SUPABASE_URL`, added at run time).
+- `frame-ancestors 'none'` and `X-Frame-Options: DENY` on the Admin App, the Contestant App, the confirm page and `/api`. The Voter App stays frameable, so that a publisher can embed it.
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Strict-Transport-Security` for a year on HTTPS responses.
+
+The CloudFront distribution of the `frontend-service` module adds `Strict-Transport-Security`, `nosniff` and the referrer policy to every response, the cached assets included, and answers `/api/*` over HTTPS only. Set the AWS root's `hsts_include_subdomains` to `true` only when every subdomain of the site's name is served over HTTPS and will stay so: a browser that has seen the header refuses plain HTTP there for a year.
+
+A downstream's Admin page runs under the same policy: a script or frame from another origin, or a request to one, is refused in the browser. `csp` is in an upstream file, which a downstream does not edit, so such a page reaches another service through one of its API endpoints on the server; [the downstream contract](/developers-guide/configuration/downstream-contract#admin-app-pages) states the rule.
+
+## Hardening and logs
+
+Four inputs of a deployment's AWS root add protections that are off by default: `managed_rules` puts AWS's common and known-bad-inputs rule groups on the distribution's web ACL, first counting and then blocking; `log_bucket` writes the load balancer's access logs and the network's flow logs to the account's log bucket; `security_event_alarm_threshold` mails the operator when more failed, throttled or disallowed sign-ins and second factors than the threshold arrive within five minutes; and `deletion_protection` makes the load balancer refuse to be deleted. The first three need `"hardening": true` in the deployment's entry of the bootstrap root's map, applied first, which lets the deploy role create what they add.
+
+The log bucket itself comes from the bootstrap root's `account_logs` input, together with a trail of the account's management events. A daily job, [`.github/workflows/copy-logs.yml`](https://github.com/OpenVAA/voting-advice-application/blob/main/.github/workflows/copy-logs.yml), copies the hosted Supabase project's logs into the same bucket, because the platform keeps them for a few days only; `infra/scripts/enable-log-copy.sh` switches it on for a repository.
+
+[`infra/README.md` § Hardening and logs](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#hardening-and-logs) describes each input and the log copy, and [`security/LOGGING.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/security/LOGGING.md) lists every log, what it holds and how long it is kept.
 
 ## Feedback rate limit and Cloudflare
 
