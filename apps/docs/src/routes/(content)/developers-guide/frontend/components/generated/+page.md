@@ -16,6 +16,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { AccountAddress } from '#lib/components/accountAddress/index.ts';`
 
+- [AiGeneratedLabel](/developers-guide/frontend/components/generated/components/questions/AiGeneratedLabel)
+
+  Internal: not exported from a barrel.
+
 - [Alert](/developers-guide/frontend/components/generated/components/alert/Alert)
 
   `import { Alert } from '#lib/components/alert/index.ts';`
@@ -374,6 +378,14 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { AdminTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';`
 
+- [AnswerSavingPage](/developers-guide/frontend/components/generated/dynamic-components/answerSaving/AnswerSavingPage)
+
+  `import { AnswerSavingPage } from '#lib/dynamic-components/answerSaving/index.ts';`
+
+- [AnswerSavingPopup](/developers-guide/frontend/components/generated/dynamic-components/answerSaving/AnswerSavingPopup)
+
+  `import { AnswerSavingPopup } from '#lib/dynamic-components/answerSaving/index.ts';`
+
 - [AppLogo](/developers-guide/frontend/components/generated/dynamic-components/appLogo/AppLogo)
 
   `import { AppLogo } from '#lib/dynamic-components/appLogo/index.ts';`
@@ -538,6 +550,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { PasswordSaveForm } from '#lib/dynamic-components/passwordSaveForm/index.ts';`
 
+- [PrivacyDetails](/developers-guide/frontend/components/generated/dynamic-components/privacyDetails/PrivacyDetails)
+
+  `import { PrivacyDetails } from '#lib/dynamic-components/privacyDetails/index.ts';`
+
 - [ProjectTheme](/developers-guide/frontend/components/generated/dynamic-components/projectTheme/ProjectTheme)
 
   `import { ProjectTheme } from '#lib/dynamic-components/projectTheme/index.ts';`
@@ -670,4 +686,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 164 components
+Total: 168 components

@@ -72,6 +72,7 @@ This is an automatically generated map of the route directories under `apps/fron
     │           │   │   └── [categoryId=uuid]/
     │           │   ├── new/
     │           │   └── [questionId=uuid]/
+    │           ├── second-factor/
     │           ├── settings/
     │           │   └── [group]/
     │           ├── setup/
@@ -91,9 +92,12 @@ This is an automatically generated map of the route directories under `apps/fron
     │   │                   └── progress/
     │   ├── auth/
     │   │   ├── callback/
-    │   │   └── logout/
+    │   │   ├── logout/
+    │   │   └── second-factor-refused/
     │   ├── client-error/
     │   ├── contestant/
+    │   │   ├── commands/
+    │   │   │   └── [command]/
     │   │   └── identity-provider/
     │   ├── diagnostics/
     │   ├── ext/
