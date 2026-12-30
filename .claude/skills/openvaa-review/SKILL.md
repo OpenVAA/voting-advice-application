@@ -757,6 +757,8 @@ Give the pushed tips, or why nothing was pushed. Report gate results honestly, i
 
 **Reviewed 2026-12-06.** `63a9474c6` gives `tests/scripts/e2e-run.sh` stack slots: a checkout with a `.stack-slot` drives its own stack and moves the wrapper's ports by 10 per slot. Fix mode's commands and exit codes are unchanged; § Fix mode's gate text now says the stack is the checkout's, shared only without a slot.
 
+**Reviewed 2026-12-30.** The audit reported `DRIFT 4 commits, 10 files`. `.agents/code-review-checklist.md` gained the _Security and privacy policy_ section, which the lenses read through the checklist. `apps/frontend/src/lib/analytics` gained the events of the second factor, the AI drafts and answer saving; `events.schema.ts` and `SENSITIVE_EVENTS`, which the analytics lens cites, are where they were. `tests/scripts/e2e-run.sh` restores the deployment's second-factor setting after a run; fix mode's commands and exit codes are unchanged.
+
 <!-- skill-link-allow: .planning/reviews/ -->
 <!-- skill-link-allow: NN/NN -->
 <!-- skill-link-allow: OPENVAA-PLAN-REVIEW.md -->

@@ -520,3 +520,5 @@ context's handle is `openSupportModal`, `ContactSupport`'s action that opens the
 `SupportOpenInput` and `supportEntityOf` are in `apps/frontend/src/lib/support/supportOpenInput.ts`.
 `SupportFormProps` is built on `SupportOpenInput`. No convention or count in this file or in
 `context-reactivity.md` moved.
+
+**Reviewed 2026-12-30** (merge of the security audit after the new Input). The audit reported `DRIFT 23 commits, 90 files`. Seventeen of the commits are the shared Input and ranking work, which this file's own sections on fields already describe. The audit's commit adds `PrivacyDetails` (dynamic) and `AiGeneratedLabel`, renders an answer in `InfoAnswer` through `sanitizeAnswerHtml`, and edits `QuestionInput`, `EntityInfo`, `QuestionHeading`, `QuestionArguments`, `QuestionExtendedInfo` and `TermsOfUse`. No prop convention, styling rule or count in this file or in `context-reactivity.md` moved.
