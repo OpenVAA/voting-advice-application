@@ -1,0 +1,20 @@
+# The reviewers a change needs before it merges, by path. The last matching line wins.
+# Branch protection on `main` requires a code owner's review.
+# There is one owner for now; a second is added to the security-sensitive paths when there is one.
+
+*                                   @kaljarv
+
+# What publishes packages, deploys or holds credentials
+/.github/                           @kaljarv
+/infra/                             @kaljarv
+/scripts/                           @kaljarv
+
+# Authentication, authorisation and the database's rules
+/apps/supabase/                     @kaljarv
+/apps/frontend/src/hooks.server.ts  @kaljarv
+/apps/frontend/src/lib/server/      @kaljarv
+/apps/frontend/src/routes/api/      @kaljarv
+
+# The security policy and its records
+/SECURITY.md                        @kaljarv
+/security/                          @kaljarv

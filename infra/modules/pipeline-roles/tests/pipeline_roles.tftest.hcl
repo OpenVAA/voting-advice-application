@@ -153,6 +153,84 @@ run "pass_role_scope" {
   }
 }
 
+run "pass_role_scope_with_a_task_role" {
+  command = plan
+
+  variables {
+    frontend_task_role_arn = "arn:aws:iam::000000000000:role/openvaa/openvaa-staging-frontend-task"
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.deploy_pass_role.policy).Statement :
+      toset(flatten([s.Resource])) == toset([
+        "arn:aws:iam::000000000000:role/openvaa/openvaa-staging-frontend-execution",
+        "arn:aws:iam::000000000000:role/openvaa/openvaa-staging-frontend-task",
+      ])
+      && flatten([s.Condition.StringEquals["iam:PassedToService"]]) == ["ecs-tasks.amazonaws.com"]
+      && flatten([s.Action]) == ["iam:PassRole"]
+    ])
+    error_message = "With a task role, iam:PassRole must name the execution role and the task role only, and only for ECS tasks."
+  }
+}
+
+run "no_hardening_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(aws_iam_policy.deploy_hardening) == 0 && length(aws_iam_role_policy_attachment.deploy_hardening) == 0
+    error_message = "Without hardening the deploy role must get no hardening policy."
+  }
+}
+
+run "hardening_scope" {
+  command = plan
+
+  variables {
+    hardening = true
+  }
+
+  assert {
+    condition     = aws_iam_policy.deploy_hardening[0].name == "openvaa-deploy-hardening" && length(replace(aws_iam_policy.deploy_hardening[0].policy, "/\\s/", "")) <= 6144
+    error_message = "The hardening policy must be named openvaa-deploy-hardening and stay under 6,144 characters."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.deploy_hardening[0].policy).Statement :
+      contains(["ReadFlowLogsAndDeliveries", "FlowLogDelivery"], s.Sid)
+      if flatten([s.Resource]) == ["*"]
+    ])
+    error_message = "Only the two statements whose calls name no resource may reach every resource."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.deploy_hardening[0].policy).Statement :
+      alltrue([for a in flatten([s.Action]) : !startswith(a, "iam:") && !startswith(a, "s3:") && !contains(["logs:GetLogEvents", "logs:FilterLogEvents", "logs:StartQuery"], a)])
+    ])
+    error_message = "The hardening policy may grant no IAM or S3 action and no read of log events."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.deploy_hardening[0].policy).Statement :
+      alltrue([for r in flatten([s.Resource]) : strcontains(r, "/openvaa-staging-relay/") || strcontains(r, "/managedruleset/")])
+      if s.Sid == "WebAcl"
+    ])
+    error_message = "The web ACL statement must name the frontend's own web ACL and the managed rule sets only."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.deploy_hardening[0].policy).Statement :
+      try(s.Condition.StringEquals["aws:ResourceTag/Environment"], null) == "staging"
+      if contains(["CreateFlowLogOnTaggedVpc", "ChangeTaggedFlowLog"], s.Sid)
+    ])
+    error_message = "A flow log may be created on, and changed for, this deployment's tagged resources only."
+  }
+}
+
 run "dns_scope" {
   command = plan
 
@@ -725,4 +803,19 @@ run "tenant_zone_refuses_a_scheme" {
   }
 
   expect_failures = [var.tenant_zone]
+}
+
+run "edge_headers_policy" {
+  command = plan
+
+  assert {
+    condition = [
+      for s in jsondecode(aws_iam_policy.deploy_edge.policy).Statement : { actions = toset(flatten([s.Action])), resources = flatten([s.Resource]) }
+      if length([for a in flatten([s.Action]) : a if strcontains(a, "ResponseHeadersPolicy")]) > 0
+      ] == [{
+        actions   = toset(["cloudfront:CreateResponseHeadersPolicy", "cloudfront:UpdateResponseHeadersPolicy", "cloudfront:DeleteResponseHeadersPolicy"])
+        resources = ["arn:aws:cloudfront::000000000000:response-headers-policy/*"]
+    }]
+    error_message = "The deploy role must be able to create, change and delete the edge's response headers policy, and nothing wider by that statement."
+  }
 }

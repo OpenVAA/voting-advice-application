@@ -53,6 +53,7 @@ enabled = true # the email provider
 double_confirm_changes = true
 enable_confirmations = true
 secure_password_change = false
+require_current_password = true
 max_frequency = "1s"
 otp_length = 6
 otp_expiry = 3600
@@ -90,6 +91,10 @@ verify_enabled = false
 otp_length = 6
 template = "Your code is {{ .Code }}"
 max_frequency = "5s"
+
+[auth.sessions]
+timebox = "168h"
+inactivity_timeout = "8h"
 
 [auth.external.apple]
 enabled = false
@@ -159,9 +164,12 @@ const CORRECT_SETTINGS = {
     password_hibp_enabled: true,
     mailer_secure_email_change_enabled: true,
     security_update_password_require_reauthentication: false,
+    security_update_password_require_current_password: true,
     mailer_otp_length: 6,
     mailer_otp_exp: 3600,
     smtp_max_frequency: 60,
+    sessions_timebox: 168,
+    sessions_inactivity_timeout: 8,
     mfa_totp_enroll_enabled: false,
     mfa_totp_verify_enabled: false,
     mfa_phone_enroll_enabled: false,
@@ -581,6 +589,21 @@ export const CASES = [
     name: 'hosted smtp_max_frequency below the local duration',
     edit: editSettings((s) => (s.auth.smtp_max_frequency = 0)),
     expected: ['auth.email/max_frequency']
+  },
+  {
+    name: 'hosted sessions_timebox longer than the local limit (weaker)',
+    edit: editSettings((s) => (s.auth.sessions_timebox = 169)),
+    expected: ['auth.sessions/timebox']
+  },
+  {
+    name: 'hosted sessions_inactivity_timeout 0, which is no limit',
+    edit: editSettings((s) => (s.auth.sessions_inactivity_timeout = 0)),
+    expected: ['auth.sessions/inactivity_timeout']
+  },
+  {
+    name: 'hosted sessions_timebox shorter than local (stricter, passes)',
+    edit: editSettings((s) => (s.auth.sessions_timebox = 24)),
+    expected: []
   },
   {
     name: 'local max_frequency in a form the guard cannot read',

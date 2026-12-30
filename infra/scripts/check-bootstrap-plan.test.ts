@@ -198,6 +198,29 @@ describe('check-bootstrap-plan.sh', () => {
     expect(status).toBe(1);
   });
 
+  it('passes a create in an account-wide module named with --new-module', () => {
+    const { status, stdout } = guard(
+      [change('module.account_logs[0].aws_s3_bucket.this', ['create'])],
+      ['--new-module', 'account_logs']
+    );
+    expect(lines(stdout)).toMatchObject({ bootstrap_plan_unexpected_create: '0', bootstrap_plan_guard: 'pass' });
+    expect(status).toBe(0);
+  });
+
+  it('does not take a module that only begins like the named one', () => {
+    const { status, stdout } = guard(
+      [change('module.account_logs_two.aws_s3_bucket.this', ['create'])],
+      ['--new-module', 'account_logs']
+    );
+    expect(lines(stdout)).toMatchObject({ bootstrap_plan_unexpected_create: '1', bootstrap_plan_guard: 'fail' });
+    expect(status).toBe(1);
+  });
+
+  it('still fails a delete in a module named with --new-module', () => {
+    const { status } = guard([change(BUCKET, ['delete'])], ['--new-module', 'state_bucket']);
+    expect(status).toBe(1);
+  });
+
   it('does not take a key that only begins like the named one', () => {
     const { status, stdout } = guard(
       [change('module.registry["other-two"].aws_ecr_repository.frontend', ['create'])],
@@ -295,7 +318,9 @@ describe('check-bootstrap-plan.sh', () => {
     ['a --new-key with an upper-case letter', ['--new-key', 'Other']],
     ['a --new-key holding a quote', ['--new-key', 'a"]']],
     ['a --new-key starting with a digit', ['--new-key', '1st']],
-    ['an empty --new-key', ['--new-key', '']]
+    ['an empty --new-key', ['--new-key', '']],
+    ['a --new-module holding a quote', ['--new-module', 'a"]']],
+    ['--new-module without a value', ['--plan-json', '/nonexistent/plan.json', '--new-module']]
   ])('exits 2 on a usage error: %s', (_name, args) => {
     const plan = planFile(planJson([]));
     const full = args.includes('--plan-json') || args.length === 0 ? args : ['--plan-json', plan, ...args];

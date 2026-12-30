@@ -3,7 +3,7 @@
 -- A migration is the same text for every deployment, and these rows hold a deployment's own address, key and settings. This script writes them in one transaction:
 --   - the account `00000000-0000-0000-0000-000000000001`. A row that already exists is left exactly as it is.
 --   - the two rows of public.storage_config, `supabase_url` and `secret_key`, and `behind_cloudflare` in the row of private.deployment_settings. These are overwritten on every run, so a rotated key or a corrected address is applied by running the script again.
---   - six more columns of private.deployment_settings, each written only when its variable is set and otherwise left at its current value: `access_caller_max` (30 on a new database), `tenant_zone` (none), `reserved_subdomains` (empty), `program_secret_hash` (none, so every connected program is refused), `supported_locales` (none, so a project's locales are not checked) and the `candidate` member of `default_served_entity_types` (candidates with no registration mode).
+--   - seven more columns of private.deployment_settings, each written only when its variable is set and otherwise left at its current value: `access_caller_max` (30 on a new database), `tenant_zone` (none), `reserved_subdomains` (empty), `admin_second_factor` (`all`), `program_secret_hash` (none, so every connected program is refused), `supported_locales` (none, so a project's locales are not checked) and the `candidate` member of `default_served_entity_types` (candidates with no registration mode).
 --
 -- It writes no project: that is infra/scripts/bootstrap-project.sql. infra/scripts/bootstrap.sql runs this step and that one in one transaction.
 --
@@ -27,6 +27,8 @@
 --                                  The anonymous account-access requests (`check-code`, `request-link` and `request-recovery` together) one caller is admitted per project per ten minutes, a whole number from 1 to 999999999. A larger number suits a deployment where many contestants register from one network at once.
 --     BOOTSTRAP_CANDIDATE_REGISTRATION_MODES:  the current value of `default_served_entity_types`
 --                                  A comma-separated list of the modes by which a candidate may claim an invitation in a project created from now on: any of `identity_provider`, `email` and `code`, each kept once in the order given. With none, no candidate invitation can be claimed in a new project until an administrator allows a mode. A project that exists keeps its own settings.
+--     BOOTSTRAP_ADMIN_SECOND_FACTOR:  the current value of `admin_second_factor`, `all` on a new database
+--                                  Whose administrative grants count only in a session that gave a second factor: `global`, the holders of a global grant, or `all`, every administrator.
 --     BOOTSTRAP_TENANT_ZONE:       the current value of `tenant_zone`
 --                                  The host under which each project of a multi-project deployment gets a subdomain: lower-case DNS labels joined by dots, with no trailing dot. A deployment with one project needs none.
 --     BOOTSTRAP_RESERVED_SUBDOMAINS:  the current value of `reserved_subdomains`
@@ -39,7 +41,7 @@
 -- Exit status, which is psql's own:
 --   0:  every row is in place. With a tenant zone stored, a warning on standard error counts the projects' subdomain hosts that are not one label under the zone or whose label is in `reserved_subdomains`: they stay in place, break the stored settings and must be replaced.
 --   2:  the connection was refused or lost
---   3:  a required variable is not set, SUPABASE_SECRET_KEY is neither a secret key nor a service-role JWT, BOOTSTRAP_CANDIDATE_REGISTRATION_MODES names an unknown mode, BOOTSTRAP_ACCESS_CALLER_MAX is not a whole number from 1 to 999999999, BOOTSTRAP_TENANT_ZONE is not a host name, BOOTSTRAP_RESERVED_SUBDOMAINS holds an entry that is not one DNS label, BOOTSTRAP_SUPPORTED_LOCALES holds an entry that is no locale code or CONNECTED_PROGRAMS_SECRET is shorter than 32 characters, each named on standard error, or another value is malformed. Nothing has been written.
+--   3:  a required variable is not set, SUPABASE_SECRET_KEY is neither a secret key nor a service-role JWT, BOOTSTRAP_CANDIDATE_REGISTRATION_MODES names an unknown mode, BOOTSTRAP_ACCESS_CALLER_MAX is not a whole number from 1 to 999999999, BOOTSTRAP_ADMIN_SECOND_FACTOR is neither `global` nor `all`, BOOTSTRAP_TENANT_ZONE is not a host name, BOOTSTRAP_RESERVED_SUBDOMAINS holds an entry that is not one DNS label, BOOTSTRAP_SUPPORTED_LOCALES holds an entry that is no locale code or CONNECTED_PROGRAMS_SECRET is shorter than 32 characters, each named on standard error, or another value is malformed. Nothing has been written.
 --
 -- The script holds no secret and prints no value it was given, except that psql quotes a malformed boolean in its error. The key travels as a bound parameter and is in no statement's text. A server that is set to log the parameters of statements that succeed, or of slow ones, logs it all the same; those settings are the server's and this script cannot change them.
 \set ON_ERROR_STOP on
@@ -60,6 +62,8 @@ SET log_parameter_max_length_on_error = 0;
 \getenv account_name BOOTSTRAP_ACCOUNT_NAME
 \set access_caller_max ''
 \getenv access_caller_max BOOTSTRAP_ACCESS_CALLER_MAX
+\set admin_second_factor ''
+\getenv admin_second_factor BOOTSTRAP_ADMIN_SECOND_FACTOR
 \set candidate_registration_modes ''
 \getenv candidate_registration_modes BOOTSTRAP_CANDIDATE_REGISTRATION_MODES
 \set tenant_zone ''
@@ -77,6 +81,7 @@ SELECT
   btrim(:'behind_cloudflare') = '' AS behind_cloudflare_missing,
   CASE WHEN btrim(:'account_name') = '' THEN 'Default Account' ELSE :'account_name' END AS account_name,
   btrim(:'access_caller_max') !~ '^([1-9][0-9]{0,8})?$' AS access_caller_max_malformed,
+  btrim(:'admin_second_factor') NOT IN ('', 'global', 'all') AS admin_second_factor_malformed,
   btrim(:'candidate_registration_modes') <> '' AS candidate_registration_modes_given,
   EXISTS (
     SELECT 1 FROM unnest(string_to_array(:'candidate_registration_modes', ',')) m
@@ -153,6 +158,10 @@ SELECT
   \warn 'bootstrap-deployment: BOOTSTRAP_ACCESS_CALLER_MAX is not a whole number from 1 to 999999999'
   \set missing true
 \endif
+\if :admin_second_factor_malformed
+  \warn 'bootstrap-deployment: BOOTSTRAP_ADMIN_SECOND_FACTOR is neither global nor all'
+  \set missing true
+\endif
 \if :tenant_zone_malformed
   \warn 'bootstrap-deployment: BOOTSTRAP_TENANT_ZONE is not a host name of lower-case DNS labels joined by dots'
   \set missing true
@@ -200,6 +209,10 @@ ON CONFLICT (singleton) DO UPDATE SET behind_cloudflare = EXCLUDED.behind_cloudf
 UPDATE private.deployment_settings
 SET access_caller_max = NULLIF(btrim(:'access_caller_max'), '')::integer
 WHERE btrim(:'access_caller_max') <> '';
+
+UPDATE private.deployment_settings
+SET admin_second_factor = btrim(:'admin_second_factor')
+WHERE btrim(:'admin_second_factor') <> '';
 
 \if :tenant_zone_given
   UPDATE private.deployment_settings SET tenant_zone = btrim(:'tenant_zone');

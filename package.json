@@ -45,6 +45,7 @@
     "assert:migrations-frozen": "node scripts/assert-migrations-frozen.mjs",
     "assert:adapter-casts": "node scripts/assert-adapter-casts.mjs",
     "audit:deps": "node scripts/assert-dependency-audit.mjs",
+    "sbom": "node scripts/write-sbom.mjs",
     "assert:cookie-names": "node scripts/assert-cookie-names.mjs",
     "assert:no-session-in-loads": "node scripts/assert-no-session-in-loads.mjs",
     "assert:project-id-reads": "node scripts/assert-project-id-reads.mjs",

@@ -5,11 +5,11 @@
 # The bootstrap scripts are otherwise run only against a deployment's database, so a defect in them would first be met there. This check builds a database from apps/supabase/supabase/migrations in an isolated instance (apps/supabase/scripts/isolated-instance.sh, instance `bootstrap-check`, ports from PORT_BASE_BOOTSTRAP) and runs these scripts against it: infra/scripts/bootstrap.sql, the one command; the two steps it includes, bootstrap-deployment.sql and bootstrap-project.sql; the two grant scripts, grant-global-admin.sql and grant-project-admin.sql; and check-deployment-settings.sql, which only reads. It reads the seven tables the others write: public.accounts, public.projects, public.app_settings, public.project_domains, public.grants, public.storage_config and private.deployment_settings; and public.admin_audit_log, where the grant scripts record each new grant.
 #
 # What it asserts, in order. The one command:
-#   1. A run with BOOTSTRAP_ACCESS_CALLER_MAX set to a non-number exits 3 and leaves every row of the seven tables as the fresh database had it.
+#   1. A run with BOOTSTRAP_ACCESS_CALLER_MAX set to a non-number exits 3 and leaves every row of the seven tables as the fresh database had it, and so does a run with BOOTSTRAP_ADMIN_SECOND_FACTOR set to a word that is neither `global` nor `all`.
 #   2. A run whose PUBLIC_PROJECT_ID is not a uuid, which the project step refuses after the deployment step has written, exits 3 and leaves every row as the fresh database had it.
-#   3. A first run with BOOTSTRAP_ACCESS_CALLER_MAX not set exits 0 and writes the account, the project and its settings row, both storage_config rows with the given values, and the deployment settings with the given `behind_cloudflare` and `access_caller_max` left at 30. The project is `active` with no locale subset and no host, and its settings hold only `contestantApp.servedEntityTypes.candidate.registrationModes`, empty.
+#   3. A first run with BOOTSTRAP_ACCESS_CALLER_MAX not set exits 0 and writes the account, the project and its settings row, both storage_config rows with the given values, and the deployment settings with the given `behind_cloudflare`, `access_caller_max` left at 30 and `admin_second_factor` left at `all`. The project is `active` with no locale subset and no host, and its settings hold only `contestantApp.servedEntityTypes.candidate.registrationModes`, empty.
 #   4. After an administrator's change (`open_for_voters` set to true), a second run with a changed BOOTSTRAP_STORAGE_URL exits 0, adds no row, keeps the account, project and settings rows exactly as they were and writes the new address.
-#   5. A run with BOOTSTRAP_ACCESS_CALLER_MAX=45 exits 0 and writes 45. One with a CONNECTED_PROGRAMS_SECRET of 31 characters exits 3 and stores no hash, one with a longer secret exits 0 and stores its hash, and a run without it keeps the hash. A BOOTSTRAP_SUPPORTED_LOCALES with an entry that is no locale code exits 3, a good one is stored with each code once, and a run without it keeps the list.
+#   5. A run with BOOTSTRAP_ACCESS_CALLER_MAX=45 exits 0 and writes 45. A run with BOOTSTRAP_ADMIN_SECOND_FACTOR=global exits 0 and writes `global`, a run without it keeps `global`, and a run with `all` writes `all` again. One with a CONNECTED_PROGRAMS_SECRET of 31 characters exits 3 and stores no hash, one with a longer secret exits 0 and stores its hash, and a run without it keeps the hash. A BOOTSTRAP_SUPPORTED_LOCALES with an entry that is no locale code exits 3, a good one is stored with each code once, and a run without it keeps the list.
 # Each step by itself:
 #   6. The deployment step with PUBLIC_PROJECT_ID not set exits 0, adds no row and keeps the account, project, settings and host rows exactly as they were.
 #   7. The project step with a second project id exits 0, adds one project row and one settings row and keeps the first project's rows exactly as they were; a second identical run adds nothing; and a run with PUBLIC_PROJECT_ID not set exits 3 and writes nothing.
@@ -67,7 +67,7 @@ DB_NAME="postgres"
 # The account every project of a deployment belongs to; bootstrap.sql writes it under this id.
 ACCOUNT_ID="00000000-0000-0000-0000-000000000001"
 # The variables the scripts read that this check sets, passed by name to each run that sets them.
-PASSED_VARIABLES="PUBLIC_PROJECT_ID BOOTSTRAP_STORAGE_URL SUPABASE_SECRET_KEY BOOTSTRAP_BEHIND_CLOUDFLARE BOOTSTRAP_ACCESS_CALLER_MAX BOOTSTRAP_CANDIDATE_REGISTRATION_MODES BOOTSTRAP_TENANT_ZONE BOOTSTRAP_RESERVED_SUBDOMAINS BOOTSTRAP_SUPPORTED_LOCALES CONNECTED_PROGRAMS_SECRET BOOTSTRAP_PROJECT_LOCALES BOOTSTRAP_PROJECT_SUBDOMAIN BOOTSTRAP_PROJECT_DOMAIN EXPECTED_HOST ADMIN_EMAIL"
+PASSED_VARIABLES="PUBLIC_PROJECT_ID BOOTSTRAP_STORAGE_URL SUPABASE_SECRET_KEY BOOTSTRAP_BEHIND_CLOUDFLARE BOOTSTRAP_ACCESS_CALLER_MAX BOOTSTRAP_ADMIN_SECOND_FACTOR BOOTSTRAP_CANDIDATE_REGISTRATION_MODES BOOTSTRAP_TENANT_ZONE BOOTSTRAP_RESERVED_SUBDOMAINS BOOTSTRAP_SUPPORTED_LOCALES CONNECTED_PROGRAMS_SECRET BOOTSTRAP_PROJECT_LOCALES BOOTSTRAP_PROJECT_SUBDOMAIN BOOTSTRAP_PROJECT_DOMAIN EXPECTED_HOST ADMIN_EMAIL"
 # The two steps the one command includes, by the names it includes them under.
 DEPLOYMENT_STEP="bootstrap-deployment.sql"
 PROJECT_STEP="bootstrap-project.sql"
@@ -316,9 +316,15 @@ check_runs() {
   expect 1 refused_run_exit "$RUN_EXIT" 3
   snapshot "$WORK_DIR/refused.rows" $ALL_TABLES
   expect 1 refused_run_rows_unchanged "$(same_file "$WORK_DIR/fresh.rows" "$WORK_DIR/refused.rows")" true
+  unset BOOTSTRAP_ACCESS_CALLER_MAX
+  export BOOTSTRAP_ADMIN_SECOND_FACTOR=some
+  run_bootstrap refused-second-factor
+  expect 1 refused_second_factor_run_exit "$RUN_EXIT" 3
+  snapshot "$WORK_DIR/refused-second-factor.rows" $ALL_TABLES
+  expect 1 refused_second_factor_run_rows_unchanged "$(same_file "$WORK_DIR/fresh.rows" "$WORK_DIR/refused-second-factor.rows")" true
+  unset BOOTSTRAP_ADMIN_SECOND_FACTOR
 
   # 2. A refusal in the project step undoes what the deployment step wrote before it.
-  unset BOOTSTRAP_ACCESS_CALLER_MAX
   export PUBLIC_PROJECT_ID=not-a-uuid
   run_bootstrap refused-project
   expect 2 refused_project_run_exit "$RUN_EXIT" 3
@@ -349,6 +355,8 @@ check_runs() {
   expect 3 behind_cloudflare "$VALUE" t
   value_of 'SELECT access_caller_max FROM private.deployment_settings;'
   expect 3 access_caller_max "$VALUE" 30
+  value_of 'SELECT admin_second_factor FROM private.deployment_settings;'
+  expect 3 admin_second_factor "$VALUE" all
 
   # 4. An administrator's change, then a second run with another storage address.
   value_of "UPDATE public.projects SET open_for_voters = true WHERE id = '$project_id' RETURNING open_for_voters;"
@@ -374,6 +382,22 @@ check_runs() {
   value_of 'SELECT access_caller_max FROM private.deployment_settings;'
   expect 5 access_caller_max_after_caller_max_run "$VALUE" 45
   unset BOOTSTRAP_ACCESS_CALLER_MAX
+  export BOOTSTRAP_ADMIN_SECOND_FACTOR=global
+  run_bootstrap second-factor-global
+  expect 5 second_factor_global_run_exit "$RUN_EXIT" 0
+  value_of 'SELECT admin_second_factor FROM private.deployment_settings;'
+  expect 5 admin_second_factor_after_global_run "$VALUE" global
+  unset BOOTSTRAP_ADMIN_SECOND_FACTOR
+  run_bootstrap second-factor-kept
+  expect 5 second_factor_kept_run_exit "$RUN_EXIT" 0
+  value_of 'SELECT admin_second_factor FROM private.deployment_settings;'
+  expect 5 admin_second_factor_kept "$VALUE" global
+  export BOOTSTRAP_ADMIN_SECOND_FACTOR=all
+  run_bootstrap second-factor-all
+  expect 5 second_factor_all_run_exit "$RUN_EXIT" 0
+  value_of 'SELECT admin_second_factor FROM private.deployment_settings;'
+  expect 5 admin_second_factor_after_all_run "$VALUE" all
+  unset BOOTSTRAP_ADMIN_SECOND_FACTOR
   export CONNECTED_PROGRAMS_SECRET=0123456789012345678901234567890
   run_bootstrap short-program-secret
   expect 5 short_program_secret_run_exit "$RUN_EXIT" 3

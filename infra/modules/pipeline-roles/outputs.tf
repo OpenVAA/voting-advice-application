@@ -25,7 +25,7 @@ output "tenant_zone" {
 
 output "policy_names" {
   description = "Name of each customer-managed policy the module creates, keyed by its resource name."
-  value = {
+  value = merge({
     tfstate_pipeline      = aws_iam_policy.tfstate_pipeline.name
     ecr_push              = aws_iam_policy.ecr_push.name
     plan_deny             = aws_iam_policy.plan_deny.name
@@ -38,5 +38,5 @@ output "policy_names" {
     deploy_dns            = aws_iam_policy.deploy_dns.name
     deploy_observability  = aws_iam_policy.deploy_observability.name
     deploy_scaling        = aws_iam_policy.deploy_scaling.name
-  }
+  }, var.hardening ? { deploy_hardening = aws_iam_policy.deploy_hardening[0].name } : {})
 }

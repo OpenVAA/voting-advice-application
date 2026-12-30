@@ -1,6 +1,6 @@
 {
   "api": {
-    "db_schema": "public,graphql_public",
+    "db_schema": "public",
     "db_extra_search_path": "public, extensions",
     "max_rows": 50000
   },
@@ -19,11 +19,14 @@
     "password_hibp_enabled": true,
     "mailer_secure_email_change_enabled": true,
     "security_update_password_require_reauthentication": false,
+    "security_update_password_require_current_password": true,
     "mailer_otp_length": 10,
     "mailer_otp_exp": 3600,
     "smtp_max_frequency": 60,
-    "mfa_totp_enroll_enabled": false,
-    "mfa_totp_verify_enabled": false,
+    "sessions_timebox": 168,
+    "sessions_inactivity_timeout": 8,
+    "mfa_totp_enroll_enabled": true,
+    "mfa_totp_verify_enabled": true,
     "mfa_phone_enroll_enabled": false,
     "mfa_phone_verify_enabled": false,
     "external_apple_enabled": false,

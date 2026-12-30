@@ -15,8 +15,17 @@ output "budget_name" {
   value       = module.budget.budget_name
 }
 
+output "account_logs" {
+  description = "The account's log bucket, the value a deployment's AWS root takes as log_bucket, its trail and the role of the log copy job; null without var.account_logs, and the role null without log_copy_subjects."
+  value = var.account_logs == null ? null : {
+    bucket_name       = module.account_logs[0].bucket_name
+    trail_arn         = module.account_logs[0].trail_arn
+    log_copy_role_arn = module.account_logs[0].log_copy_role_arn
+  }
+}
+
 output "deployments" {
-  description = "Per deployment, keyed as var.deployments: the plan and deploy roles' ARNs and names, the image repository's URL (the image name when pushing and pulling) and ARN, and the ARN of the frontend task's execution role, the value the deployment's AWS root takes as execution_role_arn."
+  description = "Per deployment, keyed as var.deployments: the plan and deploy roles' ARNs and names, the image repository's URL (the image name when pushing and pulling) and ARN, and the ARN of the frontend task's execution role, the value the deployment's AWS root takes as execution_role_arn, and of its task role, null for a deployment without llm_model."
   value = {
     for k in keys(var.deployments) : k => {
       plan_role_arn               = module.pipeline_roles[k].plan_role_arn
@@ -26,6 +35,7 @@ output "deployments" {
       registry_url                = module.registry[k].repository_url
       registry_arn                = module.registry[k].repository_arn
       frontend_execution_role_arn = module.frontend_task_role[k].execution_role_arn
+      frontend_task_role_arn      = module.frontend_task_role[k].task_role_arn
     }
   }
 
