@@ -47,7 +47,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 box.consent = () => {
   const key = consentPreferenceKey(route.id);
   const choice = (box.prefs as Partial<UserPreferences>)[key];
-  return applicableConsent({ key, choice, holdsTrackingId: research.holdsTrackingId });
+  return applicableConsent({ key, choice, holdsTrackingId: research.holdsTrackingId, priorConsent: false });
 };
 
 const DataConsent = (await import('./DataConsent.svelte')).default;

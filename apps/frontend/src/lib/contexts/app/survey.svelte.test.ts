@@ -69,7 +69,7 @@ describe('surveyLink (pure-rune producer)', () => {
       const tracking = trackingService({
         appSettings,
         userPreferences: handle({ dataCollection: { consent: 'granted', date: '2026-10-19' } } as UserPreferences),
-        projection: handle({ active: true, consentMode: 'gated' as const, visitIdMode }),
+        projection: handle({ active: true, consentMode: 'gated' as const, visitIdMode, researchPriorConsent: false }),
         locale: () => 'en'
       });
       return surveyLink({ appSettings, visitId: tracking.visitId, trackingId: handle<string | undefined>(undefined) })

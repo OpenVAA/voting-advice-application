@@ -38,7 +38,7 @@ export function projectResolution(): ProjectResolutionConfig | ProjectResolution
  * @returns The usable configuration, or an `unusable` value naming the variable at fault.
  */
 export function readProjectResolution(env: StartupEnv): ProjectResolutionConfig | ProjectResolutionUnusable {
-  const mode = readMode(env);
+  const mode = declaredMode(env);
   if (mode === 'single') {
     const raw = env.PUBLIC_PROJECT_ID;
     const problem = projectIdProblem(raw);
@@ -73,7 +73,7 @@ export function centralHostOf(config: Extract<ProjectResolutionConfig, { mode: '
 export function projectResolutionStartupProblems(env: StartupEnv): Array<string> {
   const resolution = readProjectResolution(env);
   const faults = resolution.mode === 'unusable' ? [...resolution.variables] : [];
-  const mode = readMode(env);
+  const mode = declaredMode(env);
   if (mode === 'single') return [...faults, ...(isUnset(env.ORIGIN) ? ['ORIGIN'] : [])];
   if (mode === 'host') {
     return [
@@ -88,9 +88,9 @@ export function projectResolutionStartupProblems(env: StartupEnv): Array<string>
 /**
  * The mode an environment selects, `single` when `PROJECT_RESOLUTION` is unset or empty.
  * @param env - The environment.
- * @returns The trimmed mode; any value other than `single` or `host` is unusable.
+ * @returns The trimmed mode, whether or not the rest of the configuration is usable; any value other than `single` or `host` is unusable.
  */
-function readMode(env: StartupEnv): string {
+export function declaredMode(env: StartupEnv): string {
   const raw: unknown = env.PROJECT_RESOLUTION;
   const mode = typeof raw === 'string' ? raw.trim() : '';
   return mode === '' ? 'single' : mode;

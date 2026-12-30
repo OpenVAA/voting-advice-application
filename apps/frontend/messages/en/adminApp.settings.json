@@ -71,6 +71,10 @@
       "analytics": {
         "title": "Analytics",
         "intro": "What is counted of the use of the apps."
+      },
+      "privacy": {
+        "title": "Privacy details",
+        "intro": "Who is responsible for the personal data. The privacy pages show these beside what the apps work out from the other settings. The pages also list the services that process the data and the reader’s rights; to say these in other words, change the texts under “privacy.details” on the Texts page."
       }
     },
     "fields": {
@@ -223,7 +227,7 @@
         "trackEvents": "Also count what visitors do",
         "trackEventsHint": "Without this, only page views are counted.",
         "consentMode": "Consent",
-        "consentModeHint": "Before you count without consent, settle the legal basis for it.",
+        "consentModeHint": "Counting without asking also sends each voter's answers, unlinked and with the time rounded to the hour. A research identifier is still sent only after the voter agrees. Settle the legal basis before you choose it.",
         "visitIdMode": "Visit id"
       },
       "frontPage": {
@@ -243,6 +247,22 @@
       "video": {
         "waitingLoop": "Play a video’s waiting loop until the voter presses play",
         "startMode": "How a video without a waiting loop starts"
+      },
+      "privacy": {
+        "controllerName": "Controller",
+        "controllerNameHint": "The organisation responsible for the personal data.",
+        "contactEmail": "Address for privacy questions",
+        "contactEmailHint": "When it is empty, the contact address is shown.",
+        "dataProtectionOfficer": "Data protection officer",
+        "supervisoryAuthority": "Data protection authority",
+        "supervisoryAuthorityHint": "The authority a person can complain to.",
+        "supervisoryAuthorityUrl": "The authority’s web address",
+        "processors": "Other processors",
+        "processorsHint": "The companies that handle the data for you, such as hosting, email and analytics, and where they do it.",
+        "aiProcessing": "AI tools process candidates’ texts",
+        "aiProcessingHint": "Turn this on before you use the AI tools. The Contestant App’s privacy page then says so.",
+        "deleteContestantDataOn": "Delete contestants’ accounts and contact records on",
+        "deleteContestantDataOnHint": "From this day on, the sign-in accounts of candidates and parties, their invitations, the messages sent to them and the feedback are deleted. Their published answers stay. Leave it empty to keep everything."
       },
       "answerSaving": {
         "prompt": "Ask voters whether to save their answers",
@@ -401,11 +421,14 @@
       "locked": "Candidates and parties can no longer change anything, and nobody can register.",
       "registration": "Open invitations of a kind you removed stop working until it is allowed again.",
       "analyticsOff": "The use of the apps is no longer counted, page views included.",
-      "consentFree": "Voters are not asked for consent: what they do in the app is counted without asking."
+      "consentFree": "Voters are not asked for consent: what they do in the app is counted without asking.",
+      "deleteContestantData": "From this day candidates and parties can no longer register or be invited, and their sign-in accounts, their invitations, the messages sent to them and the feedback are deleted. This cannot be undone.",
+      "deleteContestantDataNow": "This day has already come: the deletion is made at the next nightly clean-up."
     },
     "errors": {
       "number": "Write a whole number.",
       "tooSmall": "The number must be at least {min}.",
+      "date": "Write a date, such as 2027-06-30.",
       "email": "Write one email address, such as name@example.org.",
       "url": "Write an address that starts with https://.",
       "senderName": "The name cannot be used on emails. Use letters, numbers and spaces, and keep it short.",

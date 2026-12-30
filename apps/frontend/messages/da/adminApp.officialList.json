@@ -19,7 +19,7 @@
       "unnamed": "Kolonne {column}",
       "column": "{header} (for eksempel {sample})",
       "matchBy": "Match efter",
-      "matchByHint": "En unik identifikator matcher en kandidat alene. En fødselsdato gør det kun sammen med navnet. De øvrige oplysninger skelner mellem kandidater, der har disse til fælles.",
+      "matchByHint": "En unik identifikator matcher en kandidat alene. En fødselsdato eller en alder gør det kun sammen med navnet. De øvrige oplysninger skelner mellem kandidater, der har disse til fælles.",
       "compare": "Sammenlign",
       "comparing": "Sammenligner…",
       "problems": {
@@ -29,8 +29,7 @@
       }
     },
     "fields": {
-      "identity_code": "Personnummer",
-      "birth_date": "Fødselsdato",
+      "birth_date": "Fødselsdato eller alder på valgdagen",
       "other": "En anden identifikator fra banklogin",
       "external_id": "Eksternt id",
       "name": "Fulde navn",
@@ -176,6 +175,7 @@
     ],
     "summary": "Rækker på listen: {rows}. Allerede bekræftet: {confirmed}.",
     "compareFailed": "Listen kunne ikke sammenlignes. Prøv igen.",
+    "compareFailedAge": "Listen kunne ikke sammenlignes. En kolonne med aldre kræver valgets dato: angiv den på valgets side, eller udelad kolonnen.",
     "writeFailed": "Ændringerne kunne ikke gemmes. Prøv igen.",
     "writeRefused": "{name}: {reason} Derfor blev ingen af de rækker, der gemmes sammen med den, ændret.",
     "partlyWritten": "{refusal} Gemt inden da: {count}.",
@@ -190,16 +190,6 @@
       }
     ],
     "unidentified": {
-      "identity_code": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 kandidat her har endnu ikke noget personnummer",
-            "count=*": "{count} kandidater her har endnu ikke noget personnummer"
-          }
-        }
-      ],
       "birth_date": [
         {
           "declarations": ["input count"],

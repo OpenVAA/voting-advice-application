@@ -106,6 +106,23 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.params'
     }
   ],
+  adminAiDrafts_reviewed: [
+    {
+      why: 'a decision outside approve and discard',
+      input: withAttributes('adminAiDrafts_reviewed', { decision: 'publish' }),
+      path: 'attributes.decision'
+    },
+    {
+      why: 'a kind no model writes',
+      input: withAttributes('adminAiDrafts_reviewed', { kind: 'info' }),
+      path: 'attributes.kind'
+    },
+    {
+      why: 'the id of a question',
+      input: withAttributes('adminAiDrafts_reviewed', { questionId: 'q' }),
+      path: 'attributes.questionId'
+    }
+  ],
   adminBranding_saved: [
     { why: 'no group', input: withoutAttribute('adminBranding_saved', 'group'), path: 'attributes.group' },
     {
@@ -291,6 +308,18 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
     },
     { why: 'a stored value', input: withAttributes('adminSettings_saved', { value: true }), path: 'attributes.value' }
   ],
+  adminSecondFactor_changed: [
+    {
+      why: 'an action outside setUp and remove',
+      input: withAttributes('adminSecondFactor_changed', { action: 'verify' }),
+      path: 'attributes.action'
+    },
+    {
+      why: 'the id of a factor',
+      input: withAttributes('adminSecondFactor_changed', { factorId: 'f' }),
+      path: 'attributes.factorId'
+    }
+  ],
   adminTexts_saved: [
     {
       why: 'an action outside save and remove',
@@ -388,6 +417,13 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       why: 'an origin outside the three',
       input: withAttributes('answerSaving_chosen', { from: 'results' }),
       path: 'attributes.from'
+    }
+  ],
+  contestantAccount_deleted: [
+    {
+      why: 'an attribute',
+      input: withAttributes('contestantAccount_deleted', { email: 'a@example.org' }),
+      path: 'attributes.email'
     }
   ],
   contestantAnswer_saved: [
@@ -1093,6 +1129,13 @@ describe('SENSITIVE_EVENTS', () => {
 
   it.each(['contestantAnswer_saved', 'nameChange_requested', 'notice_dismissed'] as const)(
     'does not hold %s, which carries no answer, name or reason of the contestant',
+    (name) => {
+      expect(isSensitiveEvent(name)).toBe(false);
+    }
+  );
+
+  it.each(['adminSecondFactor_changed', 'contestantAccount_deleted'] as const)(
+    'does not hold %s, which carries nothing of the account',
     (name) => {
       expect(isSensitiveEvent(name)).toBe(false);
     }

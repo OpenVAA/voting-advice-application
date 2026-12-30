@@ -14,7 +14,7 @@ vi.mock('#lib/server/admin/features/generateQuestionInfo.ts', () => ({
   generateQuestionInfo: jobs.generateQuestionInfo
 }));
 
-const writer = { startJobRecord: vi.fn(), stopJobs: vi.fn() };
+const writer = { startJobRecord: vi.fn(), stopJobs: vi.fn(), getStoredSettings: vi.fn() };
 const jobRequest = { fetch, locals: {} } as unknown as JobRequest;
 
 const ELECTION = '11111111-1111-4111-8111-111111111111';
@@ -40,6 +40,7 @@ beforeEach(() => {
   for (const mock of [...Object.values(jobs), ...Object.values(writer)]) mock.mockReset();
   for (const job of Object.values(jobs)) job.mockResolvedValue({ type: 'success' });
   writer.startJobRecord.mockResolvedValue({ type: 'success', job: { id: 'job-1' } });
+  writer.getStoredSettings.mockResolvedValue({ type: 'success', settings: { privacy: { aiProcessing: true } } });
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -89,6 +90,27 @@ describe('condenseArguments', () => {
     expect(await run('condenseArguments', { language: 'sv' })).toMatchObject({ status: 400 });
     expect(await run('generateQuestionInfo', { language: 'sv' })).toMatchObject({ type: 'success' });
   });
+
+  it.each([{}, { privacy: {} }, { privacy: { aiProcessing: false } }, { privacy: { aiProcessing: 'true' } }, null])(
+    'starts nothing while the stored settings %j do not tell candidates of the processing',
+    async (settings) => {
+      writer.getStoredSettings.mockResolvedValue({ type: 'success', settings });
+      expect(await run('condenseArguments')).toMatchObject({
+        type: 'failure',
+        status: 409,
+        data: { type: 'notice-off' }
+      });
+      expect(writer.startJobRecord).not.toHaveBeenCalled();
+      expect(await run('generateQuestionInfo')).toMatchObject({ type: 'success' });
+    }
+  );
+
+  it('starts nothing when the settings cannot be read', async () => {
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    writer.getStoredSettings.mockResolvedValue({ type: 'failure' });
+    expect(await run('condenseArguments')).toMatchObject({ type: 'failure', status: 500 });
+    expect(writer.startJobRecord).not.toHaveBeenCalled();
+  });
 });
 
 describe('generateQuestionInfo', () => {
@@ -101,6 +123,60 @@ describe('generateQuestionInfo', () => {
         questionContext: 'Local politics'
       })
     );
+  });
+});
+
+describe('reviewAiDrafts', () => {
+  const VERSION = '2026-01-01T00:00:00.123456+00:00';
+  const REVIEW = {
+    questionId: ELECTION,
+    language: 'fi',
+    kind: 'infoSections',
+    expectedVersion: VERSION,
+    decision: 'approve'
+  };
+
+  function reviewWriter(outcome: 'success' | 'changed' | 'failure') {
+    return { resolveQuestionAiDrafts: vi.fn(async () => ({ type: outcome })) };
+  }
+
+  it.each(['approve', 'discard'])(
+    'has the database %s the drafts at the version they were read at',
+    async (decision) => {
+      const reviewed = reviewWriter('success');
+      expect(await runTestCommand('reviewAiDrafts', { ...REVIEW, decision }, { writer: reviewed })).toMatchObject({
+        type: 'success',
+        data: { type: 'reviewed' }
+      });
+      expect(reviewed.resolveQuestionAiDrafts).toHaveBeenCalledExactlyOnceWith({
+        id: ELECTION,
+        locale: 'fi',
+        list: 'infoSections',
+        decision,
+        expectedVersion: VERSION
+      });
+    }
+  );
+
+  it('answers a 409 when the drafts changed after the page was loaded', async () => {
+    expect(await runTestCommand('reviewAiDrafts', REVIEW, { writer: reviewWriter('changed') })).toMatchObject({
+      type: 'failure',
+      status: 409,
+      data: { type: 'changed' }
+    });
+  });
+
+  it('answers a failed review with a 500 and refuses a review of no version and an unknown kind or decision', async () => {
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    const writer = reviewWriter('failure');
+    for (const [change, status] of [
+      [{}, 500],
+      [{ expectedVersion: undefined }, 400],
+      [{ kind: 'info' }, 400],
+      [{ decision: 'publish' }, 400]
+    ] as const)
+      expect(await runTestCommand('reviewAiDrafts', { ...REVIEW, ...change }, { writer })).toMatchObject({ status });
+    expect(writer.resolveQuestionAiDrafts).toHaveBeenCalledOnce();
   });
 });
 

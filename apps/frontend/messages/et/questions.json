@@ -1,6 +1,7 @@
 {
   "questions": {
     "additionalActions": "Rohkem toiminguid selle küsimuse kohta",
+    "aiGenerated": "Kirjutatud tehisintellekti abil ja väljaandja poolt kontrollitud.",
     "answers": {
       "bothHaventAnswered": "Sina ja {entity} pole sellele küsimusele vastanud",
       "entityHasntAnswered": "{entity} ei ole sellele küsimusele vastanud",

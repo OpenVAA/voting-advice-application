@@ -1,6 +1,7 @@
 {
   "adminApp.programs": {
     "list": {
+      "mustAllowAgain": "Ei voi toimia puolestasi, koska sallit sen ilman kaksivaiheista kirjautumista. Jos haluat käyttää ohjelmaa taas, poista se ja yhdistä se uudelleen.",
       "canChange": "Saa lukea ja muuttaa: {projects}",
       "canRead": "Saa lukea: {projects}",
       "empty": "Mikään ohjelma ei saa toimia puolestasi.",

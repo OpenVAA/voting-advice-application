@@ -14,13 +14,14 @@
 -->
 
 <script lang="ts">
-  import { ARGUMENT_TYPE, getCustomData } from '@openvaa/app-shared';
+  import { aiProvenanceOf, ARGUMENT_TYPE, getCustomData } from '@openvaa/app-shared';
   import { isChoiceQuestion } from '@openvaa/data';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { ARGUMENT_TITLE_KEYS } from '#lib/utils/questions/argumentTitle.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
-  import type { ArgumentType, QuestionArguments } from '@openvaa/app-shared';
-  import type { TranslationKey } from '#types/index.ts';
+  import AiGeneratedLabel from './AiGeneratedLabel.svelte';
+  import type { QuestionArguments } from '@openvaa/app-shared';
   import type { QuestionArgumentsProps } from './QuestionArguments.type';
 
   let { question, ...restProps }: QuestionArgumentsProps = $props();
@@ -28,14 +29,6 @@
   const { t } = getComponentContext();
 
   const args = $derived(getCustomData(question)?.arguments);
-
-  const TITLE_KEYS: Record<ArgumentType, TranslationKey> = {
-    [ARGUMENT_TYPE.BooleanCons]: 'questions.arguments.con',
-    [ARGUMENT_TYPE.BooleanPros]: 'questions.arguments.pro',
-    [ARGUMENT_TYPE.CategoricalPros]: 'questions.arguments.proCategory',
-    [ARGUMENT_TYPE.LikertCons]: 'questions.arguments.con',
-    [ARGUMENT_TYPE.LikertPros]: 'questions.arguments.pro'
-  };
 
   /**
    * Whether the argument holds counterarguments.
@@ -57,20 +50,27 @@
     {#each sortArguments(args) as argument}
       {#if argument.arguments?.length}
         {@const { choiceId } = argument}
+        {@const aiWritten = !!aiProvenanceOf(argument)}
         <!-- Per-argument-group testid. For categorical questions the group is keyed
              by choiceId; otherwise it falls back to the argument `type` (mirrors the keyed feedback-rating-{value} pattern) so the E2E
              expectArguments(q, type) reader can target a group. -->
         <div data-testid="voter-questions-argument-group-{choiceId ?? argument.type}">
           <h5 class="font-bold">
-            {t(TITLE_KEYS[argument.type], {
+            {t(ARGUMENT_TITLE_KEYS[argument.type], {
               option: choiceId && isChoiceQuestion(question) ? question.getChoice(choiceId)?.label : ''
             })}
           </h5>
           <ul class={argument.arguments.length === 1 ? '!list-none !pl-0' : ''}>
             {#each argument.arguments as line}
-              <li>{@html sanitizeHtml(line.content)}</li>
+              <!-- A language model's text is shown as text: markup in it is never interpreted. -->
+              <li>
+                {#if aiWritten}<span class="whitespace-pre-line">{line.content}</span>{:else}{@html sanitizeHtml(
+                    line.content
+                  )}{/if}
+              </li>
             {/each}
           </ul>
+          {#if aiWritten}<AiGeneratedLabel />{/if}
         </div>
       {/if}
     {/each}

@@ -77,7 +77,9 @@ function mountLayout() {
           return { dataCollection: state.choice } as UserPreferences;
         }
       },
-      projection: { current: { active: true, consentMode: 'gated', visitIdMode: 'memory' } },
+      projection: {
+        current: { active: true, consentMode: 'gated', visitIdMode: 'memory', researchPriorConsent: false }
+      },
       locale: () => 'en',
       routeId: () => '/(voters)',
       trackingId: () => state.trackingId

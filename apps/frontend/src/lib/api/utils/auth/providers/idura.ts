@@ -3,14 +3,15 @@
  *
  * Implements the full Idura OIDC flow:
  * - **Authorization:** JAR (JWT Secured Authorization Request per RFC 9101) with RS256-signed
- *   request object containing all required claims. The signing key is loaded from env vars.
+ *   request object containing all required claims, a `nonce` and a PKCE `S256` challenge (RFC 7636). The signing key is loaded from env vars.
  * - **Token exchange:** `private_key_jwt` client assertion (RFC 7523) with RS256-signed JWT
- *   containing `iss`, `sub`, `aud` (token endpoint), `exp` (5min), and unique `jti`.
+ *   containing `iss`, `sub`, `aud` (token endpoint), `exp` (5min), and unique `jti`, with the PKCE code verifier.
  * - **Claims extraction:** JWE decrypt (RSA-OAEP-256) + JWT verify with the Finnish Trust Network
- *   claim mapping in `IDURA_FTN_AUTH_CONFIG` (`sub` for identity, plus `hetu` and `country`).
+ *   claim mapping in `IDURA_FTN_AUTH_CONFIG` (`sub` for identity, plus `birthdate` and `country`).
  */
 
 import * as jose from 'jose';
+import { oidcPkcePair } from '#lib/server/auth/oidcState.ts';
 import { constants } from '#lib/server/constants.ts';
 import { constants as publicConstants } from '#lib/utils/constants.ts';
 import { requireConfigured } from './requireConfigured';
@@ -29,15 +30,15 @@ import type {
 /**
  * Idura claim mapping for Finnish Trust Network authentication.
  *
- * Idura Finnish Trust Network authentication returns a stable `sub` claim as the primary identifier. Additional Finnish-specific claims (`birthdate`, `hetu`, `country`) are extracted and returned to the caller, and stored nowhere. `identityMatchProp` names the claim used to match a returning user to their existing account and MUST be unique per person -- see `AuthConfig.identityMatchProp` in `types.ts` for what goes wrong when it is not.
+ * Idura Finnish Trust Network authentication returns a stable `sub` claim as the primary identifier. Two further claims (`birthdate`, `country`) are extracted and returned to the caller, and stored nowhere. The personal identity code the provider sends (`hetu`) is not read. `identityMatchProp` names the claim used to match a returning user to their existing account and MUST be unique per person -- see `AuthConfig.identityMatchProp` in `types.ts` for what goes wrong when it is not.
  *
  * - Identity matching: `sub` (stable OIDC subject identifier)
  * - Name claims: Standard OIDC `given_name` and `family_name`
- * - Extra claims: `birthdate`, `hetu` (Finnish personal identity code), `country`
+ * - Extra claims: `birthdate`, `country`
  */
 export const IDURA_FTN_AUTH_CONFIG: AuthConfig = {
   identityMatchProp: 'sub',
-  extractClaims: ['birthdate', 'hetu', 'country'],
+  extractClaims: ['birthdate', 'country'],
   firstNameProp: 'given_name',
   lastNameProp: 'family_name'
 };
@@ -77,6 +78,7 @@ export const iduraProvider: IdentityProvider = {
     const { key: signingKey, jwk: signingJwk } = await getSigningKey();
 
     const nonce = crypto.randomUUID();
+    const { codeChallenge } = oidcPkcePair(constants.IDENTITY_CALLBACK_SERVER_SECRET, state);
     const uiLocales = uiLocalesFor(locale);
 
     // Build signed JAR (RFC 9101) -- all authorization parameters are in the signed JWT
@@ -88,6 +90,8 @@ export const iduraProvider: IdentityProvider = {
       scope: 'openid profile',
       state,
       nonce,
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
       iss: clientId,
       aud: `https://${constants.IDURA_DOMAIN}`,
       ...(uiLocales ? { ui_locales: uiLocales } : {})
@@ -103,7 +107,11 @@ export const iduraProvider: IdentityProvider = {
     return { authorizeUrl, clientSideRedirect: false, nonce };
   },
 
-  async exchangeCodeForToken({ authorizationCode, redirectUri }: TokenExchangeParams): Promise<TokenExchangeResult> {
+  async exchangeCodeForToken({
+    authorizationCode,
+    redirectUri,
+    state
+  }: TokenExchangeParams): Promise<TokenExchangeResult> {
     const clientId = publicConstants.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID;
     const { key: signingKey, jwk: signingJwk } = await getSigningKey();
     const tokenEndpoint = `https://${constants.IDURA_DOMAIN}/oauth2/token`;
@@ -125,6 +133,7 @@ export const iduraProvider: IdentityProvider = {
         grant_type: 'authorization_code',
         code: authorizationCode,
         redirect_uri: redirectUri,
+        code_verifier: oidcPkcePair(constants.IDENTITY_CALLBACK_SERVER_SECRET, state).codeVerifier,
         client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
         client_assertion: clientAssertion
       }).toString()
@@ -152,7 +161,8 @@ export const iduraProvider: IdentityProvider = {
           firstName: String(payload[IDURA_FTN_AUTH_CONFIG.firstNameProp] ?? ''),
           lastName: String(payload[IDURA_FTN_AUTH_CONFIG.lastNameProp] ?? ''),
           identifier: String(payload[IDURA_FTN_AUTH_CONFIG.identityMatchProp] ?? ''),
-          extractedClaims
+          extractedClaims,
+          ...(typeof payload.nonce === 'string' ? { nonce: payload.nonce } : {})
         }
       };
     } catch (e) {

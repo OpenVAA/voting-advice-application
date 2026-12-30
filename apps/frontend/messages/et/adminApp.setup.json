@@ -9,6 +9,7 @@
       "types": "Kes kandideerivad",
       "constituencies": "Valimisringkonnad",
       "registration": "Kes vastavad küsimustele",
+      "privacy": "Andmekaitse andmed",
       "summary": "Kontrolli vastuseid"
     },
     "languages": {
@@ -50,6 +51,9 @@
       "hint": "Nad vastavad ise kandidaadirakenduses. Ära vali kedagi, kui sisestate vastused ise: siis on kandidaadirakendus suletud.",
       "noBankId": "Pangatunnustega sisselogimist ei pakuta, sest seda ei ole selles paigalduses kasutusele võetud."
     },
+    "privacy": {
+      "hint": "Andmekaitse lehed kirjutatakse sinu seadete põhjal. Ainult neid kahte ei saa tuletada. Võid need praegu tühjaks jätta ja täita hiljem seadetes koos muude andmekaitse andmetega."
+    },
     "summary": {
       "defaultLanguage": "{language} (vaikimisi)",
       "heldIn": "Toimub",
@@ -73,6 +77,7 @@
       "nested": "Vali iga väiksema valimisringkonna jaoks suurem, kuhu see kuulub.",
       "questions": "Kirjuta küsimused ja avalda need.",
       "contestants": "Lisa erakonnad ja kandidaadid koos kandideerimistega.",
+      "privacy": "Täida, kes vastutab isikuandmete eest. Valija ja kandidaadi rakenduste privaatsuslehed nimetavad teda.",
       "change": "Muuda vastuseid",
       "workbook": "Soovi korral võid kõik ülaltoodu täita ühes Exceli töövihikus. See on tehtud selle projekti jaoks: ekspordi see, täida ja impordi tagasi."
     },

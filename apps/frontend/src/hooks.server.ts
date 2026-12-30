@@ -17,6 +17,7 @@ import {
 } from '#lib/routes/index.ts';
 import { analyticsConfigProblems } from '#lib/server/analytics/env.ts';
 import { bodySizeHandle } from '#lib/server/http/bodySizeHandle.ts';
+import { securityHeadersHandle } from '#lib/server/http/securityHeaders.ts';
 import { localePrefixRedirectHandle } from '#lib/server/i18n/localePrefixRedirect.ts';
 import { projectLocales, projectLocalesHandle } from '#lib/server/i18n/projectLocales.ts';
 import { registerServerProjectStrategy } from '#lib/server/i18n/serverStrategy.ts';
@@ -207,6 +208,7 @@ const appGateHandle: Handle = async ({ event, resolve }) => {
 };
 
 export const handle: Handle = sequence(
+  securityHeadersHandle(() => constants.PUBLIC_SUPABASE_URL),
   bodySizeHandle,
   inFlightHandle,
   projectResolutionHandle,

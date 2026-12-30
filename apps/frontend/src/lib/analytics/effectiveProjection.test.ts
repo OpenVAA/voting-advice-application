@@ -3,8 +3,18 @@ import { effectiveModes, effectiveProjection } from './effectiveProjection';
 import type { ProjectAnalyticsSettings } from './effectiveProjection';
 import type { AnalyticsProjection } from './modes';
 
-const ACTIVE: AnalyticsProjection = { active: true, consentMode: 'gated', visitIdMode: 'memory' };
-const INACTIVE: AnalyticsProjection = { active: false, consentMode: 'gated', visitIdMode: 'memory' };
+const ACTIVE: AnalyticsProjection = {
+  active: true,
+  consentMode: 'gated',
+  visitIdMode: 'memory',
+  researchPriorConsent: false
+};
+const INACTIVE: AnalyticsProjection = {
+  active: false,
+  consentMode: 'gated',
+  visitIdMode: 'memory',
+  researchPriorConsent: false
+};
 
 describe('effectiveProjection', () => {
   describe.each([
@@ -46,19 +56,19 @@ const MODE_CASES: Array<
   ['both at once', ACTIVE, { consentMode: 'free', visitIdMode: 'none' }, { consentMode: 'free', visitIdMode: 'none' }],
   [
     'gated on free',
-    { active: true, consentMode: 'free', visitIdMode: 'none' },
+    { active: true, consentMode: 'free', visitIdMode: 'none', researchPriorConsent: false },
     { consentMode: 'gated' },
     { consentMode: 'gated', visitIdMode: 'none' }
   ],
   [
     'memory on none',
-    { active: true, consentMode: 'free', visitIdMode: 'none' },
+    { active: true, consentMode: 'free', visitIdMode: 'none', researchPriorConsent: false },
     { visitIdMode: 'memory' },
     { consentMode: 'free', visitIdMode: 'memory' }
   ],
   [
     'both reversed on an inactive deployment',
-    { active: false, consentMode: 'free', visitIdMode: 'none' },
+    { active: false, consentMode: 'free', visitIdMode: 'none', researchPriorConsent: false },
     { consentMode: 'gated', visitIdMode: 'memory' },
     { consentMode: 'gated', visitIdMode: 'memory' }
   ]

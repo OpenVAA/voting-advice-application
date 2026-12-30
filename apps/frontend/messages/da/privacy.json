@@ -2,14 +2,14 @@
   "privacy": {
     "analytics": {
       "content": {
-        "free": "Denne applikation indsamler brugsdata uden at spørge dig særskilt. De omfatter dine svar på spørgsmålene, eventuel betydning, du giver et spørgsmål, den tid du bruger i applikationen, og de resultater, du ser. Hver hændelse, der afslører et svar eller en præference, bærer ingen identifikator, som deles med nogen anden hændelse, og sidevisninger bærer heller ingen. Ligesom alle andre hændelser registrerer den dog tidspunktet, hvor den fandt sted. Dataene sendes via dette websteds egen server, som hverken videregiver din netværksadresse eller din browsers identifikation. Intet om dette gemmes på din enhed.",
+        "free": "Denne applikation indsamler brugsdata uden at spørge dig særskilt. De omfatter dine svar på spørgsmålene, eventuel betydning, du giver et spørgsmål, den tid du bruger i applikationen, og de resultater, du ser. Hver hændelse, der afslører et svar eller en præference, bærer ingen identifikator, som deles med nogen anden hændelse, og sidevisninger bærer heller ingen. Ligesom alle andre hændelser registrerer den dog tidspunktet, hvor den fandt sted, rundet ned til hele timer. Dataene sendes via dette websteds egen server, som hverken videregiver din netværksadresse eller din browsers identifikation. Intet om dette gemmes på din enhed. Hvis du åbnede applikationen med et forskningslink, bliver du spurgt først, og hvis du siger nej, indsamles der ikke andet end antallet af sidevisninger.",
         "gated": "Brugsdata indsamles kun, hvis du giver dit samtykke. De omfatter dine svar på spørgsmålene, eventuel betydning, du giver et spørgsmål, den tid du bruger i applikationen, og de resultater, du ser. Hændelserne under ét besøg forbindes højst med en identifikator, som kun findes i sidens hukommelse og forsvinder, når siden genindlæses eller lukkes. Dataene sendes via dette websteds egen server, som hverken videregiver din netværksadresse eller din browsers identifikation. Intet om dette gemmes på din enhed bortset fra dit valg. Et valg, der træffes i denne browser, gælder for den del af applikationen, hvor det blev truffet: kandidat- og partiapplikationen har sit eget valg, og vælgerapplikationen og administrationsapplikationen deler et andet. Du kan ændre dem begge på privatlivssiden."
       },
       "gpc": "Hvis din browser sender signalet Global Privacy Control, indsamles intet, heller ikke optællingen af sidevisninger, og du bliver ikke spurgt. Intet gemmes for at huske signalet.",
       "pageviews": "Sidevisninger tælles, også når der ikke indsamles andre brugsdata: hvilken slags side der blev åbnet, på hvilket sprog og hvor længe. Oplysningerne omfatter dog for eksempel ikke, hvilket partis eller hvilken kandidats oplysninger der er blevet set. Optællingen har ingen identifikator.",
       "survey": "Hvis du åbner brugerundersøgelsen, tilføjes besøgets identifikator til linket til undersøgelsen, så dine svar i undersøgelsen kan forbindes med dette besøgs brugsdata.",
       "testCondition": "Dette besøg er en del af en undersøgelse, hvor grupper af besøgende ser applikationen med forskellige indstillinger. Navnet på din gruppe følger med alle de brugsdata, som applikationen sender, men ikke med optællingen af sidevisninger. Det gemmes i denne browserfane, indtil fanen lukkes.",
-      "trackingId": "Denne browserfane har en forskningsidentifikator fra det link, der åbnede applikationen. Den gemmes, indtil fanen lukkes, følger med hver brugshændelse, som applikationen sender, også dem, der afslører dine svar, og tilføjes til linket til brugerundersøgelsen, når undersøgelsen beder om den.",
+      "trackingId": "Denne browserfane har en forskningsidentifikator fra det link, der åbnede applikationen. Den gemmes, indtil fanen lukkes. Den følger med de brugshændelser, som applikationen sender, også dem, der afslører dine svar, først når du har givet samtykke til indsamlingen af brugsdata, og den tilføjes til linket til brugerundersøgelsen, når undersøgelsen beder om den.",
       "title": "Analyse"
     },
     "answerSaving": {
@@ -100,6 +100,28 @@
       },
       "title": "Brugsdata"
     },
-    "visitCount": "Applikationen kan tælle, hvor mange gange den besøges, uanset hvad du vælger om brugsdata. Kun antallet gemmes, intet om dig. En cookie, der ikke indeholder oplysninger om dig, husker, at besøget er talt, indtil browseren lukkes."
+    "visitCount": "Applikationen kan tælle, hvor mange gange den besøges, uanset hvad du vælger om brugsdata. Kun antallet gemmes, intet om dig. En cookie, der ikke indeholder oplysninger om dig, husker, at besøget er talt, indtil browseren lukkes.",
+    "aiProcessing": {
+      "title": "Kunstig intelligens",
+      "content": "Udgiveren bruger værktøjer med kunstig intelligens i denne applikation. De kommentarer, du skriver til dine svar, kan blive behandlet af en sprogmodel, for eksempel for at udarbejde sammenfatninger af argumenterne for og imod et spørgsmål. Et menneske gennemgår det, værktøjerne producerer, før det vises."
+    },
+    "details": {
+      "controllerTitle": "Hvem er ansvarlig for dine oplysninger",
+      "controller": "{name} er dataansvarlig for de personoplysninger, som denne applikation behandler.",
+      "contact": "Spørgsmål om dine personoplysninger kan sendes til {email}.",
+      "officer": "Databeskyttelsesrådgiver: {officer}.",
+      "processorsTitle": "Hvem behandler oplysningerne for udgiveren",
+      "hosting": "Oplysningerne gemmes i de hosting- og databasetjenester, som dette websted kører på.",
+      "mail": "En e-mailtjeneste leverer de beskeder, som applikationen sender.",
+      "analytics": "En analysetjeneste modtager de brugsdata, der er beskrevet på denne side.",
+      "identity": "Når du logger ind med bankidentifikation, bekræfter en identifikationstjeneste, hvem du er. Applikationen modtager dit navn og din fødselsdato fra den og gemmer dem sammen med din konto.",
+      "ai": "En sprogmodel (kunstig intelligens) behandler spørgsmålene og de kommentarer, som kandidater og partier skriver til deres svar, for at lave udkast til sammenfatninger. Et menneske gennemgår hver sammenfatning, før den vises.",
+      "deletionTitle": "Hvornår personoplysninger slettes",
+      "deletion": "Fra {date} sletter udgiveren kandidaternes og partiernes loginkonti, de invitationer og beskeder, der er sendt til dem, og den feedback, der er givet via denne applikation. Offentliggjorte svar bliver stående.",
+      "rightsTitle": "Dine rettigheder",
+      "rights": "Du kan bede om en kopi af dine personoplysninger, få dem rettet eller slettet og begrænse eller gøre indsigelse mod brugen af dem ved at skrive til adressen ovenfor.",
+      "authority": "Du kan også klage til datatilsynet: {authority}.",
+      "authorityGeneric": "Du kan også klage til din databeskyttelsesmyndighed."
+    }
   }
 }

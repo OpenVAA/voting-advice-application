@@ -7,6 +7,7 @@ import {
   applicableConsent,
   consentPreferenceKey,
   isGlobalPrivacyControlSet,
+  mayAttachTrackingId,
   mayFillVisitId,
   maySendEvents,
   maySendPageview
@@ -135,15 +136,19 @@ export class TrackingServiceImpl implements TrackingService {
     // Install the send-policy input as a `$derived` AFTER the input handles are assigned (field-init order). No `$effect`. The projection is the deployment's with the project's stored analytics switch and modes applied, read through the handle so the policy follows the settings.
     this.#policyValue = $derived.by(() => {
       const key = consentPreferenceKey(this.#routeId());
+      const projection = effectiveProjection(this.#projection.current, this.#appSettings.current.analytics);
+      const holdsTrackingId = this.#trackingId() !== undefined;
       return {
-        projection: effectiveProjection(this.#projection.current, this.#appSettings.current.analytics),
+        projection,
         globalPrivacyControl: this.#globalPrivacyControl,
         trackEvents: this.#appSettings.current.analytics.trackEvents,
         consent: applicableConsent({
           key,
           choice: this.#userPreferences.current[key],
-          holdsTrackingId: this.#trackingId() !== undefined
-        })
+          holdsTrackingId,
+          priorConsent: projection.researchPriorConsent
+        }),
+        holdsTrackingId
       };
     });
 
@@ -197,7 +202,7 @@ export class TrackingServiceImpl implements TrackingService {
       events: sendEvents ? buffered : [],
       visitId: sendEvents && input.projection.visitIdMode === 'memory' ? getVisitId() : undefined,
       testCondition: sendEvents ? this.#testCondition() : undefined,
-      trackingId: sendEvents ? this.#trackingId() : undefined,
+      trackingId: mayAttachTrackingId(input) ? this.#trackingId() : undefined,
       projection: input.projection,
       now: this.#now()
     });

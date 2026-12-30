@@ -24,7 +24,7 @@ import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { questionOutsideLimitOf } from '../utils/answerOutsideLimit';
 import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
-import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
+import { removeUploadedEntityImages, uploadEntityFileToSlot, UploadTooLargeError } from '../utils/entityImageUpload';
 import { parseEntityNominations } from '../utils/entityNominations';
 import {
   parseAddressConfirmationAnswer,
@@ -52,7 +52,12 @@ import { parseRpcAnswer } from '../utils/rpcAnswer';
 import { parseSetEntityNominationsAnswer } from '../utils/setEntityNominationsAnswer';
 import { StorageFullError } from '../utils/storageFullError';
 import { toDataObject } from '../utils/toDataObject';
-import { parseCallerAccountState, parseRegisteredOrganization, parseUserEntities } from '../utils/userEntities';
+import {
+  parseCallerAccountState,
+  parseRegisteredOrganization,
+  parseSecondFactorState,
+  parseUserEntities
+} from '../utils/userEntities';
 import type { EntityNotices, LocalizedString, ServedEntityType } from '@openvaa/app-shared';
 import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Colors, EntityType } from '@openvaa/data';
@@ -90,10 +95,15 @@ import type {
   RequestSignInLinkOptions,
   SavedCandidateProps,
   SavedOrganizationProps,
+  SecondFactorEnrollment,
+  SecondFactorState,
+  SecondFactorVerifyResult,
   SetAnswersOptions,
   SetAnswersResult,
   SetEntityNominationsOptions,
   SetEntityNominationsResult,
+  SetPasswordOptions,
+  SetPasswordResult,
   SetPropertiesOptions,
   SignOutOrigin,
   UpdateEntityPropertiesResult,
@@ -245,11 +255,80 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return this._logout();
   }
 
-  protected async _setPassword({ password }: { password: string }) {
-    const { error } = await this.supabase.auth.updateUser({ password });
+  protected async _setPassword({ password, currentPassword }: SetPasswordOptions): DWReturnType<SetPasswordResult> {
+    const { error } = await this.supabase.auth.updateUser({
+      password,
+      ...(currentPassword ? { current_password: currentPassword } : {})
+    });
+    if (error?.code === 'current_password_required') return { type: 'refused', reason: 'current-password-required' };
+    if (error?.code === 'current_password_invalid') return { type: 'refused', reason: 'current-password-wrong' };
     if (error) throw new Error(error.message);
+    // Whoever else holds a session of this account loses it with the old password. A failure here leaves the new password in place.
+    try {
+      const { error: signOutError } = await this.supabase.auth.signOut({ scope: 'others' });
+      if (signOutError) log.warn(`[setPassword] other sessions not ended: ${signOutError.name}`);
+    } catch (e) {
+      log.warn(`[setPassword] other sessions not ended: ${e instanceof Error ? e.name : 'error'}`);
+    }
     // `auth.updateUser({ password })` leaves the session's access token as it is: the auth service answers with the user and issues no new token, and a read made with the same token straight afterwards sees the account's password as set.
     // No `refreshSession()` follows for that reason. It would cost a network round-trip on every password set, and an expired refresh token would turn a working password set into a thrown error.
+    return { type: 'success' };
+  }
+
+  protected async _deleteAccount(): DWReturnType<DataApiActionResult> {
+    const { error } = await this.supabase.rpc('delete_own_account');
+    if (error && isRefusal(error, 'forbidden')) return { type: 'failure' };
+    if (error) throw new Error(`deleteAccount: ${error.message}`);
+    return { type: 'success' };
+  }
+
+  protected async _getSecondFactor(): DWReturnType<SecondFactorState> {
+    const { data, error } = await this.supabase.rpc('get_caller_second_factor');
+    if (error) throw new Error(`getSecondFactor: ${error.message}`);
+    return parseSecondFactorState(data);
+  }
+
+  protected async _enrollSecondFactor(): DWReturnType<SecondFactorEnrollment> {
+    const { data: factors, error: listError } = await this.supabase.auth.mfa.listFactors();
+    if (listError) throw new Error(`enrollSecondFactor: ${listError.message}`);
+    // The auth service keeps a set-up that was never confirmed, and refuses a second one of the same name.
+    for (const { id, status } of factors.all)
+      if (status === 'unverified') await this.supabase.auth.mfa.unenroll({ factorId: id });
+    const { data, error } = await this.supabase.auth.mfa.enroll({ factorType: 'totp' });
+    if (error) throw new Error(`enrollSecondFactor: ${error.message}`);
+    return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
+  }
+
+  protected async _verifySecondFactor({
+    code,
+    factorId
+  }: {
+    code: string;
+    factorId?: string;
+  }): DWReturnType<SecondFactorVerifyResult> {
+    if (!factorId) {
+      const { data, error } = await this.supabase.auth.mfa.listFactors();
+      if (error) throw new Error(`verifySecondFactor: ${error.message}`);
+      factorId = data.totp[0]?.id;
+      if (!factorId) throw new Error('verifySecondFactor: the account has no second factor');
+    }
+    const { error } = await this.supabase.auth.mfa.challengeAndVerify({ factorId, code });
+    if (!error) return { type: 'success' };
+    // A wrong or expired code, and too many of them.
+    if (error.status === 422) return { type: 'failure', reason: 'wrong' };
+    if (error.status === 429) return { type: 'failure', reason: 'throttled' };
+    throw new Error(`verifySecondFactor: ${error.message}`);
+  }
+
+  protected async _removeSecondFactor() {
+    const { data, error } = await this.supabase.auth.mfa.listFactors();
+    if (error) throw new Error(`removeSecondFactor: ${error.message}`);
+    for (const { id } of data.all) {
+      const { error: removeError } = await this.supabase.auth.mfa.unenroll({ factorId: id });
+      if (removeError) throw new Error(`removeSecondFactor: ${removeError.message}`);
+    }
+    // The session's token still says a second factor was given; a new one says what is true now.
+    await this.supabase.auth.refreshSession();
     return { type: 'success' as const };
   }
 
@@ -644,7 +723,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     expectedVersion,
     overwrite
   }: SetAnswersOptions & { overwrite: boolean }): DWReturnType<SetAnswersResult> {
-    const table = entityTableOf(type);
+    // Refuses a type the application does not serve before anything is uploaded.
+    entityTableOf(type);
 
     // Process answers: detect File objects and upload to Storage
     const processedAnswers: Record<string, unknown> = {};
@@ -659,11 +739,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
         }
         // Check if answer value contains a File object (SSR-safe guard)
         if (answer?.value != null && typeof File !== 'undefined' && answer.value instanceof File) {
-          const storagePath = await uploadEntityImage({
+          const storagePath = await uploadEntityFileToSlot({
             client: this.supabase,
-            projectId: this.projectId,
-            table,
+            entityType: servedEntityType(type),
             id,
+            field: questionId,
             file: answer.value as File
           });
           uploaded.push(storagePath);
@@ -683,8 +763,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
         p_expected_version: expectedVersion,
         p_overwrite: overwrite
       });
-    }).catch(nullWhenStorageFull);
-    if (!written) return { type: 'storageFull' };
+    }).catch(uploadRefusalOf);
+    if ('type' in written) return written;
     const { data, error } = written;
     if (error) {
       if (isRefusal(error, 'answersLocked')) return { type: 'answersLocked' };
@@ -748,14 +828,14 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     } else if (image && imageColumn) {
       const file = typeof File !== 'undefined' && image.file instanceof File ? image.file : undefined;
       if (!file) throw new Error('updateEntityProperties: the image carries no file');
-      const path = await uploadEntityImage({
+      const path = await uploadEntityFileToSlot({
         client: this.supabase,
-        projectId: this.projectId,
-        table,
+        entityType: served,
         id,
+        field: 'image',
         file
-      }).catch(nullWhenStorageFull);
-      if (path === null) return { type: 'storageFull' };
+      }).catch(uploadRefusalOf);
+      if (typeof path !== 'string') return path;
       uploaded.push(path);
       updateFields[imageColumn] = { path };
     }
@@ -1027,11 +1107,12 @@ function entityTableOf(type: EntityType): EntityTable {
 }
 
 /**
- * Take the failure of a write's upload: `null` when there was no room for the file.
+ * Take the failure of a write's upload as the refusal the write answers: `storageFull` when there was no room for the file, `fileTooLarge` when it is over its field's limit.
  * @throws The error itself when it is any other.
  */
-function nullWhenStorageFull(error: unknown): null {
-  if (error instanceof StorageFullError) return null;
+function uploadRefusalOf(error: unknown): { type: 'storageFull' } | { type: 'fileTooLarge'; maxBytes: number } {
+  if (error instanceof StorageFullError) return { type: 'storageFull' };
+  if (error instanceof UploadTooLargeError) return { type: 'fileTooLarge', maxBytes: error.maxBytes };
   throw error;
 }
 

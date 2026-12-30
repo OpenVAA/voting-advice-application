@@ -9,6 +9,7 @@
       "types": "Ketkä ovat ehdolla",
       "constituencies": "Vaalipiirit",
       "registration": "Ketkä vastaavat kysymyksiin",
+      "privacy": "Tietosuojatiedot",
       "summary": "Tarkista vastaukset"
     },
     "languages": {
@@ -50,6 +51,9 @@
       "hint": "He vastaavat itse ehdokassovelluksessa. Älä valitse ketään, jos syötätte vastaukset itse: ehdokassovellus on silloin suljettu.",
       "noBankId": "Pankkitunnuksilla kirjautumista ei tarjota, koska sitä ei ole otettu käyttöön tässä asennuksessa."
     },
+    "privacy": {
+      "hint": "Tietosuojasivut kirjoitetaan asetustesi perusteella. Vain näitä kahta ei voi päätellä. Voit jättää ne nyt tyhjiksi ja täyttää ne myöhemmin Asetuksissa muiden tietosuojatietojen kanssa."
+    },
     "summary": {
       "defaultLanguage": "{language} (oletus)",
       "heldIn": "Järjestetään",
@@ -73,6 +77,7 @@
       "nested": "Valitse kullekin pienemmälle vaalipiirille se suurempi, johon se kuuluu.",
       "questions": "Kirjoita kysymykset ja julkaise ne.",
       "contestants": "Lisää puolueet ja ehdokkaat ehdokkuuksineen.",
+      "privacy": "Täytä, kuka vastaa henkilötiedoista. Äänestäjän ja ehdokkaan sovellusten tietosuojasivut nimeävät hänet.",
       "change": "Muuta vastauksia",
       "workbook": "Voit myös täyttää kaiken edellä mainitun yhdessä Excel-työkirjassa. Se on tehty tätä projektia varten: vie se, täytä se ja tuo se takaisin."
     },

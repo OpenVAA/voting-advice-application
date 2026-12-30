@@ -1,5 +1,5 @@
 /**
- * Specification for the frontend task's environment list, `infra/modules/frontend-service/task-environment.json`: one entry per variable, each with a unique name, a source of `value` (set by the root) or `parameter` (read from the parameter store), a boolean `required` and a non-empty description. An entry of bank authentication also carries `identity_providers`, a non-empty list of the provider types that need it, and is never required: the task receives it only from a root whose `identity_provider_type` is one of them. An entry of one project resolution carries `project_resolution`: the task receives a `host` entry only with `tenant_zone` set and a `single` entry only without it. An entry that names another in `switched_on_by` is never required, and the task receives it only while the root's value of the other, a `value` entry of the list, is `true`. Its required entries are exactly the names the start-up check reports for an empty environment, it holds every name of `ANALYTICS_ENV`, and every name it holds appears in the root `.env.example`, on a live or a commented line. No name contains `SERVICE_ROLE` or `SUPABASE_SECRET_KEY`, because the privileged Supabase key must reach the task in no form, under its secret-key name or its legacy service-role name, and every name ending in `KEY`, `SECRET`, `PASSWORD`, `TOKEN` or `JWKS` has source `parameter`, so no secret is ever a tracked value. The `environment_values` block of every AWS root's `terraform.tfvars` sets every `value` name the root's task receives, sets no `parameter` name, no identity-provider name its `identity_provider_type` does not select and never `PUBLIC_IDENTITY_PROVIDER_TYPE`, which the module sets from that type, nor a `host` entry, which it sets from `tenant_zone`, and sets no name the list does not hold. Each AWS root agrees with the `terraform.tfvars` of its sibling Supabase root, `infra/envs/<env>/supabase/`: its `PUBLIC_PROJECT_ID` is that root's `public_project_id`, its `ORIGIN` is that root's `public_origin`, and its `PUBLIC_SUPABASE_URL` is `https://`, that root's `project_ref` and `.supabase.co`. Both roots turn bank authentication on or neither does: an AWS root that sets `identity_provider_type` has a sibling that sets the `identity_provider` object, whose `type` is that type and whose `client_id`, `jwks_uri` and `issuer` are the AWS root's `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_JWKS_URI` and `IDENTITY_PROVIDER_ISSUER`; a commented-out block or line sets nothing. Every problem found names the variable or the file it concerns.
+ * Specification for the frontend task's environment list, `infra/modules/frontend-service/task-environment.json`: one entry per variable, each with a unique name, a source of `value` (set by the root) or `parameter` (read from the parameter store), a boolean `required` and a non-empty description. An entry of bank authentication also carries `identity_providers`, a non-empty list of the provider types that need it, and is never required: the task receives it only from a root whose `identity_provider_type` is one of them. An entry of one project resolution carries `project_resolution`: the task receives a `host` entry only with `tenant_zone` set and a `single` entry only without it. An entry the module sets from one of its own inputs carries `module_input`, the input's name, and is never required: the task receives it only when the root gives that input, and no root sets it in `environment_values`. An entry that names another in `switched_on_by` is never required, and the task receives it only while the root's value of the other, a `value` entry of the list, is `true`. Its required entries are exactly the names the start-up check reports for an empty environment, it holds every name of `ANALYTICS_ENV`, and every name it holds appears in the root `.env.example`, on a live or a commented line. No name contains `SERVICE_ROLE` or `SUPABASE_SECRET_KEY`, because the privileged Supabase key must reach the task in no form, under its secret-key name or its legacy service-role name, and every name ending in `KEY`, `SECRET`, `PASSWORD`, `TOKEN` or `JWKS` has source `parameter`, so no secret is ever a tracked value. The `environment_values` block of every AWS root's `terraform.tfvars` sets every `value` name the root's task receives, sets no `parameter` name, no identity-provider name its `identity_provider_type` does not select and never `PUBLIC_IDENTITY_PROVIDER_TYPE`, which the module sets from that type, nor a `host` entry, which it sets from `tenant_zone`, and sets no name the list does not hold. Each AWS root agrees with the `terraform.tfvars` of its sibling Supabase root, `infra/envs/<env>/supabase/`: its `PUBLIC_PROJECT_ID` is that root's `public_project_id`, its `ORIGIN` is that root's `public_origin`, and its `PUBLIC_SUPABASE_URL` is `https://`, that root's `project_ref` and `.supabase.co`. Both roots turn bank authentication on or neither does: an AWS root that sets `identity_provider_type` has a sibling that sets the `identity_provider` object, whose `type` is that type and whose `client_id`, `jwks_uri` and `issuer` are the AWS root's `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_JWKS_URI` and `IDENTITY_PROVIDER_ISSUER`; a commented-out block or line sets nothing. Every problem found names the variable or the file it concerns.
  *
  * @vitest-environment node
  */
@@ -20,6 +20,9 @@ const IDENTITY_PROVIDERS: ReadonlyArray<string> = ['idura-ftn'];
 
 /** The values of an entry's `project_resolution`: `host` for an entry of a task with `tenant_zone` set, `single` for one of a task without it. */
 const PROJECT_RESOLUTIONS: ReadonlyArray<string> = ['host', 'single'];
+
+/** The values of an entry's `module_input`: the module input that sets the entry, which a root's `environment_values` never gives. */
+const MODULE_INPUTS: ReadonlyArray<string> = ['llm'];
 
 /** The name the module sets from `identity_provider_type`, which a root's `environment_values` never gives. */
 const PROVIDER_TYPE_NAME = 'PUBLIC_IDENTITY_PROVIDER_TYPE';
@@ -52,7 +55,8 @@ const ANALYTICS_NAMES: ReadonlyArray<string> = [
   'ANALYTICS_VISIT_ID_MODE',
   'ANALYTICS_POSTHOG_KEY',
   'ANALYTICS_POSTHOG_HOST',
-  'ANALYTICS_FLUSH_INTERVAL_MS'
+  'ANALYTICS_FLUSH_INTERVAL_MS',
+  'ANALYTICS_RESEARCH_PRIOR_CONSENT'
 ];
 
 /** The variable file of every AWS root, each of which sets every `value` entry of the list, relative to the repository root. */
@@ -310,7 +314,7 @@ function taskEnvironmentProblems({
   const valueNames: Array<string> = [];
   const parameterNames: Array<string> = [];
   const providersOf = new Map<string, ReadonlyArray<string>>();
-  // The names the module sets itself: the provider type, and the host-mode entries from `tenant_zone`.
+  // The names the module sets itself: the provider type, the host-mode entries from `tenant_zone`, and the entries of a module input.
   const derivedNames = new Set([PROVIDER_TYPE_NAME]);
 
   entries.forEach((entry, index) => {
@@ -325,6 +329,7 @@ function taskEnvironmentProblems({
       description,
       identity_providers: providers,
       project_resolution: resolution,
+      module_input: moduleInput,
       switched_on_by: switchName
     } = entry;
 
@@ -352,12 +357,17 @@ function taskEnvironmentProblems({
     }
     if (resolution !== undefined && (typeof resolution !== 'string' || !PROJECT_RESOLUTIONS.includes(resolution)))
       problems.push(`${name}: project_resolution must be one of ${PROJECT_RESOLUTIONS.join(', ')}`);
+    if (moduleInput !== undefined) {
+      if (typeof moduleInput !== 'string' || !MODULE_INPUTS.includes(moduleInput))
+        problems.push(`${name}: module_input must be one of ${MODULE_INPUTS.join(', ')}`);
+      if (required === true) problems.push(`${name}: is set from a module input, so it cannot be required`);
+    }
     if (switchName !== undefined) {
       if (!entries.some((other) => isRecord(other) && other.name === switchName && other.source === 'value'))
         problems.push(`${name}: switched_on_by must name a value entry of the list`);
       if (required === true) problems.push(`${name}: is switched on by another entry, so it cannot be required`);
     }
-    if (resolution === 'host') derivedNames.add(name);
+    if (resolution === 'host' || moduleInput !== undefined) derivedNames.add(name);
     if (source === 'value') valueNames.push(name);
     if (source === 'parameter') parameterNames.push(name);
   });
@@ -412,6 +422,7 @@ type FixtureEntry = {
   description: string;
   identity_providers?: ReadonlyArray<string>;
   project_resolution?: string;
+  module_input?: string;
   switched_on_by?: string;
 };
 
@@ -438,7 +449,8 @@ const SOUND_ENTRIES: ReadonlyArray<FixtureEntry> = [
   entry('ANALYTICS_VISIT_ID_MODE', 'value', false),
   entry('ANALYTICS_POSTHOG_KEY', 'parameter', false),
   entry('ANALYTICS_POSTHOG_HOST', 'value', false),
-  entry('ANALYTICS_FLUSH_INTERVAL_MS', 'value', false)
+  entry('ANALYTICS_FLUSH_INTERVAL_MS', 'value', false),
+  entry('ANALYTICS_RESEARCH_PRIOR_CONSENT', 'value', false)
 ];
 
 /** A fixture env example listing every sound entry, alternating live and commented lines. */
@@ -939,6 +951,25 @@ describe('taskEnvironmentProblems for the project-resolution entries', () => {
     ]);
     expect(problems('ANALYTICS_PROVIDER', true)).toContain(
       `${name}: is switched on by another entry, so it cannot be required`
+    );
+  });
+
+  it('asks no root for an entry of a module input, and names one a root sets, an unknown input and a required one', () => {
+    const name = 'LLM_MODEL';
+    function problems(moduleInput: string, names: ReadonlyArray<string>, required = false) {
+      return fixtureProblems(
+        [...SOUND_ENTRIES, { ...entry(name, 'value', required), module_input: moduleInput }],
+        `${SOUND_ENV_EXAMPLE}\n${name}=x`,
+        { tfvars: [awsTfvars(AWS_ROOT_TFVARS_PATHS[0], tfvarsSetting(names))] }
+      );
+    }
+    expect(problems('llm', SOUND_VALUE_NAMES)).toEqual([]);
+    expect(problems('llm', [...SOUND_VALUE_NAMES, name])).toEqual([
+      `${name}: is set by the module, not in ${AWS_ROOT_TFVARS_PATHS[0]}`
+    ]);
+    expect(problems('mail', SOUND_VALUE_NAMES)).toEqual([`${name}: module_input must be one of llm`]);
+    expect(problems('llm', SOUND_VALUE_NAMES, true)).toContain(
+      `${name}: is set from a module input, so it cannot be required`
     );
   });
 

@@ -71,6 +71,10 @@
       "analytics": {
         "title": "Analytiikka",
         "intro": "Mitä sovellusten käytöstä tilastoidaan."
+      },
+      "privacy": {
+        "title": "Tietosuojatiedot",
+        "intro": "Kuka vastaa henkilötiedoista. Tietosuojasivut näyttävät nämä sen rinnalla, minkä sovellukset päättelevät muista asetuksista. Sivuilla luetellaan lisäksi tietoja käsittelevät palvelut ja lukijan oikeudet; jos haluat sanoa ne toisin, muuta Tekstit-sivulla tekstejä, joiden avain alkaa ”privacy.details”."
       }
     },
     "fields": {
@@ -223,7 +227,7 @@
         "trackEvents": "Tilastoi myös kävijöiden toiminnot",
         "trackEventsHint": "Muuten tilastoidaan vain sivujen katselut.",
         "consentMode": "Suostumus",
-        "consentModeHint": "Selvitä oikeusperuste ennen kuin tilastoit ilman suostumusta.",
+        "consentModeHint": "Ilman suostumusta tilastoitaessa lähetetään myös äänestäjän vastaukset, toisiinsa yhdistämättä ja kellonaika tunnin tarkkuudella. Tutkimustunniste lähetetään silti vasta, kun äänestäjä on suostunut. Selvitä oikeusperuste ennen kuin valitset tämän.",
         "visitIdMode": "Käynnin tunniste"
       },
       "frontPage": {
@@ -243,6 +247,22 @@
       "video": {
         "waitingLoop": "Toista videon odotussilmukkaa, kunnes äänestäjä käynnistää videon",
         "startMode": "Miten video ilman odotussilmukkaa käynnistyy"
+      },
+      "privacy": {
+        "controllerName": "Rekisterinpitäjä",
+        "controllerNameHint": "Organisaatio, joka vastaa henkilötiedoista.",
+        "contactEmail": "Osoite tietosuojakysymyksille",
+        "contactEmailHint": "Jos kenttä on tyhjä, näytetään yhteysosoite.",
+        "dataProtectionOfficer": "Tietosuojavastaava",
+        "supervisoryAuthority": "Tietosuojaviranomainen",
+        "supervisoryAuthorityHint": "Viranomainen, jolle henkilö voi valittaa.",
+        "supervisoryAuthorityUrl": "Viranomaisen verkko-osoite",
+        "processors": "Muut käsittelijät",
+        "processorsHint": "Yritykset, jotka käsittelevät tietoja puolestasi, kuten palvelinten, sähköpostin ja analytiikan tarjoajat, ja missä ne sen tekevät.",
+        "aiProcessing": "Tekoälytyökalut käsittelevät ehdokkaiden tekstejä",
+        "aiProcessingHint": "Ota tämä käyttöön ennen kuin käytät tekoälytyökaluja. Ehdokassovelluksen tietosuojasivu kertoo siitä.",
+        "deleteContestantDataOn": "Poista ehdokkaiden tunnukset ja yhteystiedot",
+        "deleteContestantDataOnHint": "Tästä päivästä alkaen ehdokkaiden ja puolueiden kirjautumistunnukset, kutsut, heille lähetetyt viestit ja palautteet poistetaan. Julkaistut vastaukset säilyvät. Jätä tyhjäksi, jos mitään ei poisteta."
       },
       "answerSaving": {
         "prompt": "Kysy äänestäjiltä, tallennetaanko vastaukset",
@@ -401,11 +421,14 @@
       "locked": "Ehdokkaat ja puolueet eivät voi enää muuttaa mitään, eikä kukaan voi rekisteröityä.",
       "registration": "Poistamasi tyyppiset avoimet kutsut eivät toimi, ennen kuin tapa sallitaan uudelleen.",
       "analyticsOff": "Sovellusten käyttöä ei enää tilastoida, ei myöskään sivujen katseluja.",
-      "consentFree": "Äänestäjiltä ei pyydetä suostumusta: heidän toimintansa sovelluksessa tilastoidaan kysymättä."
+      "consentFree": "Äänestäjiltä ei pyydetä suostumusta: heidän toimintansa sovelluksessa tilastoidaan kysymättä.",
+      "deleteContestantData": "Tästä päivästä alkaen ehdokkaat ja puolueet eivät voi enää rekisteröityä eikä heitä voi kutsua, ja heidän kirjautumistunnuksensa, kutsunsa, heille lähetetyt viestit ja palautteet poistetaan. Tätä ei voi perua.",
+      "deleteContestantDataNow": "Tämä päivä on jo koittanut: poisto tehdään seuraavassa yöllisessä siivouksessa."
     },
     "errors": {
       "number": "Kirjoita kokonaisluku.",
       "tooSmall": "Luvun on oltava vähintään {min}.",
+      "date": "Kirjoita päivämäärä, esimerkiksi 2027-06-30.",
       "email": "Kirjoita yksi sähköpostiosoite, esimerkiksi name@example.org.",
       "url": "Kirjoita osoite, jonka alussa on https://.",
       "senderName": "Nimeä ei voi käyttää sähköposteissa. Käytä kirjaimia, numeroita ja välilyöntejä, ja pidä nimi lyhyenä.",

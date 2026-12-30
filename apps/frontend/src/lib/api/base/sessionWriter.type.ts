@@ -27,6 +27,7 @@ export interface SessionWriter {
   resolveIdentity: (options: ServerCall & { idToken: string } & IdentityIntent) => Promise<IdentityAnswer>;
   /**
    * Count one visit to a project.
+   * @param options.serverSecret - The credential the counting function accepts, derived from the server's secret.
    * @param options.timeoutMs - How long the call may take.
    * @returns `false` when the project has had all the visits it may have.
    * @throws When the visit could not be counted.

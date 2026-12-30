@@ -387,6 +387,10 @@ export class ContestantContextProvider implements ContestantContext {
   ////////////////////////////////////////////////////////////
 
   readonly setPassword!: AuthContext['setPassword'];
+  readonly deleteAccount!: AuthContext['deleteAccount'];
+  readonly enrollSecondFactor!: AuthContext['enrollSecondFactor'];
+  readonly verifySecondFactor!: AuthContext['verifySecondFactor'];
+  readonly removeSecondFactor!: AuthContext['removeSecondFactor'];
   readonly clearLogoutFailure!: AuthContext['clearLogoutFailure'];
 
   constructor() {

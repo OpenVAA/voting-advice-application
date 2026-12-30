@@ -1,7 +1,7 @@
 import { generateQuestionInfo as generateQuestionInfoAPI } from '@openvaa/question-info';
 import { loadElectionData } from '#lib/admin/utils/loadElectionData.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { getLLMProvider } from '../../llm/llmProvider';
+import { getLLMProvider, newAiProvenance } from '../../llm/llmProvider';
 import { createJobRecorder } from '../jobs/jobRecord';
 import { createJobSource } from '../jobs/jobSource';
 import { LiveJob } from '../jobs/liveJob';
@@ -17,7 +17,7 @@ import type { JobRequest } from '../jobs/jobSource';
  * Generate question info (terms and/or info sections) for selected or all opinion questions.
  * - Loads elections and questions
  * - Calls generateQuestionInfo API
- * - Saves results to question customData
+ * - Saves the results as the questions' drafts
  *
  * @param args.electionId - Election id to scope questions
  * @param args.questionIds - If empty, runs all opinion questions applicable to the election
@@ -118,14 +118,14 @@ export async function generateQuestionInfo({
     controller.initializePipeline(pipeline);
 
     // 3) LLM setup
-    const llm = getLLMProvider();
+    const llm = getLLMProvider({ jobId, projectId: source.locals.projectId });
 
     // 4) Build options object
     const options = {
       runId: jobId,
       operations,
       language: locale,
-      llmProvider: llm, // Model configured in llmProvider (currently gpt-4o-mini)
+      llmProvider: llm,
       controller,
       ...(sectionTopics && sectionTopics.length > 0 && { sectionTopics }),
       ...(customInstructions && { customInstructions }),
@@ -153,39 +153,29 @@ export async function generateQuestionInfo({
         continue;
       }
 
-      // Transform result to localized format
-      const customData: QuestionLocaleCustomData = {};
+      // Transform the result to the stored format. It is saved as drafts: voters keep the texts approved earlier until an administrator approves these.
+      const drafts: QuestionLocaleCustomData = {};
+      const ai = newAiProvenance();
 
       if (result.data.terms && result.data.terms.length > 0) {
-        customData.terms = result.data.terms.map(({ triggers, title, content }) => ({
+        drafts.terms = result.data.terms.map(({ triggers, title, content }) => ({
           triggers,
           ...(title ? { title } : {}),
-          content
+          content,
+          ai
         }));
       }
 
       if (result.data.infoSections && result.data.infoSections.length > 0) {
-        customData.infoSections = result.data.infoSections.map(({ title, content }) => ({ title, content }));
+        drafts.infoSections = result.data.infoSections.map(({ title, content }) => ({ title, content, ai }));
       }
 
       controller.report('info', 'adminApp.jobs.log.savingQuestionInfo', { name: question.name });
 
       try {
-        // Only this locale's lists are replaced; the terms and sections generated in the other locales are kept.
-        const saveResult = await adminWriter.updateQuestionLocale({
-          id: question.id,
-          locale,
-          data: { customData }
-        });
-
-        if (saveResult.type === 'success') {
-          controller.report('info', 'adminApp.jobs.log.questionInfoSaved', { name: question.name });
-        } else {
-          controller.report('warning', 'adminApp.jobs.log.questionInfoSaveFailed', {
-            name: question.name,
-            detail: JSON.stringify(saveResult)
-          });
-        }
+        // Only this locale's drafts of the lists written are replaced; those of the other locales are kept.
+        await adminWriter.saveQuestionAiDrafts({ id: question.id, locale, drafts });
+        controller.report('info', 'adminApp.jobs.log.questionInfoSaved', { name: question.name });
       } catch (error) {
         const message = (error as Error).message ?? JSON.stringify(error);
         controller.report('warning', 'adminApp.jobs.log.questionInfoSaveFailed', {

@@ -71,6 +71,10 @@
       "analytics": {
         "title": "Statistik",
         "intro": "Hvad der tælles om brugen af apperne."
+      },
+      "privacy": {
+        "title": "Oplysninger om databeskyttelse",
+        "intro": "Hvem der er ansvarlig for personoplysningerne. Privatlivssiderne viser dem ved siden af det, som appsene udleder af de øvrige indstillinger. Siderne opregner desuden de tjenester, der behandler oplysningerne, og læserens rettigheder; vil du sige dem med andre ord, skal du ændre teksterne under “privacy.details” på siden Tekster."
       }
     },
     "fields": {
@@ -223,7 +227,7 @@
         "trackEvents": "Tæl også, hvad de besøgende gør",
         "trackEventsHint": "Uden dette tælles kun sidevisninger.",
         "consentMode": "Samtykke",
-        "consentModeHint": "Afklar retsgrundlaget, før du tæller uden samtykke.",
+        "consentModeHint": "Tælling uden at spørge sender også vælgerens svar, uden kobling til hinanden og med tidspunktet afrundet til hele timer. En forskningsidentifikator sendes stadig først, når vælgeren har givet samtykke. Afklar retsgrundlaget, før du vælger dette.",
         "visitIdMode": "Besøgs-id"
       },
       "frontPage": {
@@ -243,6 +247,22 @@
       "video": {
         "waitingLoop": "Afspil videoens venteloop, indtil vælgeren trykker på afspil",
         "startMode": "Hvordan en video uden venteloop starter"
+      },
+      "privacy": {
+        "controllerName": "Dataansvarlig",
+        "controllerNameHint": "Den organisation, der er ansvarlig for personoplysningerne.",
+        "contactEmail": "Adresse til spørgsmål om databeskyttelse",
+        "contactEmailHint": "Hvis feltet er tomt, vises kontaktadressen.",
+        "dataProtectionOfficer": "Databeskyttelsesrådgiver",
+        "supervisoryAuthority": "Datatilsyn",
+        "supervisoryAuthorityHint": "Den myndighed, en person kan klage til.",
+        "supervisoryAuthorityUrl": "Myndighedens webadresse",
+        "processors": "Øvrige databehandlere",
+        "processorsHint": "De virksomheder, der behandler oplysningerne for dig, f.eks. til hosting, e-mail og analyse, og hvor de gør det.",
+        "aiProcessing": "AI-værktøjer behandler kandidaternes tekster",
+        "aiProcessingHint": "Slå dette til, før du bruger AI-værktøjerne. Kandidatappens privatlivsside fortæller det så.",
+        "deleteContestantDataOn": "Slet kandidaternes konti og kontaktoplysninger den",
+        "deleteContestantDataOnHint": "Fra denne dag slettes kandidaternes og partiernes loginkonti, invitationer, de beskeder, der er sendt til dem, og feedbacken. Offentliggjorte svar bliver stående. Lad feltet stå tomt for at beholde alt."
       },
       "answerSaving": {
         "prompt": "Spørg vælgerne, om deres svar skal gemmes",
@@ -401,11 +421,14 @@
       "locked": "Kandidater og partier kan ikke længere ændre noget, og ingen kan registrere sig.",
       "registration": "Åbne invitationer af en slags, du har fjernet, virker ikke, før den er tilladt igen.",
       "analyticsOff": "Brugen af apperne tælles ikke længere, heller ikke sidevisninger.",
-      "consentFree": "Vælgerne bliver ikke bedt om samtykke: det, de gør i appen, tælles uden at spørge."
+      "consentFree": "Vælgerne bliver ikke bedt om samtykke: det, de gør i appen, tælles uden at spørge.",
+      "deleteContestantData": "Fra denne dag kan kandidater og partier ikke længere registrere sig eller inviteres, og deres loginkonti, invitationer, de beskeder, der er sendt til dem, og feedbacken slettes. Dette kan ikke fortrydes.",
+      "deleteContestantDataNow": "Denne dag er allerede kommet: sletningen foretages ved den næste natlige oprydning."
     },
     "errors": {
       "number": "Skriv et helt tal.",
       "tooSmall": "Tallet skal være mindst {min}.",
+      "date": "Skriv en dato, for eksempel 2027-06-30.",
       "email": "Skriv én e-mailadresse, f.eks. name@example.org.",
       "url": "Skriv en adresse, der begynder med https://.",
       "senderName": "Navnet kan ikke bruges på e-mails. Brug bogstaver, tal og mellemrum, og hold det kort.",

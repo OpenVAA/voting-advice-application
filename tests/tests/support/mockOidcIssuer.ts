@@ -5,7 +5,7 @@
  *
  * **What it serves**, over HTTPS:
  *   1. `GET /oauth2/authorize`: decodes, without verifying, the signed request object the application sends in the `request` parameter, reads its `redirect_uri` and `state`, and redirects back to that `redirect_uri` with a code or an error and the same `state`. The redirect also sets the cookie {@link MOCK_UI_LOCALES_COOKIE} on this server's origin to the request object's `ui_locales`, or to {@link NO_UI_LOCALES} when it carries none, so a test can read what the provider was asked for.
- *   2. `POST /oauth2/token`: exchanges a code for `{ id_token }`, a token built by `buildTestIdToken` with the issuer {@link MOCK_ISSUER} and the audience {@link MOCK_AUDIENCE}. The client assertion is not checked.
+ *   2. `POST /oauth2/token`: exchanges a code for `{ id_token }`, a token built by `buildTestIdToken` with the issuer {@link MOCK_ISSUER} and the audience {@link MOCK_AUDIENCE}. The client assertion is not checked. The token carries the `nonce` of the request object the code was issued for, and a code issued for a PKCE `code_challenge` is exchanged only with its `code_verifier`.
  *   3. `GET` any path ending in `/jwks`: the public signing key of the committed test pair.
  *
  * **The selector.** A test chooses who the provider says the user is, and how it answers, with the cookie {@link MOCK_SCENARIO_COOKIE} set in the test's own browser context; its value is {@link encodeMockScenario} of a {@link MockScenario}. The authorize endpoint reads it from the request's `Cookie` header and from nowhere else:
@@ -24,7 +24,7 @@
  *
  * **Security.** It listens on `127.0.0.1` alone. It signs with the committed test key pair (`tests/tests/utils/testKeys.ts`) and no other key; no deployment trusts that pair.
  */
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import https from 'node:https';
 import { dirname, join } from 'node:path';
@@ -242,7 +242,13 @@ export function createMockOidcIssuer(opts: MockOidcIssuerOptions): MockOidcIssue
   const registeredUris = opts.redirectUris ? new Set(opts.redirectUris) : undefined;
 
   /** Codes issued for a selector, each removed on its first exchange, with the redirect URI each was issued for. */
-  const issuedCodes = new Map<string, { claims: Record<string, string>; outcome: MockOutcome; redirectUri: string }>();
+  const issuedCodes = new Map<
+    string,
+    { claims: Record<string, string>; outcome: MockOutcome; redirectUri: string; nonce?: string; challenge?: string }
+  >();
+
+  /** The nonce of each flow that got the fixed code, by its PKCE challenge: the fixed code is shared, so the code verifier is what names the flow at the token endpoint. */
+  const fixedCodeNonces = new Map<string, string | undefined>();
 
   /** The redirect URIs the fixed code was issued for; read only with a registered list. */
   const fixedCodeUris = new Set<string>();
@@ -265,6 +271,8 @@ export function createMockOidcIssuer(opts: MockOidcIssuerOptions): MockOidcIssue
         const jar = jose.decodeJwt(jarParam);
         const redirectUri = String(jar.redirect_uri ?? '');
         const state = String(jar.state ?? '');
+        const nonce = typeof jar.nonce === 'string' ? jar.nonce : undefined;
+        const challenge = typeof jar.code_challenge === 'string' ? jar.code_challenge : undefined;
         if (!redirectUri) {
           sendJson(res, 400, { error: 'JAR missing redirect_uri' });
           return;
@@ -278,6 +286,7 @@ export function createMockOidcIssuer(opts: MockOidcIssuerOptions): MockOidcIssue
         let location: string;
         if (!scenario) {
           fixedCodeUris.add(redirectUri);
+          if (challenge) fixedCodeNonces.set(challenge, nonce);
           location = redirectTo(redirectUri, [
             ['code', FIXED_CODE],
             ['state', state]
@@ -289,7 +298,13 @@ export function createMockOidcIssuer(opts: MockOidcIssuerOptions): MockOidcIssue
           ]);
         } else {
           const code = randomBytes(24).toString('base64url');
-          issuedCodes.set(code, { claims: mockIdentityClaims(scenario), outcome: scenario.outcome, redirectUri });
+          issuedCodes.set(code, {
+            claims: mockIdentityClaims(scenario),
+            outcome: scenario.outcome,
+            redirectUri,
+            nonce,
+            challenge
+          });
           location = redirectTo(redirectUri, [
             ['code', code],
             ['state', state]
@@ -304,25 +319,31 @@ export function createMockOidcIssuer(opts: MockOidcIssuerOptions): MockOidcIssue
         const form = new URLSearchParams(await readBody(req));
         const code = form.get('code') ?? '';
         const postedUri = form.get('redirect_uri');
+        const verifier = form.get('code_verifier');
+        const postedChallenge = verifier ? createHash('sha256').update(verifier).digest('base64url') : undefined;
         let claims: Record<string, string>;
+        let nonce: string | undefined;
         if (code === FIXED_CODE) {
           if (registeredUris && (postedUri === null || !fixedCodeUris.has(postedUri))) {
             sendJson(res, 400, { error: 'invalid_grant' });
             return;
           }
           claims = IDURA_CLAIMS;
+          nonce = postedChallenge ? fixedCodeNonces.get(postedChallenge) : undefined;
         } else {
           const issued = issuedCodes.get(code);
           issuedCodes.delete(code);
           const uriMismatch = registeredUris !== undefined && issued?.redirectUri !== postedUri;
-          if (!issued || issued.outcome !== 'success' || uriMismatch) {
+          const verifierMismatch = issued?.challenge !== undefined && issued.challenge !== postedChallenge;
+          if (!issued || issued.outcome !== 'success' || uriMismatch || verifierMismatch) {
             sendJson(res, 400, { error: 'invalid_grant' });
             return;
           }
           claims = issued.claims;
+          nonce = issued.nonce;
         }
         const { sigPriv, encPubJwk } = await getTestKeys();
-        const idToken = await buildTestIdToken(claims, sigPriv, encPubJwk, {
+        const idToken = await buildTestIdToken(nonce ? { ...claims, nonce } : claims, sigPriv, encPubJwk, {
           issuer: MOCK_ISSUER,
           audience: MOCK_AUDIENCE
         });

@@ -107,17 +107,26 @@ const OPEN_WHILE_CLOSED: Readonly<Record<ClosedBy, TranslationKey>> = {
  * @param before - The values in effect.
  * @param after - The form's values.
  * @param closedBy - What keeps the project closed to voters even when it is opened: a suspension, or the time of its plan having run out.
+ * @param today - The current day as the database counts it, `YYYY-MM-DD` in UTC. Default: now.
  */
 export function settingEffects(
   group: SettingsGroup,
   before: SettingValues,
   after: SettingValues,
-  closedBy?: ClosedBy
+  closedBy?: ClosedBy,
+  today: string = new Date().toISOString().slice(0, 10)
 ): Array<SettingEffect> {
-  return group.fields.flatMap((field) => effectsOf(field, before[keyOf(field)], after[keyOf(field)], closedBy));
+  return group.fields.flatMap((field) =>
+    effectsOf(field, before[keyOf(field)], after[keyOf(field)], { closedBy, today })
+  );
 }
 
-function effectsOf(field: SettingField, before: unknown, after: unknown, closedBy?: ClosedBy): Array<SettingEffect> {
+function effectsOf(
+  field: SettingField,
+  before: unknown,
+  after: unknown,
+  { closedBy, today }: { closedBy?: ClosedBy; today: string }
+): Array<SettingEffect> {
   switch (keyOf(field)) {
     case 'open_for_voters':
       if (before === after) return [];
@@ -150,6 +159,12 @@ function effectsOf(field: SettingField, before: unknown, after: unknown, closedB
       return before === true && after === false ? [{ message: 'adminApp.settings.effects.analyticsOff' }] : [];
     case 'analytics.consentMode':
       return before !== 'free' && after === 'free' ? [{ message: 'adminApp.settings.effects.consentFree' }] : [];
+    case 'privacy.deleteContestantDataOn':
+      if (before === after || typeof after !== 'string' || after === '') return [];
+      return [
+        { message: 'adminApp.settings.effects.deleteContestantData' },
+        ...(after <= today ? [{ message: 'adminApp.settings.effects.deleteContestantDataNow' } as const] : [])
+      ];
     default:
       return [];
   }

@@ -79,8 +79,9 @@ type ServerData =
   | { admitted: false; home: 'contestant' }
   | {
       admitted: true;
-      gate: 'setPassword' | null;
+      gate: 'setPassword' | 'secondFactor' | null;
       user: unknown;
+      secondFactor?: unknown;
       disabledFeatures: Array<string>;
       permissions: Array<string> | null;
       connectedProgramsEnabled?: boolean;
@@ -445,6 +446,32 @@ describe("the Admin App's protected load and the request's project", () => {
     expect((await httpErrorFrom(makeEvent(SESSION, ADMITTED, null))).status).toBe(404);
     expect(getUserData).not.toHaveBeenCalled();
   });
+
+  it.each([true, false])(
+    'on a request that names no project, passes on the second-factor gate the server load decided with no user data, and reads nothing, in the browser %s',
+    async (browser) => {
+      environment.browser = browser;
+      const secondFactor = { enrolled: false, owed: true, required: true };
+
+      await expect(
+        runLoad(
+          makeEvent(
+            SESSION,
+            { admitted: true, gate: 'secondFactor', user: null, secondFactor, disabledFeatures: [], permissions: null },
+            null
+          )
+        )
+      ).resolves.toEqual({
+        userData: undefined,
+        gate: 'secondFactor',
+        secondFactor,
+        disabledFeatures: [],
+        permissions: null
+      });
+      expect(getUserData).not.toHaveBeenCalled();
+      expect(createDataWriter).not.toHaveBeenCalled();
+    }
+  );
 
   it("signs out a user who is no administrator through a writer built for the request's project", async () => {
     createDataWriter.mockReturnValue({ logout });

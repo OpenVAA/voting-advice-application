@@ -1,13 +1,12 @@
 import { OfficialListDataSchema, OfficialListMatchSchema, OfficialListWriteSchema } from '@openvaa/app-shared';
 import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
 import { SupabaseMailingAdminWriter } from './supabaseMailingAdminWriter';
+import type { OfficialListChange, OfficialListData, OfficialListMatch } from '@openvaa/app-shared';
 import type {
-  OfficialListChange,
-  OfficialListData,
-  OfficialListMatch,
-  PersonalIdentifierKind
-} from '@openvaa/app-shared';
-import type { ApplyOfficialListOutcome, OfficialListAdminWriter } from '#lib/api/base/adminWriter/officialList.type.ts';
+  ApplyOfficialListOutcome,
+  IdentifierLookup,
+  OfficialListAdminWriter
+} from '#lib/api/base/adminWriter/officialList.type.ts';
 import type { AdminRefusal } from '#lib/api/base/adminWriter/outcomes.type.ts';
 
 /**
@@ -32,14 +31,12 @@ export class SupabaseOfficialListAdminWriter extends SupabaseMailingAdminWriter 
       : reportAnswerFailure('admin_official_list_data', read.error);
   }
 
-  async matchIdentifiers(
-    kind: PersonalIdentifierKind,
-    values: ReadonlyArray<string>
-  ): Promise<({ type: 'success' } & OfficialListMatch) | AdminRefusal> {
+  async matchIdentifiers(lookup: IdentifierLookup): Promise<({ type: 'success' } & OfficialListMatch) | AdminRefusal> {
     const { data, error } = await this.supabase.rpc('admin_match_identifiers', {
       p_project_id: this.projectId,
-      p_kind: kind,
-      p_values: [...values]
+      p_kind: lookup.kind,
+      p_values: [...lookup.values],
+      ...(lookup.kind === 'birth_date' && { p_election_id: lookup.electionId })
     });
     if (error) {
       reportRpcFailure('admin_match_identifiers', error.code);

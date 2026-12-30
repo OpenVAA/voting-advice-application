@@ -9,6 +9,7 @@
       "types": "Vilka som nomineras",
       "constituencies": "Valkretsar",
       "registration": "Vilka som svarar på frågorna",
+      "privacy": "Dataskyddsuppgifter",
       "summary": "Kontrollera svaren"
     },
     "languages": {
@@ -50,6 +51,9 @@
       "hint": "De svarar själva i kandidatappen. Välj ingen om ni själva matar in svaren: då är kandidatappen stängd.",
       "noBankId": "Inloggning med bank-id erbjuds inte, eftersom det inte har tagits i bruk i den här installationen."
     },
+    "privacy": {
+      "hint": "Dataskyddssidorna skrivs utifrån dina inställningar. Bara de här två kan inte härledas. Du kan lämna dem tomma nu och fylla i dem senare i Inställningar, tillsammans med de övriga dataskyddsuppgifterna."
+    },
     "summary": {
       "defaultLanguage": "{language} (standard)",
       "heldIn": "Hålls i",
@@ -73,6 +77,7 @@
       "nested": "Välj för varje mindre valkrets den större som den hör till.",
       "questions": "Skriv frågorna och publicera dem.",
       "contestants": "Lägg till partierna och kandidaterna med deras nomineringar.",
+      "privacy": "Fyll i vem som ansvarar för personuppgifterna. Integritetssidorna i väljarens och kandidatens appar nämner dem.",
       "change": "Ändra svaren",
       "workbook": "Du kan också fylla i allt ovan i en enda Excel-arbetsbok. Den är gjord för det här projektet: exportera den, fyll i den och importera den."
     },

@@ -74,6 +74,15 @@ See `SetupSummaryProps`.
       <p>{t('adminApp.setup.summary.nobody')}</p>
     {/each}
   </section>
+  <section class="gap-sm flex flex-col">
+    <h3 class="font-bold">{t('adminApp.setup.steps.privacy')}</h3>
+    <dl class="gap-x-md grid grid-cols-[auto_1fr]">
+      <dt>{t('adminApp.settings.fields.privacy.controllerName')}</dt>
+      <dd>{answers.privacy.controllerName.trim() || t('adminApp.collections.editor.notSet')}</dd>
+      <dt>{t('adminApp.settings.fields.privacy.contactEmail')}</dt>
+      <dd>{answers.privacy.contactEmail.trim() || t('adminApp.collections.editor.notSet')}</dd>
+    </dl>
+  </section>
   <StatusBanner
     mode="static"
     tone={openForVoters ? 'warning' : 'info'}

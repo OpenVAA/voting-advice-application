@@ -18,6 +18,8 @@ export function setupControlId({ field, code }: SetupError, defaultLocale: strin
       return setupId(field);
     case setupField.arrangement:
       return `${setupId(field)}-first`;
+    case setupField.contactEmail:
+      return setupId(field);
     default:
       return field.startsWith('registration-') && code === 'missing'
         ? `${setupId(field)}-first`
@@ -27,6 +29,9 @@ export function setupControlId({ field, code }: SetupError, defaultLocale: strin
 
 /** The fields of the settings page that the wizard's first step shows. */
 export const [LOCALES_FIELD, DEFAULT_LOCALE_FIELD] = groupOf('languages')!.fields;
+
+/** The fields of the settings page that the wizard's privacy step shows. */
+export const [CONTROLLER_NAME_FIELD, CONTACT_EMAIL_FIELD] = groupOf('privacy')!.fields;
 
 /** The base of the ids of a field's control. */
 export function setupId(field: string): string {

@@ -10,7 +10,29 @@
       "reasons": {
         "noLanguage": "Det här verktyget stöder inget av projektets språk.",
         "noElection": "Välj ett val först.",
-        "noQuestions": "Välj minst en fråga."
+        "noQuestions": "Välj minst en fråga.",
+        "aiProcessingOff": "Slå först på ”AI-verktyg behandlar kandidaternas texter” i inställningarna. Kandidaterna får då veta att deras texter behandlas."
+      }
+    },
+    "review": {
+      "title": "Utkast som väntar på granskning",
+      "description": "De här texterna har skrivits av en språkmodell. Väljarna ser ingen av dem förrän du godkänner dem. Läs först varje text mot kandidaternas svar: en modell kan utelämna eller förvränga en åsikt. Godkända texter visas för väljarna med en notis om att de skrivits med hjälp av AI.",
+      "none": "Inga utkast väntar på granskning.",
+      "loadingFailed": "Utkasten kunde inte laddas. Ladda om sidan för att försöka igen.",
+      "approve": "Godkänn",
+      "discard": "Förkasta",
+      "approveNamed": "Godkänn: {name}",
+      "discardNamed": "Förkasta: {name}",
+      "approved": "Texterna godkändes och är nu publicerade.",
+      "discarded": "Utkasten förkastades.",
+      "changed": "Utkasten ändrades efter att du öppnade sidan. Läs de nuvarande utkasten och fatta beslutet på nytt.",
+      "failed": "Ändringen kunde inte sparas. Försök igen.",
+      "generated": "Skapad {time} med {model}",
+      "generatedAt": "Skapad {time}",
+      "kind": {
+        "arguments": "Argument",
+        "infoSections": "Informationsavsnitt",
+        "terms": "Termdefinitioner"
       }
     }
   }

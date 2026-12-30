@@ -1530,12 +1530,20 @@ if ! database_psql < "$WITNESS_FIXTURE" > "$RUN_DIR/witness.log" 2>&1; then
   exit 3
 fi
 
-# Each host mode has one test-only helper that writes a verified host, which no API role can: a primary custom host for the Edge host mode, a subdomain host for the frontend's. A helper is installed for an opt-in run alone.
+# Each host mode has one test-only helper that writes a verified host, which no API role can: a primary custom host for the Edge host mode, a subdomain host for the frontend's. The frontend's fixture also installs a helper that sets the deployment's admin_second_factor, and records the value it found in a table; the drop writes that value back before it drops the table, so a value an interrupted run left is put back at the next run's start. A helper is installed for an opt-in run alone.
 drop_host_mode_helpers() {
   echo "drop: $(date -u +%FT%TZ)" >> "$RUN_DIR/host-mode-helpers.log"
   database_psql >> "$RUN_DIR/host-mode-helpers.log" 2>&1 << 'SQL'
 DROP FUNCTION IF EXISTS public.test_project_primary_host_set (uuid, text);
 DROP FUNCTION IF EXISTS public.test_project_subdomain_set (uuid, text);
+DROP FUNCTION IF EXISTS public.test_admin_second_factor_set (text);
+DO $$
+BEGIN
+  IF to_regclass('private.test_admin_second_factor_before') IS NOT NULL THEN
+    UPDATE private.deployment_settings s SET admin_second_factor = b.value FROM private.test_admin_second_factor_before b;
+    DROP TABLE private.test_admin_second_factor_before;
+  END IF;
+END $$;
 NOTIFY pgrst, 'reload schema';
 SQL
 }

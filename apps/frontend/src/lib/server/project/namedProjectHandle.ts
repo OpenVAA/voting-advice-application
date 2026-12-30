@@ -9,7 +9,7 @@
 import { redirect } from '@sveltejs/kit';
 import { ADMIN_GRANTS, hasAnyGrant } from '#lib/auth/index.ts';
 import { localePrefixOf } from '#lib/i18n/routing.ts';
-import { isProtectedRoute, routeHosts, safeRedirectTarget } from '#lib/routes/index.ts';
+import { isProtectedRoute, ROUTE, routeHosts, safeRedirectTarget } from '#lib/routes/index.ts';
 import { refuse } from '#lib/server/http/refuse.ts';
 import { normaliseProjectId } from '#lib/utils/projectId.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
@@ -35,6 +35,9 @@ export type NamedProjectHandleDeps = {
   listCallerProjects: (event: RequestEvent) => Promise<ReadonlyArray<UserProject> | undefined>;
 };
 
+/** The protected Admin App routes that are served to a request with no project: the home, whose layout decides where such a caller goes, and the second-factor page. Every other protected page reads a project. */
+const SERVED_WITHOUT_PROJECT: ReadonlySet<string> = new Set([ROUTE.AdminAppHome, ROUTE.AdminAppSecondFactor]);
+
 /**
  * Create the handle that admits a project named in the URL, or refuses the request.
  *
@@ -43,7 +46,7 @@ export type NamedProjectHandleDeps = {
  * In `host` mode, on a deployment host and for a route whose hosts have an `acceptedGrants` entry:
  * - a named project with no session is left unset, so the app gate redirects to the login page;
  * - a named project whose grant read fails answers 503, and one the caller's grants do not reach answers a bare 404, as a project that does not exist does;
- * - a protected route naming no project redirects (303) a signed-in caller to the same page of their first accepted project, by name and then id, preferring one that is not archived; with none the request continues, and the protected layout redirects an administrator of an account to the start page and refuses anyone else. The redirect is thrown, so that SvelteKit adds the session cookies refreshed earlier in the request.
+ * - a protected route naming no project redirects (303) a signed-in caller to the same page of their first accepted project, by name and then id, preferring one that is not archived; with none, a request for the Admin home or the second-factor page continues, and the protected layout asks for an owed second factor, redirects an administrator of an account to the start page and refuses anyone else, while a request for any other protected page redirects (303) to the Admin home. Each redirect is thrown, so that SvelteKit adds the session cookies refreshed earlier in the request.
  *
  * @param deps - The configuration, the accepted grants and the two reads.
  * @returns The handle.
@@ -84,8 +87,9 @@ export function createNamedProjectHandle({
     const projects = await listCallerProjects(event);
     if (!projects) return refuse(503);
     const landing = firstAcceptedProject(projects, accepted);
-    if (!landing) return resolve(event);
-    redirect(303, landingPath(event.url.pathname, event.url.search, landing));
+    if (landing) redirect(303, landingPath(event.url.pathname, event.url.search, landing));
+    if (SERVED_WITHOUT_PROJECT.has(routeId)) return resolve(event);
+    redirect(303, adminHomePath(event.url.pathname));
   };
 }
 
@@ -120,14 +124,23 @@ export function landingPath(pathname: string, search: string, projectId: string)
   if (!isCanonicalUuid(projectId)) throw new Error('landingPath: the project id is not a canonical uuid.');
   const segments = pathname.split('/').slice(1);
   const adminAt = segments.indexOf('admin');
-  const prefix = adminAt < 0 ? [] : segments.slice(0, adminAt);
-  const localeCode = prefix.length === 1 ? localePrefixOf(pathname) : undefined;
-  const locale = localeCode ? `/${localeCode}` : '';
-  const home = `${locale}/admin/${projectId}`;
+  const home = `${adminHomePath(pathname)}/${projectId}`;
   if (adminAt < 0) return home;
   const rest = segments.slice(adminAt + 1).join('/');
   if (!safeRedirectTarget(`admin${rest ? `/${rest}` : ''}${search}`)) return home;
   return `${home}${rest ? `/${rest}` : ''}${search}`;
+}
+
+/**
+ * The Admin home that names no project, `/<locale>/admin`, with the locale prefix kept as {@link landingPath} keeps it.
+ * @param pathname - The request's pathname.
+ * @returns The path.
+ */
+export function adminHomePath(pathname: string): string {
+  const segments = pathname.split('/').slice(1);
+  const adminAt = segments.indexOf('admin');
+  const localeCode = adminAt === 1 ? localePrefixOf(pathname) : undefined;
+  return `${localeCode ? `/${localeCode}` : ''}/admin`;
 }
 
 /** The handle over this server's configuration, admitting a named project on a deployment route with an admin grant. */

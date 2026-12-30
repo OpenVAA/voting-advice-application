@@ -19,7 +19,7 @@
       "unnamed": "Colonne {column}",
       "column": "{header} (par exemple {sample})",
       "matchBy": "Faire correspondre selon",
-      "matchByHint": "Un identifiant unique suffit à lui seul pour trouver un candidat. Une date de naissance ne suffit qu’avec le nom. Les autres informations distinguent les candidats qui les partagent.",
+      "matchByHint": "Un identifiant unique suffit à lui seul pour trouver un candidat. Une date de naissance ou un âge ne suffit qu’avec le nom. Les autres informations distinguent les candidats qui les partagent.",
       "compare": "Comparer",
       "comparing": "Comparaison…",
       "problems": {
@@ -29,8 +29,7 @@
       }
     },
     "fields": {
-      "identity_code": "Numéro d’identification personnel",
-      "birth_date": "Date de naissance",
+      "birth_date": "Date de naissance ou âge le jour du scrutin",
       "other": "Autre identifiant de la connexion bancaire",
       "external_id": "Identifiant externe",
       "name": "Nom complet",
@@ -176,6 +175,7 @@
     ],
     "summary": "Lignes de la liste : {rows}. Déjà confirmées : {confirmed}.",
     "compareFailed": "La liste n’a pas pu être comparée. Réessayez.",
+    "compareFailedAge": "La liste n’a pas pu être comparée. Une colonne d’âges nécessite la date de l’élection : indiquez-la sur la page de l’élection ou retirez la colonne.",
     "writeFailed": "Les modifications n’ont pas pu être enregistrées. Réessayez.",
     "writeRefused": "{name} : {reason} C’est pourquoi aucune des lignes enregistrées avec elle n’a été modifiée.",
     "partlyWritten": "{refusal} Enregistrées auparavant : {count}.",
@@ -190,16 +190,6 @@
       }
     ],
     "unidentified": {
-      "identity_code": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 candidat ici n’a pas encore de numéro d’identification personnel",
-            "count=*": "{count} candidats ici n’ont pas encore de numéro d’identification personnel"
-          }
-        }
-      ],
       "birth_date": [
         {
           "declarations": ["input count"],

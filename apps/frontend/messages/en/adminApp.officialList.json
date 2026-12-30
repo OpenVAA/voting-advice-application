@@ -19,7 +19,7 @@
       "unnamed": "Column {column}",
       "column": "{header} (for example {sample})",
       "matchBy": "Match by",
-      "matchByHint": "A unique identifier matches a candidate by itself. A birth date does so only together with the name. The other details tell apart candidates that share these.",
+      "matchByHint": "A unique identifier matches a candidate by itself. A birth date or an age does so only together with the name. The other details tell apart candidates that share these.",
       "compare": "Compare",
       "comparing": "Comparing…",
       "problems": {
@@ -29,8 +29,7 @@
       }
     },
     "fields": {
-      "identity_code": "Personal identity code",
-      "birth_date": "Birth date",
+      "birth_date": "Birth date or age on election day",
       "other": "Another identifier of the bank sign-in",
       "external_id": "External id",
       "name": "Full name",
@@ -176,6 +175,7 @@
     ],
     "summary": "Rows in the list: {rows}. Already confirmed: {confirmed}.",
     "compareFailed": "The list could not be compared. Try again.",
+    "compareFailedAge": "The list could not be compared. A column of ages needs the election's date: set it on the election's page, or leave the column out.",
     "writeFailed": "The changes could not be saved. Try again.",
     "writeRefused": "{name}: {reason} Because of it, none of the rows saved together with it were changed.",
     "partlyWritten": "{refusal} Saved before that: {count}.",
@@ -190,16 +190,6 @@
       }
     ],
     "unidentified": {
-      "identity_code": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 candidate here has no personal identity code yet",
-            "count=*": "{count} candidates here have no personal identity code yet"
-          }
-        }
-      ],
       "birth_date": [
         {
           "declarations": ["input count"],

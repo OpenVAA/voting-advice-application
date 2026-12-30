@@ -93,7 +93,8 @@ export async function GET(event: RequestEvent): Promise<never> {
 
     const { idToken } = await provider.exchangeCodeForToken({
       authorizationCode: code,
-      redirectUri
+      redirectUri,
+      state: returnedState
     });
 
     const claims = await provider.getIdTokenClaims(idToken);
@@ -103,10 +104,12 @@ export async function GET(event: RequestEvent): Promise<never> {
       throw redirect(303, errorScreen(OIDC_ERROR.invalidToken, locale));
     }
 
-    // The authorize endpoint stores a nonce for Idura; it is cleared here.
+    // The nonce ties the token to the browser session that asked for it: the token must carry the nonce this browser's flow was started with, and a flow started with none must get a token with none.
     const storedNonce = cookies.get(COOKIE.oidcNonce);
-    if (storedNonce) {
-      cookies.delete(COOKIE.oidcNonce, { path: '/' });
+    cookies.delete(COOKIE.oidcNonce, { path: '/' });
+    if (storedNonce !== claims.data.nonce) {
+      log.error('[oidc/callback] ID token refused: its nonce is not the one the flow was started with');
+      throw redirect(303, errorScreen(OIDC_ERROR.invalidToken, locale));
     }
 
     throw redirect(

@@ -24,7 +24,7 @@
  *  - `getEventsNamed()` — the events of one name, in the order sent; `hasEvent()` tells whether there is one.
  *  - `clear()`         — forget everything captured so far.
  *
- * Beside the capture, this module holds what the usage-data specs share about the events and the consent surface: `flushTrackingBuffer` and `flushUntil` reach the hidden flush point, `hasVisitId` and `visitIdOf` read an event's visit id through the one key `VISIT_ID_KEY`, and `PREFS_KEY` names the stored user preferences. `CONSENT_PROMPT` and `GRANTED_BUTTON`, the consent prompt and its granting button, are re-exported from `consentPrompt.fixture.ts`, where the prompt's surface lives.
+ * Beside the capture, this module holds what the usage-data specs share about the events and the consent surface: `flushTrackingBuffer` and `flushUntil` reach the hidden flush point, `hasVisitId` and `visitIdOf` read an event's visit id through the one key `VISIT_ID_KEY`, and `PREFS_KEY` names the stored user preferences. `CONSENT_PROMPT`, `GRANTED_BUTTON` and `DECLINED_BUTTON`, the consent prompt and its granting and declining buttons, are re-exported from `consentPrompt.fixture.ts`, where the prompt's surface lives.
  *
  * ## Every event is held to the vocabulary
  *
@@ -59,7 +59,7 @@ export function visitIdOf(event: RelayEvent): string | undefined {
   return hasVisitId(event) ? (event as Record<typeof VISIT_ID_KEY, string | undefined>)[VISIT_ID_KEY] : undefined;
 }
 
-export { CONSENT_PROMPT, GRANTED_BUTTON } from '../voter/consentPrompt.fixture';
+export { CONSENT_PROMPT, DECLINED_BUTTON, GRANTED_BUTTON } from '../voter/consentPrompt.fixture';
 
 /** localStorage key the app persists `userPreferences` under (the `localStorageState` call in appContext.svelte.ts). */
 export const PREFS_KEY = 'appContext-userPreferences';

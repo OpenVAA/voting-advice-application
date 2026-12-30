@@ -49,7 +49,8 @@ const ANALYTICS_NAMES: ReadonlyArray<string> = [
   'ANALYTICS_VISIT_ID_MODE',
   'ANALYTICS_POSTHOG_KEY',
   'ANALYTICS_POSTHOG_HOST',
-  'ANALYTICS_FLUSH_INTERVAL_MS'
+  'ANALYTICS_FLUSH_INTERVAL_MS',
+  'ANALYTICS_RESEARCH_PRIOR_CONSENT'
 ];
 
 /** What {@link environmentReferenceProblems} checks. A file that does not exist is `undefined`. */

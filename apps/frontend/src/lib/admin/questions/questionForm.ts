@@ -33,7 +33,7 @@ export const TYPE_SETTING_KEYS: Readonly<Record<QuestionType, ReadonlyArray<stri
   text: ['longText', 'maxlength'],
   number: ['min', 'max'],
   boolean: [],
-  image: [],
+  image: ['maxUploadBytes'],
   date: [],
   multipleText: ['minItems', 'maxItems'],
   singleChoiceOrdinal: [],
@@ -41,6 +41,12 @@ export const TYPE_SETTING_KEYS: Readonly<Record<QuestionType, ReadonlyArray<stri
   multipleChoiceCategorical: ['minSelections', 'maxSelections'],
   preferenceOrder: ['minSelections', 'maxSelections']
 };
+
+/** The most bytes an image question's upload limit may be set to, which is also the limit of a question without one. */
+export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+/** The fewest bytes the editor sets an image question's upload limit to: one mebibyte, so the limit never shows as 0 MB. */
+export const MIN_UPLOAD_BYTES = 1024 * 1024;
 
 /** The fewest choices a choice question needs. */
 export const MIN_CHOICES = 2;
@@ -467,6 +473,8 @@ function choiceErrors(model: QuestionFormModel, defaultLocale: string): Array<Qu
 function settingErrors(model: QuestionFormModel, type: QuestionType): Array<QuestionFormError> {
   const errors: Array<QuestionFormError> = [];
   if (type === 'text') checkedSetting(model, 'maxlength', { whole: true, min: 1 }, errors);
+  if (type === 'image')
+    checkedSetting(model, 'maxUploadBytes', { whole: true, min: MIN_UPLOAD_BYTES, max: MAX_UPLOAD_BYTES }, errors);
   const rule = boundRule(type, model.choices.length);
   if (!rule) return errors;
   const settings = {

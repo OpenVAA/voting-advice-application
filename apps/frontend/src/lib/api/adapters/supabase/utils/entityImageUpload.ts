@@ -1,4 +1,6 @@
 import { log, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
+import { z } from 'zod';
+import { parseRpcAnswer } from './rpcAnswer';
 import { StorageFullError } from './storageFullError';
 import { storageIsFull } from './storageIsFull';
 import type { Database } from '@openvaa/supabase-types';
@@ -19,7 +21,7 @@ export const ALLOWED_IMAGE_EXTENSIONS: ReadonlySet<string> = new Set(['jpg', 'jp
 /**
  * Upload one file supplied for an entity to the `public-assets` bucket and return the object path it was stored at.
  *
- * The one upload path of every writer of an entity's files, so the path sanitizing cannot drift between them. The extension is chosen from {@link ALLOWED_IMAGE_EXTENSIONS} rather than taken from the upload, so the returned path is always `<project>/<table>/<id>/<uuid>.<known-ext>` no matter what the uploader named their file.
+ * The upload path of an administrator's writes of an entity's files; an entity's own editor uploads through {@link uploadEntityFileToSlot}. The extension is chosen from {@link ALLOWED_IMAGE_EXTENSIONS} rather than taken from the upload, so the returned path is always `<project>/<table>/<id>/<uuid>.<known-ext>` no matter what the uploader named their file.
  * @param options.client - The Supabase client the upload is made with, whose session Storage's policies judge.
  * @param options.projectId - The project the object is written under.
  * @param options.table - The entity's table, which is its folder segment.
@@ -41,17 +43,92 @@ export async function uploadEntityImage({
   id: string;
   file: File;
 }): Promise<string> {
-  const suffix = file.name.split('.').pop()?.toLowerCase() ?? '';
-  const ext = ALLOWED_IMAGE_EXTENSIONS.has(suffix) ? suffix : 'jpg';
-  const storagePath = `${projectId}/${table}/${id}/${crypto.randomUUID()}.${ext}`;
+  const storagePath = `${projectId}/${table}/${id}/${crypto.randomUUID()}.${extensionOf(file)}`;
   const { error } = await client.storage
     .from('public-assets')
     .upload(storagePath, file, { cacheControl: STORED_IMAGE_CACHE_CONTROL, upsert: true });
-  if (error) {
-    if (await storageIsFull(client, projectId, file.size)) throw new StorageFullError();
-    throw new Error(`Image upload failed: ${error.message}`);
-  }
+  if (error) throw await uploadError(client, projectId, file, error.message);
   return storagePath;
+}
+
+/**
+ * Upload one file an entity's own editor supplied, at the path the database allows for it, and return that path.
+ *
+ * The database issues the path and the field's size limit (`request_upload_slot`): Storage admits an editor's upload nowhere else, and refuses an object over the limit or of another type than an image. A file over the limit is refused here before any byte is sent.
+ * @param options.client - The Supabase client of the editor's session.
+ * @param options.entityType - The entity's type.
+ * @param options.id - The entity's id.
+ * @param options.field - What the file is for: `image` for the entity's own image, or the id of the image question it answers.
+ * @param options.file - The uploaded file. Its `name` is attacker-controlled and is used only to CHOOSE from the whitelist.
+ * @returns The Storage object path, safe to persist in the field the slot was asked for.
+ * @throws A `StorageFullError` when the project's account has no room for the file, an {@link UploadTooLargeError} when it is over the field's limit, and an error when the database refuses the slot or Storage the upload for another reason.
+ */
+export async function uploadEntityFileToSlot({
+  client,
+  entityType,
+  id,
+  field,
+  file
+}: {
+  client: SupabaseClient<Database>;
+  entityType: Database['public']['Enums']['entity_type'];
+  id: string;
+  field: string;
+  file: File;
+}): Promise<string> {
+  const { data, error: slotError } = await client.rpc('request_upload_slot', {
+    p_entity_type: entityType,
+    p_entity_id: id,
+    p_field: field,
+    p_extension: extensionOf(file)
+  });
+  if (slotError) throw new Error('Image upload failed: no upload slot');
+  const slot = parseRpcAnswer(UploadSlotSchema, data, 'request_upload_slot');
+  if (file.size > slot.maxBytes) throw new UploadTooLargeError(slot.maxBytes);
+  const { error } = await client.storage
+    .from('public-assets')
+    .upload(slot.path, file, { cacheControl: STORED_IMAGE_CACHE_CONTROL, upsert: false });
+  if (error) throw await uploadError(client, slot.path.split('/')[0], file, error.message);
+  return slot.path;
+}
+
+/**
+ * The error a refused upload is reported as: a `StorageFullError` when the project's account has no room for the file.
+ * @param client - The client the upload was made with.
+ * @param projectId - The project the file was for.
+ * @param file - The file.
+ * @param message - Storage's own message.
+ */
+async function uploadError(
+  client: SupabaseClient<Database>,
+  projectId: string,
+  file: File,
+  message: string
+): Promise<Error> {
+  if (await storageIsFull(client, projectId, file.size)) return new StorageFullError();
+  return new Error(`Image upload failed: ${message}`);
+}
+
+/** A file is larger than its field allows. */
+export class UploadTooLargeError extends Error {
+  /**
+   * @param maxBytes - The most bytes the field takes.
+   */
+  constructor(readonly maxBytes: number) {
+    super(`Image upload failed: the file is larger than ${maxBytes} bytes`);
+    this.name = 'UploadTooLargeError';
+  }
+}
+
+const UploadSlotSchema = z.object({ path: z.string().min(1), maxBytes: z.number().int().positive() });
+
+/**
+ * The extension an upload's object path carries: the file's own suffix when it is one of {@link ALLOWED_IMAGE_EXTENSIONS}, `jpg` otherwise.
+ * @param file - The uploaded file.
+ */
+function extensionOf(file: File): string {
+  const suffix = file.name.split('.').pop()?.toLowerCase() ?? '';
+  return ALLOWED_IMAGE_EXTENSIONS.has(suffix) ? suffix : 'jpg';
 }
 
 /**

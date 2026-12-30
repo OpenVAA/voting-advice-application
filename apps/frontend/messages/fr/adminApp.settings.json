@@ -71,6 +71,10 @@
       "analytics": {
         "title": "Mesure d’audience",
         "intro": "Ce qui est mesuré de l’utilisation des applications."
+      },
+      "privacy": {
+        "title": "Informations sur la protection des données",
+        "intro": "Qui est responsable des données personnelles. Les pages de confidentialité les affichent à côté de ce que les applications déduisent des autres réglages. Les pages énumèrent aussi les services qui traitent les données et les droits du lecteur ; pour les formuler autrement, modifiez les textes sous « privacy.details » dans la page Textes."
       }
     },
     "fields": {
@@ -223,7 +227,7 @@
         "trackEvents": "Mesurer aussi les actions des visiteurs",
         "trackEventsHint": "Sans cette option, seules les pages vues sont comptées.",
         "consentMode": "Consentement",
-        "consentModeHint": "Établissez la base légale avant de mesurer sans consentement.",
+        "consentModeHint": "Mesurer sans demander envoie aussi les réponses de l'électeur, sans lien entre elles et avec l'heure arrondie à l'heure entière. Un identifiant de recherche n'est toutefois envoyé qu'après l'accord de l'électeur. Établissez la base légale avant de choisir cette option.",
         "visitIdMode": "Identifiant de visite"
       },
       "frontPage": {
@@ -243,6 +247,22 @@
       "video": {
         "waitingLoop": "Lire la boucle d’attente d’une vidéo jusqu’à ce que l’électeur la démarre",
         "startMode": "Comment démarre une vidéo sans boucle d’attente"
+      },
+      "privacy": {
+        "controllerName": "Responsable du traitement",
+        "controllerNameHint": "L’organisation responsable des données personnelles.",
+        "contactEmail": "Adresse pour les questions de confidentialité",
+        "contactEmailHint": "Si le champ est vide, l’adresse de contact est affichée.",
+        "dataProtectionOfficer": "Délégué à la protection des données",
+        "supervisoryAuthority": "Autorité de protection des données",
+        "supervisoryAuthorityHint": "L’autorité auprès de laquelle une personne peut introduire une réclamation.",
+        "supervisoryAuthorityUrl": "Adresse web de l’autorité",
+        "processors": "Autres sous-traitants",
+        "processorsHint": "Les entreprises qui traitent les données pour vous, par exemple pour l’hébergement, le courrier électronique et la mesure d’audience, et où elles le font.",
+        "aiProcessing": "Des outils d’IA traitent les textes des candidats",
+        "aiProcessingHint": "Activez ceci avant d’utiliser les outils d’IA. La page de confidentialité de l’application des candidats l’indique alors.",
+        "deleteContestantDataOn": "Supprimer les comptes et les coordonnées des candidats le",
+        "deleteContestantDataOnHint": "À partir de ce jour, les comptes de connexion des candidats et des partis, leurs invitations, les messages qui leur ont été envoyés et les commentaires sont supprimés. Leurs réponses publiées restent. Laissez vide pour tout conserver."
       },
       "answerSaving": {
         "prompt": "Demander aux électeurs s’ils veulent enregistrer leurs réponses",
@@ -401,11 +421,14 @@
       "locked": "Les candidats et les partis ne peuvent plus rien modifier, et personne ne peut s’inscrire.",
       "registration": "Les invitations ouvertes d’un type que vous avez retiré cessent de fonctionner jusqu’à ce qu’il soit à nouveau autorisé.",
       "analyticsOff": "L’utilisation des applications n’est plus mesurée, pages vues comprises.",
-      "consentFree": "Le consentement des électeurs n’est pas demandé : ce qu’ils font dans l’application est mesuré sans leur demander."
+      "consentFree": "Le consentement des électeurs n’est pas demandé : ce qu’ils font dans l’application est mesuré sans leur demander.",
+      "deleteContestantData": "À partir de ce jour, les candidats et les partis ne peuvent plus s’inscrire ni être invités, et leurs comptes de connexion, leurs invitations, les messages qui leur ont été envoyés et les commentaires sont supprimés. Cette action est irréversible.",
+      "deleteContestantDataNow": "Ce jour est déjà arrivé : la suppression a lieu lors du prochain nettoyage nocturne."
     },
     "errors": {
       "number": "Écrivez un nombre entier.",
       "tooSmall": "Le nombre doit être au moins {min}.",
+      "date": "Écrivez une date, par exemple 2027-06-30.",
       "email": "Écrivez une adresse e-mail, par exemple name@example.org.",
       "url": "Écrivez une adresse commençant par https://.",
       "senderName": "Ce nom ne peut pas être utilisé dans les e-mails. Utilisez des lettres, des chiffres et des espaces, et restez bref.",

@@ -2,7 +2,8 @@ import { INTERCHANGE_CLEAR_TOKEN, PROJECT_FORMAT, REGISTRATION_MODES, SERVED_ENT
 import { DEFAULT_NOMINATION_SHAPE, isNominableInShape, NOMINATION_SHAPE } from '@openvaa/data';
 import { z } from 'zod';
 import { MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
-import { servedTypesOf } from '#lib/admin/settings/settingsForm.ts';
+import { CONTROLLER_NAME_MAX_LENGTH } from '#lib/admin/settings/settingsFields.ts';
+import { EmailSchema, servedTypesOf } from '#lib/admin/settings/settingsForm.ts';
 import { defaultLocaleFirst } from '#lib/i18n/projectLocales.ts';
 import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
 import type { LocalizedString, RegistrationMode, ServedEntityType } from '@openvaa/app-shared';
@@ -16,7 +17,15 @@ import type { RegistrationValue, SettingValues } from '#lib/admin/settings/setti
  */
 
 /** The steps of the wizard, in order. The last one shows the answers. */
-export const SETUP_STEPS = ['languages', 'elections', 'types', 'constituencies', 'registration', 'summary'] as const;
+export const SETUP_STEPS = [
+  'languages',
+  'elections',
+  'types',
+  'constituencies',
+  'registration',
+  'privacy',
+  'summary'
+] as const;
 
 /** One of {@link SETUP_STEPS}. */
 export type SetupStep = (typeof SETUP_STEPS)[number];
@@ -69,7 +78,12 @@ export const SetupAnswersSchema = z.strictObject({
   registration: z.partialRecord(
     z.enum(SERVED_ENTITY_TYPES),
     z.strictObject({ registrationModes: z.array(z.enum(REGISTRATION_MODES)) })
-  )
+  ),
+  /** What the privacy pages cannot work out from the settings: who the controller is and where to write about personal data. Either can be left empty. */
+  privacy: z.strictObject({
+    controllerName: z.string().max(CONTROLLER_NAME_MAX_LENGTH),
+    contactEmail: z.string().max(254)
+  })
 });
 
 /** One election of the answers. */
@@ -95,7 +109,8 @@ export const setupField = {
   electionName: (index: number) => `election-${index}-name`,
   arrangement: 'arrangement',
   groupName: (id: string) => `group-${id}`,
-  modes: (type: ServedEntityType) => `registration-${type}`
+  modes: (type: ServedEntityType) => `registration-${type}`,
+  contactEmail: 'privacy-contactEmail'
 } as const;
 
 /** The external id of the group, and of its one constituency, when the whole area is one. */
@@ -118,6 +133,7 @@ export type StoredSetup = {
   constituencyGroups: ReadonlyArray<SetupRow>;
   registration: RegistrationValue | null;
   contestantApp: boolean;
+  privacy: SetupAnswers['privacy'];
 };
 
 /**
@@ -152,6 +168,10 @@ export function setupErrors(answers: SetupAnswers, { pool, modes }: SetupOptions
   for (const type of servedTypesOf(registration))
     if (registration[type]!.registrationModes.length === 0)
       errors.push({ step: 'registration', field: setupField.modes(type), code: 'missing' });
+
+  const contactEmail = answers.privacy.contactEmail.trim();
+  if (contactEmail && !EmailSchema.safeParse(contactEmail).success)
+    errors.push({ step: 'privacy', field: setupField.contactEmail, code: 'invalid' });
   return errors;
 }
 
@@ -190,7 +210,7 @@ export function setupDocument(answers: SetupAnswers) {
 }
 
 /**
- * The app settings the answers decide, by the key of their field. With nobody to register the Contestant App is closed, and its ways of registering are left as they are.
+ * The app settings the answers decide, by the key of their field. With nobody to register the Contestant App is closed, and its ways of registering are left as they are. A privacy detail left empty is stored as none.
  * @param answers - The answers, without errors.
  * @param modes - The deployment's ways of registering.
  */
@@ -200,7 +220,9 @@ export function setupSettings(answers: SetupAnswers, modes: ReadonlyArray<Regist
   return {
     'access.contestantApp': served,
     ...(served ? { 'contestantApp.servedEntityTypes': registration } : {}),
-    'results.sections': offeredEntityTypes(answers.elections)
+    'results.sections': offeredEntityTypes(answers.elections),
+    'privacy.controllerName': answers.privacy.controllerName.trim() || null,
+    'privacy.contactEmail': answers.privacy.contactEmail.trim() || null
   };
 }
 
@@ -248,7 +270,8 @@ export function initialAnswers(stored: StoredSetup, { pool, modes }: SetupOption
     defaultLocale,
     arrangement: arrangementOfGroup(heldIn ?? constituencyGroups[0]?.external_id ?? null),
     groupNames: Object.fromEntries(constituencyGroups.map((row) => [row.external_id!, nameIn(row)])),
-    registration: effectiveRegistration(draft, modes)
+    registration: effectiveRegistration(draft, modes),
+    privacy: stored.privacy
   };
 }
 

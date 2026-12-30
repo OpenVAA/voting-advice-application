@@ -1,17 +1,72 @@
-import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { AdminQuestionRow, AI_WRITTEN_LISTS } from '@openvaa/app-shared';
 import type {
   ListJobRecordsOptions,
-  SetQuestionLocaleOptions,
+  QuestionLocaleCustomData,
   StartJobOutcome,
   StartJobRecordOptions,
   UpdateJobRecordOptions
 } from '#lib/api/base/dataWriter.type.ts';
 import type { JobInfo, JobStatus } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
+/** One of the lists of a question a language model may write. */
+export type AiWrittenList = (typeof AI_WRITTEN_LISTS)[number];
+
+/** The drafts a language model wrote for one question in one locale. */
+export type SaveQuestionAiDraftsOptions = {
+  /** The question. */
+  id: string;
+  /** The locale the drafts are in. */
+  locale: string;
+  /** The lists written. Each replaces the question's earlier drafts of that list in the locale, and an empty one removes them. */
+  drafts: QuestionLocaleCustomData;
+};
+
+/** The drafts a question waits a review with, as the database lists them. */
+export type QuestionAiDraftsRow = {
+  questionId: string;
+  /** The question's stored name by locale. */
+  name: AdminQuestionRow['name'];
+  /** The version of the question's drafts, exactly as the database delivered it. A decision names it. */
+  version: string;
+  /** The drafts by list and locale. Only the lists and locales that hold a draft are present. */
+  drafts: Partial<Record<AiWrittenList, Record<string, Array<Record<string, unknown>>>>>;
+};
+
+/** The outcome of listing a project's drafts. */
+export type QuestionAiDraftsOutcome = { type: 'success'; questions: Array<QuestionAiDraftsRow> } | { type: 'failure' };
+
+/** A decision on the drafts of one list of a question in one locale. */
+export type ResolveQuestionAiDraftsOptions = {
+  /** The question. */
+  id: string;
+  locale: string;
+  list: AiWrittenList;
+  decision: 'approve' | 'discard';
+  /** The version the drafts were listed at. */
+  expectedVersion: string;
+};
+
 /** The jobs a language model does in this writer's project, and what they write. */
 export interface JobAdminWriter {
-  /** Write one locale's lists of a question's locale-keyed custom data (`arguments`, `infoSections`, `terms`), keeping the other locales' lists. */
-  updateQuestionLocale(options: SetQuestionLocaleOptions): Promise<DataApiActionResult>;
+  /**
+   * Store what a language model wrote for a question in one locale as drafts. Nothing the question publishes changes: the drafts wait for an administrator's review.
+   * @param options - The question, the locale and the lists written.
+   * @throws For any refusal or failure.
+   */
+  saveQuestionAiDrafts(options: SaveQuestionAiDraftsOptions): Promise<void>;
+  /**
+   * List the drafts of the project's questions, in the questions' order.
+   * @returns The questions that have drafts, or a failure.
+   */
+  listQuestionAiDrafts(): Promise<QuestionAiDraftsOutcome>;
+  /**
+   * Approve or discard the drafts of one list of a question in one locale. Approved drafts are published in place of the texts a language model wrote for that list and locale earlier; discarded ones are removed.
+   * @param options - The drafts and the decision.
+   * @returns `changed`, with nothing written, when the question's drafts are no longer at `expectedVersion` or hold none of the list and locale.
+   */
+  resolveQuestionAiDrafts(
+    options: ResolveQuestionAiDraftsOptions
+  ): Promise<{ type: 'success' } | { type: 'changed' } | { type: 'failure' }>;
   /**
    * Start an admin job, as the signed-in admin.
    *

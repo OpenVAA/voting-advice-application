@@ -42,6 +42,10 @@ describe('the writes of the Admin App', () => {
     ]);
   });
 
+  it('build a data writer in the Admin context alone, so a page or component reaches the account through the context', () => {
+    expect(filesMatching(browserCode, /\bprepareDataWriter\b/)).toEqual(['lib/contexts/admin/adminContext.svelte.ts']);
+  });
+
   it('are posted by every form, so that one sent before the page has started puts nothing in the address', () => {
     const forms = browserCode.flatMap(({ file, source }) =>
       [...source.matchAll(/<form\b(?:(?!<form\b)[\s\S])*?use:commandForm/g)].map(([form]) => ({ file, form }))

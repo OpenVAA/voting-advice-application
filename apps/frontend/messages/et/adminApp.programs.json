@@ -1,6 +1,7 @@
 {
   "adminApp.programs": {
     "list": {
+      "mustAllowAgain": "Ei saa sinu eest tegutseda, sest andsid loa ilma kaheastmelise sisselogimiseta. Kui soovid programmi jälle kasutada, eemalda see ja ühenda uuesti.",
       "canChange": "Tohib lugeda ja muuta: {projects}",
       "canRead": "Tohib lugeda: {projects}",
       "empty": "Ükski programm ei tohi sinu eest tegutseda.",

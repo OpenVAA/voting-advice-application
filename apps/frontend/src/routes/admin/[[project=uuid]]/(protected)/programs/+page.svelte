@@ -6,7 +6,7 @@
 - Beside the buttons, says that an answer is being sent, that it could not be sent, or that it was sent. An answer that was sent takes the buttons away and the focus to the page's heading, since a program that is an installed app opens and leaves this page in place.
 - A user whose access is to the whole deployment, or to no project's content, is told why no program can be allowed, and can only refuse.
 - With a request that is gone or could not be read, says so.
-- Without one, lists the programs the user allows, each with its projects and whether it may change them, the projects that have connected programs switched off named apart, and a button that asks first and then removes it. The focus the removal takes away goes to the page's heading, above its outcome.
+- Without one, lists the programs the user allows, each with its projects and whether it may change them, the projects that have connected programs switched off named apart, or that it must be connected again because it was allowed without a second factor, and a button that asks first and then removes it. The focus the removal takes away goes to the page's heading, above its outcome.
 - Sends `adminProgram_answered` with the `action`: `allow`, with the `access` chosen, or `deny` as the answer is sent, `remove` once a removal has landed.
 - The program's name is text of its own choosing, so the page says so, and it wraps anywhere.
 - The answer to a request leaves the site for the program's own address.
@@ -221,7 +221,9 @@
           <li class="gap-md flex flex-wrap items-center justify-between wrap-anywhere">
             <div>
               <p class="font-bold">{program.name}</p>
-              {#if reached.length}
+              {#if program.access?.mustAllowAgain && program.access.projects.length}
+                <p class="text-sm">{t('adminApp.programs.list.mustAllowAgain')}</p>
+              {:else if reached.length}
                 <p class="text-sm">
                   {t(
                     program.access?.canChange ? 'adminApp.programs.list.canChange' : 'adminApp.programs.list.canRead',

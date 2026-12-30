@@ -15,6 +15,7 @@ import {
   ownedExternalId,
   UI_NAME_MARKER
 } from './adminQuestionsData';
+import { rpcAs, signInWithPassword } from './authApi';
 import { freshInvitationAddress, freshPassword } from './invitationConstants';
 import { SupabaseAdminClient } from './supabaseAdminClient';
 import type { Persona } from '../fixtures/admin/adminContestants.fixture';
@@ -145,6 +146,26 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
 
     async removeAdmins(): Promise<void> {
       await admin.removeUsersByEmailPrefix(ADMIN_QUESTIONS_ADDRESS_PREFIX);
+    },
+
+    /**
+     * Store drafts of a language model on a question in one locale, in the administrator's own session: the drafts are kept where the service role does not write. They go with the question.
+     *
+     * @param drafts - The lists written, by `arguments`, `infoSections` and `terms`.
+     */
+    async saveAiDrafts(
+      persona: Persona,
+      questionId: string,
+      locale: string,
+      drafts: Record<string, Array<Record<string, unknown>>>
+    ): Promise<void> {
+      const { accessToken } = await signInWithPassword(persona);
+      const { status } = await rpcAs(
+        'save_question_ai_drafts',
+        { p_question_id: questionId, p_locale: locale, p_drafts: drafts },
+        accessToken
+      );
+      if (status >= 300) throw new Error(`${STEP}: save_question_ai_drafts answered ${status}`);
     },
 
     async adminsLeft(): Promise<number> {

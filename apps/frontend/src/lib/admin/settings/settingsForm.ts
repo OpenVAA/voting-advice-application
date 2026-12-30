@@ -54,7 +54,8 @@ export type RegistrationValue = Partial<Record<ServedEntityType, { registrationM
 /** The value of a `cardContents` field. */
 export type CardContentsValue = Array<string | QuestionInCardContent>;
 
-const EmailSchema = z.email().max(254);
+/** An email address as the settings take it. */
+export const EmailSchema = z.email().max(254);
 
 /**
  * Read a form of settings: check every changed value and tell the stored members a save changes. A value that the form left as it was is not checked, so that a setting stored by other means never keeps another one from being saved.
@@ -196,6 +197,7 @@ function readSetting(
     case 'text':
     case 'url':
     case 'email':
+    case 'date':
     case 'senderName': {
       if (posted !== null && typeof posted !== 'string') return { code: 'invalid' };
       const text = posted?.trim() ?? '';
@@ -205,6 +207,7 @@ function readSetting(
         type === 'text' ||
         (type === 'url' && /^https?:\/\/\S+$/i.test(text)) ||
         (type === 'email' && EmailSchema.safeParse(text).success) ||
+        (type === 'date' && z.iso.date().safeParse(text).success) ||
         (type === 'senderName' && isMailSenderName(text));
       return valid ? { value: text } : { code: 'invalid' };
     }

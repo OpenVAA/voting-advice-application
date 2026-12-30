@@ -14,7 +14,7 @@ import type { ColumnMapping, ListCriterion, ListField, ListRow, ListTable } from
 export function guessMapping(header: ReadonlyArray<string>): ColumnMapping {
   const headers = header.map(textKey);
   const mapping: ColumnMapping = {};
-  const taken = new Set<number>();
+  const taken = new Set<number>(headers.flatMap((text, index) => (holdsIdentityCodes(text) ? [index] : [])));
   // A header that is the word itself goes before one that holds it.
   for (const fits of [
     (text: string, word: string) => text === word,
@@ -43,7 +43,7 @@ const PERSON_FIELDS = [
   'last_name'
 ] as const satisfies ReadonlyArray<ListField>;
 
-/** A date or an identity code: digits, and no words between them. */
+/** A date or a personal number: digits, and no words between them. */
 const PERSONAL_NUMBER = /\d[\d./ -]{4,}\d/;
 
 /**
@@ -52,7 +52,9 @@ const PERSONAL_NUMBER = /\d[\d./ -]{4,}\d/;
 export function isHeaderRow(header: ReadonlyArray<string>): boolean {
   const mapping = guessMapping(header);
   return (
-    PERSON_FIELDS.some((field) => mapping[field] !== undefined) && !header.some((text) => PERSONAL_NUMBER.test(text))
+    (PERSON_FIELDS.some((field) => mapping[field] !== undefined) ||
+      header.some((text) => holdsIdentityCodes(textKey(text)))) &&
+    !header.some((text) => PERSONAL_NUMBER.test(text))
   );
 }
 
@@ -67,7 +69,7 @@ export function criteriaOf(mapping: ColumnMapping): Array<ListCriterion> {
 
 /** Whether the list tells candidates apart: by an identifier other than the birth date, or by the name. */
 export function identifiesPeople(criteria: ReadonlyArray<ListCriterion>): boolean {
-  return criteria.some((criterion) => ['identity_code', 'other', 'external_id', 'name'].includes(criterion));
+  return criteria.some((criterion) => ['other', 'external_id', 'name'].includes(criterion));
 }
 
 /** The mapping as it is remembered for the next list: the header's text by field. */
@@ -94,7 +96,12 @@ export function columnsOf(
   return Object.keys(mapping).length ? mapping : undefined;
 }
 
-/** The rows of a list, with its dates in one notation. A birth date that is none is left as it was written, and matches nobody. */
+/** Whether a cell of the birth date column is an age in full years. */
+export function isAge(text: string): boolean {
+  return /^\d{1,3}$/.test(text.trim());
+}
+
+/** The rows of a list, with its dates in one notation. A birth date that is none is left as it was written: an age is looked up as one, and anything else matches nobody. */
 export function rowsOf({ rows }: ListTable, mapping: ColumnMapping): Array<ListRow> {
   function cell(row: Array<string>, field: ListField): string | undefined {
     const column = mapping[field];
@@ -110,7 +117,6 @@ export function rowsOf({ rows }: ListTable, mapping: ColumnMapping): Array<ListR
       name: cell(row, 'name') ?? `${first_name} ${last_name}`.trim(),
       ...(last_name && { parts: { first_name, last_name } }),
       identifiers: {
-        ...(mapping.identity_code !== undefined && { identity_code: cell(row, 'identity_code') }),
         ...(birthDate !== undefined && { birth_date: dates[index] ?? birthDate }),
         ...(mapping.other !== undefined && { other: cell(row, 'other') })
       },
@@ -122,21 +128,23 @@ export function rowsOf({ rows }: ListTable, mapping: ColumnMapping): Array<ListR
   });
 }
 
+/** Words of a header that holds personal identity codes. Such a column is given to no field by the guess: identity codes are not kept, so they would match nobody, and they need not leave the file. */
+const IDENTITY_CODE_WORDS: ReadonlyArray<string> = [
+  'hetu',
+  'henkilotunnus',
+  'henkilotunniste',
+  'personbeteckning',
+  'personnummer',
+  'isikukood',
+  'cpr',
+  'identity code',
+  'personal id',
+  'national id',
+  'social security'
+];
+
 /** Words of a header that tell its field, as `textKey` gives them, in the languages of the lists there are. A header that holds one of them is guessed; the first field that fits wins. */
 const HEADER_WORDS: Readonly<Record<ListField, ReadonlyArray<string>>> = {
-  identity_code: [
-    'hetu',
-    'henkilotunnus',
-    'henkilotunniste',
-    'personbeteckning',
-    'personnummer',
-    'isikukood',
-    'cpr',
-    'identity code',
-    'personal id',
-    'national id',
-    'social security'
-  ],
   birth_date: [
     'syntymaaika',
     'syntymapaiva',
@@ -148,7 +156,12 @@ const HEADER_WORDS: Readonly<Record<ListField, ReadonlyArray<string>>> = {
     'sunnikuupaev',
     'naissance',
     'geburtsdatum',
-    'dob'
+    'dob',
+    'ika',
+    'age',
+    'alder',
+    'vanus',
+    'alter'
   ],
   external_id: ['external id', 'ulkoinen tunniste'],
   symbol: [
@@ -218,6 +231,11 @@ const HEADER_WORDS: Readonly<Record<ListField, ReadonlyArray<string>>> = {
   name: ['nimi', 'name', 'namn', 'navn', 'nom', 'ehdokas', 'candidate', 'kandidat', 'kandidaat', 'candidat'],
   other: ['id', 'tunniste', 'identifier', 'tunnus']
 };
+
+/** Whether a header, as `textKey` gives it, names a column of personal identity codes. */
+function holdsIdentityCodes(text: string): boolean {
+  return IDENTITY_CODE_WORDS.some((word) => ` ${text} `.includes(` ${word} `));
+}
 
 /** The order the fields are guessed in: the more particular words first. */
 const GUESS_ORDER = Object.keys(HEADER_WORDS) as Array<ListField>;

@@ -239,27 +239,75 @@ describe('SupabaseAdminWriter', () => {
     });
   });
 
-  describe('updateQuestionLocale', () => {
-    it("calls merge_question_custom_data_locale with the locale and that locale's lists", async () => {
+  describe('the drafts of a language model', () => {
+    const VERSION = '2026-01-01T00:00:00.123456+00:00';
+
+    it("saves one locale's lists as drafts and throws on a refusal", async () => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
       const terms = [{ triggers: ['VAA'], content: 'Vaalikone' }];
 
-      const result = await writer.updateQuestionLocale({ id: 'q1', locale: 'fi', data: { customData: { terms } } });
+      await writer.saveQuestionAiDrafts({ id: 'q1', locale: 'fi', drafts: { terms } });
 
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('merge_question_custom_data_locale', {
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('save_question_ai_drafts', {
         p_question_id: 'q1',
         p_locale: 'fi',
-        p_patch: { terms }
+        p_drafts: { terms }
       });
-      expect(result).toEqual({ type: 'success' });
+
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'not allowed' } });
+      await expect(writer.saveQuestionAiDrafts({ id: 'q1', locale: 'fi', drafts: { terms } })).rejects.toThrow(
+        'saveQuestionAiDrafts: not allowed'
+      );
     });
 
-    it('throws on RPC error', async () => {
-      mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'RPC failed' } });
+    it("lists the project's drafts with each question's name and version", async () => {
+      const drafts = { terms: { fi: [{ triggers: ['VAA'], content: 'Vaalikone', ai: { approved: false } }] } };
+      mockSupabase.rpc.mockResolvedValue({
+        data: [{ question_id: 'q1', question_name: { fi: 'Kysymys' }, version: VERSION, drafts }],
+        error: null
+      });
 
-      await expect(
-        writer.updateQuestionLocale({ id: 'q1', locale: 'fi', data: { customData: { arguments: [] } } })
-      ).rejects.toThrow('updateQuestionLocale: RPC failed');
+      await expect(writer.listQuestionAiDrafts()).resolves.toEqual({
+        type: 'success',
+        questions: [{ questionId: 'q1', name: { fi: 'Kysymys' }, version: VERSION, drafts }]
+      });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('list_question_ai_drafts', { p_project_id: TEST_PROJECT_ID });
+    });
+
+    it.each([
+      ['a refusal', { data: null, error: { code: '42501', message: 'not allowed' } }],
+      ['an answer of another shape', { data: [{ question_id: 'q1', drafts: [] }], error: null }]
+    ])('answers a failure to list for %s', async (_, reply) => {
+      mockSupabase.rpc.mockResolvedValue(reply);
+      const { result } = await withCapturedLogs(() => writer.listQuestionAiDrafts());
+      expect(result).toEqual({ type: 'failure' });
+    });
+
+    it.each([
+      [null, 'success'],
+      [{ code: 'OV007', message: 'stale' }, 'changed'],
+      [{ code: '42501', message: 'not allowed' }, 'failure']
+    ])('resolves the drafts of one list and locale at the version read: %j is %s', async (error, type) => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error });
+
+      const { result } = await withCapturedLogs(() =>
+        writer.resolveQuestionAiDrafts({
+          id: 'q1',
+          locale: 'fi',
+          list: 'terms',
+          decision: 'approve',
+          expectedVersion: VERSION
+        })
+      );
+
+      expect(result).toEqual({ type });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('resolve_question_ai_drafts', {
+        p_question_id: 'q1',
+        p_locale: 'fi',
+        p_list: 'terms',
+        p_decision: 'approve',
+        p_expected_version: VERSION
+      });
     });
   });
 

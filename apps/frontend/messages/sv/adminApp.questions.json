@@ -347,6 +347,8 @@
         "longText": "Långt svar",
         "longTextHint": "Visa en ruta med flera rader för svaret.",
         "maxlength": "Största längd (tecken)",
+        "maxUploadBytes": "Största filstorlek (byte)",
+        "maxUploadBytesHint": "Ett heltal från 1048576 (1 MB) till 20971520 (20 MB). Lämna tomt för att tillåta filer upp till 20 MB.",
         "min": "Lägsta värde",
         "max": "Högsta värde",
         "rangeHint": "Ange båda för att använda frågan i matchningen.",

@@ -1,7 +1,8 @@
+import { AI_WRITTEN_LISTS } from '@openvaa/app-shared';
 import { QUESTION_INFO_OPERATION } from '@openvaa/question-info';
 import { z } from 'zod';
 import { NOT_PREVIEWED } from './notPreviewed';
-import { IdSchema } from '../schemas';
+import { IdSchema, VersionSchema } from '../schemas';
 import type { CommandRegistry } from '../command.type';
 
 const programUse = { tool: false, reason: 'The request stays open for the minutes the job takes.' } as const;
@@ -14,7 +15,7 @@ const JobSchema = z.strictObject({
   language: z.string().min(1)
 });
 
-/** The Commands on the jobs a language model does. */
+/** The Commands on the jobs a language model does and on the drafts they write. */
 export const JOB_COMMANDS = {
   condenseArguments: {
     description: 'Have the arguments of the candidates on an election’s questions condensed by a language model.',
@@ -38,5 +39,20 @@ export const JOB_COMMANDS = {
     payload: z.strictObject({ id: z.string().min(1).optional() }),
     effect: 'change',
     programUse: { tool: false, reason: NOT_PREVIEWED }
+  },
+  reviewAiDrafts: {
+    description:
+      'Approve or discard the unapproved texts of one kind that a language model wrote for a question in one language.',
+    payload: z.strictObject({
+      questionId: IdSchema,
+      /** The language the texts are in. */
+      language: z.string().min(1),
+      kind: z.enum(AI_WRITTEN_LISTS),
+      /** The version of the question's drafts the texts were read at. */
+      expectedVersion: VersionSchema,
+      decision: z.enum(['approve', 'discard'])
+    }),
+    effect: 'change',
+    programUse: { tool: false, reason: 'Only a person approves a text a language model wrote.' }
   }
 } as const satisfies CommandRegistry;

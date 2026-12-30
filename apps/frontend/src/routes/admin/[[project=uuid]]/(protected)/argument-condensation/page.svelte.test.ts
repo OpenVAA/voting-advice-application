@@ -24,6 +24,7 @@ const runCommand = vi.fn();
 const context = {
   t,
   commands: fakeAdminCommands(runCommand),
+  getRoute: { current: ({ route, group }: { route: string; group: string }) => `/${route}/${group}` },
   jobs: { activeJobsByFeature },
   get locale() {
     return 'en';
@@ -51,7 +52,10 @@ vi.mock('#layouts/main/index.ts', () => ({
 }));
 vi.mock('#lib/admin/components/jobs/index.ts', () => ({ FeatureJobs: () => undefined }));
 const languageSelector = vi.hoisted(() => vi.fn());
-vi.mock('#lib/admin/components/languageFeatures/index.ts', () => ({ LanguageSelector: languageSelector }));
+vi.mock('#lib/admin/components/languageFeatures/index.ts', () => ({
+  AiDraftReview: () => undefined,
+  LanguageSelector: languageSelector
+}));
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -68,9 +72,14 @@ afterEach(() => {
  * Mount the page.
  * @param languages - The languages the page's load offers.
  */
-function render(languages: Array<string> = ['en', 'fi']): HTMLElement {
+function render(languages: Array<string> = ['en', 'fi'], noticeOff = false): HTMLElement {
+  return renderWith({ data: { languages, noticeOff } });
+}
+
+/** Mount the page with the given props, which may be reactive. */
+function renderWith(props: { data: { languages: Array<string>; noticeOff?: boolean } }): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
-  const mounted = mount(Page as Component<never>, { target, props: { data: { languages } } as never });
+  const mounted = mount(Page as Component<never>, { target, props: props as never });
   flushSync();
   teardown.push(() => {
     unmount(mounted);
@@ -125,6 +134,18 @@ describe('the argument condensation page', () => {
     expect(languageSelector).not.toHaveBeenCalled();
   });
 
+  it('says that the notice to candidates is off, with a link to the privacy settings, and keeps Generate disabled', () => {
+    const target = render(['en'], true);
+    chooseElection(target);
+    expect(generate(target).getAttribute('aria-disabled')).toBe('true');
+    expect(reasonOf(target)).toContain('adminApp.languageFeatures.generate.reasons.aiProcessingOff');
+    const link = target.querySelector('[data-testid="admin-argument-condensation-privacy-settings"]')!;
+    expect(link.getAttribute('href')).toBe('/AdminAppSettingsGroup/privacy');
+    expect(link.textContent?.trim()).toBe('adminApp.settings.groups.privacy.title');
+    generate(target).click();
+    expect(runCommand).not.toHaveBeenCalled();
+  });
+
   it('says that an election is needed while none is chosen', () => {
     const target = render();
     expect(languageSelector).toHaveBeenCalledOnce();
@@ -154,6 +175,22 @@ describe('the argument condensation page', () => {
       questionIds: [],
       language: expect.any(String)
     });
+  });
+
+  it('keeps a chosen language when the page data is loaded again', async () => {
+    const props = $state({ data: { languages: ['en', 'fi'] } });
+    const target = renderWith(props);
+    chooseElection(target);
+    const selector = languageSelector.mock.lastCall![1] as { selected: string };
+    expect(selector.selected).toBe('en');
+    selector.selected = 'fi';
+    props.data = { languages: ['en', 'fi'] };
+    flushSync();
+    runCommand.mockResolvedValueOnce({ type: 'success', data: { type: 'done' } });
+    generate(target).click();
+    await vi.waitFor(() =>
+      expect(runCommand).toHaveBeenLastCalledWith('condenseArguments', expect.objectContaining({ language: 'fi' }))
+    );
   });
 
   it('says that a job is running while one is', () => {

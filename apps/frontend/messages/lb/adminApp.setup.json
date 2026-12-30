@@ -9,6 +9,7 @@
       "types": "Wien untrëtt",
       "constituencies": "Walbezierker",
       "registration": "Wien d’Froe beäntwert",
+      "privacy": "Dateschutzinformatiounen",
       "summary": "Kontrolléiert d’Äntwerten"
     },
     "languages": {
@@ -50,6 +51,9 @@
       "hint": "Si äntwere selwer an der Kandidaten-App. Wielt keen, wann Dir d’Äntwerte selwer agitt: d’Kandidaten-App ass dann zou.",
       "noBankId": "D’Umeldung mat Bank-ID gëtt net ugebueden, well se an dëser Installatioun net a Betrib ass."
     },
+    "privacy": {
+      "hint": "D’Dateschutzsäite ginn op Basis vun Ären Astellunge geschriwwen. Nëmmen dës zwou Informatioune kënnen net ofgeleet ginn. Dir kënnt se elo eidel loossen a spéider an den Astellungen ausfëllen, zesumme mat deenen aneren Dateschutzinformatiounen."
+    },
     "summary": {
       "defaultLanguage": "{language} (Standard)",
       "heldIn": "Ofgehalen an",
@@ -73,6 +77,7 @@
       "nested": "Wielt fir all méi klenge Walbezierk dee méi groussen, zu deem en gehéiert.",
       "questions": "Schreift d’Froen a verëffentlecht se.",
       "contestants": "Setzt d’Parteien an d’Kandidate mat hire Kandidaturen derbäi.",
+      "privacy": "Gitt un, wien fir déi perséinlech Donnéeë verantwortlech ass. D’Dateschutzsäite vun den Appe fir Wieler a Kandidaten nennen en.",
       "change": "D’Äntwerten änneren",
       "workbook": "Dir kënnt och alles hei uewen an engem eenzege Excel-Workbook ausfëllen. Et ass fir dëse Projet gemaach: exportéiert et, fëllt et aus an importéiert et."
     },

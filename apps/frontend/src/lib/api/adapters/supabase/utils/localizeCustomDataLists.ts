@@ -3,7 +3,7 @@ import { pickLocalized } from '@openvaa/core';
 import type { PickLocalizedOptions } from '@openvaa/core';
 
 /**
- * The question `custom_data` keys that may be stored keyed by locale, each with the guard its value in one locale passes. `merge_question_custom_data_locale` writes one locale of the lists.
+ * The question `custom_data` keys that may be stored keyed by locale, each with the guard its value in one locale passes. `resolve_question_ai_drafts` writes one locale of a list when an administrator approves a language model's texts.
  */
 const LOCALIZED_KEYS = {
   arguments: Array.isArray,
@@ -27,8 +27,8 @@ export function localizeCustomDataLists(
     if (!(key in result)) continue;
     const stored = result[key];
     const value = isValid(stored) ? stored : isPlainObject(stored) ? pickLocalized(stored, options) : undefined;
-    if (isValid(value)) result[key] = value;
-    else delete result[key];
+    if (!isValid(value)) delete result[key];
+    else result[key] = value;
   }
   return result;
 }

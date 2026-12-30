@@ -407,7 +407,10 @@ test.describe('a mailed link on the confirm page', () => {
   test.describe('in a browser without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
 
-    test('the page shows one Continue, and pressing it signs in', async ({ page, invitationFlow }) => {
+    test('the page shows one Continue, and pressing it ends on the login page with the auth error, signed out', async ({
+      page,
+      invitationFlow
+    }) => {
       const user = await invitationFlow.createUserWithPassword({ acceptTermsOfUse: true });
       await invitationFlow.seedProjectInvitation('editor', user.email, { confirmEntity: true });
       const request = await invitationFlow.askForLink({ email: user.email, locale: 'en' });
@@ -420,11 +423,11 @@ test.describe('a mailed link on the confirm page', () => {
 
       await continueButtons.click();
 
-      await expect(page).toHaveURL(new RegExp(`${contestantListAddress()}$`), {
+      // The token is in the link's fragment, which only a script can put into the form.
+      await expect(page).toHaveURL(/\/contestant\/login\?errorMessage=authError/, {
         timeout: ADMIN_LOGIN_REDIRECT_TIMEOUT
       });
-      expect(await signedInAddress(page), 'the account the browser is signed in to').toBe(user.email);
-      expect(await invitationFlow.grantRowsOf(user.email)).toEqual([invitationFlow.projectGrant('editor')]);
+      expect(await invitationFlow.grantRowsOf(user.email), 'the grants the invitation promised').toEqual([]);
     });
   });
 });

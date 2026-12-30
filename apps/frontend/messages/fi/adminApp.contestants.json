@@ -18,7 +18,6 @@
       "privileged": "Tällä tilillä on laajempi pääsy kuin ehdokkaalla, tai kutsu siihen, joten sitä ei voi muuttaa täällä.",
       "signInMethod": "Kirjautumistapa",
       "identifiers": {
-        "identity_code": "Henkilötunnus",
         "birth_date": "Syntymäaika",
         "other": "Muu tunniste"
       }

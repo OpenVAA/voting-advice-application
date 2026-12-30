@@ -2,14 +2,14 @@
   "privacy": {
     "analytics": {
       "content": {
-        "free": "Dës Applikatioun sammelt Notzungsdaten, ouni Iech extra ze froen. Si ëmfaassen Är Äntwerten op d’Froen, eng eventuell Wichtegkeet, déi Dir enger Fro gitt, d’Zäit, déi Dir an der Applikatioun verbréngt, an d’Resultater, déi Dir kuckt. All Evenement, dat eng Äntwert oder eng Preferenz verréit, huet keen Identifiant, deen et mat engem aneren Evenement deelt, an och d’Säitenopruffer hunn keen. Wéi all anert Evenement hält et awer d’Zäit fest, wou et geschitt ass. D’Donnéeë ginn iwwer de Server vun dësem Site selwer geschéckt, deen weder Är Netzwierkadress nach d’Identifikatioun vun Ärem Browser weidergëtt. Doriwwer gëtt näischt op Ärem Apparat gespäichert.",
+        "free": "Dës Applikatioun sammelt Notzungsdaten, ouni Iech extra ze froen. Si ëmfaassen Är Äntwerten op d’Froen, eng eventuell Wichtegkeet, déi Dir enger Fro gitt, d’Zäit, déi Dir an der Applikatioun verbréngt, an d’Resultater, déi Dir kuckt. All Evenement, dat eng Äntwert oder eng Preferenz verréit, huet keen Identifiant, deen et mat engem aneren Evenement deelt, an och d’Säitenopruffer hunn keen. Wéi all anert Evenement hält et awer d’Zäit fest, wou et geschitt ass, op déi voll Stonn ofgerënnt. D’Donnéeë ginn iwwer de Server vun dësem Site selwer geschéckt, deen weder Är Netzwierkadress nach d’Identifikatioun vun Ärem Browser weidergëtt. Doriwwer gëtt näischt op Ärem Apparat gespäichert. Wann Dir d’Applikatioun mat engem Fuerschungslink opgemaach hutt, gitt Dir fir d’éischt gefrot, a wann Dir refuséiert, gëtt näischt anescht wéi d’Zuel vun de Säitenopruffer gesammelt.",
         "gated": "Notzungsdaten gi just gesammelt, wann Dir domat averstanen sidd. Si ëmfaassen Är Äntwerten op d’Froen, eng eventuell Wichtegkeet, déi Dir enger Fro gitt, d’Zäit, déi Dir an der Applikatioun verbréngt, an d’Resultater, déi Dir kuckt. D’Evenementer vun engem Besuch ginn héchstens duerch en Identifiant verbonnen, deen nëmmen am Späicher vun der Säit gehale gëtt a verschwënnt, wann d’Säit nei geluede oder zougemaach gëtt. D’Donnéeë ginn iwwer de Server vun dësem Site selwer geschéckt, deen weder Är Netzwierkadress nach d’Identifikatioun vun Ärem Browser weidergëtt. Doriwwer gëtt näischt op Ärem Apparat gespäichert ausser Ärer Wiel. Eng Wiel, déi an dësem Browser gemaach gëtt, gëllt fir deen Deel vun der Applikatioun, an deem se gemaach gouf: d’Applikatioun fir Kandidaten a Parteien huet hir eege Wiel, an d’Wieler-Applikatioun an d’Administratiouns-Applikatioun deelen eng aner. Dir kënnt se allebéid op der Dateschutz-Säit änneren."
       },
       "gpc": "Wann Äre Browser d’Signal Global Privacy Control schéckt, gëtt näischt gesammelt, och net d’Zielung vun de Säitenopruffer, an Dir gitt net gefrot. Et gëtt näischt gespäichert, fir sech un d’Signal ze erënneren.",
       "pageviews": "D’Säitenopruffer ginn och gezielt, wann keng aner Notzungsdate gesammelt ginn: wéi eng Zort Säit opgemaach gouf, a wéi enger Sprooch a wéi laang. Dës Donnéeë weisen awer zum Beispill net, wéi enger Partei oder wéi engem Kandidat seng Informatioune gekuckt goufen. Dës Zielung huet keen Identifiant.",
       "survey": "Wann Dir d’Benotzer-Ëmfro opmaacht, gëtt den Identifiant vum Besuch un de Link vun der Ëmfro ugehaang, sou datt Är Äntwerten an der Ëmfro mat den Notzungsdate vun dësem Besuch verbonne kënne ginn.",
       "testCondition": "Dëse Besuch ass Deel vun enger Studie, an där Gruppe vu Besucher d’Applikatioun mat ënnerschiddlechen Astellunge gesinn. Den Numm vun Ärem Grupp geet mat all den Notzungsdaten, déi dës Applikatioun schéckt, awer net mat der Zielung vun de Säitenopruffer. E gëtt an dësem Browser-Tab gehalen, bis den Tab zougemaach gëtt.",
-      "trackingId": "Dëse Browser-Tab hält en Identifiant fir d’Fuerschung aus dem Link, mat deem d’Applikatioun opgemaach gouf. E gëtt gehale bis den Tab zougemaach gëtt, geet mat all Notzungsevenement, dat dës Applikatioun schéckt, och mat deenen, déi Är Äntwerten opdecken, a gëtt un de Link vun der Benotzer-Ëmfro ugehaang, wann d’Ëmfro en ufrot.",
+      "trackingId": "Dëse Browser-Tab hält en Identifiant fir d’Fuerschung aus dem Link, mat deem d’Applikatioun opgemaach gouf. E gëtt gehale bis den Tab zougemaach gëtt. E geet mat den Notzungsevenementer, déi dës Applikatioun schéckt, och mat deenen, déi Är Äntwerten opdecken, eréischt nodeems Dir der Sammlung vun Notzungsdaten zougestëmmt hutt, a gëtt un de Link vun der Benotzer-Ëmfro ugehaang, wann d’Ëmfro en ufrot.",
       "title": "Analysen"
     },
     "answerSaving": {
@@ -100,6 +100,28 @@
       },
       "title": "Notzungsdaten"
     },
-    "visitCount": "D’Applikatioun ka zielen, wéi oft se besicht gëtt, egal wat Dir iwwer d’Notzungsdate wielt. Nëmmen d’Zuel gëtt gespäichert, näischt iwwer Iech. E Cookie, deen näischt iwwer Iech enthält, verhält, datt d’Visite gezielt gouf, bis de Browser zougemaach gëtt."
+    "visitCount": "D’Applikatioun ka zielen, wéi oft se besicht gëtt, egal wat Dir iwwer d’Notzungsdate wielt. Nëmmen d’Zuel gëtt gespäichert, näischt iwwer Iech. E Cookie, deen näischt iwwer Iech enthält, verhält, datt d’Visite gezielt gouf, bis de Browser zougemaach gëtt.",
+    "aiProcessing": {
+      "title": "Kënschtlech Intelligenz",
+      "content": "Den Editeur benotzt an dëser Applikatioun Tools mat kënschtlecher Intelligenz. D’Kommentaren, déi Dir zu Ären Äntwerte schreift, kënne vun engem Sproochmodell veraarbecht ginn, zum Beispill fir Zesummefaassunge vun den Argumenter fir a géint eng Fro ze erstellen. E Mënsch iwwerpréift, wat d’Tools produzéieren, ier et gewise gëtt."
+    },
+    "details": {
+      "controllerTitle": "Wien ass fir Är Date verantwortlech",
+      "controller": "{name} ass de Verantwortleche fir d’Veraarbechtung vun de perséinlechen Daten, déi dës Applikatioun veraarbecht.",
+      "contact": "Froen iwwer Är perséinlech Date kënnt Dir un {email} schécken.",
+      "officer": "Dateschutzbeoptraagten: {officer}.",
+      "processorsTitle": "Wien veraarbecht d’Date fir den Editeur",
+      "hosting": "D’Date ginn an den Hosting- an Datebankservicer gespäichert, op deenen dëse Site leeft.",
+      "mail": "En E-Mail-Service liwwert d’Messagen, déi d’Applikatioun schéckt.",
+      "analytics": "En Analysservice kritt d’Notzungsdaten, déi op dëser Säit beschriwwe sinn.",
+      "identity": "Wann Dir Iech mat der Bankidentifikatioun umellt, bestätegt en Identifikatiounsservice, wien Dir sidd. D’Applikatioun kritt vun him Ären Numm an Äre Gebuertsdatum a späichert se bei Ärem Kont.",
+      "ai": "E Sproochmodell (kënschtlech Intelligenz) veraarbecht d’Froen an d’Kommentaren, déi Kandidaten a Parteien zu hiren Äntwerte schreiwen, fir Entwërf vu Resuméen ze maachen. Eng Persoun kontrolléiert all Resumé, ier e gewise gëtt.",
+      "deletionTitle": "Wéini perséinlech Date geläscht ginn",
+      "deletion": "Vum {date} u läscht den Editeur d’Login-Konte vun de Kandidaten a Parteien, d’Invitatiounen a Messagen, déi hinne geschéckt goufen, an de Feedback, deen iwwer dës Applikatioun ginn ass. Publizéiert Äntwerte bleiwen.",
+      "rightsTitle": "Är Rechter",
+      "rights": "Dir kënnt eng Kopie vun Äre perséinlechen Date froen, se korrigéieren oder läsche loossen an hir Notzung aschränken oder Iech dergéint widdersetzen, andeems Dir un d’Adress uewe schreift.",
+      "authority": "Dir kënnt och eng Plainte bei der Dateschutzautoritéit areechen: {authority}.",
+      "authorityGeneric": "Dir kënnt och eng Plainte bei Ärer Dateschutzautoritéit areechen."
+    }
   }
 }

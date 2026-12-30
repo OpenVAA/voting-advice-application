@@ -322,6 +322,10 @@ const NON_PROJECT_SCOPED_TABLES = {
  * account's. It reads no row of any project and takes no argument, so it is dispositioned by
  * identity.
  *
+ * `get_caller_second_factor` returns, to the signed-in caller alone, whether the caller's account has
+ * a second factor and whether the session owes one. It takes no argument and reads no project row, so
+ * it is dispositioned by identity.
+ *
  * `set_entity_nominations` writes the nominations of the one entity named by its type and id, and the
  * nominations it creates for the entities named as their parents. It takes no project: it runs with
  * the caller's own rights, refuses a caller who does not hold `nomination.edit` on the named entity,
@@ -348,6 +352,11 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `admin_reorder_questions` writes a new order of the categories and questions of one project, and
  * refuses a caller who does not hold `project.edit_questions` on it. It takes the project as a
  * required argument and writes no row outside it, so it is held to check 4.
+ *
+ * `list_question_ai_drafts` reads the unapproved AI drafts of one project's questions and takes the
+ * project as its one required argument, so it is held to check 4. `save_question_ai_drafts` and
+ * `resolve_question_ai_drafts` take a question id: each reads the project from the question's own
+ * row and refuses a caller who does not hold `project.edit_questions` on it.
  *
  * `admin_question_answers_fit` answers, for each submitted question of one project, whether its
  * stored answers fit a submitted type, choices and settings, and returns no row to a caller who does
@@ -445,6 +454,7 @@ const PROJECT_SCOPED_RPCS = {
   get_questions: 'requires p_project_id',
   get_user_entities: 'requires p_project_id',
   get_caller_account_state: 'scoped-by-identity: auth.uid() alone, takes no argument and reads no project row',
+  get_caller_second_factor: 'scoped-by-identity: auth.uid() alone, takes no argument and reads no project row',
   get_entity_user_data: 'requires p_project_id',
   get_entity_nominations: 'requires p_project_id',
   get_nomination_parent_options: 'requires p_project_id',
@@ -458,6 +468,11 @@ const PROJECT_SCOPED_RPCS = {
   admin_pending_tasks: 'requires p_project_id',
   admin_question_answer_counts: 'requires p_project_id',
   admin_reorder_questions: 'requires p_project_id',
+  save_question_ai_drafts:
+    "scoped-by-identity: a question id argument, whose project the body reads from the question's row and authorises with user_can (project.edit_questions)",
+  list_question_ai_drafts: 'requires p_project_id',
+  resolve_question_ai_drafts:
+    "scoped-by-identity: a question id argument, whose project the body reads from the question's row and authorises with user_can (project.edit_questions)",
   admin_question_answers_fit: 'requires p_project_id',
   admin_import_questions: 'requires p_project_id',
   admin_save_structure_row: 'requires p_project_id',
@@ -545,6 +560,9 @@ const PROJECT_SCOPED_RPCS = {
   dismiss_contestant_notice: 'requires p_project_id',
   get_entity_notices: 'requires p_project_id',
   request_entity_name_change: 'requires p_project_id',
+  delete_own_account: "scoped-by-identity: auth.uid() alone; deletes the caller's own account",
+  request_upload_slot:
+    "scoped-by-identity: an entity id argument, whose project the body reads from the entity's row and authorises with storage_path_can",
   claim_invitations: 'requires p_project_id',
   claim_admin_invitations:
     "scoped-by-identity: auth.uid() alone; claims the caller's own project-scope invitations in every project that is not archived",
@@ -552,7 +570,6 @@ const PROJECT_SCOPED_RPCS = {
   upsert_answers: 'scoped-by-identity: entity type + entity id + RLS',
   update_entity_properties: 'scoped-by-identity: entity type + entity id + RLS',
   set_entity_nominations: 'scoped-by-identity: entity type + entity id + RLS',
-  merge_question_custom_data_locale: 'scoped-by-identity: question id + RLS',
   project_open_for_voters: 'requires p_project_id',
   project_default_locale: 'requires p_project_id',
   project_locale_settings: 'requires p_project_id',

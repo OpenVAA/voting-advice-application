@@ -33,7 +33,7 @@ export async function createTestKeySet(opts?: {
   encAlg?: 'RSA-OAEP' | 'RSA-OAEP-256';
   kid?: string;
 }): Promise<TestKeySet> {
-  const encAlg = opts?.encAlg ?? 'RSA-OAEP';
+  const encAlg = opts?.encAlg ?? 'RSA-OAEP-256';
   const kid = opts?.kid ?? 'test-enc-key';
 
   // Generate RS256 signing key pair

@@ -44,7 +44,10 @@ describe('countVoterSession', () => {
     await expect(count()).resolves.toBe(admitted);
     expect(invoke).toHaveBeenCalledExactlyOnceWith(
       'voter-session',
-      expect.objectContaining({ headers: { 'x-identity-callback-secret': 'secret' }, body: { project_id: PROJECT } })
+      expect.objectContaining({
+        headers: { 'x-identity-callback-secret': 'aCFZ06nJCdA2PKxrdsruwbCAiD0i4uvlbzY1GFqUEpU' },
+        body: { project_id: PROJECT }
+      })
     );
     expect(callerMayOnProject).not.toHaveBeenCalled();
   });

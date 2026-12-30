@@ -15,7 +15,8 @@ export function effectiveProjection(
 ): AnalyticsProjection {
   return {
     active: deployment.active && project?.enabled !== false,
-    ...effectiveModes(deployment, project)
+    ...effectiveModes(deployment, project),
+    researchPriorConsent: deployment.researchPriorConsent
   };
 }
 

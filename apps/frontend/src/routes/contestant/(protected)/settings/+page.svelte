@@ -2,7 +2,7 @@
 
 # Contestant app settings page
 
-The signed-in user's own settings page: the account's address, which cannot be edited here, and the form that changes the password. It belongs to the user and not to an entity, so it sits at the app's root and is reached from every state: by a user with no entity, with one and with several alike. The protected layout's gates decide it as they decide every protected page. Return leads to the app's root.
+The signed-in user's own settings page: the account's address, which cannot be edited here, and the form that changes the password, which asks for the current one unless the session began from a mailed link. It belongs to the user and not to an entity, so it sits at the app's root and is reached from every state: by a user with no entity, with one and with several alike. The protected layout's gates decide it as they decide every protected page. Return leads to the app's root.
 
 ### The address
 
@@ -16,7 +16,12 @@ The signed-in user's own settings page: the account's address, which cannot be e
 - "Send again" keeps focus when pressed. While unavailable it is `aria-disabled`, still a tab stop, and its label ends with the seconds left, which also describe it. A polite status region says when a new email has been asked for and when another can be asked for.
 - "Use another email address" moves focus to the address field it shows.
 - A failed save is announced as an alert.
+- A current password that is missing or wrong is said on its own field, which takes focus.
 - The message that the password could not be changed is an alert, and the line that it was changed a status message; both regions are always rendered.
+
+### Deleting the account
+
+- "Delete my account" shows a second button that confirms it, which takes focus, and Cancel. Cancel returns focus to Delete my account. A confirmed deletion removes the account and signs the user out; a refusal, which an account that also administers the service meets, and a deletion that failed are each announced as an alert in their own words, and the buttons stay.
 -->
 
 <script lang="ts">
@@ -39,7 +44,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
   ////////////////////////////////////////////////////////////////////
 
   const contestantCtx = getContestantContext();
-  const { getRoute, registerIdentityProviderAccount, setPassword, t } = contestantCtx;
+  const { deleteAccount, getRoute, logout, registerIdentityProviderAccount, setPassword, t, track } = contestantCtx;
   const { pageStyles } = getLayoutContext();
 
   ////////////////////////////////////////////////////////////////////
@@ -48,6 +53,8 @@ The signed-in user's own settings page: the account's address, which cannot be e
 
   let isNewPasswordValid = $state(false);
   let password = $state('');
+  let currentPassword = $state('');
+  let currentPasswordError = $state<string | undefined>(undefined);
   let passwordSetterRef: { reset: () => void };
   let status = $state<ActionStatus>('idle');
   let validationError = $state<string | undefined>(undefined);
@@ -62,12 +69,25 @@ The signed-in user's own settings page: the account's address, which cannot be e
     }
     status = 'loading';
 
-    const result = await setPassword({ password }).catch((e) => {
+    currentPasswordError = undefined;
+
+    const result = await setPassword({ password, currentPassword: currentPassword || undefined }).catch((e) => {
       log.error(`Error with register: ${e?.message}`);
       return undefined;
     });
 
     if (result?.type !== 'success') {
+      if (result?.type === 'refused') {
+        status = 'idle';
+        currentPasswordError = t(
+          result.reason === 'current-password-wrong'
+            ? 'contestantApp.settings.password.currentWrong'
+            : 'contestantApp.settings.password.currentRequired'
+        );
+        await tick();
+        document.getElementById(currentPasswordId)?.focus();
+        return;
+      }
       status = 'error';
       return;
     }
@@ -75,6 +95,40 @@ The signed-in user's own settings page: the account's address, which cannot be e
     status = 'success';
     // Clear fields on success
     passwordSetterRef?.reset();
+    currentPassword = '';
+  }
+
+  ////////////////////////////////////////////////////////////////////
+  // Handle account deletion
+  ////////////////////////////////////////////////////////////////////
+
+  let deleteStatus = $state<'idle' | 'confirming' | 'deleting' | 'refused' | 'failed'>('idle');
+
+  async function handleStartDelete(): Promise<void> {
+    deleteStatus = 'confirming';
+    await tick();
+    document.getElementById(deleteConfirmId)?.focus();
+  }
+
+  async function handleCancelDelete(): Promise<void> {
+    deleteStatus = 'idle';
+    await tick();
+    document.getElementById(deleteStartId)?.focus();
+  }
+
+  async function handleDelete(): Promise<void> {
+    deleteStatus = 'deleting';
+    const result = await deleteAccount().catch((e) => {
+      log.error(`Error deleting the account: ${e?.message}`);
+      return undefined;
+    });
+    if (result?.type !== 'success') {
+      deleteStatus = result ? 'refused' : 'failed';
+      return;
+    }
+    track('contestantAccount_deleted');
+    // The account is gone, so the sign-out's request may fail: the page leaves for the entry either way.
+    await logout().catch(() => undefined);
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -90,6 +144,9 @@ The signed-in user's own settings page: the account's address, which cannot be e
 
   const uid = $props.id();
   const emailFormId = `${uid}-email-form`;
+  const currentPasswordId = `${uid}-current-password`;
+  const deleteStartId = `${uid}-delete-start`;
+  const deleteConfirmId = `${uid}-delete-confirm`;
   const emailEntryId = `${uid}-email-entry`;
   /** Whether the user chose to give another address in place of the pending one. */
   let changingEmail = $state(false);
@@ -216,6 +273,18 @@ The signed-in user's own settings page: the account's address, which cannot be e
     <div class="gap-md flex flex-col">
       <div class="flex flex-col items-center" data-testid="settings-new-password">
         <!-- bind: keep — PasswordSetter.password is $bindable(''); bind:this is the component reference handleSubmit calls reset() on. Validity and the error message are derived inside the component and arrive through onValidityChange, so neither is bindable. -->
+        <Input
+          bind:value={currentPassword}
+          bind:error={currentPasswordError}
+          type="password"
+          id={currentPasswordId}
+          label={t('contestantApp.settings.password.current')}
+          info={t('contestantApp.settings.password.currentInfo')}
+          name="current-password"
+          autocomplete="current-password"
+          onShadedBg
+          data-testid="settings-current-password"
+          errorTestId="settings-current-password-error" />
         <PasswordSetter
           bind:password
           bind:this={passwordSetterRef}
@@ -251,6 +320,43 @@ The signed-in user's own settings page: the account's address, which cannot be e
           disabled={status === 'success'}
           data-testid="settings-contact-support" />
       </div>
+    </div>
+  </section>
+
+  <section class="mt-lg self-stretch" data-testid="settings-delete-account">
+    <h2 class={subheadingClass}>{t('contestantApp.settings.deleteAccount.title')}</h2>
+    <p class="mx-md">{t('contestantApp.settings.deleteAccount.info')}</p>
+    <div class="mt-md flex flex-col items-center">
+      {#if deleteStatus === 'idle'}
+        <Button
+          id={deleteStartId}
+          onclick={handleStartDelete}
+          color="warning"
+          text={t('contestantApp.settings.deleteAccount.start')}
+          data-testid="settings-delete-account-start" />
+      {:else}
+        <Button
+          id={deleteConfirmId}
+          onclick={handleDelete}
+          variant="main"
+          color="warning"
+          text={t('contestantApp.settings.deleteAccount.confirm')}
+          loading={deleteStatus === 'deleting'}
+          data-testid="settings-delete-account-confirm" />
+        <Button
+          onclick={handleCancelDelete}
+          disabled={deleteStatus === 'deleting'}
+          text={t('common.cancel')}
+          data-testid="settings-delete-account-cancel" />
+      {/if}
+      <LiveErrorMessage
+        class="my-md"
+        message={deleteStatus === 'refused'
+          ? t('contestantApp.settings.deleteAccount.refused')
+          : deleteStatus === 'failed'
+            ? t('contestantApp.settings.deleteAccount.error')
+            : undefined}
+        data-testid="settings-delete-account-error" />
     </div>
   </section>
 

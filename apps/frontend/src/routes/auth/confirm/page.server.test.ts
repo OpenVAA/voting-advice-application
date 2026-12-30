@@ -3,7 +3,7 @@
  *
  * What this file holds:
  *
- * 1. **The load verifies nothing** — it answers the link's `token_hash`, `type` and `next` for the page's form and calls no auth method, and it leads a link with a missing token or type, or of a type nothing mails, to the login page with the auth error.
+ * 1. **The load verifies nothing** — it answers the link's `type` and `next` for the page's form, with the `token_hash` of a link that holds one in its query, and calls no auth method, and it leads a link with a missing type, or of a type nothing mails, to the login page with the auth error.
  * 2. **The action verifies** — it reads the three fields from the posted form, not from the address, and lands the user as the auth callback lands them: verify, claim, refresh, land.
  * 3. **A browser that is signed in** — the load says so and names where Cancel leads, the Admin App's home for a session whose grants in this project open the Admin App alone and the Contestant App's home otherwise, a read of those grants that fails included, and answers no part of the session; the action signs that session out locally before it verifies.
  * 4. **The logout count** — through the real verification, it is withdrawn with the request's event once the verification has set the session: with no session held, after a held session's sign-out that worked, and after a failed one that left no session. A failed sign-out that leaves a session ends on the error page with nothing verified, and it, a failed verification and a post the action refuses keep the count. The withdrawal is replaced; what it removes is asserted in its own test file.
@@ -278,10 +278,17 @@ describe('the confirm page load', () => {
     expect(data).toMatchObject({ tokenHash: 'hash-1', type: 'magiclink', next: null });
   });
 
+  it('answers no token for a link that holds its token in the fragment, which the server does not receive', async () => {
+    const { locals, calls } = requestWith();
+
+    const data = await runLoad({ url: pageUrl('?type=recovery&next=%2Fadmin'), locals });
+
+    expect(data).toMatchObject({ tokenHash: null, type: 'recovery', next: '/admin' });
+    expect(calls).toEqual([]);
+  });
+
   it.each([
     ['no type', '?token_hash=hash-1'],
-    ['no token', '?type=magiclink'],
-    ['an empty token', '?token_hash=&type=magiclink'],
     ['the type invite', '?token_hash=hash-1&type=invite'],
     ['the type signup', '?token_hash=hash-1&type=signup'],
     ['the type email', '?token_hash=hash-1&type=email'],
@@ -297,7 +304,6 @@ describe('the confirm page load', () => {
   });
 
   it.each([
-    ['no token', '?type=magiclink&next=%2Fadmin'],
     ['no type', '?token_hash=hash-1&next=%2Fadmin'],
     ['the type invite', '?token_hash=hash-1&type=invite&next=%2Fadmin']
   ])(
@@ -316,9 +322,7 @@ describe('the confirm page load', () => {
   it('leads a refused link whose next names no app to the Contestant App’s login', async () => {
     const { locals } = requestWith();
 
-    const redirected = await redirectOf(() =>
-      runLoad({ url: pageUrl('?type=magiclink&next=%2Fadmin%2Fjobs'), locals })
-    );
+    const redirected = await redirectOf(() => runLoad({ url: pageUrl('?type=invite&next=%2Fadmin%2Fjobs'), locals }));
 
     expect(redirected.location).toBe(LOGIN_WITH_AUTH_ERROR);
   });

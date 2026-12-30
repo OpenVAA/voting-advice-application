@@ -478,6 +478,27 @@ export type DynamicSettings = {
    */
   admin?: { email: string };
   /**
+   * The publisher's own facts that the privacy pages of the Voter App and the Contestant App show beside what the application generates from its other settings. Every member is optional, and absent unless stored. It is as public as the rest of the project's settings.
+   */
+  privacy?: {
+    /** The organisation responsible for the personal data, the controller. */
+    controllerName?: string;
+    /** The address for questions about personal data. Without it the project's contact address is shown. */
+    contactEmail?: string;
+    /** The data protection officer, as a name, an address or both. */
+    dataProtectionOfficer?: string;
+    /** The name of the data protection authority a complaint goes to. */
+    supervisoryAuthority?: string;
+    /** That authority's web address. */
+    supervisoryAuthorityUrl?: string;
+    /** The companies that process the data for the publisher, in the publisher's own words, shown below the generated list. */
+    processors?: LocalizedString;
+    /** Whether a language model processes candidates' and parties' texts, as the Admin App's AI tools do. The Contestant App's privacy page says so when it is `true`. */
+    aiProcessing?: boolean;
+    /** The day, as `YYYY-MM-DD`, from which the daily clean-up removes the project's invitations, feedback, mailings, contestants' access and the sign-in accounts left with none. Entities and their answers stay. The privacy pages state it. */
+    deleteContestantDataOn?: string;
+  };
+  /**
    * The project's settings of a downstream deployment, an object of arbitrary JSON values the downstream alone defines; absent unless stored. Upstream never reads or writes it and passes it through unchanged. It is as public as the rest of the project's settings, which voters read, so it never holds a secret.
    *
    * A downstream writes it by updating `app_settings.settings` through the signed-in caller's own client under RLS, which allows the update to a holder of `project.edit_app_settings` (project editors hold it too): read the row's `settings` and `updated_at`, replace only the `ext` member of the value read, and update with a filter on the `updated_at` read, so a concurrent write of another member is never overwritten; zero updated rows means the row changed meanwhile, so read it again and retry.

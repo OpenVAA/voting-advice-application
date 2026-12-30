@@ -34,7 +34,7 @@ export async function createTestJwe(
     subject?: string;
   }
 ): Promise<string> {
-  const encAlg = opts?.encAlg ?? 'RSA-OAEP';
+  const encAlg = opts?.encAlg ?? 'RSA-OAEP-256';
   const kid = (keys.encryptionPrivateJWK as { kid?: string }).kid ?? 'test-enc-key';
 
   // Build inner signed JWT

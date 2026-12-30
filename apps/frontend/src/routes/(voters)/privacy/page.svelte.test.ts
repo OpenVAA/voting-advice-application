@@ -100,7 +100,7 @@ vi.mock('#lib/contexts/voter/index.ts', () => ({
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: context.t, darkMode: false })
+  getComponentContext: () => ({ t: context.t, translate: () => '', darkMode: false })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({

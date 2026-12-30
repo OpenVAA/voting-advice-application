@@ -1,0 +1,37 @@
+{
+  "adminApp.secondFactor": {
+    "form": {
+      "checking": "Kontrollimine…",
+      "codeLabel": "Kuuekohaline kood",
+      "confirm": "Jätka",
+      "failed": "Koodi ei õnnestunud kontrollida. Proovi uuesti.",
+      "qrAlt": "QR-kood autentimisrakenduse jaoks",
+      "secretLabel": "Kui sa ei saa koodi skannida, sisesta rakendusse see võti:",
+      "setUpFailed": "Seadistamist ei õnnestunud alustada. Proovi uuesti.",
+      "stepApp": "Ava telefonis autentimisrakendus, näiteks Google Authenticator, Microsoft Authenticator või 1Password.",
+      "stepCode": "Sisesta kuuekohaline kood, mida rakendus näitab.",
+      "stepScan": "Lisa rakendusse konto, skannides seda QR-koodi.",
+      "throttled": "Proovitud on liiga palju koode. Oota hetk ja sisesta siis kood, mida rakendus näitab.",
+      "tryAgain": "Proovi uuesti",
+      "wrongCode": "Kood on vale või liiga vana. Sisesta kood, mida rakendus praegu näitab."
+    },
+    "gate": {
+      "title": "Kaheastmeline sisselogimine",
+      "whySetUp": "Sinu konto vajab sisselogimisel teist sammu: koodi telefoni autentimisrakendusest. Seadista see nüüd, et jätkata.",
+      "whyVerify": "Sisesta kood, mida autentimisrakendus selle konto jaoks näitab."
+    },
+    "page": {
+      "intro": "Kaheastmelise sisselogimisega logid haldusrakendusse sisse parooli ja telefoni autentimisrakenduse koodiga.",
+      "lost": "Kui kaotad telefoni, palu teenuse haldajatel oma konto kaheastmeline sisselogimine lähtestada.",
+      "off": "Kaheastmeline sisselogimine on sinu kontol välja lülitatud. Seadista see siin:",
+      "on": "Kaheastmeline sisselogimine on sinu kontol sisse lülitatud.",
+      "remove": "Lülita kaheastmeline sisselogimine välja",
+      "removeFailed": "Kaheastmelist sisselogimist ei õnnestunud välja lülitada. Proovi uuesti.",
+      "replace": "Seadista uus autentimisrakendus",
+      "requiredInfo": "Sinu kontol peab olema kaheastmeline sisselogimine, seega seda ei saa välja lülitada. Saad autentimisrakenduse välja vahetada: praegune lakkab töötamast ja seadistad kohe uue.",
+      "title": "Kaheastmeline sisselogimine",
+      "turnedOff": "Kaheastmeline sisselogimine on nüüd sinu kontol välja lülitatud.",
+      "turnedOn": "Kaheastmeline sisselogimine on nüüd sinu kontol sisse lülitatud."
+    }
+  }
+}

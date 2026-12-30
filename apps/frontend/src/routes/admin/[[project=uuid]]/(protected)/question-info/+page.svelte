@@ -11,7 +11,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { FeatureJobs } from '#lib/admin/components/jobs/index.ts';
-  import { LanguageSelector } from '#lib/admin/components/languageFeatures/index.ts';
+  import { AiDraftReview, LanguageSelector } from '#lib/admin/components/languageFeatures/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
@@ -19,6 +19,9 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
   import type { TranslationKey } from '#types/index.ts';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
 
   ////////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -250,6 +253,8 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
       {/snippet}
     </FormActions>
   </form>
+
+  <AiDraftReview drafts={data.drafts} />
 
   <!-- Both active and past jobs -->
   <FeatureJobs class="w-full" feature="QuestionInfoGeneration" showFeatureLink={false} />

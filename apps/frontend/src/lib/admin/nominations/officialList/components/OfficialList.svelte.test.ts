@@ -69,7 +69,7 @@ const DATA: OfficialListData = {
   candidates: STORED.map(({ candidate }) => candidate),
   nominations: STORED.map(({ nomination }) => nomination)
 };
-const CSV = 'Name;Personal ID;Party\r\nAnn Oak;010190-901A;Red\r\nBo Oak;020290-902B;Red\r\n';
+const CSV = 'Name;Identifier;Party\r\nAnn Oak;010190-901A;Red\r\nBo Oak;020290-902B;Red\r\n';
 
 let restoreDialogs: () => void;
 let component: ReturnType<typeof mount> | undefined;
@@ -163,7 +163,7 @@ describe('OfficialList', () => {
     expect(mocks.runCommand).not.toHaveBeenCalled();
     await press(byTestId('admin-list-compare'));
     expect(mocks.runCommand.mock.calls).toEqual([
-      ['matchIdentifiers', { kind: 'identity_code', values: ['010190-901A', '020290-902B'] }]
+      ['matchIdentifiers', { kind: 'other', values: ['010190-901A', '020290-902B'] }]
     ]);
     const section = byTestId('admin-list-section-confirmable');
     expect(section.querySelectorAll('[data-testid="admin-list-row"]')).toHaveLength(2);
@@ -196,13 +196,13 @@ describe('OfficialList', () => {
     await upload(CSV);
     await press(byTestId('admin-list-compare'));
     const kept = JSON.stringify({ ...localStorage });
-    expect(kept).toContain('personal id');
+    expect(kept).toContain('identifier');
     expect(kept).not.toMatch(/oak|901A/i);
   });
 
   it('remembers nothing of a file without a header, whose first row is a person', async () => {
     await upload('Di Oak;040490-904D;Red Party\r\nAnn Oak;010190-901A;Red\r\nBo Oak;020290-902B;Red\r\n');
-    await choose(byTestId('admin-list-field-identity_code'), '1');
+    await choose(byTestId('admin-list-field-other'), '1');
     await choose(byTestId('admin-list-field-name'), '0');
     await press(byTestId('admin-list-compare'));
     expect(byTestId('admin-list-summary').textContent).toContain('"rows":"2"');
@@ -273,7 +273,7 @@ describe('OfficialList', () => {
   });
 
   it('keeps a decided text listed, and asks about its rows again once the choice is dropped', async () => {
-    await upload('Name;Personal ID;Party\r\nAnn Oak;010190-901A;Crimson\r\nBo Oak;020290-902B;Red\r\n');
+    await upload('Name;Identifier;Party\r\nAnn Oak;010190-901A;Crimson\r\nBo Oak;020290-902B;Red\r\n');
     await press(byTestId('admin-list-compare'));
     byTestId('admin-list-section-unknown_value');
     await choose(byTestId('admin-list-value-party'), 'red');
@@ -289,7 +289,7 @@ describe('OfficialList', () => {
     props.data = dataOf([nominated('ann', 'Ann', false), waiting], {
       election: { ...DATA.election, parent_required: false }
     });
-    await upload('Name;Personal ID\r\nAnn Oak;010190-901A\r\nBo Oak;020290-902B\r\n');
+    await upload('Name;Identifier\r\nAnn Oak;010190-901A\r\nBo Oak;020290-902B\r\n');
     await press(byTestId('admin-list-compare'));
     expect(byTestId('admin-list-write').textContent).toContain('{"count":1}');
     expect(byTestId('admin-list-waiting').closest('tr')!.textContent).toContain('Bo Oak');
@@ -309,8 +309,8 @@ describe('OfficialList', () => {
   it('lets the list of candidates without an identifier be scrolled by keyboard', async () => {
     await upload(CSV);
     await press(byTestId('admin-list-compare'));
-    await press(byTestId('admin-list-unidentified-identity_code').querySelector('button')!);
-    const region = byTestId('admin-list-unidentified-identity_code').querySelector<HTMLElement>('[role="region"]')!;
+    await press(byTestId('admin-list-unidentified-other').querySelector('button')!);
+    const region = byTestId('admin-list-unidentified-other').querySelector<HTMLElement>('[role="region"]')!;
     expect(region.tabIndex).toBe(0);
     await expectNoAxeViolations(document.body);
   });
@@ -354,7 +354,7 @@ describe('OfficialList', () => {
       })
       .mockResolvedValueOnce({ type: 'success', data: { type: 'applied', written: 500, created: [] } })
       .mockResolvedValueOnce({ type: 'failure', data: { type: 'refused', index: 0, reason: 'changed' } });
-    await upload(`Name;Personal ID;Party\r\n${people.map((id) => `${id} Oak;${id};Red`).join('\r\n')}`);
+    await upload(`Name;Identifier;Party\r\n${people.map((id) => `${id} Oak;${id};Red`).join('\r\n')}`);
     await press(byTestId('admin-list-compare'));
     await press(byTestId('admin-list-write'));
     await press(byTestId('admin-list-write-confirm'));

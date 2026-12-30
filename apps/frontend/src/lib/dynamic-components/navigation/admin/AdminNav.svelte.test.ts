@@ -83,7 +83,8 @@ const { default: ProjectSelectionProbe } = await import('./__tests__/ProjectSele
 /** The upstream items of the signed-in group, as `[href, text]`, in their order. */
 const UPSTREAM_ITEMS: Array<[string, string]> = [
   ['/admin', 'adminApp.common.home'],
-  ...ADMIN_FEATURE_PAGES.map(({ route, titleKey }): [string, string] => [buildRoute(route), titleKey])
+  ...ADMIN_FEATURE_PAGES.map(({ route, titleKey }): [string, string] => [buildRoute(route), titleKey]),
+  ['/admin/second-factor', 'adminApp.secondFactor.page.title']
 ];
 
 const ENTRIES: Array<AdminNavEntry> = [

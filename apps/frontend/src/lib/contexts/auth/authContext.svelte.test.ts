@@ -12,7 +12,10 @@ const { announceLogout, sessionSource, withdrawAnyCount, writer } = vi.hoisted((
   withdrawAnyCount: vi.fn(),
   writer: {
     logout: vi.fn(async () => undefined),
-    setPassword: vi.fn(async () => ({}) as never)
+    setPassword: vi.fn(async () => ({}) as never),
+    enrollSecondFactor: vi.fn(async () => ({ factorId: 'f', qrCode: 'data:,', secret: 's' })),
+    verifySecondFactor: vi.fn(async () => ({ type: 'success' as const })),
+    removeSecondFactor: vi.fn(async () => ({ type: 'success' as const }))
   }
 }));
 
@@ -212,15 +215,30 @@ describe('AuthContextProvider', () => {
     expect(seen).toEqual([false, true]);
   });
 
-  it('offers the session flag, the failure flag, logout, clearLogoutFailure and setPassword, and no other member', () => {
+  it('offers the session flag, the failure flag, logout, clearLogoutFailure, setPassword, deleteAccount and the three functions of the second factor, and no other member', () => {
     const { auth } = setup();
     expect(Object.keys(auth).sort()).toEqual([
       'clearLogoutFailure',
+      'deleteAccount',
+      'enrollSecondFactor',
       'isAuthenticated',
       'logout',
       'logoutFailed',
-      'setPassword'
+      'removeSecondFactor',
+      'setPassword',
+      'verifySecondFactor'
     ]);
+  });
+
+  it('the functions of the second factor survive destructure and forward to a writer', async () => {
+    const { auth } = setup();
+    const { enrollSecondFactor, verifySecondFactor, removeSecondFactor } = auth;
+
+    await expect(enrollSecondFactor()).resolves.toEqual({ factorId: 'f', qrCode: 'data:,', secret: 's' });
+    await expect(verifySecondFactor({ code: '123456', factorId: 'f' })).resolves.toEqual({ type: 'success' });
+    await expect(removeSecondFactor()).resolves.toEqual({ type: 'success' });
+    expect(writer.verifySecondFactor).toHaveBeenCalledExactlyOnceWith({ code: '123456', factorId: 'f' });
+    expect(writer.removeSecondFactor).toHaveBeenCalledOnce();
   });
 
   // Behavior 3 — own-enumerable members survive the `{ ...authContext }` spread (the contestantContext line ~367 contract).

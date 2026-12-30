@@ -2,14 +2,14 @@
 
 # The confirm page between a mailed link and its verification
 
-A mailed link opens this page, which verifies nothing. Its form holds the link's token, type and next path in hidden fields, and Continue posts it to this route's action, which verifies the link and lands the user. So a mail scanner or a prefetcher that only fetches the link spends nothing.
+A mailed link opens this page, which verifies nothing. Its form holds the link's token, type and next path in hidden fields, the token copied from the link's fragment by the script in the head when the form is submitted, and Continue posts it to this route's action, which verifies the link and lands the user. So a mail scanner or a prefetcher that only fetches the link spends nothing.
 
 - The page belongs to neither app and renders under the root layout alone, as the error page does.
 - The sentence under the title says what Continue does for the link's type.
 - In a browser that is signed in, a notice says so and that continuing signs that account out, and Cancel, a link beside Continue, leads back to that account's app. The notice names no account: the page cannot know whose the link is until it is verified.
 - A second press while a post runs sends nothing.
 - On a page with no project a verified link leaves by a full load, so the contexts of the page it leads to start with that project's locales.
-- Continue is never disabled. Until the page has hydrated, a script in the head (`earlySubmitGuard.ts`) cancels the post the browser would make itself, so an early press spends nothing; when the page's scripts fail to load or to start, or JavaScript is off, the browser's own post goes through.
+- Continue is never disabled. Until the page has hydrated, a script in the head (`earlySubmitGuard.ts`) cancels the post the browser would make itself, so an early press spends nothing; when the page's scripts fail to load or to start, the browser's own post goes through. With JavaScript off the token stays in the fragment, and the post ends on the login page with the auth error.
 
 -->
 
@@ -21,7 +21,12 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
   import { t } from '#lib/i18n/index.ts';
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
-  import { EARLY_SUBMIT_GUARD_SCRIPT, GUARDED_FORM_ATTRIBUTE, HYDRATED_FORM_ATTRIBUTE } from './earlySubmitGuard';
+  import {
+    EARLY_SUBMIT_GUARD_SCRIPT,
+    FRAGMENT_FIELD_ATTRIBUTE,
+    GUARDED_FORM_ATTRIBUTE,
+    HYDRATED_FORM_ATTRIBUTE
+  } from './earlySubmitGuard';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -83,7 +88,7 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
       method="POST"
       use:enhance={handleSubmit}
       {...{ [GUARDED_FORM_ATTRIBUTE]: '', [HYDRATED_FORM_ATTRIBUTE]: hydrated ? '' : undefined }}>
-      <input type="hidden" name="token_hash" value={data.tokenHash} />
+      <input type="hidden" name="token_hash" value={data.tokenHash ?? ''} {...{ [FRAGMENT_FIELD_ATTRIBUTE]: '' }} />
       <input type="hidden" name="type" value={data.type} />
       {#if data.next}
         <input type="hidden" name="next" value={data.next} />

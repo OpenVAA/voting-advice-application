@@ -35,6 +35,7 @@
       "required": "Choisissez comment vous souhaitez vous inscrire."
     },
     "passwordValidation": {
+      "contextWord": "Évitez d’utiliser le nom de ce service dans le mot de passe",
       "length": "Au moins {minPasswordLength} caractères",
       "lowercase": "Lettre minuscule",
       "number": "Chiffre",

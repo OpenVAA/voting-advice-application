@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeContentHtml, sanitizeHtml } from './sanitize';
+import { sanitizeAnswerHtml, sanitizeContentHtml, sanitizeHtml } from './sanitize';
 
 describe('sanitizeHtml', () => {
   it('returns an empty string for missing input', () => {
@@ -106,5 +106,47 @@ describe('sanitizeContentHtml', () => {
     sanitizeContentHtml('<a href="https://e.org">x</a>');
     expect(sanitizeHtml('<img src="https://e.org/i.png">')).toContain('<img');
     expect(sanitizeHtml('<a href="https://e.org">x</a>')).toBe('<a href="https://e.org">x</a>');
+  });
+});
+
+const CONTESTANT_PAYLOADS = [
+  '<img src="https://other.example/px.gif">',
+  '<form action="https://other.example"><input type="password" name="p"><button>Sign in</button></form>',
+  '<div style="position:fixed;inset:0;z-index:9999">Cover</div>',
+  '<video src="https://other.example/v.mp4" autoplay></video>'
+];
+
+describe('contestant-written text', () => {
+  it.each(CONTESTANT_PAYLOADS)('loses every element and attribute of %s as profile text', (payload) => {
+    const clean = sanitizeContentHtml(`<p>Hello</p>${payload}`);
+    expect(clean).not.toMatch(/<(img|form|input|button|div|video)\b/);
+    expect(clean).not.toMatch(/style=|other\.example/);
+    expect(clean).toContain('<p>Hello</p>');
+  });
+
+  it('keeps the tag, link and image markup built around an answer', () => {
+    const clean = sanitizeAnswerHtml(
+      '<span class="tag">A</span><a href="https://openvaa.org/x" class="vaa-tag">x</a><img src="https://openvaa.org/i.jpg" alt="An image" data-dark-src="https://openvaa.org/d.jpg">'
+    );
+    expect(clean).toContain('<span class="tag">A</span>');
+    expect(clean).toContain(
+      '<img src="https://openvaa.org/i.jpg" alt="An image" data-dark-src="https://openvaa.org/d.jpg">'
+    );
+    expect(clean).toMatch(/<a [^>]*href="https:\/\/openvaa\.org\/x"[^>]*>x<\/a>/);
+    expect(clean).toMatch(/<a [^>]*class="vaa-tag"/);
+    expect(clean).toMatch(/<a [^>]*rel="noopener noreferrer"/);
+    expect(clean).toMatch(/<a [^>]*target="_blank"/);
+  });
+
+  it.each([
+    '<form action="https://other.example"><input type="password"></form>',
+    '<div style="position:fixed;inset:0">Cover</div>',
+    '<span style="position:fixed">x</span>',
+    '<img src="javascript:alert(1)" onerror="alert(1)">',
+    '<a href="//other.example">x</a>'
+  ])('lets %s add no form, style, handler or unsafe URL to an answer', (payload) => {
+    const clean = sanitizeAnswerHtml(payload);
+    expect(clean).not.toMatch(/<(form|input|div)\b/);
+    expect(clean).not.toMatch(/style=|onerror|javascript:|other\.example/);
   });
 });

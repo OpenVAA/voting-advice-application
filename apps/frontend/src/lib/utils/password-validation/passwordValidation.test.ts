@@ -18,6 +18,16 @@ describe('validatePasswordDetails status', () => {
   test('Should return false for a password containing the username', () => {
     expect(isValidPassword('password123!', 'password')).toBe(false);
   });
+  test.each([
+    ['a product word in any case', 'my-OpenVAA-secret', []],
+    ['a word of the application name', 'kuntavaalit-2029!', ['Kuntavaalit 2029 – Testi']],
+    ['a word of a name with punctuation', 'x9-election-x9', ['The Election/Compass']]
+  ])('Should return false for a password containing %s', (_name, password, words) => {
+    expect(validatePasswordDetails(password, '', words).status).toBe(false);
+  });
+  test('Should not look for context words shorter than four characters', () => {
+    expect(validatePasswordDetails('quiet-brave-vaa-violin', '', ['VAA of us']).status).toBe(true);
+  });
   test('Should return true for a password with every character class', () => {
     expect(isValidPassword('ValidPassword123!')).toBe(true);
   });
@@ -37,10 +47,10 @@ describe('validatePasswordDetails status', () => {
 });
 
 describe('validatePasswordDetails', () => {
-  test('Should enforce only the length and username rules', () => {
+  test('Should enforce only the length, username and context word rules', () => {
     const { details } = validatePasswordDetails('');
     const enforced = Object.keys(details).filter((key) => details[key].enforced);
-    expect(enforced.sort()).toEqual(['length', 'username']);
+    expect(enforced.sort()).toEqual(['contextWord', 'length', 'username']);
   });
   test('Should show the character classes as positive rules that are not enforced', () => {
     const { details } = validatePasswordDetails('');

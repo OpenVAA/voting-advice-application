@@ -413,6 +413,13 @@ export const testIds = {
       subdomain: 'admin-start-subdomain',
       create: 'admin-start-create'
     },
+    secondFactor: {
+      // The second-factor view shown in place of a protected page: its root, the secret a set-up shows as text, the button that confirms a code and the code field's error.
+      gate: 'admin-second-factor-gate',
+      secret: 'second-factor-secret',
+      submit: 'second-factor-submit',
+      error: 'second-factor-error'
+    },
     forgotPassword: {
       // The forgot-password page's root.
       page: 'admin-forgot-password'

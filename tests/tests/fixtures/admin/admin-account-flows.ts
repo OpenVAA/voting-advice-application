@@ -6,7 +6,8 @@
  * Surface:
  *   - `test`   — Playwright test extended with the invitation flow, bound to the spec's own address prefix and to the candidate reserved for the spec, the Admin App's login page, its forgot-password, "email sent" and password-reset pages, and its set-password view; and the Contestant App's forgot-password page and set-password view, where an admin who starts from the Contestant App begins and which such an admin must never be shown, and its login page and entity home, which an admin who also edits a candidate reaches; and the header's Log out, whose sign-out request a test can make fail and whose steps seed and read the Contestant App's drafts.
  *   - `createAdminForgotPasswordPage(page)`, `createAdminEmailSentPage(page)`, `createAdminPasswordResetPage(page)` — the Admin App's three pages, built over the shared screens' fixtures with the Admin App's routes and root test ids, for a scan's reach, which is handed a page and no fixture.
- *   - `recoverPasswordInTheAdminApp(fixtures, email, oldPassword)` — the recovery of an admin with an account and a password, from the Admin App's login to the Admin home, and the sign-ins with the old and the new password after it.
+ *   - `setUpSecondFactor(page)`, `passSecondFactor(page, secret)` — the Admin App's second-factor view, of an account without a factor and of one with it.
+ *   - `recoverPasswordInTheAdminApp(fixtures, email, oldPassword, { secondFactor })` — the recovery of an admin with an account and a password, from the Admin App's login to the Admin home, and the sign-ins with the old and the new password after it.
  *   - `signInThenLoseEveryGrant(fixtures, target, password)` — a user who edits one entity signs in to the Contestant App, a draft of the Contestant App is stored in the browser, and the user's one grant is then removed, so the session's grants open neither app.
  *   - `expect` — re-exported from @playwright/test.
  *
@@ -20,8 +21,10 @@ import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { createAdminSetPasswordGate } from './adminSetPasswordGate.fixture';
 import { ADMIN_ACCOUNT_FLOWS_ADDRESS_PREFIX, ADMIN_FLOWS_CANDIDATE_EXTERNAL_ID } from '../../utils/invitationConstants';
 import { openMailedLink } from '../../utils/mailedLink';
+import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
+import { totpCode } from '../../utils/totp';
 import { createContestantEmailSentPage } from '../contestant/contestantEmailSentPage.fixture';
 import { createContestantEntityHomePage } from '../contestant/contestantEntityHomePage.fixture';
 import { createContestantForgotPasswordPage } from '../contestant/contestantForgotPasswordPage.fixture';
@@ -150,6 +153,7 @@ const RECOVERED_PASSWORD = 'Rec0vered!Adm1n-Tp8w';
  * @param fixtures - The test's invitation flow and the Admin App's pages.
  * @param email - The admin's address.
  * @param oldPassword - The password the admin holds before the recovery.
+ * @param options.secondFactor - Whether the admin owes a second factor: it is then set up before the Admin home and asked for at the next sign-in.
  */
 export async function recoverPasswordInTheAdminApp(
   {
@@ -166,7 +170,8 @@ export async function recoverPasswordInTheAdminApp(
     adminPasswordResetPage: ContestantPasswordResetPageFixture;
   },
   email: string,
-  oldPassword: string
+  oldPassword: string,
+  { secondFactor = false }: { secondFactor?: boolean } = {}
 ): Promise<void> {
   await adminLoginPage.goToPage();
   await adminLoginPage.openForgotPassword();
@@ -179,6 +184,7 @@ export async function recoverPasswordInTheAdminApp(
   await adminPasswordResetPage.expectShown();
   await adminPasswordResetPage.expectAddress(email);
   await adminPasswordResetPage.setPassword(RECOVERED_PASSWORD);
+  const secret = secondFactor ? await setUpSecondFactor(page) : undefined;
   await adminLoginPage.expectAdminHome();
 
   await page.context().clearCookies();
@@ -187,7 +193,45 @@ export async function recoverPasswordInTheAdminApp(
   await adminLoginPage.expectSignInRefused();
   await adminLoginPage.goToPage();
   await adminLoginPage.login(email, RECOVERED_PASSWORD);
+  if (secret) await passSecondFactor(page, secret);
   await adminLoginPage.expectAdminHome();
+}
+
+/**
+ * The Admin App's second-factor view of an account with no factor: the set-up is shown in place of the page, a wrong code is refused, and the app's code is accepted.
+ *
+ * @param page - The page showing the view.
+ * @returns The factor's secret. A credential: it goes into no log, title or assertion.
+ */
+export async function setUpSecondFactor(page: Page): Promise<string> {
+  const gate = page.getByTestId(testIds.admin.secondFactor.gate);
+  await expect(gate).toBeVisible();
+  const submit = gate.getByTestId(testIds.admin.secondFactor.submit);
+  const secret = (await gate.getByTestId(testIds.admin.secondFactor.secret).innerText()).trim();
+  const code = gate.getByLabel(messageOf('adminApp.secondFactor', 'form.codeLabel'));
+  const right = totpCode(secret);
+  await code.fill(right === '000000' ? '000001' : '000000');
+  await submit.click();
+  await expect(gate.getByTestId(testIds.admin.secondFactor.error)).not.toBeEmpty();
+  await code.fill(totpCode(secret));
+  await submit.click();
+  await expect(gate).toBeHidden();
+  return secret;
+}
+
+/**
+ * The Admin App's second-factor view of an account with a factor: no set-up is offered, and the app's code is accepted.
+ *
+ * @param page - The page showing the view.
+ * @param secret - The factor's secret.
+ */
+export async function passSecondFactor(page: Page, secret: string): Promise<void> {
+  const gate = page.getByTestId(testIds.admin.secondFactor.gate);
+  await expect(gate).toBeVisible();
+  await expect(gate.getByTestId(testIds.admin.secondFactor.secret)).toHaveCount(0);
+  await gate.getByLabel(messageOf('adminApp.secondFactor', 'form.codeLabel')).fill(totpCode(secret));
+  await gate.getByTestId(testIds.admin.secondFactor.submit).click();
+  await expect(gate).toBeHidden();
 }
 
 /**
