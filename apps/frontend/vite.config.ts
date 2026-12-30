@@ -19,6 +19,7 @@ import { textCatalog } from './vite.textCatalog.ts';
 // The root `.env` lives two levels above `apps/frontend`. `apps/frontend/package.json` declares `type: module`, so `__dirname` is unavailable here — derive the repo root from `import.meta.url`.
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const appCssPath = fileURLToPath(new URL('./src/app.css', import.meta.url));
+const compiledMessagesDir = fileURLToPath(new URL(`${PARAGLIDE_OPTIONS.outdir}/`, import.meta.url));
 
 export default defineConfig(({ mode }) => {
   // The prefix is the literal variable name: `FRONTEND_PORT` carries no `VITE_` prefix, so Vite's default prefix would match nothing, and the empty-string prefix would pull in every entry of a secrets file. `loadEnv` overlays `process.env` AFTER the parsed file, so a one-off shell prefix (`FRONTEND_PORT=5273 yarn dev`) still overrides a persistent value in the root `.env`.
@@ -59,6 +60,15 @@ export default defineConfig(({ mode }) => {
         }
       },
       sveltekit(kitConfig),
+      {
+        // Every page imports the compiled messages of every locale, megabytes of generated code, and the dev server builds a source map of a module that has none on each request for it. An empty map tells it to send the module as it is.
+        name: 'openvaa:no-source-map-for-compiled-messages',
+        apply: 'serve',
+        enforce: 'post',
+        transform(code, id) {
+          if (id.startsWith(compiledMessagesDir)) return { code, map: { mappings: '' } };
+        }
+      },
       restartOnRootEnv(repoRoot),
       {
         name: 'openvaa:keep-instance-assets-fresh',
