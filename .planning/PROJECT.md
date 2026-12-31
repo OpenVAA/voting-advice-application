@@ -8,11 +8,13 @@ OpenVAA is an open-source framework for building Voting Advice Applications (VAA
 
 A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 
-## Current Milestone (workstream `voter-compare`): v2.27 Voter App — Answering and Comparison
+## Last Shipped (workstream `voter-compare`): v2.27 Voter App — Answering and Comparison
 
-**Goal:** a voter who has reached the results changes and adds answers anywhere they are shown, sees the effect at once, saves the parties and candidates that interest them, and compares those question by question.
+**Status:** ✅ SHIPPED 2026-12-31. 10 phases (330-339), 12 plans. **29/29 requirements satisfied.** Merged into `akita-ship-wip` (PR #1041), not deployed. Milestone-close gate: full E2E `tests/e2e-runs/v339-merged-full` **1499/1499** at `d19f3ddf8`; audit `tech_debt`, no gaps. Archives: `.planning/milestones/v2.27-ROADMAP.md`, `v2.27-REQUIREMENTS.md`, `v2.27-MILESTONE-AUDIT.md`, `v2.27-phases/`.
 
-**Status:** started 2026-12-28. Phases 330-336, 20 requirements. See `.planning/workstreams/voter-compare/ROADMAP.md`.
+**Delivered:** A voter who has reached the results changes and adds answers anywhere they are shown, sees the effect at once, bookmarks the parties and candidates that interest them, and compares those question by question. On a wide screen what opens stands beside the page.
+
+**Owed:** the operator's word on the choices taken without asking; Safari, Firefox and a screen reader; a native reading of the new texts; a search and a sort by disagreement in an entity's opinions.
 
 ## Current Milestone (workstream `project-setup`): v2.25 Guided Project Creation
 

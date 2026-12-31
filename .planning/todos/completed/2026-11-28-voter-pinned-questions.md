@@ -25,6 +25,8 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "adj v2.20:WEIGHT-06"
   note: "Must stay distinct from v2.20 weights; design TBD"
+completed: 2026-12-31
+resolved_by: "v2.27, workstream voter-compare (COMP-03: opinions, answer editor and comparison; not info questions or result cards), PR #1041"
 ---
 
 # Let voters pin questions to the top of comparisons

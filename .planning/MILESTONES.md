@@ -1,5 +1,36 @@
 # Milestones
 
+## v2.27 Voter App — Answering and Comparison (Shipped: 2026-12-31)
+
+**Workstream:** `voter-compare` (branch `claude/project-thread-si2b8h`, PR #1041, merged into `akita-ship-wip` as `d19f3ddf8`)
+**Phases completed:** 10 phases (330-339), 12 plans; 330 is spikes only and 336 was built from its context
+**Requirements:** 29/29 satisfied (SET 3, EDIT 6, QUICK 5, SAVE 4, COMP 5, WIDE 3, BACK 3), and the operator's findings R10 to R30
+**Milestone audit:** `tech_debt`, no gaps — `.planning/milestones/v2.27-MILESTONE-AUDIT.md`
+**Milestone-close gate:** full E2E `tests/e2e-runs/v339-merged-full` **1499/1499** at `d19f3ddf8` (exit 0, not void), and the visual project 8/8 on the same commit
+**Git range:** `e17a20d3b` → `d19f3ddf8` (2026-12-28 to 2026-12-31), 14 commits and the merge; 532 files changed outside `.planning/` (+18,230 / −2,158)
+**Archives:** `.planning/milestones/v2.27-ROADMAP.md`, `v2.27-REQUIREMENTS.md`, `v2.27-MILESTONE-AUDIT.md`, `v2.27-phases/`. No git tag: the operator decides tags at merge
+
+**Delivered:** A voter who has reached the results changes and adds answers wherever they are shown and sees the effect at once, bookmarks the parties and candidates that interest them, and compares those question by question. Seven settings, all on by default, switch the parts.
+
+**Key accomplishments:**
+
+- **Spikes (330)** — a test bed of the app's own components, twelve rounds with the operator, whose defaults are the design.
+- **One question component (331)** — opinions, answer editor and comparison share it; answers, weights and pins are edited in an entity's details.
+- **Editing in the results (332)** — a drawer with every answer, a search and the best matches on top; the list keeps its filters, length and place.
+- **Bookmarks and comparison (333, 334, 339)** — one page that turns from list into comparison, ordered by category, importance, difference or distance; copied or mailed as text with a link to the app.
+- **Selection and returning voter (335)** — the categories stay with the answers and follow the election, and a returning voter is told that saved answers are in use.
+- **Two columns (336)** — from 900 px anything that opens in a drawer stands beside the page, on either side, in the whole app.
+- **Review (337, 338)** — button icons placed by meaning, sliding cards, turning match scores, and all 76 findings of the pull request's review fixed.
+
+### Known Gaps
+
+- **An entity's opinions** have no search and no sort by disagreement; the todo `2026-11-28-entity-opinions-question-filtering` stays open for them.
+- **Not tried:** Safari, Firefox, a screen reader, a real phone, right-to-left text.
+- **Translations:** no native speaker is recorded as having read the new Danish, Estonian, French, Luxembourgish and Swedish texts.
+- **Choices taken without asking** await the operator (`339-VERIFICATION.md`, `336-CONTEXT.md`).
+
+---
+
 ## v2.23 Multi-Tenant Foundations (Shipped: 2026-12-23)
 
 **Workstream:** `multi-tenant` (branch `feat/multi-tenant-foundations`, PR #960)
