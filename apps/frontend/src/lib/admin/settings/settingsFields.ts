@@ -447,6 +447,27 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
     ]
   },
   {
+    id: 'voter-tools',
+    ...APP_GROUP,
+    title: 'adminApp.settings.groups.voterTools.title',
+    intro: 'adminApp.settings.groups.voterTools.intro',
+    fields: [
+      appField('answerEditing.inResults', 'boolean', { hint: 'adminApp.settings.fields.answerEditing.inResultsHint' }),
+      appField('answerEditing.showResultsPreview', 'boolean', {
+        hint: 'adminApp.settings.fields.answerEditing.showResultsPreviewHint'
+      }),
+      appField('answerEditing.inEntityDetails', 'boolean', {
+        hint: 'adminApp.settings.fields.answerEditing.inEntityDetailsHint'
+      }),
+      appField('answerEditing.inComparison', 'boolean', {
+        hint: 'adminApp.settings.fields.answerEditing.inComparisonHint'
+      }),
+      appField('bookmarks.enabled', 'boolean', { hint: 'adminApp.settings.fields.bookmarks.enabledHint' }),
+      appField('bookmarks.comparison', 'boolean', { hint: 'adminApp.settings.fields.bookmarks.comparisonHint' }),
+      appField('questions.allowPinning', 'boolean', { hint: 'adminApp.settings.fields.questions.allowPinningHint' })
+    ]
+  },
+  {
     id: 'entity-details',
     ...APP_GROUP,
     title: 'adminApp.settings.groups.entityDetails.title',

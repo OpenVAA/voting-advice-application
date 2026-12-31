@@ -14,7 +14,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (43);
+  plan (45);
 
 SELECT
   create_test_data ();
@@ -49,6 +49,23 @@ SELECT
     ),
     'stored',
     'the answer-saving settings are stored'
+  );
+
+SELECT
+  is (
+    pg_temp.store (
+      'settings',
+      '{"answerEditing": {"inResults": false, "inEntityDetails": true}, "bookmarks": {"comparison": false}, "questions": {"allowPinning": false}}'
+    ),
+    'stored',
+    'some of the settings for changing answers, bookmarks and pinning are stored'
+  );
+
+SELECT
+  matches (
+    pg_temp.store ('settings', '{"bookmarks": {"compare": true}}'),
+    '^23514 ',
+    'an unknown member of the bookmark settings is refused'
   );
 
 SELECT

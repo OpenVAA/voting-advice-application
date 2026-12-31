@@ -286,7 +286,7 @@ SET
   search_path = '' AS $$
 DECLARE
   c_allowed constant text[] := ARRAY[
-    'about', 'elections', 'entities', 'entityDetails', 'footer', 'frontPage', 'header', 'info', 'intro', 'matching', 'questions', 'results', 'video'
+    'about', 'answerEditing', 'bookmarks', 'elections', 'entities', 'entityDetails', 'footer', 'frontPage', 'header', 'info', 'intro', 'matching', 'questions', 'results', 'video'
   ];
   v_before jsonb := '{}'::jsonb;
 BEGIN

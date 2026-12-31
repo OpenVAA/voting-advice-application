@@ -445,6 +445,13 @@ FROM
       ),
       (
         'admin_save_app_settings',
+        '{"p_expected": [{"path": ["answerEditing", "inEntityDetails"]}, {"path": ["bookmarks", "enabled"]}], "p_changes": [{"path": ["answerEditing", "inEntityDetails"], "value": false}, {"path": ["bookmarks", "enabled"], "value": false}]}',
+        'project_a',
+        'none',
+        'so can where answers are changed and whether there are bookmarks'
+      ),
+      (
+        'admin_save_app_settings',
         '{"p_expected": [{"path": ["access", "contestantApp"], "value": true}], "p_changes": [{"path": ["access", "contestantApp"], "value": false}]}',
         'project_a',
         '42501',

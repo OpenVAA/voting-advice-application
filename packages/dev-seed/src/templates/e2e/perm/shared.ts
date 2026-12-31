@@ -69,11 +69,15 @@ export const MINIMAL_BASE_APP_SETTINGS = {
   },
   // The voter is not asked where to keep their answers, so a walk goes straight to the questions.
   answerSaving: { prompt: 'never', saveByDefault: true },
+  // Off, so that the entity details and the results show only what the specs of the base dataset expect.
+  answerEditing: { inResults: false, showResultsPreview: false, inEntityDetails: false, inComparison: false },
+  bookmarks: { enabled: false, comparison: false },
   matching: {
     minimumAnswers: 1,
     organizationMatching: 'impute'
   },
   questions: {
+    allowPinning: false,
     categoryIntros: {
       allowSkip: true,
       show: false

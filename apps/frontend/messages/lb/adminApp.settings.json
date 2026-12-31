@@ -48,6 +48,10 @@
         "title": "Resultater",
         "intro": "Wat d’Resultater opzielen a wat op de Kaarten ze gesinn ass."
       },
+      "voterTools": {
+        "title": "Äntwerten a Lieszeechen an de Resultater",
+        "intro": "Wat d’Wieler mat hire Resultater maache kënnen: do hir Äntwerten änneren a markéieren, wat hinne wichteg ass."
+      },
       "entityDetails": {
         "title": "Säite vun de Kandidaten a Parteien",
         "intro": "Wat op der Säit vun engem Kandidat, enger Partei oder enger Allianz steet."
@@ -150,7 +154,9 @@
           "electionIdHint": "Ouni Auswiel déi Wal, déi grad gewise gëtt, oder déi éischt vum Wieler.",
           "contents": "Wat d’Virschau nieft all Numm weist",
           "initiallyOpen": "D’Virschau um Ufank opmaachen"
-        }
+        },
+        "allowPinning": "D’Wieler kënne Froe fixéieren",
+        "allowPinningHint": "Eng fixéiert Fro steet bei de Meenunge vun all Kandidat an all Partei ganz uewen."
       },
       "matching": {
         "minimumAnswers": "Äntwerten, déi fir Resultater gebraucht ginn",
@@ -272,6 +278,22 @@
         "expireFromHint": "Wann keng Wal en Datum huet oder den Dag vum Läschen eriwwer ass, gi gespäichert Äntwerten 30 Deeg no der leschter Ännerung vum Wieler geläscht.",
         "expireAfterDays": "Gespäichert Äntwerten läschen no (Deeg)",
         "expireAfterDaysHint": "Mat 0 bleiwen se, bis de Wieler se läscht."
+      },
+      "answerEditing": {
+        "inResults": "D’Wieler hir Äntwerten op der Resultatersäit ännere loossen",
+        "inResultsHint": "E Knäppchen uewen an de Resultater mécht d’Äntwerte vum Wieler op, an d’Lëscht passt sech bei all Ännerung un.",
+        "showResultsPreview": "Déi bescht Iwwereneestëmmungen iwwer den Äntwerte weisen",
+        "showResultsPreviewHint": "Gëtt benotzt, wann d’Wieler hir Äntwerten op der Resultatersäit ännere kënnen.",
+        "inEntityDetails": "D’Wieler kënnen hir Äntwerten bei de Meenunge vun engem Kandidat oder enger Partei änneren",
+        "inEntityDetailsHint": "De Wieler dréckt op eng Fro, fir seng Äntwert z’änneren, an d’Resultater änneren sech direkt.",
+        "inComparison": "Wieler hir Äntwerten am Verglach änneren loossen",
+        "inComparisonHint": "D’Wieler tippen op eng Fro, fir hir Äntwert z’änneren. Gëllt, wann d’Wieler hir Lieszeeche vergläiche kënnen."
+      },
+      "bookmarks": {
+        "enabled": "D’Wieler Kandidaten a Parteie markéiere loossen",
+        "enabledHint": "D’Lieszeeche stinn op enger eegener Säit, an de Wieler kann d’Lëscht als Text mathuelen.",
+        "comparison": "Wieler hir Lieszeeche vergläiche loossen",
+        "comparisonHint": "D’Wieler gesinn niewenteneen, wat zwee oder méi Kandidat*innen oder Parteie mat Lieszeechen geäntwert hunn. Gëllt, wann d’Wieler Lieszeeche setze kënnen."
       }
     },
     "options": {

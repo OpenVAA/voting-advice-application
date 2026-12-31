@@ -448,6 +448,10 @@
     {
       "file": "00111_drop_merge_question_custom_data_locale.sql",
       "sha256": "b263d8398fd04e2c36c5d1cc5d6e39785060fa79ff1dbd2b1c00066310b3db68"
+    },
+    {
+      "file": "00112_voter_tools_settings.sql",
+      "sha256": "22106af8ed079f04b5743d0a18b0d2af447d796f84ea2617249b94495c68a504"
     }
   ]
 }
