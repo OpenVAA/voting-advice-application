@@ -26,9 +26,20 @@ const singleFile = {
   } }
 };
 
+/** The app's image input with the upload icon for choosing another picture, as asked, without changing the app. */
+const uploadIcon = {
+  name: 'upload-icon',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!id.endsWith('/ImagePart.svelte')) return;
+    if (!code.includes("url ? 'sync'")) this.error('The icon of ImagePart has changed.');
+    return code.replace("url ? 'sync'", "url ? 'upload'");
+  }
+};
+
 export default defineConfig({
   root: here('.'),
-  plugins: [tailwindcss(), svelte({ configFile: false, compilerOptions: { runes: true } }), singleFile],
+  plugins: [uploadIcon, tailwindcss(), svelte({ configFile: false, compilerOptions: { runes: true } }), singleFile],
   resolve: {
     alias: [
       { find: '#lib/contexts/component/index.ts', replacement: stub('contexts') },
