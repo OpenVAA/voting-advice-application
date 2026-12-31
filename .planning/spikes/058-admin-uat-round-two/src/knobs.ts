@@ -28,11 +28,6 @@ export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob
     ]
   },
   {
-    title: 'Home',
-    views: ['home'],
-    knobs: [{ id: 'lists', name: 'The lists', options: [['plain', 'Plain'], ['cards', 'In cards']] }]
-  },
-  {
     title: 'The project',
     views: ['questions', 'question', 'category'],
     knobs: [

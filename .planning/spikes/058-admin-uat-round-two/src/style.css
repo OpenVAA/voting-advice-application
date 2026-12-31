@@ -334,10 +334,12 @@ html { scroll-padding: 7.5rem 0 6rem; }
 .waits-sign > div { position: sticky; top: 40vh; width: 4.5rem; height: 4.5rem; margin: 6rem auto 0; border-radius: 50%; background: var(--color-base-100); box-shadow: 0 2px 16px #0002; }
 
 /* Home and getting started */
-.home-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.5rem 2.5rem; max-width: 72rem; align-items: start; }
-.home-lists h2 { margin: 0 0 0.375rem; font-weight: 700; }
-.home-lists.cards { gap: 1rem; }
-.home-lists.cards section { padding: 1rem; background: var(--color-base-200); border-radius: 0.75rem; }
+.home { display: flex; flex-direction: column; align-items: center; gap: 1.25rem; padding: 2.5rem 1.25rem 5rem; text-align: center; }
+.home > h1 { margin: 0; }
+.home > p { max-width: 36rem; margin: 0; color: var(--color-secondary); }
+.home-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; width: 100%; max-width: 64rem; margin-top: 1.25rem; text-align: start; }
+.home-lists section { padding: 1.25rem 1rem; background: var(--color-base-200); border-radius: 0.75rem; }
+.home-lists h2 { margin: 0 0 0.375rem; padding-inline-start: 1rem; font-weight: 700; text-align: start; }
 .steps-count { color: var(--color-secondary); }
 :is(.stages, .home-lists ul, .history) { list-style: none; margin: 0; padding: 0; width: 100%; }
 :is(.stages, .home-lists ul, .history) > li { margin: 0; padding-inline: 0; }

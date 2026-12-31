@@ -1,7 +1,5 @@
 <script lang="ts">
   import { Button } from '#lib/components/button/index.ts';
-  import { bed } from './bed.svelte';
-  import Page from './Page.svelte';
   import type { IconName } from '#lib/components/icon/index.ts';
   import type { Go } from './guard.svelte';
   import type { View } from './knobs';
@@ -14,9 +12,11 @@
   ];
 </script>
 
-<Page title="Home" intro="Set up the election, look after its people and content, and follow how it goes.">
-  {#snippet actions()}<Button variant="main" class="w-auto" text="Getting started" onclick={() => go('start')} />{/snippet}
-  <div class="wide home-lists {bed.knobs.lists}">
+<div class="home">
+  <h1 tabindex="-1">Home</h1>
+  <p>Set up the election, look after its people and content, and follow how it goes.</p>
+  <Button variant="main" class="w-auto" text="Getting started" onclick={() => go('start')} />
+  <div class="home-lists">
     {#each GROUPS as { title, pages } (title)}
       <section aria-labelledby="home-{title}">
         <h2 id="home-{title}">{title}</h2>
@@ -24,4 +24,4 @@
       </section>
     {/each}
   </div>
-</Page>
+</div>

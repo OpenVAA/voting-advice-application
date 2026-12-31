@@ -38,7 +38,7 @@ const VIEWS = ['Home', 'Getting started', 'Questions', 'A question', 'Candidates
   const edit = async (p, whom) => { await p.getByRole('tab', { name: 'Choices' }).click(); await button(p, 'Edit choices').click(); await dialog(p, whom); };
 
   const looks = async () => {
-    const other = { sections: 'scroll', pager: 'arrows', sticky: 'no', lists: 'cards', languages: '5', elections: '2' };
+    const other = { sections: 'scroll', pager: 'arrows', sticky: 'no', languages: '5', elections: '2' };
     await Promise.all([['desktop', DESKTOP], ['phone', PHONE]].flatMap(([s, v]) => [['a', {}], ['b', other]].map(async ([n, k]) => {
       const p = await page(v, k);
       for (const name of VIEWS) { await view(p, name); await look(p, `${s}-${n}-${name}`, n === 'b'); }

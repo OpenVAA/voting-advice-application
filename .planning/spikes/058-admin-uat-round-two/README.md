@@ -25,7 +25,7 @@ Built on spike 050's page: the app's own components and styles, invented data. `
 | Empty tables show their columns and one row | `DataTable.svelte` | `AdminTable`'s `empty` moves into the body |
 | One candidate: no "Edit nominations"; "Confirmed" as a boolean input that asks when switched off | `ContestantView.svelte`, `Toggle.svelte` | `confirmOff` on the boolean `Input`. The switches belong to the page's draft and are saved with the rest, not at once |
 | Compact pagination, sticky at the bottom, at least the available height | `Pager.svelte`, `.frame` in `style.css` | |
-| Home: lists in columns, the apps' icons for objects | `HomeView.svelte` | `ADMIN_FEATURE_PAGES[].icon` |
+| Home: title, introduction and main button centred, one below the other; the lists as blocks beside each other (2026-12-31, second ask), the apps' icons for objects | `HomeView.svelte` | `ADMIN_FEATURE_PAGES[].icon` |
 | Getting started: cards, done ones ticked and folded, a "Mark as completed" on step 5 | `StartView.svelte` | The mark must be stored per project |
 | Where the choices go, said in the save panel too | `QuestionView.svelte` (`note`) | A `note` snippet on `FormActions` |
 | Subsections as a sticky, full-width bar of tabs | `SectionTabs.svelte` | A dot marks a tab with unsaved changes or something to fix; a problem's link opens its tab |
@@ -37,7 +37,7 @@ Built on spike 050's page: the app's own components and styles, invented data. `
 
 ## Options left to the operator
 
-A tab shows its part only, or scrolls to it; the warning has "Save and leave" or not; page numbers or arrows; old rows faded under the spinner or the spinner alone; the home lists plain or in cards. The first of each is the default.
+A tab shows its part only, or scrolls to it; the warning has "Save and leave" or not; page numbers or arrows; old rows faded under the spinner or the spinner alone. The first of each is the default.
 
 ## Choices made without asking
 
