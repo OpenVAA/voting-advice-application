@@ -91,7 +91,7 @@
       </div>
     </div>
     <div class="row">
-      <button type="button" class="text-button" onclick={turn}>Turn to the right</button>
+      <button type="button" class="text-button" onclick={turn}>Turn to the left</button>
       <button type="button" class="text-button" onclick={trim}>Cut the empty edges</button>
       {#if cropped}<button type="button" class="text-button" onclick={() => (draft.crop = { ...WHOLE })}>Whole picture</button>{/if}
     </div>

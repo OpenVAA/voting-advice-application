@@ -1,6 +1,6 @@
 /** What is done to a picture. It is always drawn from the chosen file, so nothing gets worse by editing again, and all of it can be undone. */
 export type Edits = {
-  /** Quarter turns to the right. */
+  /** Quarter turns to the left. */
   turns: number;
   /** The part kept of the turned picture, as shares of its sides. */
   crop: Crop;
@@ -31,7 +31,7 @@ export function turned(image: HTMLImageElement, turns: number, maxSide = MAX_SID
   const [w, h] = [image.naturalWidth * scale, image.naturalHeight * scale];
   const [canvas, ctx] = sheet(...((turns % 2 ? [h, w] : [w, h]) as [number, number]));
   ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate((turns * Math.PI) / 2);
+  ctx.rotate((-turns * Math.PI) / 2);
   ctx.drawImage(image, -w / 2, -h / 2, w, h);
   return canvas;
 }
@@ -44,8 +44,8 @@ export function render(image: HTMLImageElement, { turns, crop, cut }: Edits): st
   return canvas.toDataURL(cut || image.src.startsWith('data:image/png') ? 'image/png' : 'image/jpeg', 0.92);
 }
 
-/** A quarter turn to the right of the part kept. */
-export const turnCrop = ({ x, y, w, h }: Crop): Crop => ({ x: 1 - y - h, y: x, w: h, h: w });
+/** A quarter turn to the left of the part kept. */
+export const turnCrop = ({ x, y, w, h }: Crop): Crop => ({ x: y, y: 1 - x - w, w: h, h: w });
 
 /** The commonest colour along the edges. */
 export function edgeColor(canvas: HTMLCanvasElement): RGB {
@@ -143,7 +143,7 @@ export function cutOut(canvas: HTMLCanvasElement, { color, reach, inside }: NonN
 export function samplePortrait(color: string): string {
   const [canvas, ctx] = sheet(640, 480);
   ctx.translate(320, 240);
-  ctx.rotate(-Math.PI / 2);
+  ctx.rotate(Math.PI / 2);
   ctx.fillStyle = '#e9e2d6';
   ctx.fillRect(-240, -320, 480, 640);
   ctx.fillStyle = color;

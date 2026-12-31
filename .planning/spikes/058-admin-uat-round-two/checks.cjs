@@ -307,7 +307,7 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
     await view(p, 'A candidate');
     ok('a portrait on its side', (await shape('person-portrait')) === '640x480', await shape('person-portrait'));
     ok('a portrait is only turned', !(await button(p, 'Edit the picture').count()));
-    await button(p, 'Turn the picture to the right').click();
+    await button(p, 'Turn the picture to the left').click();
     await p.waitForTimeout(250);
     ok('turned', (await shape('person-portrait')) === '480x640' && await button(p, 'Save').isVisible(), await shape('person-portrait'));
     await look(p, `${size}-portrait`);
@@ -333,7 +333,7 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
     await p.waitForTimeout(150);
     await p.getByRole('button', { name: /^The bottom right corner/ }).focus();
     for (let i = 0; i < 3; i++) await p.keyboard.press('Shift+ArrowLeft');
-    await button(p, 'Turn to the right').click();
+    await button(p, 'Turn to the left').click();
     await dialog(p, 'Use the picture');
     await p.waitForTimeout(300);
     const [w, h] = (await shape('party-logo')).split('x').map(Number);
