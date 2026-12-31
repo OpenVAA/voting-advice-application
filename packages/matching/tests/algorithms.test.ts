@@ -433,6 +433,21 @@ describe('matchingAlgorithm', () => {
       }
     });
 
+    test('a question that is not matchable is left out', () => {
+      const unmatchable: MatchableQuestion = {
+        id: 'u',
+        isMatchable: false,
+        normalizeValue: () => {
+          throw new Error('Not supported');
+        }
+      };
+      const reference = new Candidate({ l: { value: 'choice_5' }, u: { value: 1 } });
+      function distances(questions: Array<MatchableQuestion>): Array<number> {
+        return algorithm.match({ questions, reference, targets }).map(({ distance }) => distance);
+      }
+      expect(distances([likert, unmatchable])).toEqual(distances([likert]));
+    });
+
     test('an error from normalizeValue propagates', () => {
       expect(() =>
         algorithm.match({
@@ -461,6 +476,13 @@ describe('hasMatchableAnswer', () => {
 
   test('is false for an answer that normalises to all-missing coordinates', () => {
     expect(hasMatchableAnswer(ranking, [])).toBe(false);
+  });
+
+  test('is false for any answer to a question that is not matchable, and true when `isMatchable` is absent or true', () => {
+    const question: MatchableQuestion = { id: 'q', normalizeValue: () => COORDINATE.Max };
+    expect(hasMatchableAnswer(question, 'any')).toBe(true);
+    expect(hasMatchableAnswer({ ...question, isMatchable: true }, 'any')).toBe(true);
+    expect(hasMatchableAnswer({ ...question, isMatchable: false }, 'any')).toBe(false);
   });
 
   test('is false for a partly missing coordinate array', () => {

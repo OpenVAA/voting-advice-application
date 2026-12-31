@@ -2,6 +2,7 @@ import { DataNotFoundError, DataObject, DataProvisionError } from '../../../inte
 import type {
   Answers,
   AnyQuestionVariant,
+  Colors,
   Constituency,
   DataAccessor,
   DataRoot,
@@ -128,6 +129,13 @@ export abstract class Nomination<
    */
   get name(): string {
     return this.data.name || this.entity.name;
+  }
+
+  /**
+   * The color of the nominated `Entity`, or else that of the nearest nomination this one is under, such as a candidate's faction or party. @defaultValue null
+   */
+  get nearestColor(): Colors | null {
+    return this.entity.color ?? this.parentNomination?.nearestColor ?? null;
   }
 
   /**

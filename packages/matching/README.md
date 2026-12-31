@@ -15,6 +15,7 @@ In order to use the algorithms provided, the target entities and questions must 
 - Manhattan, directional and Euclidean distance metrics
 - Assign arbitrary weights to questions
 - Computing matches for subgroups of questions, such as for specific themes
+- Ordering questions by how much entities differ on them or how far they are from the voter
 
 See also [Future developments](#future-developments)
 
@@ -75,7 +76,7 @@ The general operational paradigm of the algorithm is to treat the voter and the 
 The process of computing a match goes roughly as follows. (This is a simplified example that does not use subcategory matching or question weighting.)
 
 1. [`MatchingAlgorithm.match()`](./src/algorithms/matchingAlgorithm.ts) is called and passed `questions`, an array of [`MatchableQuestion`](/packages/core/src/matching/matchableQuestion.type.ts)[^1], a `reference` (usually the voter) and a `targets` array (usually the candidates or parties), which we’ll refer to as entities below. All of these must implement the [`HasAnswers`](/packages/core/src/matching/hasAnswers.type.ts) interface. [Options](./src/algorithms/matchingAlgorithm.type.ts) may also be provided.
-2. The `reference` is queried for the questions they have answered by calling the [`answers`](/packages/core/src/matching/hasAnswers.type.ts) getter. The questions they have not answered, or whose answer normalises to any missing coordinate, are removed from matching (the exported [`hasMatchableAnswer`](./src/algorithms/matchingAlgorithm.ts) predicate). If no questions remain, an error will be thrown.
+2. The `reference` is queried for the questions they have answered by calling the [`answers`](/packages/core/src/matching/hasAnswers.type.ts) getter. The questions they have not answered, whose answer normalises to any missing coordinate or whose optional `isMatchable` is `false`, are removed from matching (the exported [`hasMatchableAnswer`](./src/algorithms/matchingAlgorithm.ts) predicate). If no questions remain, an error will be thrown.
 3. Before using the actual answers, we create the [`MatchingSpace`](./src/space/matchingSpace.ts) in which we position the entities. Usually this is simply a space with `N` dimensions of equal weight, where `N` is the number of questions.[^2]
 4. To place them in the space, we iterate over each entity and over each question.
    - The position is represented by an `N`-length array of numbers ([`Position`](./src/space/position.ts)) with possible subdimensions.
@@ -86,6 +87,15 @@ The process of computing a match goes roughly as follows. (This is a simplified 
    - Recall that some coordinates of the `targets`’ positions may be `undefined`. To calculate distances between these and the `reference`’s respective coordinates, we need to impute a value in place of the missing one.[^5]
 7. Finally, we use the distances to create a [`Match`](./src/match/match.ts) object for each of the `targets`, which includes a reference to the `target` entity and the distance. The [`Match`es](./src/match/match.ts) also contain getters for presenting the distance as, e.g., a percentage score.[^6]
 8. The [`Match`es](./src/match/match.ts) are returned and may be passed on to UI components. They are ordered by ascending match distance.
+
+## Ordering questions
+
+Two functions order questions by how far apart the answers to them are. Both return a new array sorted in descending order:
+
+- [`orderByDifference`](./src/order/order.ts)`({ questions, targets, distanceMetric })`: by the mean of the distances between the answers of each pair of targets;
+- [`orderByDistance`](./src/order/order.ts)`({ questions, reference, targets, distanceMetric })`: by the mean distance from the reference's answer to those of the targets.
+
+An entity counts for a question only when [`hasMatchableAnswer`](./src/algorithms/matchingAlgorithm.ts) accepts its answer; no missing values are imputed. A question that cannot be measured, because fewer than two targets have answered it, or the reference or every target has not, comes last. Those questions and ties stay in the order given. The measures of a single question are exported as [`measureMeanDifference`](./src/order/measure.ts) and [`measureMeanDistance`](./src/order/measure.ts), which return `undefined` when there is nothing to measure.
 
 ## Ranking questions
 
