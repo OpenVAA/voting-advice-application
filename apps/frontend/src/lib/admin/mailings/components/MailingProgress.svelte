@@ -137,7 +137,6 @@ How far a mass mail has come, who was not sent it and why, and what was written,
         {t('adminApp.mailings.progress.stalled')}
         <Button
           type="button"
-          class="w-auto"
           text={t('adminApp.mailings.progress.continue')}
           loading={continuing}
           onclick={resume}
@@ -150,8 +149,7 @@ How far a mass mail has come, who was not sent it and why, and what was written,
     <Button
       type="button"
       icon="close"
-      iconPos="left"
-      class="w-auto self-start"
+      class="self-start"
       text={t('adminApp.mailings.progress.stop')}
       onclick={() => stopDialog?.openModal()}
       data-testid="admin-mailing-stop" />

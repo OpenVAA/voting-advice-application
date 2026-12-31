@@ -142,7 +142,6 @@ The rows of an official list that share a state, with what can be done about the
         </span>
         <Button
           type="button"
-          class="w-auto"
           text={t('adminApp.officialList.choose.this')}
           aria-label={t('adminApp.officialList.choose.thisFor', {
             candidate: labels.candidateName(candidateId),
@@ -155,7 +154,6 @@ The rows of an official list that share a state, with what can be done about the
     {#if choices[compared.row.index]}
       <Button
         type="button"
-        class="w-auto"
         text={t('adminApp.officialList.choose.undo')}
         aria-label={t('adminApp.officialList.choose.undoFor', { name: rowName(compared) })}
         onclick={() => onChoose({ [compared.row.index]: undefined }, rows.indexOf(compared))}
@@ -163,7 +161,6 @@ The rows of an official list that share a state, with what can be done about the
     {:else if status === 'choose' || status === 'unknown'}
       <Button
         type="button"
-        class="w-auto"
         text={t('adminApp.officialList.choose.other')}
         aria-label={t('adminApp.officialList.choose.otherFor', { name: rowName(compared) })}
         onclick={() => onPick(compared, rows.indexOf(compared))}
@@ -187,7 +184,7 @@ The rows of an official list that share a state, with what can be done about the
   {#if strong.length}
     <Button
       type="button"
-      class="w-auto self-start"
+      class="self-start"
       icon="checkAll"
       text={t('adminApp.officialList.choose.acceptAll', { count: strong.length })}
       onclick={() => onChoose(Object.fromEntries(strong), 0)}
@@ -237,7 +234,7 @@ The rows of an official list that share a state, with what can be done about the
   {#if rows.length > shown}
     <Button
       type="button"
-      class="w-auto self-start"
+      class="self-start"
       text={t('adminApp.officialList.more', { count: Math.min(STEP, rows.length - shown) })}
       onclick={() => (shown += STEP)}
       data-testid="admin-list-more" />

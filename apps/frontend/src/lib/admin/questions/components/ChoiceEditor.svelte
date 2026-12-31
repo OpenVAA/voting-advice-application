@@ -243,7 +243,6 @@ The choices of a choice question in the Admin App's question editor, as a list o
               type="button"
               color="warning"
               icon="trash"
-              class="w-auto"
               text={t('adminApp.questions.editor.choices.remove')}
               disabled={atMinimum}
               disabledReasonId={minimumId}
@@ -301,8 +300,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
   <Button
     type="button"
     icon="add"
-    iconPos="left"
-    class="w-auto self-start"
+    class="self-start"
     text={t('adminApp.questions.editor.choices.add')}
     id="{id}-choice-add"
     data-testid="admin-question-editor-choice-add"

@@ -84,6 +84,6 @@ A value the admin hands on, such as a sign-in link or a registration code: a lab
     text={t('adminApp.contestants.actions.copy')}
     onclick={copy}
     type="button"
-    class="w-auto self-start"
+    class="self-start"
     data-testid={part('copy')} />
 </div>

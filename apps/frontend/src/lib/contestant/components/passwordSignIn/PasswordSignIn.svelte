@@ -123,8 +123,16 @@ Accesses `ContestantContext`.
     {errorTestId}
     onShadedBg />
   <LiveErrorMessage message={failure} collapseGap="md" data-status={failureStatus} {...failureTestIdProps} />
-  <Button href={forgotPasswordHref} text={t('common.account.forgotPassword')} {...forgotPasswordTestIdProps} />
+  <Button
+    href={forgotPasswordHref}
+    text={t('common.account.forgotPassword')}
+    class="mx-auto"
+    {...forgotPasswordTestIdProps} />
   {#if noPasswordYetOffered}
-    <Button href={forgotPasswordHref} text={t('common.account.noPasswordYet')} {...noPasswordYetTestIdProps} />
+    <Button
+      href={forgotPasswordHref}
+      text={t('common.account.noPasswordYet')}
+      class="mx-auto"
+      {...noPasswordYetTestIdProps} />
   {/if}
 </div>

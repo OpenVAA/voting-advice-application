@@ -666,7 +666,6 @@ When reading the data again forwards the user to another step of the editor, bec
       <Button
         text={t('contestantApp.nominations.details.changeSelection')}
         icon="previous"
-        iconPos="left"
         href={changeSelectionHref}
         data-testid="contestant-nomination-change-selection" />
     {/if}
@@ -699,7 +698,6 @@ When reading the data again forwards the user to another step of the editor, bec
                 class="mt-sm"
                 text={t('contestantApp.nominations.details.keep')}
                 icon="replay"
-                iconPos="left"
                 aria-describedby={removedNoteId}
                 onclick={() => keepCard(view.card)}
                 data-testid="nomination-editor-keep" />
@@ -770,7 +768,6 @@ When reading the data again forwards the user to another step of the editor, bec
                   class="mt-lg"
                   text={t('contestantApp.nominations.details.remove')}
                   icon="removeFromList"
-                  iconPos="left"
                   color="warning"
                   onclick={() => removeCard(view.card)}
                   data-testid="nomination-editor-remove" />

@@ -244,7 +244,6 @@
               modalTitle={t('adminApp.programs.list.removeConfirm', { name: program.name })}
               confirmLabel={t('adminApp.programs.list.removeConfirmLabel')}
               onConfirm={() => void remove(program.id)}
-              class="w-auto max-w-full"
               data-testid="programs-remove" />
           </li>
         {/each}

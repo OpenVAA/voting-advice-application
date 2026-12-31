@@ -132,7 +132,7 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
       type="button"
       text={t('adminApp.contestants.links.open')}
       aria-label={t('adminApp.contestants.links.openFor', { name })}
-      class="w-auto whitespace-nowrap"
+      class="whitespace-nowrap"
       onclick={() => linkDialog?.open(row.id, name)}
       data-testid="admin-contestants-links-open" />
   {/if}

@@ -99,7 +99,6 @@ The stored nominations that no row of an official list is of. They stay as they 
       <Button
         type="button"
         color="warning"
-        class="w-auto"
         text={t('adminApp.officialList.absent.unconfirm')}
         disabled={!selection.rows.length || busy}
         disabledReasonId={countId}

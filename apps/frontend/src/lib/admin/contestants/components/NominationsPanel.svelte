@@ -244,7 +244,6 @@ The nominations of an entity on its page in the Admin App: each one's election, 
                 <Button
                   type="submit"
                   text={t('adminApp.contestants.nominations.actions.saveSymbol')}
-                  class="w-auto"
                   data-testid="admin-contestant-nomination-symbol-save" />
               </form>
 
@@ -329,7 +328,6 @@ The nominations of an entity on its page in the Admin App: each one's election, 
                 id="{uid}-edit-{nomination.id}"
                 aria-labelledby="{uid}-edit-{nomination.id} {uid}-election-{nomination.id} {uid}-constituency-{nomination.id}"
                 text={t('adminApp.nominations.edit')}
-                class="w-auto"
                 onclick={() => nominationDialog?.open(nomination)}
                 data-testid="admin-nomination-edit" />
               <Button
@@ -338,7 +336,6 @@ The nominations of an entity on its page in the Admin App: each one's election, 
                 aria-labelledby="{uid}-remove-{nomination.id} {uid}-election-{nomination.id} {uid}-constituency-{nomination.id}"
                 text={t('adminApp.nominations.remove')}
                 color="warning"
-                class="w-auto"
                 onclick={() => askToRemove(nomination)}
                 data-testid="admin-nomination-remove" />
             </div>
@@ -367,7 +364,6 @@ The nominations of an entity on its page in the Admin App: each one's election, 
         <Button
           type="button"
           text={t('adminApp.contestants.nominations.actions.confirmAll')}
-          class="w-auto"
           onclick={() => confirmAllDialog?.openModal()}
           data-testid="admin-contestant-nominations-confirm-all" />
       </div>
@@ -400,7 +396,6 @@ The nominations of an entity on its page in the Admin App: each one's election, 
         type="button"
         text={t('adminApp.nominations.add')}
         icon="create"
-        class="w-auto"
         onclick={() => nominationDialog?.open()}
         data-testid="admin-nomination-add" />
     </div>

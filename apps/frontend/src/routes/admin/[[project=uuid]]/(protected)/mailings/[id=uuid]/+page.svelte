@@ -77,8 +77,7 @@ One mail to many contestants: its texts, preview and sending while it is a draft
     <Button
       href={listHref}
       icon="previous"
-      iconPos="left"
-      class="w-auto self-start"
+      class="self-start"
       text={t('adminApp.mailings.title')}
       data-testid="admin-mailing-back" />
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="admin-mailing-announcer">
@@ -91,8 +90,7 @@ One mail to many contestants: its texts, preview and sending while it is a draft
       <Button
         type="button"
         icon="trash"
-        iconPos="left"
-        class="w-auto self-start"
+        class="self-start"
         text={t('adminApp.mailings.delete.action')}
         onclick={() => deleteDialog?.openModal()}
         data-testid="admin-mailing-delete" />

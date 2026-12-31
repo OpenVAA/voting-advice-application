@@ -48,13 +48,13 @@
   });
 
   const menuId = 'admin-app-menu';
-  let isDrawerOpen = $state(false);
+  let isMenuOpen = $state(false);
 </script>
 
 <div class="flex min-h-dvh w-full flex-col" data-testid="admin-shell">
-  <Layout {menuId} bind:isDrawerOpen>
+  <Layout {menuId} bind:isMenuOpen>
     {#snippet menu()}
-      <AdminNav onKeyboardFocusOut={() => navigation.close?.()} id={menuId} hidden={!isDrawerOpen} />
+      <AdminNav onKeyboardFocusOut={() => navigation.close?.()} id={menuId} hidden={!isMenuOpen} />
     {/snippet}
     {#snippet actions()}
       <AdminTopBarActions />

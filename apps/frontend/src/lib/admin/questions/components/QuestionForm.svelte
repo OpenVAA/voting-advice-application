@@ -552,12 +552,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 </script>
 
 {#snippet backToQuestions()}
-  <Button
-    href={getRoute.current('AdminAppQuestions')}
-    icon="previous"
-    iconPos="left"
-    class="w-auto"
-    text={t('adminApp.questions.category.back')} />
+  <Button href={getRoute.current('AdminAppQuestions')} icon="previous" text={t('adminApp.questions.category.back')} />
 {/snippet}
 
 {#snippet missingNote(id: string, line: string | undefined)}

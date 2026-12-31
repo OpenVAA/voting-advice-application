@@ -114,8 +114,7 @@ One question's editor: its texts in every project locale, its type, choices and 
     <Button
       href={getRoute.current('AdminAppQuestions')}
       icon="previous"
-      iconPos="left"
-      class="w-auto self-start"
+      class="self-start"
       text={t('adminApp.questions.category.back')}
       data-testid="admin-question-editor-back" />
     <div

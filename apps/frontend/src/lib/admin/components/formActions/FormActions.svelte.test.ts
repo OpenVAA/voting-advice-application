@@ -106,9 +106,7 @@ describe('FormActions', () => {
   it('sizes Cancel and Save to their text, so Cancel sits beside Save rather than above it', async () => {
     const { target } = await render({ onCancel: () => undefined });
     for (const id of ['cancel', 'save']) {
-      const button = byTestId(target, id)!;
-      expect(button.classList.contains('w-auto')).toBe(true);
-      expect(button.classList.contains('w-full')).toBe(false);
+      expect(byTestId(target, id)!.classList.contains('w-full')).toBe(false);
     }
   });
 

@@ -201,7 +201,7 @@ With unsaved changes on the page the modal's dialog is named by the sentence say
         onclick={() => leave()}
         loading={leaving}
         text={t('common.logout')}
-        class="hover:bg-warning hover:text-warning-content w-full"
+        class="hover:bg-warning hover:text-warning-content"
         color="warning" />
     </div>
   {/snippet}

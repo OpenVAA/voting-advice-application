@@ -1,15 +1,15 @@
 <!--
-@component A component for buttons that mostly contain text and an icon. Use the `variant` prop to specify the button type. When using an `icon`, use `iconPos` to set the position of the icon relative to the text.
+@component A component for buttons that mostly contain text and an icon. Use the `variant` prop to specify the button type. An `icon` stands before the text, or after it when it is an arrow that points forward; `iconPos` overrides that.
 
 - `main`: A large, prominent button that is used for the main action of the page. In general, there should only be one of these on a page.
 - `prominent`: A large, quite prominent button.
 - `floating-icon`: A button with a large icon and no text. This is usually used for a floating action button.
 - `icon`: A button containing only an icon. Note that you still need to provide the `text` property, which will be used as the `aria-label` and `title` of the button.
-- `responsive-icon`: A button rendered as icon only on small screens but which exposes the text label on large screens. Set the `iconPos` to `left` or `right` to control its location in the expanded view.
+- `responsive-icon`: A button rendered as icon only on small screens but which exposes the text label on large screens.
 - `secondary`: A button with a smaller (uppercase) text and possibly an icon.
 - `normal`: The default button type, which usually consists of an icon and text.
 
-Only `main` buttons have a backround color. The other variants use DaisyUI's `btn-ghost` class, i.e. they do not have a background color.
+Only `main` buttons have a backround color. The other variants use DaisyUI's `btn-ghost` class, i.e. they do not have a background color. Those with text are as wide as it, except with the icon on top, when they fill the width as the ones with a background do.
 
 The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<button>` element will be used. Be sure to provide an `onclick` event handler or other way of making the item interactive. A button with `href` is a link to assistive technology; a caller whose `href` button performs an action rather than navigating passes `role="button"`.
 
@@ -25,7 +25,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 - `disabledReason`: The sentence that says why the button is disabled, for a reason that needs no place on the page. It behaves as `disabledReasonId` does, the button described by a hidden copy of the sentence, and shows the sentence as the button's tooltip, on hover and on keyboard focus but not on touch. Pass this or `disabledReasonId`, not both.
 - `variant`: Type of the button, which defines it's appearance. Default: `'normal'`
 - `tight`: Makes the `icon` variant as wide as it is high, for a button that stands flush in a field or a row. Default: `false`
-- `iconPos`: Position of the icon in the button. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. Note that `top` and `bottom` are not supported if `variant='main'`. Default: `'right'` if `variant='main'`, otherwise `'left'`
+- `iconPos`: Position of the icon in the button: `start`, `end` or `top`. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. `top` is not supported by `main`, `prominent` and `responsive-icon`. Default: `end` for the icons `next`, `skip` and `skipNext`, otherwise `start`
 - `loading`: Set to `true` to show a loading spinner instead of the possible icon and disable the button. Default: `false`
 - `loadingText`: The text shown when `loading` is `true`. Default: `t('common.loading')`
 - `href`: The URL to navigate to. If this is not supplied be sure to provide an `onclick` event handler or other way of making the item interactive.
@@ -45,7 +45,7 @@ A natively disabled button is left out of the Tab order, so a keyboard or screen
 
 ### Reactivity
 
-Reactivity is not supported for the properties: `variant`, `iconPos`.
+Reactivity is not supported for the property `variant`.
 
 ### Usage
 
@@ -71,6 +71,7 @@ text="Add to list">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { Loading } from '../loading';
+  import type { IconName } from '#lib/components/icon/index.ts';
   import type { ButtonProps } from './Button.type';
 
   let {
@@ -80,7 +81,7 @@ text="Add to list">
     variant = 'normal',
     icon = null,
     tight = false,
-    iconPos = 'right',
+    iconPos = undefined,
     color = 'primary',
     href = undefined,
     disabled = undefined,
@@ -131,13 +132,14 @@ text="Add to list">
   // Styling
   ////////////////////////////////////////////////////////////////////
 
-  // Check iconPos: certain variants don't support top/bottom; coerce to 'right' instead. Derived (not a prop reassignment) so it stays reactive when props change.
-  const effectiveIconPos = $derived(
-    (variant === 'main' || variant === 'prominent' || variant === 'responsive-icon') &&
-      (iconPos === 'top' || iconPos === 'bottom')
-      ? 'right'
-      : iconPos
-  );
+  /** The arrows that point forward, which stand after the text. */
+  const FORWARD_ICONS: ReadonlyArray<IconName> = ['next', 'skip', 'skipNext'];
+
+  const effectiveIconPos = $derived.by(() => {
+    const supportsTop = variant !== 'main' && variant !== 'prominent' && variant !== 'responsive-icon';
+    if (iconPos && (iconPos !== 'top' || supportsTop)) return iconPos;
+    return icon && FORWARD_ICONS.includes(icon) ? 'end' : 'start';
+  });
 
   // Build classes reactively so that we can incorporate any changes to `icon` and `color` properties
   let classes = $derived.by(() => {
@@ -160,7 +162,7 @@ text="Add to list">
         c += ' w-full justify-center';
         break;
       default:
-        c += ` btn-ghost w-full ${icon ? 'justify-start' : 'justify-center'}`;
+        c += ` btn-ghost ${icon ? 'justify-start' : 'justify-center'} ${effectiveIconPos === 'top' ? 'w-full' : 'w-fit max-w-full'}`;
     }
 
     // 3. Icon position
@@ -168,13 +170,10 @@ text="Add to list">
       case 'top':
         c += ' flex-col';
         break;
-      case 'bottom':
-        c += ' flex-col-reverse';
-        break;
-      case 'left':
+      case 'start':
         c += ' flex-row';
         break;
-      case 'right':
+      case 'end':
         c += ' flex-row-reverse';
     }
 
@@ -226,8 +225,8 @@ text="Add to list">
       case 'prominent':
         lc += ' flex-grow text-center';
         if (icon) {
-          // If an icon is used, add left or right margin so that the text is  nicely centered: ml/r is calculated so that it is the sum of the gap (4) and icon widths (24) = 28/16 rem
-          lc += effectiveIconPos === 'right' ? ' ml-[1.75rem]' : ' mr-[1.75rem]';
+          // If an icon is used, add a margin at the other end so that the text is nicely centered: it is calculated so that it is the sum of the gap (4) and icon widths (24) = 28/16 rem
+          lc += effectiveIconPos === 'end' ? ' ms-[1.75rem]' : ' me-[1.75rem]';
         }
         break;
       case 'responsive-icon':

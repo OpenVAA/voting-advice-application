@@ -28,7 +28,7 @@ Accesses `VoterContext`.
   import { onMount } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { ANSWER_EXPIRY_KEYS, answerExpiryText } from './answerExpiryText';
@@ -49,7 +49,7 @@ Accesses `VoterContext`.
 <MainContent title={t('components.answerSaving.ask.title')}>
   {#snippet hero()}
     <figure role="presentation">
-      <HeroEmoji emoji={t('components.answerSaving.ask.heroEmoji')} />
+      <Icon name="checkCircle" color="primary" class="mx-auto block size-[6.5rem]" />
     </figure>
   {/snippet}
 

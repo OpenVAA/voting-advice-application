@@ -46,8 +46,7 @@ The form a new question is created with: its texts in every project locale, its 
     <Button
       href={getRoute.current('AdminAppQuestions')}
       icon="previous"
-      iconPos="left"
-      class="w-auto self-start"
+      class="self-start"
       text={t('adminApp.questions.category.back')}
       data-testid="admin-question-editor-back" />
     {#if scopeChoices}

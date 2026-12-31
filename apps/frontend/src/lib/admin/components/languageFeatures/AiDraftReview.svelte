@@ -141,7 +141,7 @@ Each button runs the Command `reviewAiDrafts` for the drafts as they are shown, 
               data-testid="admin-ai-draft-approve" />
             <Button
               onclick={() => review(group, 'discard')}
-              class="py-xs w-auto max-w-full"
+              class="py-xs"
               disabled={pending}
               text={t('adminApp.languageFeatures.review.discard')}
               aria-label={t('adminApp.languageFeatures.review.discardNamed', { name })}

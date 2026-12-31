@@ -113,7 +113,6 @@ The branding editor's partner logos, in their order: each entry with its light a
       loading={submitting === `movePartnerLogo:${id}`}
       disabled={!!blockedReasonId}
       disabledReasonId={blockedReasonId}
-      class="w-auto max-w-full"
       data-testid="branding-partner-logo-{direction}" />
   </form>
 {/snippet}
@@ -170,7 +169,6 @@ The branding editor's partner logos, in their order: each entry with its light a
                 icon="create"
                 text={t('adminApp.branding.partnerLogos.edit', { position })}
                 onclick={() => open(entry.id)}
-                class="w-auto max-w-full"
                 data-testid="branding-partner-logo-edit" />
               {#if index > 0}
                 {@render moveForm(entry.id, 'up', position)}
@@ -188,7 +186,6 @@ The branding editor's partner logos, in their order: each entry with its light a
                 disabled={!!blockedReasonId}
                 disabledReasonId={blockedReasonId}
                 onConfirm={() => removeForms[entry.id]?.requestSubmit()}
-                class="w-auto max-w-full"
                 data-testid="branding-partner-logo-remove" />
               <!-- The form holds no button: the confirmation outside it submits it. -->
               <form
@@ -237,12 +234,10 @@ The branding editor's partner logos, in their order: each entry with its light a
         type="button"
         variant="secondary"
         icon="add"
-        iconPos="left"
         text={t('adminApp.branding.partnerLogos.add')}
         disabled={atLimit}
         disabledReasonId={atLimit ? limitId : undefined}
         onclick={() => open(NEW)}
-        class="w-auto max-w-full"
         data-testid="branding-partner-logo-add" />
       {#if atLimit}
         <p id={limitId} class="text-secondary text-sm" data-testid="branding-partner-logo-limit">

@@ -107,7 +107,6 @@ The selection bar of the contestant list: write a mail to the selected contestan
   testId={TEST_ID}>
   <Button
     type="button"
-    class="w-auto"
     text={t('adminApp.invitations.bulk.clear')}
     disabled={selected === 0}
     disabledReasonId={COUNT_ID}
@@ -116,7 +115,6 @@ The selection bar of the contestant list: write a mail to the selected contestan
   {#if all || total > selection.rows.length}
     <Button
       type="button"
-      class="w-auto"
       text={t('adminApp.invitations.bulk.selectAll', { count: total })}
       disabled={collecting || !!all}
       disabledReasonId={COUNT_ID}
@@ -125,7 +123,6 @@ The selection bar of the contestant list: write a mail to the selected contestan
   {/if}
   <Button
     type="button"
-    class="w-auto"
     text={t('adminApp.mailings.write')}
     disabled={selected === 0}
     disabledReasonId={COUNT_ID}
@@ -135,7 +132,6 @@ The selection bar of the contestant list: write a mail to the selected contestan
   {#if modes.includes('code')}
     <Button
       type="button"
-      class="w-auto"
       text={t('adminApp.invitations.codes.action')}
       disabled={ids.length === 0}
       disabledReasonId={COUNT_ID}
@@ -145,7 +141,6 @@ The selection bar of the contestant list: write a mail to the selected contestan
   {#if modes.includes('email')}
     <Button
       type="button"
-      class="w-auto"
       text={t('adminApp.invitations.announce.action')}
       disabled={ids.length === 0}
       disabledReasonId={COUNT_ID}

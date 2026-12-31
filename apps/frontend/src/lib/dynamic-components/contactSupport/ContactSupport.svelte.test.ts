@@ -178,20 +178,10 @@ describe('ContactSupport', () => {
       const target = render({ action });
 
       const button = target.querySelector<HTMLElement>(BUTTON)!;
-      expect(button.classList).toContain('flex-row-reverse');
+      expect(button.classList).toContain('flex-row');
       expect(target.firstElementChild!.hasAttribute('iconpos')).toBe(false);
     }
   );
-
-  it.each(['help', 'form'] as const)('puts the icon of its button where the caller asks (%s)', (action) => {
-    const target = render({ action, iconPos: 'left' });
-
-    const buttons = target.querySelectorAll<HTMLElement>(BUTTON);
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0].classList).toContain('flex-row');
-    expect(buttons[0].classList).not.toContain('flex-row-reverse');
-    expect(target.firstElementChild!.hasAttribute('iconpos')).toBe(false);
-  });
 
   it.each(['help', 'form'] as const)('gives its button its default icon when no icon is given (%s)', (action) => {
     const target = render({ action });

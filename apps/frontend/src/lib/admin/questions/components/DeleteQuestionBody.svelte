@@ -66,7 +66,7 @@ The body of the dialog that deletes a question: what deleting it removes, and th
     {#if showUnpublishButton}
       <Button
         type="button"
-        class="w-auto self-start"
+        class="self-start"
         icon="hide"
         text={t('adminApp.questions.delete.unpublishInstead')}
         disabled={pending}

@@ -120,7 +120,7 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
         href={cancelHref}
         type={cancelHref ? undefined : 'button'}
         text={cancelLabel ?? t('common.cancel')}
-        class="py-xs w-auto max-w-full"
+        class="py-xs"
         disabled={pending}
         onclick={cancelHref ? undefined : onCancel}
         data-testid={cancelTestId} />

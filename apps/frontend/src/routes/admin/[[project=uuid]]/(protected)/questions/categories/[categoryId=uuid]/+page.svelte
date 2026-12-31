@@ -58,8 +58,7 @@ One question category's form: its names, description, type and scope. A save sta
     <Button
       href={getRoute.current('AdminAppQuestions')}
       icon="previous"
-      iconPos="left"
-      class="w-auto self-start"
+      class="self-start"
       text={t('adminApp.questions.category.back')}
       data-testid="admin-question-category-back" />
     <div

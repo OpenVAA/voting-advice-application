@@ -37,8 +37,7 @@ The form a new question category is created with. A saved category is created as
     <Button
       href={getRoute.current('AdminAppQuestions')}
       icon="previous"
-      iconPos="left"
-      class="w-auto self-start"
+      class="self-start"
       text={t('adminApp.questions.category.back')}
       data-testid="admin-question-category-back" />
     {#if scopeChoices}

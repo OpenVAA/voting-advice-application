@@ -342,10 +342,8 @@ See `MultipleTextPart.type.ts`.
         type="button"
         variant="normal"
         icon="add"
-        iconPos="left"
         text={t('components.multipleTextInput.add')}
         data-testid="multiple-text-add"
-        class="!w-auto"
         disabled={!canAdd}
         onclick={addRow} />
     </div>

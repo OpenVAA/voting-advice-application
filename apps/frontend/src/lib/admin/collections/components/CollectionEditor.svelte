@@ -89,8 +89,7 @@ The page on which a row of a described collection is created or edited: its titl
     <Button
       href={back?.href ?? listHref}
       icon="previous"
-      iconPos="left"
-      class="w-auto self-start"
+      class="self-start"
       text={back?.text ?? t(collection.texts.title)}
       data-testid="{collection.testId}-back" />
     <div

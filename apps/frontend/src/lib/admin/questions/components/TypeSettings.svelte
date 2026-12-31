@@ -217,7 +217,6 @@ The settings of one question type in the Admin App's question editor, each poste
           data-testid="admin-question-editor-ranking-note">
           <Button
             type="button"
-            class="w-auto"
             text={t('adminApp.questions.editor.settings.setMaxRanked', { count })}
             onclick={() => setMaxRanked(count)} />
         </StatusBanner>

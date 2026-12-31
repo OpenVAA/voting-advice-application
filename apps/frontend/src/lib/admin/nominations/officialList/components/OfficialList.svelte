@@ -434,7 +434,6 @@ An official nomination list compared with the project, and the nominations confi
     <p>{t('adminApp.officialList.choose.createHint')}</p>
     <Button
       type="button"
-      class="w-auto"
       text={t('adminApp.officialList.choose.create')}
       onclick={() => {
         if (picking) settle({ [picking.compared.row.index]: 'create' });
