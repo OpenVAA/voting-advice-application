@@ -114,6 +114,8 @@ export function isProtectedRoute(routeId: string): boolean {
 export const ROUTE = {
   // Voter App
   About: `${VOTER}/about`,
+  Bookmarks: `${VOTER_LOCATED}/bookmarks`,
+  BookmarksCompare: `${VOTER_LOCATED}/bookmarks/compare`,
   Elections: `${VOTER}/elections`,
   Constituencies: `${VOTER}/constituencies`,
   /** The Help route is currently redirected to About */

@@ -7,10 +7,12 @@
 
 ### Properties
 
+- `onClearAnswers`: Called when the voter chooses to clear their answers, for the page to clear them or to ask first.
 - Any valid properties of a `Navigation` component.
 
 ### Settings
 
+- `bookmarks.enabled`: Affects whether the bookmarks item is shown.
 - `elections.disallowSelection`: Affects whether the select elections item is shown.
 - `elections.startFromConstituencyGroup`: Affects the order of the items shown and under which conditions they are disabled.
 - `entities.showAllNominations`: Affects whether the 'All nominations' route is shown.
@@ -22,7 +24,7 @@ The Contact support item opens the support dialog, and is shown while the root l
 ### Usage
 
 ```tsx
-<VoterNav>
+<VoterNav onClearAnswers={() => resetVoterData()}>
   <NavItem href={getRoute.current('Home')} icon="home" text={t('common.home')} />
 </VoterNav>
 ```
@@ -37,14 +39,14 @@ The Contact support item opens the support dialog, and is shown while the root l
   import { LanguageSelection } from '../languages';
   import type { VoterNavProps } from './VoterNav.type';
 
-  let { onKeyboardFocusOut, ...restProps }: VoterNavProps = $props();
+  let { onClearAnswers, onKeyboardFocusOut, ...restProps }: VoterNavProps = $props();
 
   const { navigation } = getLayoutContext();
 
   // The reactive context getters (constituenciesSelectable, electionsSelectable, resultsAvailable, selectedElections, selectedConstituencies) are read via voterCtx.X.
   const voterCtx = getVoterContext();
-  // `appSettings` is a bare reactive accessor — read via voterCtx.X / $derived, never destructure (destructuring captures the mount-time snapshot and freezes when mergeAppSettings returns a new object). Stable members (answerSaving, getRoute, openFeedbackModal, openSupportModal, resetVoterData, surveyLink, t) destructure safely; the members of `answerSaving` are read as `answerSaving.X`.
-  const { answerSaving, getRoute, openFeedbackModal, openSupportModal, resetVoterData, surveyLink, t } = voterCtx;
+  // `appSettings` is a bare reactive accessor — read via voterCtx.X / $derived, never destructure (destructuring captures the mount-time snapshot and freezes when mergeAppSettings returns a new object). Stable members (answerSaving, getRoute, openFeedbackModal, openSupportModal, surveyLink, t) destructure safely; the members of `answerSaving` are read as `answerSaving.X`.
+  const { answerSaving, getRoute, openFeedbackModal, openSupportModal, surveyLink, t } = voterCtx;
   const appSettings = $derived(voterCtx.appSettings);
   const elections = $derived(voterCtx.selectedElections);
   const constituencies = $derived(voterCtx.selectedConstituencies);
@@ -87,6 +89,14 @@ The Contact support item opens the support dialog, and is shown while the root l
       icon="results"
       text={voterCtx.resultsAvailable ? t('results.title.results') : t('results.title.browse')}
       data-testid="voter-nav-results" />
+    {#if voterCtx.voterTools.bookmarks}
+      <NavItem
+        disabled={!(elections.length && constituencies.length)}
+        href={getRoute.current('Bookmarks')}
+        icon="bookmarks"
+        text={t('bookmarks.title')}
+        data-testid="voter-nav-bookmarks" />
+    {/if}
   </NavGroup>
   <NavGroup>
     <NavItem
@@ -101,7 +111,7 @@ The Contact support item opens the support dialog, and is shown while the root l
         <Icon name="check" />
       {/if}
     </NavItem>
-    <NavItem onclick={() => resetVoterData()} icon="close" text={t('common.resetAnswers')} />
+    <NavItem onclick={() => onClearAnswers()} icon="close" text={t('common.resetAnswers')} />
   </NavGroup>
   <NavGroup>
     <NavItem href={getRoute.current('Info')} icon="election" text={t('info.title')} />

@@ -1,5 +1,7 @@
+import { ENTITY_TYPE } from '@openvaa/data';
 import { unwrapEntity } from './entities';
 import { findNomination } from './matches';
+import type { EntityDetailsContent, ParentEntityDetailsContent } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyEntityVariant, DataRoot, EntityType } from '@openvaa/data';
 import type { MatchTree } from '#lib/contexts/voter/matchState.svelte.ts';
@@ -41,3 +43,37 @@ export function getDrawerEntity({
   }
   return dataRoot.getEntity(entityType, entityId);
 }
+
+/**
+ * The contents to show of an entity of the given type, in the order of the project's `entityDetails.contents` setting. A type the setting names no contents for has defaults of its own.
+ * @param options.appSettings - The project's settings.
+ * @param options.entityType - The type of the entity.
+ * @param options.excludeTabs - Contents to leave out. When nothing is left, `info` and `opinions` are returned. @default []
+ */
+export function entityContents({
+  appSettings,
+  entityType,
+  excludeTabs = []
+}: {
+  appSettings: Pick<AppSettings, 'entityDetails'>;
+  entityType: EntityType;
+  excludeTabs?: ReadonlyArray<EntityContent>;
+}): Array<EntityContent> {
+  const configured: Partial<Record<EntityType, Array<EntityContent>>> = appSettings.entityDetails.contents;
+  const contents = configured[entityType]?.length ? configured[entityType] : defaultContents(entityType);
+  const shown = contents.filter((content) => !excludeTabs.includes(content));
+  return shown.length ? shown : ['info', 'opinions'];
+}
+
+function defaultContents(entityType: EntityType): Array<EntityContent> {
+  switch (entityType) {
+    case ENTITY_TYPE.Alliance:
+      return ['info', 'children'];
+    case ENTITY_TYPE.Organization:
+      return ['info', 'opinions', 'children'];
+    default:
+      return ['info', 'opinions'];
+  }
+}
+
+type EntityContent = EntityDetailsContent | ParentEntityDetailsContent;

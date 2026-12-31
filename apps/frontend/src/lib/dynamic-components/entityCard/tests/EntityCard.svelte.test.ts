@@ -6,6 +6,7 @@
  * `getCardQuestions` is the real function behind a spy, and the fake data root throws for any question, as a data root does for a question it has not loaded. A card that only hid the featured questions would still throw here.
  */
 
+import { OBJECT_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as EntityCards from '#lib/utils/entityCards.ts';
@@ -13,12 +14,13 @@ import type * as EntityCards from '#lib/utils/entityCards.ts';
 /** The settings and data root the faked app context answers with; replaced per test. */
 const fake = vi.hoisted(() => ({
   appSettings: {} as Record<string, unknown>,
-  dataRoot: {} as Record<string, unknown>
+  dataRoot: {} as Record<string, unknown>,
+  voterContext: undefined as Record<string, unknown> | undefined
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
-    appType: { current: 'contestant' },
+    appType: { current: fake.voterContext ? 'voter' : 'contestant' },
     getRoute: { current: () => '/results/candidate/c1' },
     track: () => undefined,
     t: (key: string) => key,
@@ -32,7 +34,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 }));
 
 vi.mock('#lib/contexts/voter/index.ts', () => ({
-  getVoterContext: () => undefined
+  getVoterContext: () => fake.voterContext
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -73,6 +75,7 @@ beforeEach(() => {
   vi.mocked(getCardQuestions).mockClear();
   fake.appSettings = SETTINGS_WITH_QUESTION;
   fake.dataRoot = { getQuestion: () => QUESTION };
+  fake.voterContext = undefined;
 });
 
 afterEach(() => {
@@ -127,6 +130,18 @@ describe('EntityCard with none of the three props', () => {
   it('throws when the card contents name a question the data root has not loaded', () => {
     unloadQuestions();
     expect(() => render({ entity: CANDIDATE, action: '/results/candidate/c1' })).toThrow('not found');
+  });
+});
+
+describe('EntityCard current', () => {
+  it.each([
+    ['link', '/results/candidate/c1'],
+    ['button', () => undefined]
+  ])("marks the card's %s", (_, action) => {
+    const marked = render({ entity: CANDIDATE, headerOnly: true, action, current: true });
+    expect(marked.querySelector(ACTION)!.getAttribute('aria-current')).toBe('true');
+    expect(marked.querySelectorAll('[aria-current]')).toHaveLength(1);
+    expect(render({ entity: CANDIDATE, headerOnly: true, action }).querySelector('[aria-current]')).toBeNull();
   });
 });
 
@@ -219,5 +234,63 @@ describe('EntityCard with the three props together', () => {
     expect(link.textContent).toContain('common.organization.singular');
     expect(target.querySelectorAll('button')).toHaveLength(0);
     expect(getCardQuestions).not.toHaveBeenCalled();
+  });
+});
+
+describe('the bookmark button', () => {
+  const BOOKMARK = '[data-testid="entity-bookmark"]';
+  const nomination = {
+    id: 'n1',
+    objectType: OBJECT_TYPE.CandidateNomination,
+    entity: CANDIDATE,
+    getAnswer: () => undefined
+  };
+
+  beforeEach(() => {
+    fake.voterContext = {
+      t: (key: string) => key,
+      bookmarks: { canBookmark: () => true, isBookmarked: () => false, toggle: () => undefined }
+    };
+  });
+
+  it('is beside the link of a card, not inside it', () => {
+    const target = render({ entity: nomination, action: '/results/candidate/c1' });
+    expect(target.querySelectorAll(BOOKMARK)).toHaveLength(1);
+    expect(target.querySelector(`${ACTION} ${BOOKMARK}`)).toBeNull();
+  });
+
+  it('is in the header of the details', () => {
+    expect(render({ entity: nomination, variant: 'details' }).querySelector(`header ${BOOKMARK}`)).not.toBeNull();
+  });
+
+  it.each([{ variant: 'subcard' }, { headerOnly: true }, { bookmarkable: false }, { entity: CANDIDATE }])(
+    'is not on a card with %j',
+    (props) => {
+      expect(render({ entity: nomination, ...props }).querySelector(BOOKMARK)).toBeNull();
+    }
+  );
+});
+
+describe('EntityCard in its compact variant', () => {
+  it('is the header only, and looks up no question', () => {
+    unloadQuestions();
+    const target = render({ entity: CANDIDATE, variant: 'compact', action: () => undefined });
+    expect(target.textContent).toContain(CANDIDATE.name);
+    expect(target.textContent).not.toContain(QUESTION.shortName);
+    expect(getCardQuestions).not.toHaveBeenCalled();
+  });
+
+  it('names an action other than opening the entity, and shows its icon', () => {
+    const plain = render({ entity: CANDIDATE, variant: 'compact', action: () => undefined });
+    const target = render({
+      entity: CANDIDATE,
+      variant: 'compact',
+      action: () => undefined,
+      actionHint: { icon: 'add', label: 'Add Test Candidate' }
+    });
+    const button = target.querySelector(ACTION)!;
+    expect(button.getAttribute('aria-label')).toBe('Add Test Candidate');
+    expect(button.getAttribute('aria-describedby')).toBe(subtitleOf(target).id);
+    expect(target.querySelectorAll('header svg')).toHaveLength(plain.querySelectorAll('header svg').length + 1);
   });
 });
