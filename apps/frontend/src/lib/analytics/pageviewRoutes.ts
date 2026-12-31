@@ -39,6 +39,8 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   // Voter App
   [ROUTE.Home]: NO_PARAMS,
   [ROUTE.About]: NO_PARAMS,
+  [ROUTE.Bookmarks]: NO_PARAMS,
+  [ROUTE.BookmarksCompare]: NO_PARAMS,
   [ROUTE.Constituencies]: NO_PARAMS,
   [ROUTE.Elections]: NO_PARAMS,
   [ROUTE.Info]: NO_PARAMS,
