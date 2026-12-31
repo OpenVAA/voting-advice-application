@@ -1,5 +1,5 @@
 <!--
-@component Show filter, sorting (TBA) and search tools for an associated `<EntityList>`.
+@component Show filter, sorting (TBA) and search tools for an associated `<EntityList>`. The filters open in the app's drawer.
 
 TODO: Consider moving the tracking events away from the component and just adding callbacks that the consumer can use to trigger tracking events.
 
@@ -12,6 +12,8 @@ TODO: Consider moving the tracking events away from the component and just addin
 - Any valid attributes of a `<div>` element.
 
 ### Tracking events
+
+Those of `filtersDrawer`:
 
 - `filters_reset`
 - `filters_active` with `count`, the number of currently active filters
@@ -28,22 +30,20 @@ TODO: Consider moving the tracking events away from the component and just addin
   import { untrack } from 'svelte';
   import { slide } from 'svelte/transition';
   import { Button } from '#lib/components/button/index.ts';
-  import { EntityFilters } from '#lib/components/entityFilters/index.ts';
   import { TextEntityFilter } from '#lib/components/entityFilters/text/index.ts';
   import { InfoBadge } from '#lib/components/infoBadge/index.ts';
-  import { Modal } from '#lib/components/modal/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { DELAY } from '#lib/utils/timing.ts';
+  import { filtersDrawer } from './filtersDrawer.svelte';
   import type { EntityListControlsProps } from './EntityListControls.type';
 
   let { entities, filterGroup, searchProperty = 'name', onUpdate, ...restProps }: EntityListControlsProps = $props();
 
   const ctx = getAppContext();
-  const { track, t } = ctx;
+  const { t } = ctx;
   // locale is a reactive accessor — read via ctx.locale, never destructure.
   const locale = $derived(ctx.locale);
-  let filtersModalRef: Modal | undefined = $state();
   let filteredContents: EntityListControlsProps['entities'] = $state([]);
   let output: EntityListControlsProps['entities'] = $state([]);
   let numActiveFilters = $state(0);
@@ -87,18 +87,12 @@ TODO: Consider moving the tracking events away from the component and just addin
     output = searchFilter ? searchFilter.apply(filteredContents) : [...filteredContents];
     onUpdate(output);
   }
-  function openFilters() {
-    filtersModalRef?.openModal();
-  }
-  function resetFilters() {
-    filterGroup?.reset();
-    if (filterGroup) track('filters_reset');
-    filtersModalRef?.closeModal();
-  }
-  function trackActiveFilters() {
-    const count = filterGroup?.filters.filter((f) => f.active).length ?? 0;
-    if (count > 0) track('filters_active', { count });
-  }
+
+  const filters = filtersDrawer({
+    getFilterGroup: () => filterGroup,
+    getTargets: () => entities,
+    getNumActive: () => numActiveFilters
+  });
 </script>
 
 <div data-testid="entity-list-controls" {...concatClass(restProps, 'flex flex-col')}>
@@ -113,25 +107,18 @@ TODO: Consider moving the tracking events away from the component and just addin
         data-testid="entity-list-search" />
     {/if}
     {#if filterGroup?.filters.length}
-      {#if numActiveFilters}
-        <Button
-          onclick={openFilters}
-          color="warning"
-          icon="filter"
-          iconPos="left"
-          class="!w-auto"
-          data-testid="entity-list-filter"
-          text={t('entityFilters.filterButtonLabel')}
-          >{#snippet badge()}<InfoBadge text={numActiveFilters} />{/snippet}</Button>
-      {:else}
-        <Button
-          onclick={openFilters}
-          icon="filter"
-          iconPos="left"
-          class="!w-auto"
-          data-testid="entity-list-filter"
-          text={t('entityFilters.filterButtonLabel')} />
-      {/if}
+      <Button
+        onclick={filters.open}
+        color={numActiveFilters ? 'warning' : 'primary'}
+        icon="filter"
+        data-testid="entity-list-filter"
+        text={t('entityFilters.filterButtonLabel')}>
+        {#snippet badge()}
+          {#if numActiveFilters}
+            <InfoBadge text={numActiveFilters} />
+          {/if}
+        {/snippet}
+      </Button>
     {/if}
   </div>
   {#if entities.length > 0}
@@ -152,30 +139,3 @@ TODO: Consider moving the tracking events away from the component and just addin
     {/if}
   {/if}
 </div>
-
-{#if filterGroup?.filters.length}
-  <!-- bind: keep — filtersModalRef is $state(); single ref read in event handlers -->
-  <Modal
-    bind:this={filtersModalRef}
-    title={t('entityFilters.filters')}
-    boxClass="sm:max-w-[calc(36rem_+_2_*_24px)]"
-    data-testid="entity-filter-dialog"
-    onClose={trackActiveFilters}>
-    <EntityFilters {filterGroup} targets={entities} />
-    {#snippet actions()}
-      <div class="flex w-full flex-col items-center">
-        <Button
-          onclick={() => filtersModalRef?.closeModal()}
-          text={t('entityFilters.applyAndClose')}
-          variant="main"
-          data-testid="entity-filter-dialog-apply" />
-        <Button
-          onclick={resetFilters}
-          color="warning"
-          disabled={!numActiveFilters}
-          text={t('entityFilters.reset')}
-          data-testid="entity-filter-dialog-reset" />
-      </div>
-    {/snippet}
-  </Modal>
-{/if}

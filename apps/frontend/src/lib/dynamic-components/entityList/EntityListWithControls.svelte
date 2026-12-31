@@ -7,28 +7,36 @@
 - `filterGroup`: optional override for the active `FilterGroup`. When
   omitted, pulls from `filterContext.filterGroup`.
 - `searchProperty`: property used by the search filter. @default `'name'`
-- `itemsPerPage` / `itemsTolerance` / `scrollIntoView`: forwarded to the
+- `itemsPerPage` / `itemsTolerance` / `scrollIntoView` / `currentId` / `currentAction`: forwarded to the
   nested `<EntityList>`.
+- `listId`: The id of the nested `<EntityList>`'s element.
 - Any valid attributes of a `<div>` element.
+
+### Tracking events
+
+Those of `filtersDrawer`:
+
+- `filters_reset`
+- `filters_active` with `count`, the number of currently active filters
 
 ### Reactivity bridge
 
-This component reads `fctx.version` inside its `$derived` so that any filter-rule mutation (which fires `FilterGroup.onChange` and bumps `fctx.version` via the `filterContext` `$effect`) re-runs the filter computation. The local `searchVersion` mirrors the same pattern for the search filter (no global subscription needed — search state is component-local). See `helpers.ts` for the pure `computeFiltered` / `countActiveFilters` functions consumed here.
+This component reads `fctx.version` inside its `$derived` so that any filter-rule mutation (which fires `FilterGroup.onChange` and bumps `fctx.version` via the `filterContext` `$effect`) re-runs the filter computation. `textSearch` does the same for the search filter, which is local to the component. See `helpers.ts` for the pure `computeFiltered` / `countActiveFilters` functions consumed here.
 -->
 <script lang="ts" generics="TEntity extends MaybeWrappedEntityVariant = MaybeWrappedEntityVariant">
-  import { TextPropertyFilter } from '@openvaa/filters';
   import { slide } from 'svelte/transition';
   import { Button } from '#lib/components/button/index.ts';
-  import { EntityFilters } from '#lib/components/entityFilters/index.ts';
   import { TextEntityFilter } from '#lib/components/entityFilters/text/index.ts';
   import { InfoBadge } from '#lib/components/infoBadge/index.ts';
-  import { Modal } from '#lib/components/modal/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getFilterContext } from '#lib/contexts/filter/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { textSearch } from '#lib/utils/textSearch.svelte.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import EntityList from './EntityList.svelte';
+  import { filtersDrawer } from './filtersDrawer.svelte';
   import { computeFiltered, countActiveFilters } from './helpers';
+  import type { AnyEntityVariant } from '@openvaa/data';
   import type { FilterGroup } from '@openvaa/filters';
   import type { EntityListWithControlsProps } from './EntityListWithControls.type';
 
@@ -39,16 +47,17 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
     itemsPerPage,
     itemsTolerance,
     scrollIntoView,
+    currentId,
+    currentAction,
     // Extract `data-testid` so it can be forwarded to the inner <EntityList> (the actual cards container) rather than landing on the filter-chrome wrapper below. The outer wrapper keeps its own `entity-list-with-controls` testId; consumers that pass `data-testid` to this component are semantically pointing at the cards list (see results layout's `voter-results-list` anchor), so routing the prop to the cards container is what they actually expect.
     'data-testid': dataTestId,
+    listId,
     ...restProps
   }: EntityListWithControlsProps<TEntity> = $props();
 
   const ctx = getAppContext();
-  const { track, t } = ctx;
+  const { t } = ctx;
   const fctx = getFilterContext();
-  // appContext exposes `locale` as a reactive accessor — read via `ctx.locale`, never destructure it (destructuring would capture the value once at init and stop updating). It is NOT a store, so `fromStore(ctx.locale)` would throw `store.subscribe is not a function`.
-  const locale = $derived(ctx.locale);
 
   // Active FilterGroup: prop override wins over context (additive contract for off-context use such as tests and the contestant-app migration).
   // The cast to FilterGroup<MaybeWrappedEntityVariant> handles the generic variance gap — FilterGroup<TEntity> is invariant in TEntity, but our consumers (EntityFilters, computeFiltered helper) treat the FilterGroup structurally and only call the contravariant `apply` and `filters` shapes.
@@ -56,40 +65,21 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
     (filterGroupProp ?? fctx.filterGroup) as FilterGroup<MaybeWrappedEntityVariant> | undefined
   );
 
-  // Search filter — stable per searchProperty change. TextPropertyFilter is pure w.r.t. entities `[VERIFIED: packages/filters/src/filter/base/filter.ts:92-105]`.
-  const searchFilter = $derived(
-    searchProperty
-      ? new TextPropertyFilter<MaybeWrappedEntityVariant>(
-          { property: searchProperty as keyof MaybeWrappedEntityVariant },
-          locale
-        )
-      : undefined
-  );
-
-  // Local version counter for searchFilter.onChange. Mirrors the filterContext pattern for the search-state branch.
-  let searchVersion = $state(0);
-  $effect(() => {
-    const sf = searchFilter;
-    if (!sf) return;
-    function handler() {
-      searchVersion++;
-    }
-    sf.onChange(handler, true);
-    // Mandatory cleanup. The $effect re-runs when searchFilter changes (rare — only if searchProperty changes), so we MUST detach the old handler before the new one attaches.
-    return () => sf.onChange(handler, false);
+  const search = textSearch({
+    getLocale: () => ctx.locale,
+    getProperty: () => searchProperty as keyof AnyEntityVariant | undefined
   });
 
   // Pure $derived — no side effects, no $effect, no callback chain.
-  // Subscribes to BOTH version counters so mutations through either bridge trigger a re-run. This is the line that replaces EntityListControls.svelte:56-73 (the circular chain that caused effect_update_depth_exceeded).
+  // Re-runs on a mutation of the filter group through `fctx.version`, and on one of the search through `search.filter`.
   // The structural casts to `{ apply: ... }` close the generic-variance gap in TextPropertyFilter / FilterGroup whose `apply` is invariant in TEntity; computeFiltered only consumes the contravariant `apply` shape.
   type ApplyFn = { apply: <TFn>(targets: Array<TFn>) => Array<TFn> };
   const filtered = $derived.by(() => {
     void fctx.version; // subscribe to filterGroup mutations via filterContext bridge
-    void searchVersion; // subscribe to searchFilter mutations via local bridge
     return computeFiltered(
       entities,
       activeFilterGroup as unknown as ApplyFn | undefined,
-      searchFilter as unknown as ApplyFn | undefined
+      search.filter as unknown as ApplyFn | undefined
     );
   });
 
@@ -99,30 +89,22 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
     return countActiveFilters(activeFilterGroup);
   });
 
-  let filtersModalRef = $state<Modal | undefined>();
+  ////////////////////////////////////////////////////////////////////
+  // The filters' drawer
+  ////////////////////////////////////////////////////////////////////
 
-  function openFilters(): void {
-    filtersModalRef?.openModal();
-  }
-
-  function resetAllFilters(): void {
-    activeFilterGroup?.reset();
-    if (activeFilterGroup) track('filters_reset');
-    filtersModalRef?.closeModal();
-    // No manual recompute — reset() fires onChange → version counter bumps → $derived re-runs.
-  }
-
-  function trackActiveFilters(): void {
-    const count = activeFilterGroup?.filters.filter((f) => f.active).length ?? 0;
-    if (count > 0) track('filters_active', { count });
-  }
+  const filters = filtersDrawer({
+    getFilterGroup: () => activeFilterGroup,
+    getTargets: () => entities,
+    getNumActive: () => numActiveFilters
+  });
 </script>
 
 <div data-testid="entity-list-with-controls" {...concatClass(restProps, 'flex flex-col')}>
   <div class="mb-md gap-lg flex flex-row-reverse justify-between">
-    {#if searchFilter}
+    {#if search.filter}
       <TextEntityFilter
-        filter={searchFilter}
+        filter={search.filter}
         label={t('entityList.controls.searchLabel')}
         placeholder={t('entityList.controls.searchPlaceholder')}
         variant="discrete"
@@ -130,26 +112,18 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
         data-testid="entity-list-search" />
     {/if}
     {#if activeFilterGroup?.filters.length}
-      {#if numActiveFilters}
-        <Button
-          onclick={openFilters}
-          color="warning"
-          icon="filter"
-          iconPos="left"
-          class="!w-auto"
-          data-testid="entity-list-filter"
-          text={t('entityFilters.filterButtonLabel')}>
-          {#snippet badge()}<InfoBadge text={numActiveFilters} />{/snippet}
-        </Button>
-      {:else}
-        <Button
-          onclick={openFilters}
-          icon="filter"
-          iconPos="left"
-          class="!w-auto"
-          data-testid="entity-list-filter"
-          text={t('entityFilters.filterButtonLabel')} />
-      {/if}
+      <Button
+        onclick={filters.open}
+        color={numActiveFilters ? 'warning' : 'primary'}
+        icon="filter"
+        data-testid="entity-list-filter"
+        text={t('entityFilters.filterButtonLabel')}>
+        {#snippet badge()}
+          {#if numActiveFilters}
+            <InfoBadge text={numActiveFilters} />
+          {/if}
+        {/snippet}
+      </Button>
     {/if}
   </div>
   {#if entities.length > 0}
@@ -171,31 +145,13 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
   {/if}
 </div>
 
-{#if activeFilterGroup?.filters.length}
-  <!-- bind: keep — filtersModalRef is $state<Modal>; single ref read in event handlers (openFilters/resetAllFilters) -->
-  <Modal
-    bind:this={filtersModalRef}
-    title={t('entityFilters.filters')}
-    boxClass="sm:max-w-[calc(36rem_+_2_*_24px)]"
-    onClose={trackActiveFilters}>
-    <EntityFilters filterGroup={activeFilterGroup} targets={entities} />
-    {#snippet actions()}
-      <div class="flex w-full flex-col items-center">
-        <Button onclick={() => filtersModalRef?.closeModal()} text={t('entityFilters.applyAndClose')} variant="main" />
-        <Button
-          onclick={resetAllFilters}
-          color="warning"
-          disabled={!numActiveFilters}
-          text={t('entityFilters.reset')} />
-      </div>
-    {/snippet}
-  </Modal>
-{/if}
-
 <EntityList
   cards={filtered.map((e) => ({ entity: e }))}
   {itemsPerPage}
   {itemsTolerance}
   {scrollIntoView}
+  {currentId}
+  {currentAction}
+  id={listId}
   class="mb-lg"
   data-testid={dataTestId ?? 'entity-list-with-controls-list'} />
