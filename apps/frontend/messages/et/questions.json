@@ -5,6 +5,27 @@
     "answers": {
       "bothHaventAnswered": "Sina ja {entity} pole sellele küsimusele vastanud",
       "entityHasntAnswered": "{entity} ei ole sellele küsimusele vastanud",
+      "hideComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Peida 1 kommentaar",
+            "numComments=*": "Peida {numComments} kommentaari"
+          }
+        }
+      ],
+      "noAnswer": "Vastus puudub",
+      "showComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Näita 1 kommentaari",
+            "numComments=*": "Näita {numComments} kommentaari"
+          }
+        }
+      ],
       "youHaventAnswered": "Sa ei ole sellele küsimusele vastanud",
       "yourAndOtherAnswer": "Sina & {other}",
       "yourAnswer": "Sina"
@@ -28,6 +49,22 @@
         }
       ],
       "skip": "Jäta see teema vahele"
+    },
+    "editing": {
+      "allAnswered": "Oled vastanud kõigile küsimustele.",
+      "answer": "Vasta sellele küsimusele",
+      "clearAll": "Tühjenda kõik",
+      "done": "Valmis",
+      "edit": "Muuda oma vastust",
+      "editAll": "Muuda oma vastuseid",
+      "pin": "Kinnita üles",
+      "position": "{position}/{numQuestions}",
+      "progress": "{numAnswered}/{numQuestions}",
+      "search": "Otsi küsimustest",
+      "showAll": "Näita kõiki küsimusi",
+      "showOne": "Näita ühte küsimust",
+      "title": "Sinu vastused",
+      "unansweredOnly": "Ainult vastamata"
     },
     "intro": {
       "ingress": {
@@ -83,6 +120,31 @@
     "next": "Järgmine",
     "previous": "Eelmine",
     "remove": "Kustuta vastus",
+    "savedAnswers": {
+      "title": "Sinu varasemad vastused on kasutusel",
+      "content": [
+        {
+          "declarations": ["input numAnswers"],
+          "selectors": ["numAnswers"],
+          "match": {
+            "numAnswers=1": "Oled juba vastanud 1 küsimusele.",
+            "numAnswers=*": "Oled juba vastanud {numAnswers} küsimusele."
+          }
+        }
+      ],
+      "constituencies": [
+        {
+          "declarations": ["input numConstituencies", "input names"],
+          "selectors": ["numConstituencies"],
+          "match": {
+            "numConstituencies=1": "Valimisringkond: {names}",
+            "numConstituencies=*": "Valimisringkonnad: {names}"
+          }
+        }
+      ],
+      "results": "Vaata tulemusi",
+      "questions": "Jätka küsimustega"
+    },
     "skip": "Jäta vahele",
     "skipToResults": "Hüppa tulemusteni",
     "title": "Sinu arvamused",

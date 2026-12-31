@@ -1,0 +1,104 @@
+{
+  "bookmarks": {
+    "title": "Kirjanmerkkisi",
+    "toResults": "Kaikki tulokset",
+    "openList": "Kirjanmerkkisi ({numBookmarks})",
+    "toggle": "Lisää kirjanmerkki: {name}",
+    "empty": "Sinulla ei ole vielä kirjanmerkkejä. Lisää ehdokkaita ja puolueita tässä tai tulosten kirjanmerkkipainikkeella.",
+    "add": {
+      "more": "Lisää muita",
+      "first": "Lisää kirjanmerkkejä",
+      "one": "Lisää {name}",
+      "title": {
+        "candidate": "Lisää ehdokkaita",
+        "organization": "Lisää puolueita",
+        "alliance": "Lisää vaaliliittoja"
+      },
+      "info": "Valitsemasi lisätään kirjanmerkkeihisi.",
+      "added": "{name} lisätty.",
+      "none": "Kaikki ovat jo kirjanmerkeissäsi."
+    },
+    "kept": {
+      "onDevice": "Kirjanmerkkisi tallennetaan tälle laitteelle, kuten vastauksesi.",
+      "inTab": "Kirjanmerkkisi säilyvät, kunnes suljet välilehden, kuten vastauksesi."
+    },
+    "otherSelection": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "Lisäksi 1 kirjanmerkki on vaalista tai vaalipiiristä, joka ei ole nyt valittuna.",
+          "numBookmarks=*": "Lisäksi {numBookmarks} kirjanmerkkiä on vaaleista tai vaalipiireistä, jotka eivät ole nyt valittuina."
+        }
+      }
+    ],
+    "gone": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "1 kirjanmerkki ei ole enää tuloksissa.",
+          "numBookmarks=*": "{numBookmarks} kirjanmerkkiä ei ole enää tuloksissa."
+        }
+      }
+    ],
+    "remove": "Poista",
+    "clear": {
+      "button": "Tyhjennä kirjanmerkit",
+      "question": "Tyhjennetäänkö kaikki kirjanmerkkisi? Niitä ei voi palauttaa.",
+      "alsoClear": "Tyhjennä myös kirjanmerkkisi ({numBookmarks})"
+    },
+    "export": {
+      "open": "Jaa lista",
+      "copy": "Kopioi lista",
+      "email": "Lähetä sähköpostilla",
+      "subject": "Kirjanmerkkini: {appName}",
+      "copied": "Lista kopioitu",
+      "copyFailed": "Listaa ei voitu kopioida",
+      "truncated": "Lista on liian pitkä sähköpostilinkkiin, joten sähköpostissa on vain sen alku. Kopioi lista ja liitä se sähköpostiin.",
+      "leftOut": [
+        {
+          "declarations": ["input numBookmarks"],
+          "selectors": ["numBookmarks"],
+          "match": {
+            "numBookmarks=1": "…ja 1 muu",
+            "numBookmarks=*": "…ja {numBookmarks} muuta"
+          }
+        }
+      ]
+    },
+    "compare": {
+      "info": "Voit myös vertailla kirjanmerkkejäsi.",
+      "open": "Vertaile rinnakkain",
+      "title": "Vertaile kirjanmerkkejäsi",
+      "who": "Vertailussa",
+      "include": "Ota {name} vertailuun",
+      "basicInfo": "Perustiedot",
+      "comparing": "Vertailussa {entities}",
+      "close": "Sulje vertailu",
+      "needOne": "Valitse vähintään yksi vertailtavaksi vastauksiisi.",
+      "score": "Sopivuus",
+      "order": {
+        "label": "Väittämien järjestys",
+        "category": "Teemoittain",
+        "difference": "Ensin ne, joissa vertailtavat eroavat eniten",
+        "distance": "Ensin kauimpana sinun vastauksistasi olevat",
+        "weight": "Ensin sinulle tärkeimmät",
+        "short": {
+          "category": "Teemoittain",
+          "difference": "Eroavuuden mukaan",
+          "distance": "Erimielisyyden mukaan",
+          "weight": "Tärkeyden mukaan"
+        }
+      }
+    },
+    "hint": {
+      "compare": "Lisää kirjanmerkkejä, niin voit katsella ja vertailla niitä myöhemmin.",
+      "view": "Lisää kirjanmerkkejä, niin voit katsella niitä myöhemmin."
+    },
+    "view": {
+      "compare": "Katso ja vertaile kirjanmerkkejä",
+      "list": "Katso kirjanmerkkejä"
+    }
+  }
+}

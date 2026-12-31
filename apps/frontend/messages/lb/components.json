@@ -8,7 +8,6 @@
       "ask": {
         "content": "Wann Dir se späichert, kënnt Dir méi spéit weidermaachen an op Är Resultater zréckkommen. Jiddereen, deen dëse Browser benotzt, kann se dann gesinn.",
         "dontSave": "Net späicheren",
-        "heroEmoji": "💾",
         "save": "Op dësem Apparat späicheren",
         "sharedDevice": "Wielt „Net späicheren“ op engem gedeelte Computer, zum Beispill an der Schoul oder an enger Bibliothéik. Är Äntwerte ginn dann geläscht, wann Dir den Tab zoumaacht.",
         "title": "Är Äntwerten op dësem Apparat späicheren?"
@@ -97,7 +96,8 @@
     },
     "matchScore": {
       "label": "Iwwereneestëmmung",
-      "score": "{score}%"
+      "score": "{score}%",
+      "scoreAndLabel": "{score}% Iwwereneestëmmung"
     },
     "multipleTextInput": {
       "add": "Element derbäisetzen",
@@ -154,7 +154,6 @@
       "moveOptionDown": "{option} erofréckelen",
       "moveOptionUp": "{option} eropréckelen",
       "moved": "{option} op d'Plaz {rank} vun {count} geréckelt.",
-      "notRanked": "Net klasséiert",
       "notRankedList": "Net klasséiert: {options}",
       "poolLabel": "Nach net klasséiert",
       "rankAll": [

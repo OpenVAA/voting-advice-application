@@ -53,6 +53,7 @@
       "./messages/{locale}/contestantApp.questions.json",
       "./messages/{locale}/contestantApp.register.json",
       "./messages/{locale}/contestantApp.settings.json",
+      "./messages/{locale}/bookmarks.json",
       "./messages/{locale}/common.json",
       "./messages/{locale}/components.json",
       "./messages/{locale}/constituencies.json",

@@ -616,6 +616,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'da',
     file: 'components.json',
+    key: 'components.matchScore.scoreAndLabel',
+    value: '{score}% match',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'da',
+    file: 'components.json',
     key: 'components.video.pause',
     value: 'Pause',
     reason: 'the same word in Danish'

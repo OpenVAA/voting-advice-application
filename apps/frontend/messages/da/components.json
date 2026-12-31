@@ -8,7 +8,6 @@
       "ask": {
         "content": "Hvis du gemmer dem, kan du fortsætte senere og vende tilbage til dine resultater. Alle, der bruger denne browser, kan så se dem.",
         "dontSave": "Gem ikke",
-        "heroEmoji": "💾",
         "save": "Gem på denne enhed",
         "sharedDevice": "Vælg ”Gem ikke” på en delt computer, for eksempel på en skole eller et bibliotek. Dine svar fjernes så, når du lukker fanen.",
         "title": "Vil du gemme dine svar på denne enhed?"
@@ -97,7 +96,8 @@
     },
     "matchScore": {
       "label": "match",
-      "score": "{score}%"
+      "score": "{score}%",
+      "scoreAndLabel": "{score}% match"
     },
     "multipleTextInput": {
       "add": "Tilføj element",
@@ -154,7 +154,6 @@
       "moveOptionDown": "Flyt {option} ned",
       "moveOptionUp": "Flyt {option} op",
       "moved": "{option} flyttet til plads {rank} af {count}.",
-      "notRanked": "Ikke rangeret",
       "notRankedList": "Ikke rangeret: {options}",
       "poolLabel": "Endnu ikke rangeret",
       "rankAll": [

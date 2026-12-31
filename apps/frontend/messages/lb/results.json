@@ -52,7 +52,8 @@
       ]
     },
     "clearAnswers": {
-      "question": "All Är Äntwerte läschen? Dir kënnt se net zréckkréien."
+      "question": "All Är Äntwerte läschen? Dir kënnt se net zréckkréien.",
+      "pinsToo": "Är fixéiert Froe ginn och geläscht."
     },
     "faction": {
       "numShown": [
