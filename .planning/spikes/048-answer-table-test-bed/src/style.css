@@ -1,0 +1,237 @@
+@import '../../../../apps/frontend/static/fonts/inter.css';
+@import '../../../../apps/frontend/src/app.css';
+@source '../../../../apps/frontend/src/lib';
+@source '.';
+
+.marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--c);
+  color: #fff;
+  font-size: calc(var(--s) * 0.42);
+  font-weight: 700;
+  line-height: 1;
+}
+.marker.plain {
+  background: var(--color-base-300);
+  color: var(--color-base-content);
+}
+.marker.ring {
+  border: 3px solid var(--c);
+}
+.marker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+/* An unpicked box keeps its square corners, and the number scale's track is the line of the display mode. */
+.dots input[type='checkbox']:not(:checked) {
+  border-radius: 0.25rem;
+}
+.dots .vaa-range-line {
+  --range-bg: var(--color-base-200);
+}
+.dots .vaa-range-unset {
+  --range-thumb: var(--color-base-300);
+  --range-thumb-size: 1rem;
+}
+
+/* The app's own answer inputs, drawn as its display mode draws an unpicked choice. */
+.dots input:is([type='radio'], [type='checkbox']):not(:checked) {
+  width: 1rem;
+  height: 1rem;
+  margin: 0.5rem;
+  border: 0;
+  background: var(--line-bg);
+  outline-width: 2px;
+}
+.dots.dark input:is([type='radio'], [type='checkbox']):not(:checked) {
+  background: var(--color-secondary);
+}
+@media (hover: hover) {
+  .dots label:hover input:is([type='radio'], [type='checkbox']):not(:checked, :disabled) {
+    background: var(--color-primary);
+  }
+}
+.row-scale label {
+  min-height: 2.75rem;
+  align-content: start;
+  cursor: pointer;
+}
+.row-scale fieldset {
+  padding-top: 0.375rem;
+}
+.no-names label > div {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.panel-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.results li [data-testid='entity-card-action'] {
+  width: 100%;
+  text-align: start;
+}
+
+/* A pencil after the word that names the voter's answer, or after the notice that there is none. */
+.pencil [data-you]::after,
+.pencil-notice::after {
+  content: '';
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-inline-start: 0.25rem;
+  vertical-align: -0.125rem;
+  background: var(--color-primary);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 16.5V20h3.5L18 9.5 14.500 6zM15.900 4.600l3.500 3.500 1.300-1.300a1.400 1.400 0 0 0 0-2l-1.500-1.500a1.400 1.400 0 0 0-2 0z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* Columns under their own pictures. */
+.own-columns {
+  min-width: calc(var(--n) * 88px - 4px);
+}
+.own-columns .cells {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 4px;
+}
+.own-columns .you-cell {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--around, var(--color-base-100));
+}
+/* The voter's answer stands among the others without the words of the app's display mode, and every choice keeps its name. */
+[data-display] [data-testid='question-choice-answerer'] {
+  display: none;
+}
+[data-display='list'] label > .sr-only:last-child {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
+
+/* A comparison with a column for each candidate. It scrolls sideways once a column would get narrower than --col, with the question and the voter's column kept in view. --side is the width of the question beside the columns, on a wide screen. */
+.columns-inner {
+  --col: 84px;
+  --gap: 4px;
+  --side: 0px;
+  --you: 12px;
+  width: max(100cqi, calc(var(--you) + 12px + var(--n) * (var(--col) + var(--gap)) - var(--gap)));
+}
+.columns-inner .cells {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: var(--gap);
+}
+.columns-inner .head {
+  position: sticky;
+  left: 12px;
+  width: calc(100cqi - 24px);
+}
+.columns-inner .under {
+  position: sticky;
+  left: var(--you);
+  width: calc(100cqi - var(--you) - 12px);
+}
+.columns-inner .you-cell {
+  position: sticky;
+  left: var(--you);
+  z-index: 1;
+  background: var(--around, var(--color-base-100));
+  box-shadow:
+    0 0 0 4px var(--around, var(--color-base-100)),
+    -14px 0 0 4px var(--around, var(--color-base-100));
+}
+@container (min-width: 700px) {
+  .columns-inner {
+    --side: calc((100cqi - 40px) * 0.4);
+    --you: calc(28px + var(--side));
+  }
+  .columns-inner.grid-row,
+  .columns-inner .grid-row {
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .columns-inner .head {
+    width: auto;
+    z-index: 2;
+    background: var(--around, var(--color-base-100));
+    box-shadow: -12px 0 0 var(--around, var(--color-base-100));
+  }
+}
+
+/* The app's shaded inputs are drawn for base-200, and the opened opinion is base-300. */
+.question.open [style*='--line-bg'] {
+  --radio-bg: var(--color-base-300) !important;
+  --range-bg: var(--color-base-300) !important;
+}
+
+.tool {
+  min-width: 40px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--color-secondary);
+  font-size: 14px;
+  cursor: pointer;
+}
+.tool.large {
+  min-width: 48px;
+  height: 48px;
+  font-size: 18px;
+}
+.tool.lit {
+  color: var(--color-primary);
+}
+.tools-below {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.tools-below:empty {
+  display: none;
+}
+/* A term's definition stands above the cells below it. */
+.columns-inner .head:has([role='tooltip']) {
+  z-index: 5;
+}
+
+/* A category's heading fills the width in view. */
+.columns-inner .category .head {
+  --around: var(--color-base-300);
+  left: 0;
+  width: 100cqi;
+  box-shadow: none;
+}

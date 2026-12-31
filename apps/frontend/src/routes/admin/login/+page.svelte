@@ -245,7 +245,8 @@
       {#if data.projectId !== null && !appSettings.projectClosed}
         <Button
           onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
-          text={t('contestantApp.common.voterApp')} />
+          text={t('contestantApp.common.voterApp')}
+          class="mx-auto" />
       {/if}
     </div>
   </form>

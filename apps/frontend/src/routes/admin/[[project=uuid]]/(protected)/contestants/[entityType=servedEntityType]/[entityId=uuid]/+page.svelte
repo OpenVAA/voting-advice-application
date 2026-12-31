@@ -261,14 +261,12 @@ Every form calls a Command: a write that landed reloads the page's data, and its
               entityId: contestant.entity.id
             })}
             text={t('adminApp.entities.editAll')}
-            class="w-auto"
             data-testid="admin-contestant-edit-all" />
           <Button
             href={contestantAppHref('ContestantAppNominations')}
             disabled={noContestantApp}
             disabledReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
             text={t('adminApp.contestants.nominations.editNominations')}
-            class="w-auto"
             data-testid="admin-contestant-edit-nominations" />
           <Button
             href={contestantAppHref('ContestantAppEntityHome')}
@@ -352,7 +350,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
             <Button
               type="submit"
               text={t('adminApp.contestants.actions.uploadImage')}
-              class="w-auto"
               data-testid="admin-contestant-image-upload" />
           </div>
         </form>
@@ -372,7 +369,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
             text={t(
               entity.confirmed ? 'adminApp.contestants.actions.unconfirm' : 'adminApp.contestants.actions.confirm'
             )}
-            class="w-auto"
             onclick={() => confirmDialog?.openModal()}
             data-testid="admin-contestant-confirm" />
           <!-- bind: keep — confirmDialog is a $state single ref; read in the trigger's handler -->

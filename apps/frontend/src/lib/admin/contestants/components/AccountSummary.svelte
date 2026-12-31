@@ -137,11 +137,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
             return undefined;
           }
         )}>
-        <Button
-          type="submit"
-          text={t('adminApp.contestants.actions.reveal')}
-          class="w-auto"
-          data-testid="admin-contestant-reveal" />
+        <Button type="submit" text={t('adminApp.contestants.actions.reveal')} data-testid="admin-contestant-reveal" />
       </form>
     {/if}
 
@@ -178,7 +174,6 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
         modalTitle={t('adminApp.contestants.dialogs.changeAddress.title')}
         confirmLabel={t('adminApp.contestants.actions.changeAddress')}
         onConfirm={() => submitIfValid(changeAddressForm)}
-        class="w-auto"
         data-testid="admin-contestant-change-address">
         <p data-testid="admin-contestant-change-address-body">
           {t('adminApp.contestants.dialogs.changeAddress.current', { person })}
@@ -211,7 +206,6 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
         modalTitle={t('adminApp.contestants.dialogs.detach.title')}
         confirmLabel={t('adminApp.contestants.actions.detach')}
         onConfirm={() => detachForm?.requestSubmit()}
-        class="w-auto"
         data-testid="admin-contestant-detach">
         <p data-testid="admin-contestant-detach-body">
           {t('adminApp.contestants.dialogs.detach.body', { person, contestant: contestantName })}

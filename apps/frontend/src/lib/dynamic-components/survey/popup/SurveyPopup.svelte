@@ -50,7 +50,7 @@
     <div>
       <SurveyButton {onClick} variant="main" />
       <p class="small-info my-sm" lang={overrideLang('dynamic.survey.popupInfo')}>{t('dynamic.survey.popupInfo')}</p>
-      <Button onclick={() => alertRef?.closeAlert()} text={t('common.thanksNo')} color="warning" />
+      <Button onclick={() => alertRef?.closeAlert()} text={t('common.thanksNo')} color="warning" class="mx-auto" />
     </div>
   {/snippet}
 </Alert>

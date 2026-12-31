@@ -68,7 +68,6 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
     data-testid="{TEST_ID}-note" />
   <Button
     type="button"
-    class="w-auto"
     text={t('adminApp.support.bulk.resolve')}
     disabled={rows.length === 0}
     disabledReasonId={COUNT_ID}
@@ -76,7 +75,6 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
     data-testid="{TEST_ID}-resolve" />
   <Button
     type="button"
-    class="w-auto"
     text={t('adminApp.support.bulk.reopen')}
     disabled={rows.length === 0}
     disabledReasonId={COUNT_ID}
@@ -84,7 +82,6 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
     data-testid="{TEST_ID}-reopen" />
   <Button
     type="button"
-    class="w-auto"
     text={t('adminApp.support.bulk.spam')}
     disabled={rows.length === 0}
     disabledReasonId={COUNT_ID}
@@ -93,7 +90,6 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
   <Button
     type="button"
     color="warning"
-    class="w-auto"
     text={t('adminApp.support.bulk.delete')}
     disabled={rows.length === 0}
     disabledReasonId={COUNT_ID}

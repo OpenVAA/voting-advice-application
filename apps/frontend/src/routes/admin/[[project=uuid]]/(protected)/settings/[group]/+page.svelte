@@ -66,8 +66,7 @@ The form of one group of the project's settings. The page of the project's own s
     <Button
       href={listHref}
       icon="previous"
-      iconPos="left"
-      class="w-auto self-start"
+      class="self-start"
       text={t('adminApp.settings.title')}
       data-testid="admin-settings-back" />
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="admin-settings-announcer">

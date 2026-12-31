@@ -98,7 +98,7 @@ When the active entity type cannot be resolved — no nominations for the active
   }
 </script>
 
-<div class="pb-safelgb pl-safemdl pr-safemdr match-w-xl:px-0 w-full max-w-xl">
+<div class="pb-safelgb pl-safemdl pr-safemdr @list:px-0 w-full max-w-xl">
   {#if entityTabs.length > 1}
     <Tabs
       id={tabsId}

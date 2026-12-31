@@ -53,7 +53,6 @@ The two buttons of one kind of link to the Contestant App, a password reset link
     text={t(LINK_KEYS[mail].send)}
     disabled={!!noLinkReasonId}
     disabledReasonId={noLinkReasonId}
-    class="w-auto"
     data-testid="{testIdPrefix}-send-{suffix}" />
 </form>
 <CopyLinkDialog {contestant} {target} {contestantName} {noLinkReasonId} data-testid="{testIdPrefix}-copy-{suffix}" />

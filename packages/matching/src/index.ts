@@ -6,6 +6,7 @@ export * from './algorithms';
 export * from './distance';
 export * from './match';
 export * from './missingValue';
+export * from './order';
 export * from './question';
 export * from './space';
 export * from './utils';

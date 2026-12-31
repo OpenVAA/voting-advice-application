@@ -48,6 +48,10 @@
         "title": "Résultats",
         "intro": "Ce que les résultats présentent et ce que montrent les cartes."
       },
+      "voterTools": {
+        "title": "Réponses et favoris dans les résultats",
+        "intro": "Ce que les électeurs peuvent faire de leurs résultats : y modifier leurs réponses et marquer ce qui compte pour eux."
+      },
       "entityDetails": {
         "title": "Pages des candidats et des partis",
         "intro": "Ce que montre la page d’un candidat, d’un parti ou d’une alliance."
@@ -150,7 +154,9 @@
           "electionIdHint": "Sans choix, l’élection affichée ou la première de l’électeur.",
           "contents": "Ce que l’aperçu montre à côté de chaque nom",
           "initiallyOpen": "Ouvrir l’aperçu dès le début"
-        }
+        },
+        "allowPinning": "Permettre aux électeurs d’épingler des questions",
+        "allowPinningHint": "Une question épinglée reste en tête des opinions de chaque candidat et de chaque parti."
       },
       "matching": {
         "minimumAnswers": "Réponses nécessaires pour obtenir des résultats",
@@ -272,6 +278,22 @@
         "expireFromHint": "Si aucune élection n’a de date, ou si le jour de suppression est passé, les réponses enregistrées sont supprimées 30 jours après la dernière modification de l’électeur.",
         "expireAfterDays": "Supprimer les réponses enregistrées après (jours)",
         "expireAfterDaysHint": "Avec 0, elles sont conservées jusqu’à ce que l’électeur les efface."
+      },
+      "answerEditing": {
+        "inResults": "Permettre aux électeurs de modifier leurs réponses sur la page des résultats",
+        "inResultsHint": "Un bouton en haut des résultats ouvre les réponses de l’électeur, et la liste suit chaque modification.",
+        "showResultsPreview": "Afficher les meilleures correspondances au-dessus des réponses",
+        "showResultsPreviewHint": "Utilisé quand les électeurs peuvent modifier leurs réponses sur la page des résultats.",
+        "inEntityDetails": "Permettre aux électeurs de modifier leurs réponses parmi les opinions d’un candidat ou d’un parti",
+        "inEntityDetailsHint": "L’électeur touche une question pour modifier sa réponse, et ses résultats changent aussitôt.",
+        "inComparison": "Permettre aux électeurs de modifier leurs réponses dans la comparaison",
+        "inComparisonHint": "Les électeurs touchent une question pour modifier leur réponse. S’applique lorsque les électeurs peuvent comparer leurs favoris."
+      },
+      "bookmarks": {
+        "enabled": "Permettre aux électeurs d’ajouter des candidats et des partis à leurs favoris",
+        "enabledHint": "Les favoris ont leur propre page, et l’électeur peut emporter la liste sous forme de texte.",
+        "comparison": "Permettre aux électeurs de comparer leurs favoris",
+        "comparisonHint": "Les électeurs voient côte à côte les réponses d’au moins deux candidat·es ou partis de leurs favoris. S’applique lorsque les électeurs peuvent ajouter des favoris."
       }
     },
     "options": {

@@ -8,6 +8,12 @@ OpenVAA is an open-source framework for building Voting Advice Applications (VAA
 
 A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 
+## Current Milestone (workstream `voter-compare`): v2.27 Voter App — Answering and Comparison
+
+**Goal:** a voter who has reached the results changes and adds answers anywhere they are shown, sees the effect at once, saves the parties and candidates that interest them, and compares those question by question.
+
+**Status:** started 2026-12-28. Phases 330-336, 20 requirements. See `.planning/workstreams/voter-compare/ROADMAP.md`.
+
 ## Current Milestone (workstream `project-setup`): v2.25 Guided Project Creation
 
 **Goal:** an administrator with an empty project answers a few questions, gets the project set up from the answers, fills a workbook made for exactly that project, and can have an agent do the filling.
@@ -239,7 +245,7 @@ STATIC-04/05 closed on 2026-12-24: a project's stored theme, font and logo overr
 
 ## Previous: v2.11 Svelte 5 Runes Migration + View Transitions
 
-**Status:** ✅ SHIPPED 2026-06-07. 7 phases (95-101), 22 plans, 42 tasks across 4 days. Audit verdict `tech_debt` (no blockers): **22/22 requirements satisfied + 18/18 cross-phase integration seams wired + 3/3 E2E flows complete.** Milestone-close green gate PASSED — full E2E **84/0** + full unit green + a11y-smoke 10/10 + 3× targeted determinism. Phase numbering continued from v2.10's last phase (94); started at Phase 95 (no reset). Full record: `.planning/MILESTONES.md` + `.planning/milestones/v2.11-MILESTONE-AUDIT.md`.
+**Status:** ✅ SHIPPED 2026-06-07. 7 phases (95-101), 22 plans, 42 tasks across 4 days. Audit verdict `tech_debt` (no blockers): **22/20 requirements satisfied + 18/18 cross-phase integration seams wired + 3/3 E2E flows complete.** Milestone-close green gate PASSED — full E2E **84/0** + full unit green + a11y-smoke 10/10 + 3× targeted determinism. Phase numbering continued from v2.10's last phase (94); started at Phase 95 (no reset). Full record: `.planning/MILESTONES.md` + `.planning/milestones/v2.11-MILESTONE-AUDIT.md`.
 
 **Delivered:** Every legacy `svelte/store` bridge in the frontend is retired for idiomatic Svelte 5 runes (zero runtime `svelte/store` imports in `lib/contexts/**` + `routes/**`, ESLint-guarded), plus the View Transitions cross-fade + WCAG 2.1 AA navigation-a11y that closes the perceived "redraw on Q→Q", and the 2 quarantined `perm-per-app-notifications` E2E tests re-enabled. The Phase 101 gate surfaced + fixed 7 rune-migration regressions before going green. No active milestone — next is `/gsd-new-milestone`.
 

@@ -147,6 +147,36 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { questionId: SAMPLE_ID, weight: 2 }
   },
+  question_pin: {
+    name: 'question_pin',
+    ago: 820,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionId: SAMPLE_ID, pinned: true }
+  },
+  entity_bookmark: {
+    name: 'entity_bookmark',
+    ago: 815,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { entityType: 'candidate', bookmarked: true }
+  },
+  bookmarks_export: {
+    name: 'bookmarks_export',
+    ago: 10,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { method: 'copy', numBookmarks: 4 }
+  },
+  bookmarks_clear: {
+    name: 'bookmarks_clear',
+    ago: 11,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { numBookmarks: 4 }
+  },
+  returningVoter_chosen: {
+    name: 'returningVoter_chosen',
+    ago: 812,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { choice: 'results' }
+  },
   answer_resetWeight: {
     name: 'answer_resetWeight',
     ago: 800,
@@ -247,6 +277,12 @@ export const VALID_EVENTS = {
     ago: 700,
     visitId: SAMPLE_VISIT_ID,
     attributes: { answerCount: 5 }
+  },
+  answerEditor_open: {
+    name: 'answerEditor_open',
+    ago: 500,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { electionId: SAMPLE_ID, entityType: 'candidate', numAnswers: 17 }
   },
   resultsPreview_entity: {
     name: 'resultsPreview_entity',

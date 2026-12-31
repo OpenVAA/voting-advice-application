@@ -7,7 +7,7 @@
  * - NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO
  *   `.catch(() => null)` on assertion-bearing locator interactions.
  *
- * **Conditional rendering invariant**: the `entity-list-filter` testid is set on TWO Buttons inside EntityListControls.svelte (one for the active-filter-state variant at line 128, one for the inactive variant at line 137). Only ONE is in the DOM at any time — `.first()` is safe and is the documented pattern.
+ * The filters are in the app's drawer, which is a column beside the page where there is room and a modal over it otherwise. Both are the same `<dialog>`, named by the drawer's title, and found by that name.
  */
 
 import { expect } from '@playwright/test';
@@ -19,7 +19,7 @@ type Target = RegExp | string | ((count: number) => number);
 
 export function createEntityFilters(page: Page) {
   /**
-   * Returns the dialog-scoped + per-filter API surface, scoped to the `entity-filter-dialog` testid (the Modal root) that is now open.
+   * Returns the dialog-scoped + per-filter API surface, scoped to the open drawer.
    */
   function createDialog(dialogRoot: Locator) {
     function createFilter(filterRow: Locator) {
@@ -190,7 +190,7 @@ export function createEntityFilters(page: Page) {
       /**
        * Hard-assert the reset Button's disabled state.
        *
-       * The Modal action snippet's `data-testid="entity-filter-dialog-apply"` / `data-testid="entity-filter-dialog-reset"` are wired on the `<Button>` component (which forwards via `concatClass(restProps, classes)` to a `<svelte:element this="button">`). Empirically the resulting testid-on-button lookup is unreliable inside the open `getByRole('dialog')` scope — strict-mode resolution fails to locate the button despite it being in DOM (root cause: the `<svelte:element>` + concatClass forwarding chain in Svelte 5 apparently doesn't surface `data-testid` on the rendered element in all cases). Switching to `getByRole('button', { name: <i18n> })` scoped to the dialog root bypasses the testid mechanism entirely — buttons have stable accessible names ("Close filters" / "Reset filters") that are visibility-aware by default.
+       * The buttons of the filters' panel are found by their names ("Close filters" / "Reset filters") within the drawer.
        *
        * @param disabled default true (assert disabled).
        */
@@ -212,7 +212,7 @@ export function createEntityFilters(page: Page) {
       },
 
       /**
-       * Click the reset Button. NB — `resetFilters()` at EntityListControls.svelte:96-100 calls `filterGroup?.reset()` AND `filtersModalRef?.closeModal()` synchronously, so clicking reset CLOSES the dialog as a side-effect. Callers should NOT call `close()` afterwards; the dialog is already gone.
+       * Click the reset Button, which also CLOSES the drawer. Callers should NOT call `close()` afterwards; the drawer is already gone.
        *
        * Awaits the dialog being hidden before returning so subsequent `openFilterDialog()` calls observe a clean baseline.
        */
@@ -248,14 +248,13 @@ export function createEntityFilters(page: Page) {
     },
 
     /**
-     * Click the `entity-list-filter` Button (using `.first()` — the two conditional-render variants share the testid but only one is in the DOM at a time). After clicking, hard-asserts the dialog is visible.
+     * Click the `entity-list-filter` Button. After clicking, hard-asserts the dialog is visible.
      * Returns a dialog-scoped API.
      */
     async openFilterDialog(): Promise<ReturnType<typeof createDialog>> {
       const btn = page.getByTestId(testIds.voter.results.filterButton);
       await btn.first().click();
-      // The Modal forwards the `entity-filter-dialog` testid via concatClass, but empirically `getByTestId('entity-filter-dialog')` doesn't reliably resolve.
-      // Use role=dialog (the <dialog> element's implicit role) filtered by accessible name 'Filters' (i18n key entityFilters.filters → Modal `title` prop → <h2>). The Modal stays in DOM with the `hidden` class post-close, but Playwright's getByRole excludes hidden-by-CSS elements by default (visible=true is the default).
+      // The drawer's one `<dialog>` stays in the DOM after it closes, but `getByRole` leaves out hidden elements.
       const dialog = page.getByRole('dialog', { name: /Filters/i });
       await expect(dialog).toBeVisible({ timeout: 10_000 });
       return createDialog(dialog);

@@ -17,7 +17,6 @@ Accesses `AppContext`. The app it is rendered in decides whether the Help page c
 - `failure`: The code of the screen the form was opened from, sent in the support request's context.
 - `variant`: The variant of the button. Default: `'prominent'`
 - `icon`: The icon of the button, or `null` for a button with no icon. Default: `'help'` for the `'help'` action, `'feedback'` for the `'form'` action
-- `iconPos`: The position of the icon in the button. Passed to the `Button`. Default: the `Button`’s own default for its variant
 - Any valid attributes of a `<div>` element, given to the paragraph with `sentence`.
 
 ### Settings
@@ -54,15 +53,11 @@ None of its own: the support form it opens writes to `admin.email` only in its f
     failure,
     variant = 'prominent',
     icon,
-    iconPos,
     ...restProps
   }: ContactSupportProps = $props();
 
   /** The attribute that marks the sentence's control, which the sanitiser keeps. */
   const OPEN_ATTRIBUTE = 'data-support-open';
-
-  // Spread onto the button, so that a caller that gives no position leaves the button its own default.
-  const iconPosProps = $derived(iconPos === undefined ? {} : { iconPos });
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -139,7 +134,6 @@ None of its own: the support form it opens writes to `admin.email` only in its f
         onclick={openForm}
         {variant}
         icon={buttonIcon}
-        {...iconPosProps}
         text={t('support.contactSupport')}
         data-testid="contestant-contact-support" />
     {:else}
@@ -147,7 +141,6 @@ None of its own: the support form it opens writes to `admin.email` only in its f
         href={helpLink}
         {variant}
         icon={buttonIcon}
-        {...iconPosProps}
         text={t('support.contactSupport')}
         data-testid="contestant-contact-support" />
     {/if}

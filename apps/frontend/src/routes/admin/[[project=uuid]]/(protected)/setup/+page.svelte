@@ -52,13 +52,7 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
 </script>
 
 {#snippet link(route: Parameters<typeof getRoute.current>[0], title: TranslationKey, testId?: string)}
-  <Button
-    href={getRoute.current(route)}
-    class="w-auto"
-    text={t(title)}
-    icon="next"
-    iconPos="right"
-    data-testid={testId} />
+  <Button href={getRoute.current(route)} text={t(title)} icon="next" data-testid={testId} />
 {/snippet}
 
 <AdminPage title={t('adminApp.setup.title')}>
@@ -76,7 +70,7 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
       data-testid="admin-setup-done" />
     {#if setup?.state === 'closed'}
       <p data-testid="admin-setup-closed">{t('adminApp.setup.closed')}</p>
-      <Button href={getRoute.current('AdminAppHome')} text={t('adminApp.common.home')} icon="previous" iconPos="left" />
+      <Button href={getRoute.current('AdminAppHome')} text={t('adminApp.common.home')} icon="previous" />
     {:else if setup && done}
       <section class="gap-md flex flex-col">
         <h2 class="text-lg font-bold">{t('adminApp.setup.done.next')}</h2>
@@ -122,7 +116,7 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
         </div>
       </section>
       <Button
-        class="w-auto self-start"
+        class="self-start"
         text={t('adminApp.setup.done.change')}
         onclick={reopen}
         data-testid="admin-setup-change" />

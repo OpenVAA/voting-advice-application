@@ -1,0 +1,7 @@
+@import '../../../../apps/frontend/static/fonts/inter.css';
+@import '../../../../apps/frontend/src/app.css';
+@source '../../../../apps/frontend/src/lib';
+@source '.';
+
+.pane { box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); }
+.show-area .btn { outline: 1px dashed currentColor; outline-offset: -1px; }

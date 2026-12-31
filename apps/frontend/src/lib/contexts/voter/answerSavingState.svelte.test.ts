@@ -1,5 +1,5 @@
 /**
- * `answerSavingState` against the real storages: where data is kept by default and by choice, that a choice moves it and leaves nothing behind, that data already on the device is found, that old data expires, by the recorded time while the project is closed, that another tab's removal is followed, that another tab's choice to save leaves this tab's own data in use, and that clearing removes every key.
+ * `answerSavingState` against the real storages: where data is kept by default and by choice, that a choice moves it and leaves nothing behind, that data already on the device is found, that old data expires, by the recorded time while the project is closed, that another tab's removal is followed, that another tab's choice to save leaves this tab's own data in use, and that clearing removes every key but those of a choice the voter has made.
  */
 
 import { staticSettings } from '@openvaa/app-shared';
@@ -53,16 +53,38 @@ describe('answerSavingState', () => {
     expect(sessionStorage.getItem(KEY) ? 1 : 0).toBe(session);
   });
 
-  it('moves the data with the choice and leaves nothing on the device', () => {
+  it('moves the data with the choice and leaves nothing but the choice on the device', () => {
     const { saving, data } = setup({ saveByDefault: true });
     data.set({ a: 1 });
     saving.choose('session', 'beforeQuestions');
-    expect(localStorage.length).toBe(0);
+    expect(Object.keys(localStorage)).toEqual(['VoterContext-answerSaving']);
     expect(data.current).toEqual({ a: 1 });
     saving.choose('device', 'beforeQuestions');
     expect(sessionStorage.length).toBe(0);
     expect(setup().data.current).toEqual({ a: 1 });
     expect(setup().saving.choice).toBe('device');
+  });
+
+  it('remembers the choice not to save in a tab opened later, also once that holds answers', () => {
+    setup().saving.choose('session', 'beforeQuestions');
+    sessionStorage.clear();
+    const { saving, data } = setup({ saveByDefault: true });
+    expect(saving.choice).toBe('session');
+    data.set({ a: 1 });
+    expect(saving.choice).toBe('session');
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(data.current).toEqual({ a: 1 });
+  });
+
+  it('finds a list on the device as it does an object, and moves it', () => {
+    const list = setup({ saveByDefault: true }).saving.persisted<Array<string>>(OTHER_KEY, []);
+    list.set(['a']);
+    const { saving } = setup();
+    const found = saving.persisted<Array<string>>(OTHER_KEY, []);
+    expect(found.current).toEqual(['a']);
+    saving.choose('session', 'menu');
+    expect(localStorage.getItem(OTHER_KEY)).toBeNull();
+    expect(found.current).toEqual(['a']);
   });
 
   it('records each choice as an analytics event', () => {
@@ -194,9 +216,34 @@ describe('answerSavingState', () => {
     expect({ ...localStorage }).toEqual(saved);
   });
 
-  it('clear removes every key', () => {
+  it('clear leaves the kept data where the choice says, and the choice', () => {
     const { saving, data } = setup();
+    const kept = saving.persisted<Array<number>>('kept', []);
     saving.choose('device', 'beforeQuestions');
+    data.set({ a: 1 });
+    kept.set([1]);
+    saving.clear([kept]);
+    expect(data.current).toEqual({});
+    expect(kept.current).toEqual([1]);
+    expect(saving.choice).toBe('device');
+    expect(setup().saving.persisted<Array<number>>('kept', []).current).toEqual([1]);
+  });
+
+  it.each(['device', 'session'] as const)(
+    'clear leaves the choice %s, so that the voter is not asked again',
+    (choice) => {
+      const { saving, data } = setup();
+      saving.choose(choice, 'beforeQuestions');
+      data.set({ a: 1 });
+      saving.clear();
+      expect(localStorage.getItem(KEY) ?? sessionStorage.getItem(KEY)).toBeNull();
+      expect(data.current).toEqual({});
+      expect(setup().saving.choice).toBe(choice);
+    }
+  );
+
+  it('clear removes every key when the voter has made no choice', () => {
+    const { saving, data } = setup({ saveByDefault: true });
     data.set({ a: 1 });
     saving.clear();
     expect(localStorage.length + sessionStorage.length).toBe(0);

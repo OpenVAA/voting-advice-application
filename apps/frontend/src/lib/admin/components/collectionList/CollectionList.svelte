@@ -113,7 +113,6 @@ The list of one collection in the Admin App: the filter bar, the total, the acti
               <Button
                 href={pagination.href(1)}
                 text={t('adminApp.components.collectionList.firstPage')}
-                class="w-auto"
                 data-testid="{testIdPrefix}-first-page" />
             {/snippet}
           </EmptyState>

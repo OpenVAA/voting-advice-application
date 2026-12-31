@@ -32,7 +32,7 @@ export class MatchingAlgorithm {
 
   /**
    * Calculate matches between the reference and the other targets.
-   * @param questions - The questions to include in the matching. Note that only those of the questions that the reference has answered will be included in the matching, and a question whose reference answer normalises to any missing coordinate is left out too, because distances are not measured against a missing reference coordinate.
+   * @param questions - The questions to include in the matching. Note that only those of the questions that the reference has answered will be included in the matching, and a question whose reference answer normalises to any missing coordinate is left out too, because distances are not measured against a missing reference coordinate. So is a question whose `isMatchable` is `false`.
    * @param reference - The entity to match against, e.g. voter
    * @param targets - The targets to match with, e.g. candidates
    * @param options - Matching options, see. `MatchingOptions`. The `questionWeights` apply to the overall distance and to the distance of every question group in `questionGroups`.
@@ -145,13 +145,13 @@ export class MatchingAlgorithm {
 }
 
 /**
- * Whether an answer to `question` takes part in matching: it is neither `undefined` nor `MISSING_VALUE` and normalises to coordinates none of which is missing. `MatchingAlgorithm.match` leaves out every question whose reference answer fails this, because a missing reference coordinate cannot be measured against.
+ * Whether an answer to `question` takes part in matching: the question's `isMatchable` is not `false`, and the answer is neither `undefined` nor `MISSING_VALUE` and normalises to coordinates none of which is missing. `MatchingAlgorithm.match` leaves out every question whose reference answer fails this, because a missing reference coordinate cannot be measured against.
  * @param question - The question answered
  * @param value - The answer's value
  * @returns `true` if the answer is matched, `false` if matching ignores it
  */
 export function hasMatchableAnswer(question: MatchableQuestion, value: unknown): boolean {
-  if (value === undefined || value === MISSING_VALUE) return false;
+  if (question.isMatchable === false || value === undefined || value === MISSING_VALUE) return false;
   const normalized = question.normalizeValue(value);
   return Array.isArray(normalized) ? normalized.every((c) => !isMissingValue(c)) : !isMissingValue(normalized);
 }

@@ -52,7 +52,8 @@
       ]
     },
     "clearAnswers": {
-      "question": "Clear all your answers? You can’t get them back."
+      "question": "Clear all your answers? You can’t get them back.",
+      "pinsToo": "Your pinned questions are cleared too."
     },
     "faction": {
       "numShown": [

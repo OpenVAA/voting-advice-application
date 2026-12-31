@@ -16,6 +16,7 @@ export const MAILING_TEST_IDS = Object.freeze({
   body: 'admin-mailing-en-body',
   save: 'admin-mailing-save',
   count: 'admin-mailing-count',
+  test: 'admin-mailing-test',
   send: 'admin-mailing-send',
   sendConfirm: 'admin-mailing-send-confirm',
   progress: 'admin-mailing-progress',
@@ -42,6 +43,14 @@ export function createAdminMailing(page: Page) {
     /** Wait until the page says how many the saved mail would reach. */
     async expectReady(): Promise<void> {
       await expect(page.getByTestId(MAILING_TEST_IDS.count)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /** Send the copy the page shows to the admin alone, and wait until the page says so. */
+    async sendCopy(): Promise<void> {
+      await page.getByTestId(MAILING_TEST_IDS.test).click();
+      await expect(page.getByRole('status').filter({ hasText: /A test copy was sent/ })).toBeVisible({
+        timeout: TIMEOUTS.slowPage
+      });
     },
 
     /** Send the mail and wait until the sending has started. */

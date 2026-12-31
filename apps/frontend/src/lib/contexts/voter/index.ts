@@ -1,5 +1,8 @@
 export * from './answerState.type';
+export * from './bookmarkState.type';
+export * from './pinnedQuestionState.type';
 export * from './questionWeightState.type';
+export * from './savedSelectionState.type';
 export * from './selectionTree.type';
 export * from './voter';
 // Class is type-only to prevent accidental direct construction; use initVoterContext() / getVoterContext() for runtime access.

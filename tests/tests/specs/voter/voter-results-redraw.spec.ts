@@ -191,6 +191,9 @@ test.describe('voter-results-redraw — scroll survival and node identity', () =
 });
 
 test.describe('voter-results-redraw — the two view-transition invariants', () => {
+  // Below 900 px the entity drawer is a modal over the page, which is what the invariants are about; from there on it is a column of the page.
+  test.use({ viewport: { width: 800, height: 900 } });
+
   test('overlay navigations run no document transition, and any transition under an open dialog carries no named groups', async ({
     page,
     resultsPage,
@@ -288,6 +291,8 @@ test.describe('voter-results-redraw — the drawer host swap and teardown contra
       await expect(member).toBeVisible({ timeout: TIMEOUTS.slowPage });
       // For a non-subcard card `entity-card-title` holds exactly the entity's name, and the wrapping anchor is the card's ANCESTOR rather than its descendant — so the title is both the readable name and the correct click target.
       const memberTitle = member.getByTestId(testIds.voter.results.cardTitle).first();
+      // A card has no text while it is outside the screen (`content-visibility`), as it is until the column has slid in.
+      await expect(memberTitle).toHaveText(/\S/, { useInnerText: true });
       const memberName = (await memberTitle.innerText()).trim();
       expect(
         memberName,

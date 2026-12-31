@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { readXlsxRows } from '../../../../apps/frontend/src/lib/admin/collections/import/xlsx';
 import {
   ADMIN_COLLECTIONS,
   createAdminCollectionEditor,
@@ -24,6 +25,7 @@ import { createAdminSettings } from '../../fixtures/admin/adminSettings.fixture'
 import { createContestantActAsBanner } from '../../fixtures/contestant/contestantActAsBanner.fixture';
 import { createContestantEntityPages } from '../../fixtures/contestant/contestantEntityPages.fixture';
 import { createContestantQuestionPage } from '../../fixtures/contestant/contestantQuestionPage.fixture';
+import { createContestantRegisterPage } from '../../fixtures/contestant/contestantRegisterPage.fixture';
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults, walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
@@ -51,10 +53,12 @@ import type { ImportFile } from '../../fixtures/admin/adminQuestionImport';
  * - The official nomination list, in another notation than the stored names: nothing is written before it is confirmed, and the candidate the list leaves out stays unconfirmed.
  * - The answers, given while acting as a candidate.
  * - The settings, saved over another admin's change of the same page, which is kept, and a reworded text.
- * - A mass mail to the invited candidates, and the announcement of their invitations.
+ * - A mass mail to the invited candidates, of which the admin is sent a copy first, and the announcement of their invitations.
  * - The project opened to voters, with a published alliance no party is in and a published faction no candidate is in: a voter finds the confirmed candidates in the order their answers give and not the one the list left out, and reads the reworded text.
  * - The project file, which imports into the project it came from as nothing to change.
  * - The dialogs and the pages that show a registration code, for which more candidates are added.
+ * - Registration codes at once for the candidates who have no invitation by email, one of which leads on from the registration page.
+ * - A nomination changed and removed, and a faction deleted.
  *
  * The states of pages that show only with stored rows are scanned with axe and checked at 320 px here, and the mailing's page is read in Finnish; `admin-a11y-scan` does the same for every page as it loads.
  *
@@ -163,6 +167,18 @@ async function compareOfficialList(page: Page, file: ImportFile): Promise<void> 
 async function openListDetails(page: Page): Promise<void> {
   await compareOfficialList(page, LIST_WITH_UNKNOWNS);
   await createAdminOfficialList(page).openWithoutIdentifier();
+}
+
+/** The rows of a spreadsheet's first sheet, below its header. */
+async function readSheet(file: Buffer): Promise<Array<Array<string>>> {
+  const read = await readXlsxRows(new Blob([new Uint8Array(file)]));
+  if (!read.success) throw new Error('the file is no spreadsheet');
+  return read.rows;
+}
+
+/** Whether each nomination that names an entity in the column is confirmed. */
+async function nominationsOf(column: 'alliance_id' | 'faction_id'): Promise<Array<unknown>> {
+  return (await svc.rowsOf('nominations')).filter((row) => row[column]).map(({ confirmed }) => confirmed);
 }
 
 /** The import dialog of the contestants list. */
@@ -484,6 +500,9 @@ test('a mass mail reaches the invited candidates once', async ({ page }, testInf
     { name: 'admin-mailing-ready', routeId: 'AdminAppMailing', contentTestId: MAILING_TEST_IDS.count },
     testInfo
   );
+  await mailing.sendCopy();
+  const copy = await createEmailBucket(null, persona.email).getEmail(MAIL_SUBJECT);
+  expect(copy.text).toContain('please check your answers.');
   const address = new URL(page.url()).pathname;
   await page.goto(`${localePath('fi')}${address}`, { waitUntil: 'domcontentloaded' });
   await mailing.expectReady();
@@ -721,4 +740,46 @@ test('the dialogs of a file export and import are checked', async ({ page }, tes
   );
   expect((await svc.rowsOf('candidates')).filter(({ first_name }) => first_name === 'Elsa')).toHaveLength(2);
   expect(await svc.rowsOf('constituency_groups')).toHaveLength(1);
+});
+
+test('codes are made for the candidates not yet invited by email, and the file they are in lets one register', async ({
+  page,
+  browser
+}) => {
+  await signInToAdminApp(page, persona);
+  await openAdminPage(page, 'AdminAppContestants');
+  const candidates = await svc.rowsOf('candidates');
+  await createAdminContestantsList(page).selectAll(candidates.length);
+  const file = await createAdminContestantsList(page).makeCodes({ existing: 'replace' });
+  const rows = await readSheet(file);
+  expect(rows).toHaveLength(candidates.length - CANDIDATES.length);
+  expect(new Set(rows.map(([, , code]) => code)).size, 'a code of each one’s own').toBe(rows.length);
+
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const registerPage = createContestantRegisterPage(await context.newPage());
+  await registerPage.open();
+  await registerPage.chooseMode('code');
+  await registerPage.typeCode(rows[0][2]);
+  await registerPage.pressContinue();
+  await registerPage.expectEmailEntryShown();
+  await context.close();
+});
+
+test('a nomination is changed and removed, and a faction with one is deleted once its name is typed', async ({
+  page
+}) => {
+  await signInToAdminApp(page, persona);
+  const [alliance] = await svc.rowsOf('alliances');
+  await openAdminPage(page, 'AdminAppAlliance', { id: String(alliance.id) });
+  const dialog = createAdminNominationDialog(page);
+  await dialog.unconfirmFirst();
+  expect(await nominationsOf('alliance_id')).toEqual([false]);
+  await dialog.removeFirst();
+  expect(await nominationsOf('alliance_id')).toEqual([]);
+
+  const [faction] = await svc.rowsOf('factions');
+  await openAdminPage(page, 'AdminAppFaction', { id: String(faction.id) });
+  await createAdminCollectionEditor(page, ADMIN_COLLECTIONS.factions.testId).deleteNamed(FACTION);
+  expect(await svc.rowsOf('factions')).toEqual([]);
+  expect(await nominationsOf('faction_id')).toEqual([]);
 });

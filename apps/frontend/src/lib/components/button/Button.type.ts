@@ -45,9 +45,9 @@ export type ButtonProps = ButtonBaseElementProps &
      */
     tight?: boolean;
     /**
-     * Position of the icon in the button. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. Note that `top` and `bottom` are not supported if `variant='main'`. @default 'right' if `variant='main'`, otherwise `left`
+     * Position of the icon in the button. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. `top` is not supported by `main`, `prominent` and `responsive-icon`. @default 'end' for the icons `next`, `skip` and `skipNext`, otherwise 'start'
      */
-    iconPos?: 'left' | 'right' | 'top' | 'bottom';
+    iconPos?: 'start' | 'end' | 'top';
     /**
      * Set to `true` to show a loading spinner instead of the possible icon and disable the button. @default false
      */

@@ -29,11 +29,7 @@ Main landing page for admin section showing the tools the project offers in grou
         {#if page.data.setupState === 'new'}
           <Button variant="main" href={getRoute.current('AdminAppSetup')} text={t('adminApp.setup.title')} />
         {:else}
-          <Button
-            href={getRoute.current('AdminAppSetup')}
-            text={t('adminApp.setup.done.change')}
-            icon="settings"
-            iconPos="left" />
+          <Button href={getRoute.current('AdminAppSetup')} text={t('adminApp.setup.done.change')} icon="settings" />
         {/if}
       </div>
     {/if}
@@ -41,11 +37,7 @@ Main landing page for admin section showing the tools the project offers in grou
       <section class="gap-sm flex flex-col" aria-labelledby="admin-home-{group}">
         <h2 id="admin-home-{group}" class="text-lg font-bold">{t(titleKey)}</h2>
         {#each pages as feature (feature.route)}
-          <Button
-            href={getRoute.current(feature.route)}
-            text={t(feature.titleKey)}
-            icon={feature.icon}
-            iconPos="left" />
+          <Button href={getRoute.current(feature.route)} text={t(feature.titleKey)} icon={feature.icon} />
         {/each}
       </section>
     {/each}

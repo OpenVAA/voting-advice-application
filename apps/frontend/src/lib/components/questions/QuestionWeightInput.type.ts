@@ -18,6 +18,10 @@ export type QuestionWeightInputProps = HTMLAttributes<HTMLElement> & {
    */
   mode?: 'answer' | 'display';
   /**
+   * Whether the control is on a dark (`base-300`) background. @default false
+   */
+  onShadedBg?: boolean;
+  /**
    * Called with the weight of the option the voter picks, by pointer, Space, Enter or the arrow, Home and End keys. Called in answer mode only.
    */
   onChange?: (weight: number) => void;

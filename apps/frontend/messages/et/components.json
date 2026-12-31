@@ -8,7 +8,6 @@
       "ask": {
         "content": "Kui salvestad need, saad hiljem jätkata ja oma tulemuste juurde naasta. Siis näevad neid ka teised selle brauseri kasutajad.",
         "dontSave": "Ära salvesta",
-        "heroEmoji": "💾",
         "save": "Salvesta sellesse seadmesse",
         "sharedDevice": "Jagatud arvutis, näiteks koolis või raamatukogus, vali „Ära salvesta“. Sinu vastused eemaldatakse siis kaardi sulgemisel.",
         "title": "Kas salvestada vastused sellesse seadmesse?"
@@ -97,7 +96,8 @@
     },
     "matchScore": {
       "label": "sobivus",
-      "score": "{score}%"
+      "score": "{score}%",
+      "scoreAndLabel": "{score}% sobivus"
     },
     "multipleTextInput": {
       "add": "Lisa kirje",
@@ -154,7 +154,6 @@
       "moveOptionDown": "Liiguta {option} alla",
       "moveOptionUp": "Liiguta {option} üles",
       "moved": "{option} viidud kohale {rank}/{count}.",
-      "notRanked": "Järjestamata",
       "notRankedList": "Järjestamata: {options}",
       "poolLabel": "Veel järjestamata",
       "rankAll": [

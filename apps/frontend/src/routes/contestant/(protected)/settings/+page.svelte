@@ -368,7 +368,6 @@ The signed-in user's own settings page: the account's address, which cannot be e
         text={t('common.return')}
         href={getRoute.current('ContestantAppHome')}
         icon="previous"
-        iconPos="left"
         variant="prominent"
         data-testid="settings-return" />
     </div>

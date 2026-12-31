@@ -1028,7 +1028,6 @@ Multilingual features are only available if the `locales` store contains more th
           data-testid="multilingual-toggle"
           text={isTranslationsVisible ? t('components.input.hideTranslations') : t('components.input.showTranslations')}
           icon={isTranslationsVisible ? 'hide' : 'language'}
-          class="!w-auto"
           onclick={handleToggleTranslations} />
       {/if}
     </div>

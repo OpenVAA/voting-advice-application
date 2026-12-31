@@ -26,6 +26,7 @@
   import { settleLogoutDeadline } from '#lib/auth/logoutDeadline.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
+  import { drawerHost } from '#lib/components/modal/drawerHost/index.ts';
   import { replaceByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
   import { initAppContext } from '#lib/contexts/app/index.ts';
   import { initAuthContext } from '#lib/contexts/auth/index.ts';
@@ -42,7 +43,13 @@
   import { isAdminRoute, isContestantRoute, ROUTE } from '#lib/routes/index.ts';
   import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
-  import { isOverlayNavigation, shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
+  import {
+    hasOverlay,
+    isOverlayNavigation,
+    shouldAnimate,
+    startViewTransition,
+    staysOnOverlayPage
+  } from '#lib/utils/viewTransition.ts';
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
   import { asset } from '$app/paths';
   import { page, updated } from '$app/state';
@@ -207,13 +214,15 @@
   // The focus reset waits for a target that renders after the first frame (the voter question heading does, on a slow host) and is cancelled by the next navigation, so a stale wait never moves focus on a newer page. See `focusNavigationTarget`.
   let cancelPendingFocus: (() => void) | undefined;
 
-  afterNavigate(() => {
+  afterNavigate(({ from, to }) => {
     // The research parameters are applied after hydration, so the server render and the first client render agree; the `onNavigate` flush has already sent the previous page's events under the previous values.
     applyResearchParams(page.url);
     startPageview(page.route.id, page.params); // start the analytics view
     settleLogoutDeadline(discardContestantDrafts, 'navigation');
     if (typeof document === 'undefined') return;
     cancelPendingFocus?.();
+    // The entity drawer takes focus and gives it back itself. Beside a page in two columns the heading could take it.
+    if (staysOnOverlayPage(from, to) || (drawerHost.hasRoom && hasOverlay(to))) return;
     cancelPendingFocus = focusNavigationTarget();
   });
   onDestroy(() => cancelPendingFocus?.());

@@ -5,6 +5,27 @@
     "answers": {
       "bothHaventAnswered": "Weder Dir nach {entity} hutt dës Fro beäntwert",
       "entityHasntAnswered": "{entity} huet dës Fro net beäntwert",
+      "hideComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "1 Kommentar verstoppen",
+            "numComments=*": "{numComments} Kommentarer verstoppen"
+          }
+        }
+      ],
+      "noAnswer": "Keng Äntwert",
+      "showComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "1 Kommentar weisen",
+            "numComments=*": "{numComments} Kommentarer weisen"
+          }
+        }
+      ],
       "youHaventAnswered": "Dir hutt dës Fro net beäntwert",
       "yourAndOtherAnswer": "Dir & {other}",
       "yourAnswer": "Dir"
@@ -28,6 +49,22 @@
         }
       ],
       "skip": "Dës Kategorie iwwersprangen"
+    },
+    "editing": {
+      "allAnswered": "Dir hutt all Froen beäntwert.",
+      "answer": "Dës Fro beäntwerten",
+      "clearAll": "All läschen",
+      "done": "Fäerdeg",
+      "edit": "Är Äntwert änneren",
+      "editAll": "Är Äntwerten änneren",
+      "pin": "Uewe fixéieren",
+      "position": "{position} vun {numQuestions}",
+      "progress": "{numAnswered} vun {numQuestions}",
+      "search": "An de Froen sichen",
+      "showAll": "All Froe weisen",
+      "showOne": "Eng Fro weisen",
+      "title": "Är Äntwerten",
+      "unansweredOnly": "Nëmmen déi net beäntwert"
     },
     "intro": {
       "ingress": {
@@ -83,6 +120,31 @@
     "next": "Nächst Fro",
     "previous": "Zréck",
     "remove": "Äntwert läschen",
+    "savedAnswers": {
+      "title": "Är fréier Äntwerte gi benotzt",
+      "content": [
+        {
+          "declarations": ["input numAnswers"],
+          "selectors": ["numAnswers"],
+          "match": {
+            "numAnswers=1": "Dir hutt schonn 1 Fro beäntwert.",
+            "numAnswers=*": "Dir hutt schonn {numAnswers} Froe beäntwert."
+          }
+        }
+      ],
+      "constituencies": [
+        {
+          "declarations": ["input numConstituencies", "input names"],
+          "selectors": ["numConstituencies"],
+          "match": {
+            "numConstituencies=1": "Walbezierk: {names}",
+            "numConstituencies=*": "Walbezierker: {names}"
+          }
+        }
+      ],
+      "results": "Resultater kucken",
+      "questions": "Weider bei d’Froen"
+    },
     "skip": "Iwwersprangen",
     "skipToResults": "Direkt zu de Resultater goen",
     "title": "Meenungen",

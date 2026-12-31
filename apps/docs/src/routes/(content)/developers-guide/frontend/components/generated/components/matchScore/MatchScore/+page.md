@@ -1,6 +1,6 @@
 # MatchScore
 
-Display an entity's match score.
+Display an entity's match score. When the score changes in view, its digits turn to the new one as on a wheel, except under reduced motion.
 
 ### Properties
 

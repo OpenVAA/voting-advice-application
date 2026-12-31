@@ -1,0 +1,104 @@
+{
+  "bookmarks": {
+    "title": "Vos favoris",
+    "toResults": "Tous les résultats",
+    "openList": "Vos favoris ({numBookmarks})",
+    "toggle": "Ajouter aux favoris : {name}",
+    "empty": "Vous n’avez pas encore de favoris. Ajoutez des candidat·es et des partis ici ou avec le bouton de favori dans les résultats.",
+    "add": {
+      "more": "En ajouter",
+      "first": "Ajouter des favoris",
+      "one": "Ajouter {name}",
+      "title": {
+        "candidate": "Ajouter des candidat·es",
+        "organization": "Ajouter des partis",
+        "alliance": "Ajouter des alliances"
+      },
+      "info": "Vos choix sont ajoutés à vos favoris.",
+      "added": "Ajout effectué : {name}.",
+      "none": "Tout figure déjà dans vos favoris."
+    },
+    "kept": {
+      "onDevice": "Vos favoris sont enregistrés sur cet appareil, comme vos réponses.",
+      "inTab": "Vos favoris sont conservés jusqu’à la fermeture de l’onglet, comme vos réponses."
+    },
+    "otherSelection": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "1 autre favori concerne une élection ou une circonscription qui n’est pas sélectionnée actuellement.",
+          "numBookmarks=*": "{numBookmarks} autres favoris concernent des élections ou des circonscriptions qui ne sont pas sélectionnées actuellement."
+        }
+      }
+    ],
+    "gone": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "1 favori ne figure plus dans les résultats.",
+          "numBookmarks=*": "{numBookmarks} favoris ne figurent plus dans les résultats."
+        }
+      }
+    ],
+    "remove": "Retirer",
+    "clear": {
+      "button": "Effacer les favoris",
+      "question": "Effacer tous vos favoris ? Vous ne pourrez pas les récupérer.",
+      "alsoClear": "Effacer aussi vos favoris ({numBookmarks})"
+    },
+    "export": {
+      "open": "Partager la liste",
+      "copy": "Copier la liste",
+      "email": "Envoyer par e-mail",
+      "subject": "Mes favoris : {appName}",
+      "copied": "Liste copiée",
+      "copyFailed": "La liste n’a pas pu être copiée",
+      "truncated": "La liste est trop longue pour un lien e-mail : l’e-mail n’en contient que le début. Copiez la liste et collez-la dans l’e-mail.",
+      "leftOut": [
+        {
+          "declarations": ["input numBookmarks"],
+          "selectors": ["numBookmarks"],
+          "match": {
+            "numBookmarks=1": "… et 1 autre",
+            "numBookmarks=*": "… et {numBookmarks} autres"
+          }
+        }
+      ]
+    },
+    "compare": {
+      "info": "Vous pouvez aussi comparer vos favoris.",
+      "open": "Comparer côte à côte",
+      "title": "Comparer vos favoris",
+      "who": "Dans la comparaison",
+      "include": "Comparer {name}",
+      "basicInfo": "Informations de base",
+      "comparing": "Comparaison de {entities}",
+      "close": "Fermer la comparaison",
+      "needOne": "Choisissez-en au moins un à comparer avec vos réponses.",
+      "score": "Correspondance",
+      "order": {
+        "label": "Ordre des questions",
+        "category": "Par catégorie",
+        "difference": "Les plus grandes différences entre eux d’abord",
+        "distance": "Les plus éloignées de vos réponses d’abord",
+        "weight": "Les plus importantes pour vous d’abord",
+        "short": {
+          "category": "Par catégorie",
+          "difference": "Par différence",
+          "distance": "Par désaccord",
+          "weight": "Par importance"
+        }
+      }
+    },
+    "hint": {
+      "compare": "Ajoutez des favoris pour les consulter et les comparer plus tard.",
+      "view": "Ajoutez des favoris pour les consulter plus tard."
+    },
+    "view": {
+      "compare": "Voir et comparer vos favoris",
+      "list": "Voir vos favoris"
+    }
+  }
+}

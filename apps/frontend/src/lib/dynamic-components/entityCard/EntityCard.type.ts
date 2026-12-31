@@ -1,5 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { IconName } from '#lib/components/icon/index.ts';
 
 export type EntityCardProps = SvelteHTMLElements['article'] & {
   /**
@@ -11,13 +12,21 @@ export type EntityCardProps = SvelteHTMLElements['article'] & {
    */
   action?: CardAction;
   /**
+   * What the `action` does when it is not to open the entity: an icon at the end of the card, and the action's name for assistive technology, which includes the entity's.
+   */
+  actionHint?: { icon: IconName; label: string };
+  /**
+   * Whether the entity is the one open beside the list, which marks the card's action with `aria-current`. @default false
+   */
+  current?: boolean;
+  /**
    * A possibly ranked entity, e.g. candidate or a party.
    */
   entity: MaybeWrappedEntityVariant;
   /**
    * The context-dependend layout variant. Usually set automatically. @default 'list'
    */
-  variant?: 'list' | 'details' | 'subcard';
+  variant?: 'list' | 'details' | 'subcard' | 'compact';
   /**
    * The maximum number of sub-entities to show. If there are more a button will be shown for displaying the remaining ones. @default 3
    */
@@ -38,6 +47,14 @@ export type EntityCardProps = SvelteHTMLElements['article'] & {
    * Whether a link action keeps the scroll position. Set to `false` when the action navigates to another page rather than opening an overlay over the list. @default true
    */
   keepScroll?: boolean;
+  /**
+   * Whether the voter can bookmark the entity on the card. Never offered in the `'subcard'` variant or on a header-only card. @default true
+   */
+  bookmarkable?: boolean;
+  /**
+   * Whether the card is shaded, to stand on a `base-100` background. @default false
+   */
+  shaded?: boolean;
 };
 
 /**

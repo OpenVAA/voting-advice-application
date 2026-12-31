@@ -102,7 +102,7 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
         text={t('common.dismiss')}
         onclick={() => (issuedCode = null)}
         type="button"
-        class="w-auto self-start"
+        class="self-start"
         data-testid="admin-contestant-issued-code-dismiss" />
     </div>
   {/if}
@@ -169,7 +169,6 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
                 modalTitle={t('adminApp.contestants.dialogs.replaceInvitation.title')}
                 confirmLabel={t('adminApp.contestants.actions.replaceInvitation')}
                 onConfirm={() => submitIfValid(replaceForms[invitation.id])}
-                class="w-auto"
                 data-testid="admin-contestant-replace-invitation">
                 <p data-testid="admin-contestant-replace-invitation-body">
                   {t('adminApp.contestants.dialogs.replaceInvitation.body')}
@@ -217,7 +216,6 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
       <Button
         type="submit"
         text={t('adminApp.contestants.actions.createInvitation')}
-        class="w-auto"
         data-testid="admin-contestant-create-invitation" />
     </form>
   {/if}
@@ -234,11 +232,7 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
           return { key: 'adminApp.invitations.codeCreated' };
         }
       )}>
-      <Button
-        type="submit"
-        text={t('adminApp.invitations.makeCode')}
-        class="w-auto"
-        data-testid="admin-contestant-create-code" />
+      <Button type="submit" text={t('adminApp.invitations.makeCode')} data-testid="admin-contestant-create-code" />
     </form>
   {/if}
 </div>

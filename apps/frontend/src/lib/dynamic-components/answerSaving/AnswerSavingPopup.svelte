@@ -133,7 +133,6 @@ Accesses `VoterContext`.
         <Button
           onclick={() => choose('session')}
           text={t('components.answerSaving.ask.dontSave')}
-          class="w-auto"
           data-testid="voter-answer-saving-dont-save" />
         <Button
           variant="main"

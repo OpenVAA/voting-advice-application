@@ -42,7 +42,7 @@ walkthrough.
 
 4. **Missing value asymmetry**: Reference (voter) missing values cause question EXCLUSION (question
    not matched): `hasMatchableAnswer` drops a question whose reference answer normalises to any
-   missing coordinate, and `measureDistance` throws on one. Target (candidate) missing values are IMPUTED via `imputeMissingPosition()`. NEVER
+   missing coordinate or whose `isMatchable` is `false`, and `measureDistance` throws on one. Target (candidate) missing values are IMPUTED via `imputeMissingPosition()`. NEVER
    swap reference and target -- results change because imputation depends on reference coordinates.
    Methods: `MISSING_VALUE_METHOD.Neutral` imputes `COORDINATE.Neutral` (0),
    `MISSING_VALUE_METHOD.RelativeMaximum` imputes the furthest coordinate from reference.
@@ -156,15 +156,16 @@ walkthrough.
 - Match types: `packages/matching/src/match/matchTypes.ts`
 - Type guards: `packages/matching/src/utils/typeGuards.ts`
 - Missing value imputation: `packages/matching/src/missingValue/impute.ts`
+- Ordering questions by difference or distance: `packages/matching/src/order/order.ts`, `measure.ts`
 - OrdinalQuestion: `packages/matching/src/question/ordinalQuestion.ts`
 - CategoricalQuestion: `packages/matching/src/question/categoricalQuestion.ts`
 - PreferenceOrderQuestion: `packages/matching/src/question/preferenceOrderQuestion.ts`
-- Tests: `packages/matching/tests/` (6 test files + utils.ts)
+- Tests: `packages/matching/tests/` (7 test files + utils.ts)
 
 ## Cross-Package Interfaces
 
 Matching consumes `MatchableQuestion` from `@openvaa/core` (provides `id`,
-`normalizedDimensions`, `normalizeValue()`). The data skill documents how question classes implement
+`normalizedDimensions`, `normalizeValue()` and the optional `isMatchable`). The data skill documents how question classes implement
 this interface.
 
 Matching consumes `HasAnswers` from `@openvaa/core` (provides `answers` record keyed by question

@@ -9,6 +9,7 @@
 import { expect } from '@playwright/test';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
+import { messageOf } from '../../utils/messages';
 import type { Locator, Page } from '@playwright/test';
 import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
 
@@ -122,6 +123,16 @@ export function createAdminCollectionEditor(page: Page, testId: string) {
       await this.saveButton().click();
       await expect(page.getByTestId(`${testId}-created`)).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await waitForNavigationFocusReset(page);
+    },
+
+    /** Delete the open row, typing its name into the dialog that asks for it, and wait until the page has gone to the list. */
+    async deleteNamed(name: string): Promise<void> {
+      await page.getByRole('button', { name: messageOf('adminApp.collections', 'editor.delete'), exact: true }).click();
+      const confirm = page.getByTestId(`${testId}-delete-confirm`);
+      await expect(page.getByTestId(`${testId}-deletion`)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await page.getByRole('dialog').getByRole('textbox').fill(name);
+      await confirm.click();
+      await expect(page.getByTestId(`${testId}-add`)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /** Save the open row and wait until the page says so. */

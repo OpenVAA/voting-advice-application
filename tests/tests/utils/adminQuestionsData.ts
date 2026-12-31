@@ -95,7 +95,8 @@ export const LIST_TEST_IDS = Object.freeze({
   reorderLeaveConfirm: 'admin-questions-reorder-leave-confirm',
   refused: 'admin-questions-refused',
   aiDrafts: 'admin-questions-drafts',
-  aiDraft: 'admin-ai-draft'
+  aiDraft: 'admin-ai-draft',
+  aiDraftApprove: 'admin-ai-draft-approve'
 });
 
 /** The test ids of the import dialog and of the list's Import questions, as the page carries them. A section's id is `section` followed by its kind. */

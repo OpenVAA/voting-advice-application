@@ -62,7 +62,18 @@ export const dynamicSettings: DynamicSettings = {
     expireFrom: 'lastElection',
     expireAfterDays: 7
   },
+  answerEditing: {
+    inResults: true,
+    showResultsPreview: true,
+    inEntityDetails: true,
+    inComparison: true
+  },
+  bookmarks: {
+    enabled: true,
+    comparison: true
+  },
   questions: {
+    allowPinning: true,
     categoryIntros: {
       allowSkip: true,
       show: true

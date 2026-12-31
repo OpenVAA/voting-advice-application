@@ -27,6 +27,8 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "Figma has toggle only, list UI undesigned"
+completed: 2026-12-31
+resolved_by: "v2.27, workstream voter-compare (bookmarks), PR #1041"
 ---
 
 # Add voter favourites list for candidates and parties

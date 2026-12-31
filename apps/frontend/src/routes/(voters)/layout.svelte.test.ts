@@ -1,11 +1,11 @@
 /**
- * The Voter App's layout, mounted for real against a fake voter context that carries the real tracking service, for when it queues the data consent prompt.
+ * The Voter App's layout, mounted for real against a fake voter context that carries the real tracking service, for when it queues the data consent prompt and the dialog about saved answers.
  *
  * The root layout applies the research parameters after the voter layout has mounted, so the tracking id a tab holds is known only then. The cases change the tracking id, the stored choice and the settings under the mounted layout.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { popupState } from '#lib/contexts/app/popup/index.ts';
 import type { ConsentChoice, UserPreferences } from '#lib/contexts/app/userPreferences.type.ts';
 
@@ -19,8 +19,14 @@ const state = $state({
   choice: undefined as ConsentChoice | undefined,
   trackingId: undefined as string | undefined,
   projectClosed: false,
-  notification: false
+  notification: false,
+  answers: {} as Record<string, { value: string }>
 });
+
+/** The page's route id, read by the layout as it mounts. */
+const { page } = vi.hoisted(() => ({ page: { route: { id: '/(voters)' } } }));
+vi.mock('$app/state', () => ({ page }));
+vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 
 /** The app settings, a new object at each read, as after a re-merge. */
 function settings() {
@@ -41,15 +47,17 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 
 // The components the layout renders or queues, none of which these cases look into. Each stand-in renders nothing.
 vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined, MaintenancePage: () => undefined }));
-vi.mock('#lib/components/modal/drawerHost/index.ts', () => ({ DrawerHost: () => undefined }));
 vi.mock('#lib/components/notification/index.ts', () => ({ Notification: () => undefined }));
+vi.mock('#lib/dynamic-components/clearAnswers/index.ts', () => ({ ClearAnswersModal: () => undefined }));
 vi.mock('#lib/dynamic-components/dataConsent/popup/index.ts', () => ({ DataConsentPopup: () => undefined }));
 vi.mock('#lib/dynamic-components/navigation/voter/index.ts', () => ({ VoterNav: () => undefined }));
 vi.mock('#lib/dynamic-components/openGraphTags/index.ts', () => ({ OpenGraphTags: () => undefined }));
+vi.mock('#lib/dynamic-components/savedAnswers/index.ts', () => ({ SavedAnswersPopup: () => undefined }));
 vi.mock('#lib/dynamic-components/topBarActions/index.ts', () => ({ VoterTopBarActions: () => undefined }));
 
 const { trackingService } = await import('#lib/contexts/app/tracking/index.ts');
 const { DataConsentPopup } = await import('#lib/dynamic-components/dataConsent/popup/index.ts');
+const { SavedAnswersPopup } = await import('#lib/dynamic-components/savedAnswers/index.ts');
 const { Notification } = await import('#lib/components/notification/index.ts');
 const VoterLayout = (await import('./+layout.svelte')).default;
 
@@ -58,7 +66,15 @@ let teardown: (() => void) | undefined;
 afterEach(() => {
   teardown?.();
   teardown = undefined;
-  Object.assign(state, { choice: undefined, trackingId: undefined, projectClosed: false, notification: false });
+  Object.assign(state, {
+    choice: undefined,
+    trackingId: undefined,
+    projectClosed: false,
+    notification: false,
+    answers: {}
+  });
+  page.route.id = '/(voters)';
+  sessionStorage.clear();
 });
 
 /** Mount the layout, and return its popup queue. */
@@ -89,6 +105,11 @@ function mountLayout() {
       popupQueue,
       t: (key: string) => key,
       analyticsPolicy: tracking.analyticsPolicy,
+      answers: {
+        get answers() {
+          return state.answers;
+        }
+      },
       get appSettings() {
         return settings();
       }
@@ -173,6 +194,44 @@ describe('the voter layout and the data consent prompt', () => {
 
   it('queues nothing while the project is closed for voters', () => {
     state.projectClosed = true;
+    expect(mountLayout().current).toBeUndefined();
+  });
+});
+
+describe('the voter layout and the saved answers', () => {
+  beforeEach(() => {
+    state.choice = DENIED;
+    state.answers = { q1: { value: '1' } };
+  });
+
+  it('tells of them when the app is loaded, and not again in the same tab', () => {
+    expect(mountLayout().current?.component).toBe(SavedAnswersPopup);
+    teardown?.();
+    expect(mountLayout().current).toBeUndefined();
+  });
+
+  it('tells of them after the consent prompt', () => {
+    state.choice = undefined;
+    const popupQueue = mountLayout();
+    expect(popupQueue.current?.component).toBe(DataConsentPopup);
+    answer(popupQueue, DENIED);
+    expect(popupQueue.current?.component).toBe(SavedAnswersPopup);
+  });
+
+  it.each<[string, () => void]>([
+    ['without answers', () => (state.answers = {})],
+    ['on a page that uses the answers', () => (page.route.id = '/(voters)/(located)/results')],
+    ['while the project is closed', () => (state.projectClosed = true)]
+  ])('says nothing %s', (_name, set) => {
+    set();
+    expect(mountLayout().current).toBeUndefined();
+  });
+
+  it('says nothing of answers given after the app was opened in the tab', () => {
+    state.answers = {};
+    mountLayout();
+    teardown?.();
+    state.answers = { q1: { value: '1' } };
     expect(mountLayout().current).toBeUndefined();
   });
 });

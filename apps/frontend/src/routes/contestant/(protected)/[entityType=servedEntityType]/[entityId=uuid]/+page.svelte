@@ -213,7 +213,6 @@ An entity with no nomination is known on the server, so its page waits for nothi
       <Button
         text={t('contestantApp.entitySelection.switch')}
         icon="sync"
-        iconPos="left"
         href={getRoute.current('ContestantAppHome')}
         data-testid="contestant-home-switch-profile" />
     {/if}
@@ -253,7 +252,6 @@ An entity with no nomination is known on the server, so its page waits for nothi
         <Button
           text={t('contestantApp.home.emailTask', { email: pendingEmail })}
           icon="mail"
-          iconPos="left"
           href={getRoute.current('ContestantAppSettings')}
           class="wrap-anywhere hyphens-none" />
       </li>
@@ -265,7 +263,6 @@ An entity with no nomination is known on the server, so its page waits for nothi
         <Button
           text={t(taskLabelKey(task, answersLocked))}
           icon={rowIcon(task)}
-          iconPos="left"
           href={getRoute.current(task.route)}
           disabled={blocked}
           disabledReasonId={closedReason && !pending ? CLOSED_REASON_ID : undefined}
@@ -285,7 +282,6 @@ An entity with no nomination is known on the server, so its page waits for nothi
       <Button
         text={t('contestantApp.home.preview')}
         icon={entryIcon(taskState.previewOpen, 'previewProfile')}
-        iconPos="left"
         href={getRoute.current('ContestantAppPreview')}
         disabled={!taskState.previewOpen}
         disabledReasonId={closedReason && !pending ? CLOSED_REASON_ID : undefined}

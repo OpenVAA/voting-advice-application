@@ -15,6 +15,10 @@ export type CategoryTagProps = SvelteHTMLElements['span'] & {
    */
   suffix?: string;
   /**
+   * The size of the tag. Use `'sm'` in compact lists. @default 'md'
+   */
+  size?: 'sm' | 'md';
+  /**
    * Set to `true` if using the component on a dark (`base-300`) background. @default false
    */
   onShadedBg?: boolean;

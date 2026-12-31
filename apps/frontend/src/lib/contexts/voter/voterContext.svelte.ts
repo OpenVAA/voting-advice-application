@@ -3,7 +3,8 @@ import {
   getQuestionWeightOptions,
   log,
   resolveAutoAdvance,
-  resolveResultsPreview
+  resolveResultsPreview,
+  resolveVoterTools
 } from '@openvaa/app-shared';
 import { MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { untrack } from 'svelte';
@@ -12,6 +13,8 @@ import { toDistanceMetric } from '#lib/utils/matching/index.ts';
 import { page } from '$app/state';
 import { answerSavingState } from './answerSavingState.svelte';
 import { ANSWER_STORE_KEY, answerState } from './answerState.svelte';
+import { BOOKMARKS_KEY, bookmarkState } from './bookmarkState.svelte';
+import { categorySelectionState, DESELECTED_CATEGORIES_KEY } from './categorySelectionState.svelte';
 import { countAnswers } from './countAnswers';
 import { electionDatesOf } from './electionDatesOf';
 import { filterState } from './filters/filterState.svelte';
@@ -23,8 +26,10 @@ import {
   reportUnknownPreviewElection,
   resultsPreviewElectionOf
 } from './nominationAndQuestionState.svelte';
+import { PINNED_QUESTIONS_KEY, pinnedQuestionState } from './pinnedQuestionState.svelte';
 import { QUESTION_WEIGHTS_KEY, questionWeightState } from './questionWeightState.svelte';
 import { resolveResultsEntityType } from './resultsEntityType';
+import { SAVED_SELECTION_KEY, savedSelectionState } from './savedSelectionState.svelte';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
 import { defineContext } from '../utils/defineContext';
@@ -40,8 +45,10 @@ import type { Frozen } from '#lib/utils/freeze.ts';
 import type { AppContext } from '../app';
 import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { AnswerSavingState } from './answerSavingState.svelte';
+import type { Bookmark } from './bookmarkState.type';
 import type { MatchState } from './matchState.svelte';
 import type { StoredWeights } from './questionWeightState.svelte';
+import type { SelectionIds } from './savedSelectionState.type';
 import type { VoterContext } from './voterContext.type';
 
 const context = defineContext<VoterContext>('Voter');
@@ -70,10 +77,6 @@ export class VoterContextProvider implements VoterContext {
   #opinionQuestionCategories = $state<Array<QuestionCategory>>([]);
   #opinionQuestions = $state<Array<AnyQuestionVariant>>([]);
   #selectedQuestionBlocks = $state<QuestionBlocks>(toQuestionBlocks([]));
-
-  // Plain `$state`, not persisted: `bind:group` through a context accessor backed by a persisted store drops writes intermittently. An effect in the constructor selects every category once they load, so the counter never renders a transient 0.
-  #selectedQuestionCategoryIds = $state<Array<Id>>([]);
-  #hasSeededCategorySelection = $state(false);
 
   #firstQuestionId = sessionStorageState('voterContext-firstQuestionId', null as Id | null);
   #resultsPreviewOpen = sessionStorageState('voterContext-resultsPreviewOpen', null as boolean | null);
@@ -119,6 +122,8 @@ export class VoterContextProvider implements VoterContext {
   // Sub-state producers. Their arguments are thunks, evaluated on first read, so they may reference fields declared later.
   ////////////////////////////////////////////////////////////
 
+  #voterTools = $derived(resolveVoterTools(this.#appSettings));
+
   #answerSaving = answerSavingState({
     settings: () => this.#appSettings.answerSaving,
     // Read from the page's data, because the data root holds the elections only once this context exists.
@@ -136,6 +141,38 @@ export class VoterContextProvider implements VoterContext {
     track: this.#appContext.track,
     options: () => getQuestionWeightOptions(this.#appSettings.matching.questionWeights),
     store: this.#answerSaving.persisted(QUESTION_WEIGHTS_KEY, Object.freeze({}) as StoredWeights)
+  });
+
+  #pinnedQuestions = pinnedQuestionState({
+    track: this.#appContext.track,
+    isEnabled: () => this.#voterTools.pinning,
+    store: this.#answerSaving.persisted(PINNED_QUESTIONS_KEY, Object.freeze([]) as ReadonlyArray<Id>)
+  });
+
+  #categorySelection = categorySelectionState({
+    applicable: () => this.#opinionQuestionCategories.map((c) => c.id),
+    isEnabled: () => {
+      const { allowCategorySelection, show } = this.#appSettings.questions.questionsIntro;
+      return !!(show && allowCategorySelection);
+    },
+    store: this.#answerSaving.persisted(DESELECTED_CATEGORIES_KEY, Object.freeze([]) as ReadonlyArray<Id>)
+  });
+
+  #savedSelectionStore = this.#answerSaving.persisted(SAVED_SELECTION_KEY, null as SelectionIds | null);
+
+  #savedSelection = savedSelectionState({
+    dataRoot: () => this.#dataRoot,
+    store: this.#savedSelectionStore
+  });
+
+  #hasAnswers = $derived(Object.keys(this.#answers.answers).length > 0);
+
+  #bookmarkStore = this.#answerSaving.persisted(BOOKMARKS_KEY, Object.freeze([]) as ReadonlyArray<Bookmark>);
+
+  #bookmarks = bookmarkState({
+    track: this.#appContext.track,
+    isEnabled: () => this.#voterTools.bookmarks,
+    store: this.#bookmarkStore
   });
 
   // Matching and filtering depend on the available nominations and questions, for which we use a utility store
@@ -388,6 +425,16 @@ export class VoterContextProvider implements VoterContext {
       }
     });
 
+    // The choice is saved only with answers or bookmarks, so a voter who has neither leaves nothing behind. An address that names no choice, such as the front page's on a later visit, keeps what is saved.
+    $effect(() => {
+      const electionId = this.#electionId.value ?? [];
+      const constituencyId = this.#constituencyId.value ?? [];
+      if (!this.#hasAnswers && !this.#bookmarks.items.length) return;
+      if (!this.#selectedElections.length || !this.#selectedConstituencies.length) return;
+      if (electionId.length || constituencyId.length)
+        untrack(() => this.#savedSelection.save({ electionId, constituencyId }));
+    });
+
     ////////////////////////////////////////////////////////////
     // Questions and QuestionCategories
     ////////////////////////////////////////////////////////////
@@ -410,22 +457,11 @@ export class VoterContextProvider implements VoterContext {
       this.#opinionQuestions = nextOpinionQuestions;
     });
 
-    // Select every opinion category once they are available. `#hasSeededCategorySelection` makes this run once, so a later change of elections or constituencies keeps the voter's own selection.
-    $effect(() => {
-      if (this.#hasSeededCategorySelection) return;
-      const cats = this.#opinionQuestionCategories;
-      if (cats.length === 0) return;
-      untrack(() => {
-        this.#selectedQuestionCategoryIds = cats.map((c) => c.id);
-        this.#hasSeededCategorySelection = true;
-      });
-    });
-
-    // Question blocks: the applicable questions of the selected categories. When `firstQuestionId` is set, its block moves first and the question moves to the front of that block.
+    // Question blocks: the applicable questions of the selected categories, or of all of them when none is selected. When `firstQuestionId` is set, its block moves first and the question moves to the front of that block.
     $effect(() => {
       const firstId = this.#firstQuestionId.current;
       const allOpinionCats = this.#opinionQuestionCategories;
-      const categoryIds = this.#selectedQuestionCategoryIds;
+      const categoryIds = this.#categorySelection.selected;
       const elections = this.#selectedElections;
       const constituencies = this.#selectedConstituencies;
 
@@ -467,14 +503,13 @@ export class VoterContextProvider implements VoterContext {
   // Resetting voter data (arrow field — survives detach as onclick)
   ////////////////////////////////////////////////////////////
 
-  resetVoterData = (): void => {
+  resetVoterData = ({ keepBookmarks }: { keepBookmarks?: boolean } = {}): void => {
+    const numBookmarks = this.#bookmarks.items.length;
     this.#answers.reset();
-    this.#answerSaving.clear();
+    this.#answerSaving.clear(keepBookmarks && numBookmarks ? [this.#bookmarkStore, this.#savedSelectionStore] : []);
+    if (numBookmarks && !keepBookmarks) this.#appContext.track('bookmarks_clear', { numBookmarks });
     this.#firstQuestionId.set(null);
     this.#resultsPreviewOpen.set(null);
-    // Clearing the seed guard makes the seeding effect select every category again.
-    this.#selectedQuestionCategoryIds = [];
-    this.#hasSeededCategorySelection = false;
   };
 
   ////////////////////////////////////////////////////////////
@@ -486,6 +521,11 @@ export class VoterContextProvider implements VoterContext {
 
   getMatchAnswerCount = (electionId: Id, entityType: EntityType): number | undefined =>
     this.#matches.answerCount(electionId, entityType);
+
+  getOpinionQuestions = (electionId: Id, entityType: EntityType): Array<AnyQuestionVariant> =>
+    (this.#nominationsAndQuestions.value[electionId]?.[entityType]?.opinionQuestions ?? []).filter(
+      (q) => !getCustomData(q).hidden
+    );
 
   setResultsPreviewOpen = (open: boolean): void => this.#resultsPreviewOpen.set(open);
 
@@ -513,6 +553,9 @@ export class VoterContextProvider implements VoterContext {
   }
   get electionsSelectable() {
     return this.#electionsSelectable;
+  }
+  get bookmarks() {
+    return this.#bookmarks;
   }
   get electionsWithNominations() {
     return this.#electionsWithNominations;
@@ -547,6 +590,10 @@ export class VoterContextProvider implements VoterContext {
   get opinionQuestions() {
     return this.#opinionQuestions;
   }
+  get pinnedQuestions() {
+    return this.#pinnedQuestions;
+  }
+
   get questionWeights() {
     return this.#questionWeights;
   }
@@ -562,6 +609,9 @@ export class VoterContextProvider implements VoterContext {
   get resultsAvailable() {
     return this.#resultsAvailable;
   }
+  get savedSelection() {
+    return this.#savedSelection.current;
+  }
   get selectedConstituencies() {
     return this.#selectedConstituencies;
   }
@@ -572,10 +622,13 @@ export class VoterContextProvider implements VoterContext {
     return this.#selectedQuestionBlocks;
   }
   get selectedQuestionCategoryIds() {
-    return this.#selectedQuestionCategoryIds;
+    return this.#categorySelection.selected;
   }
   set selectedQuestionCategoryIds(v) {
-    this.#selectedQuestionCategoryIds = v;
+    this.#categorySelection.select(v);
+  }
+  get voterTools() {
+    return this.#voterTools;
   }
 }
 

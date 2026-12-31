@@ -77,7 +77,6 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
 {#snippet reload()}
   <Button
     type="button"
-    class="w-auto"
     text={t('adminApp.components.editorForm.reload')}
     onclick={() => void refreshAll()}
     data-testid="admin-mailing-started-reload" />
@@ -111,8 +110,6 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
           <Button
             type="button"
             icon="create"
-            iconPos="left"
-            class="w-auto"
             text={t(VARIABLE_LABELS[variable])}
             onclick={() => insert(variable)}
             data-testid="admin-mailing-variable-{variable}" />

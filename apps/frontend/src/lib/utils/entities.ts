@@ -1,6 +1,6 @@
 import { isNomination } from '@openvaa/data';
 import { isMatch } from '@openvaa/matching';
-import type { MaybeWrappedEntity } from '@openvaa/core';
+import type { Id, MaybeWrappedEntity } from '@openvaa/core';
 import type { AnyEntityVariant, AnyNominationVariant, NominationVariant } from '@openvaa/data';
 import type { Match } from '@openvaa/matching';
 
@@ -31,6 +31,14 @@ export function unwrapEntity<TEntity extends AnyEntityVariant>(
   }
   out.entity = maybeWrapped as TEntity;
   return out as UnwrappedEntity<TEntity>;
+}
+
+/**
+ * The id that tells a listed item from the others: that of its nomination, or of the entity itself without one.
+ */
+export function nominationOrEntityId(item: MaybeWrappedEntityVariant): Id {
+  const { entity, nomination } = unwrapEntity(item);
+  return nomination?.id ?? entity.id;
 }
 
 export type UnwrappedEntity<TEntity extends AnyEntityVariant = AnyEntityVariant> = {

@@ -8,7 +8,7 @@ The full pipeline that `MatchingAlgorithm.match()` follows (source: `algorithms/
 
 1. **Receive inputs:** questions (`MatchableQuestion[]`), reference entity (voter), targets array (candidates), and optional `MatchingOptions` (questionGroups, questionWeights).
 2. **Validate:** Throw if questions or targets are empty, or if duplicate question ids exist.
-3. **Filter questions:** Keep only questions where the reference has an answer that `normalizeValue` turns into coordinates none of which is missing -- the exported predicate `hasMatchableAnswer(question, value)`, which the voter app's minimum-answers count uses too. An unanswered question, or an answer normalising to all-missing (an empty ranking or multiple-choice selection, a stale choice id) or partly missing coordinates, drops its question -- it never reaches distance measurement, which throws on a missing reference coordinate. Errors from `normalizeValue` propagate. If none remain, throw.
+3. **Filter questions:** Keep only questions where the reference has an answer that `normalizeValue` turns into coordinates none of which is missing -- the exported predicate `hasMatchableAnswer(question, value)`, which the voter app's minimum-answers count uses too. An unanswered question, or an answer normalising to all-missing (an empty ranking or multiple-choice selection, a stale choice id) or partly missing coordinates, drops its question -- it never reaches distance measurement, which throws on a missing reference coordinate. So does a question whose optional `isMatchable` is `false` (absent means matchable), such as a number question with no range, whose `normalizeValue` would throw. Errors from `normalizeValue` propagate. If none remain, throw.
 4. **Create MatchingSpace:** Call `MatchingSpace.fromQuestions(questions, questionWeights?)`. The space's shape is derived from each question's `normalizedDimensions` (1 for ordinal, N for categorical with N>2 choices, N(N-1)/2 for a `PreferenceOrderQuestion` with N choices, 1 for two choices). Weights default to 1 for all dimensions.
 5. **Project to positions:** For each entity (reference + all targets), iterate over filtered questions. Call `question.normalizeValue(entity.answers[question.id]?.value)` for each. The results are assembled into `PositionCoordinates` (flat or nested arrays) and wrapped in `Position` objects bound to the MatchingSpace.
 6. **Measure distances:** For each target, call `measureDistance(reference, target, options, subspaces?)`:
@@ -158,6 +158,14 @@ The base class for all matching results. Score conversion chain:
 - `MATCH_TYPE.MatchBase` = `'matchBase'`
 - `MATCH_TYPE.SubMatch` = `'subMatch'`
 - Use type guards instead of `instanceof`: `isMatch(obj)`, `isSubMatch(obj)`, `isMatchBase(obj)`, `isMatchType(obj, type)` (source: `utils/typeGuards.ts`)
+
+## Ordering Questions (source: `order/`)
+
+- `orderByDifference({ questions, targets, distanceMetric })` -- descending by `measureMeanDifference`, the mean distance over the pairs of targets
+- `orderByDistance({ questions, reference, targets, distanceMetric })` -- descending by `measureMeanDistance`, the mean distance from the reference to the targets
+- Each question is measured in a `MatchingSpace` of its own by calling the metric directly. Answers that `hasMatchableAnswer` rejects are left out, never imputed, so no `missingValueOptions` are taken.
+- A measure is `undefined` with nothing to measure; such questions come last. They and ties keep the order given.
+- Consumer: the voter app's comparison, through `apps/frontend/src/lib/utils/questions/orderQuestions.ts`
 
 ## Question Types (Matching Side)
 

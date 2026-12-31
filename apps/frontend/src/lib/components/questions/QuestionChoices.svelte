@@ -5,7 +5,7 @@ The buttons are rendered as `<input type="radio">` elements contained inside a `
 
 The buttons for ordinal questions are by default displayed horizontally and with a line connecting them, while categorical ones are displayed vertically using a larger text size and without a line. These can be overridden by setting the relevant properties. The vertical layout should always be used for choices with long labels.
 
-A horizontal scale of more than five choices is a vertical list on screens narrower than 576 px, where a label would be narrower than its longest word. Setting `variant` turns this off.
+A horizontal scale of more than five choices is a vertical list where the component is narrower than 33rem, whatever the width of the screen, because a label would be narrower than its longest word. Setting `variant` turns this off.
 
 In answer mode, the radio buttons form a radiogroup named by the question. Their behaviour is as follows when using a pointer or touch device, or assistive technology such as VoiceOver:
 
@@ -20,7 +20,11 @@ Keyboard navigation works in the following way:
 
 ### Display mode
 
-The same component can also be used to display the answers of the voter and another entity by setting `mode` to `'display'` and supplying `otherSelected` and `otherLabel`. In this case the buttons cannot be selected.
+With `mode` set to `'display'` the buttons cannot be selected, the choices nobody picked are drawn as small dots, and the picked one is headed by whose it is.
+
+### Comparison
+
+In either mode `compare` marks the choices that others picked with an `AnswerMarker` each. In answer mode the choices the voter did not pick are drawn as small open circles. On a side-by-side scale the markers stand one below another from the choice itself down, or from below it where the voter picked it too; in a list they go from the choice to the left. Every choice keeps its name, and assistive technology hears who picked it. A scale that would be a list in a narrow place is one everywhere.
 
 ### Properties
 
@@ -30,13 +34,13 @@ The same component can also be used to display the answers of the voter and anot
 - `mode`: The same component can be used both for answering the questions and displaying answers. @default `'answer'`
 - `selectedId`: The initially selected key of the radio group.
 - `selectedIds`: The initially selected keys in checkbox mode.
-- `otherSelected`: The answer key of the entity in display mode.
-- `otherSelectedIds`: The answer keys of the entity in display mode, in checkbox mode.
-- `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
+- `compare`: The answers of others to mark on the choices, each an `Answerer` with the ids of its choices.
+- `size`: `'compact'` draws smaller texts, and in answer mode the unpicked choices as small open circles. @default `'default'`
+- `showNames`: Whether the choices of a side-by-side scale are named. Without them, only assistive technology hears the names. @default `true`
 - `showLine`:  Whether to show a line connecting the choices. @default `true` for ordinal questions, and `false` for categorical questions
-- `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default `false`
+- `background`: The colour of the background the component stands on: `'base-100'`, `'base-200'` or `'base-300'`. @default `'base-100'`
 - `warnUnmetConstraint`: Whether the sentence stating how many choices a multiple-choice question takes is drawn in the warning colour while the number chosen is outside it. @default `false`
-- `variant`: Defines the layout variant of the buttons. The `vertical` variant can be used for questions with longer labels. Applies at every screen width. @default `'horizontal'` for ordinal questions, on narrow screens only up to five choices, and `'vertical'` for categorical questions.
+- `variant`: Defines the layout variant of the buttons. The `vertical` variant can be used for questions with longer labels. Applies at every width. @default `'horizontal'` for ordinal questions, in narrow places only up to five choices, and `'vertical'` for categorical questions.
 - Any valid attributes of a `<fieldset>` element
 
 ### Accessibility
@@ -62,23 +66,19 @@ The same component can also be used to display the answers of the voter and anot
   {question}
   mode="display"
   selectedId={question.ensureValue(answers.answers[question.id]?.value)}
-  otherSelected={candidateAnswer}
-  otherLabel={entity.shortName} />
+  compare={[{ entity: candidate, selectedIds: ['1'] }]} />
 ```
 -->
 
 <script lang="ts">
-  import {
-    getCustomData,
-    getQuestionSelectionBounds,
-    hasAuthoredSelectionBounds,
-    isMultiChoiceCountValid
-  } from '@openvaa/app-shared';
+  import { getQuestionSelectionBounds, hasAuthoredSelectionBounds, isMultiChoiceCountValid } from '@openvaa/app-shared';
   import { isMultipleChoiceCategoricalQuestion, isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { untrack } from 'svelte';
   import { handleRadioGroupKeydown } from '#lib/components/input/radioGroupKeys.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
+  import { choicesLayout } from '#lib/utils/questions/index.ts';
+  import AnswerMarker from './AnswerMarker.svelte';
   import type { Id } from '@openvaa/core';
   import type { QuestionChoicesProps } from './QuestionChoices.type';
 
@@ -88,11 +88,11 @@ The same component can also be used to display the answers of the voter and anot
     disabled = false,
     selectedId = undefined,
     selectedIds = undefined,
-    otherSelected = undefined,
-    otherSelectedIds = undefined,
-    otherLabel = '',
+    compare = undefined,
     mode = 'answer',
-    onShadedBg = false,
+    size = 'default',
+    showNames = true,
+    background = 'base-100',
     showLine = undefined,
     variant = undefined,
     warnUnmetConstraint = false,
@@ -114,16 +114,20 @@ The same component can also be used to display the answers of the voter and anot
   ////////////////////////////////////////////////////////////////////
 
   /**
-   * How a radio option that neither the voter nor the entity picked is drawn in `display` mode: a small dot on the connecting line. It is applied on top of the input's base classes, and `cn` lets these sizes and outline width replace the base ones.
+   * How a radio option that nobody picked is drawn when `subtle`: a small dot on the connecting line. It is applied on top of the input's base classes, and `cn` lets these sizes and outline width replace the base ones.
    */
   const UNPICKED_RADIO = 'm-8 h-16 w-16 border-none bg-(--line-bg) outline-2';
 
-  /** How a checkbox option that neither the voter nor the entity picked is drawn in `display` mode: the same dot, with square corners. */
+  /** How a checkbox option that nobody picked is drawn when `subtle`: the same dot, with square corners. */
   const UNPICKED_CHECKBOX = cn(UNPICKED_RADIO, 'rounded-sm');
 
-  /** How the entity's answer is drawn in `display` mode when the voter did not pick it: a filled dot inside a ring. */
-  const ENTITY_PICKED =
-    'disabled:not-checked:border-neutral disabled:not-checked:bg-neutral disabled:not-checked:shadow-[inset_0_0_0_4px_var(--color-base-100)]';
+  /** How an unpicked option that can be picked is drawn when `subtle`: an open circle in place of the dot, filled under the pointer. It is white inside and out on any background, so on a shaded one it joins the white line. */
+  const PICKABLE =
+    'border-lg border-solid border-secondary bg-base-100 outline-base-100 group-hover/choice:border-primary group-hover/choice:bg-primary';
+
+  const compared = $derived(!!compare?.length);
+  /** Whether the unpicked choices are drawn small, so that the answers stand out. */
+  const subtle = $derived(mode === 'display' || compared || size === 'compact');
 
   ////////////////////////////////////////////////////////////////////
   // Multi-select (checkbox) mode
@@ -154,20 +158,10 @@ The same component can also be used to display the answers of the voter and anot
       isObjectType(question, OBJECT_TYPE.BooleanQuestion)
     );
   });
-  /** The most choices a default horizontal scale keeps side by side on a phone. */
-  const MAX_CHOICES_IN_PHONE_ROW = 5;
-
-  // The default layout for ordinal questions is horizontal, and vertical for categorical ones (both single- and multi-choice categorical).
-  // `responsive` is a horizontal scale with too many choices for a phone: a vertical list below the `match-w-xl` breakpoint. There a seventh of the page is 76 px, which holds 'JOKSEENKIN' (72 px), the longest usual word. The breakpoint is in the classes, so the server's page has the right layout before hydration.
-  let layout: 'horizontal' | 'vertical' | 'responsive' = $derived.by(() => {
-    if (variant) return variant;
-    if (
-      isObjectType(question, OBJECT_TYPE.SingleChoiceCategoricalQuestion) ||
-      isObjectType(question, OBJECT_TYPE.MultipleChoiceCategoricalQuestion) ||
-      !!getCustomData(question).vertical
-    )
-      return 'vertical';
-    return (choices?.length ?? 0) > MAX_CHOICES_IN_PHONE_ROW ? 'responsive' : 'horizontal';
+  // `responsive` is a vertical list until the component is 33rem wide. A seventh of that is about 76 px, which holds 'JOKSEENKIN' (72 px), the longest usual word. The width is in the classes, so the server's page has the right layout before hydration.
+  const layout = $derived.by(() => {
+    const wanted = variant ?? choicesLayout(question);
+    return wanted === 'responsive' && compared ? 'vertical' : wanted;
   });
 
   // Vertical: the display labels in column 1 and the choices in column 2, one row each. Horizontal: the display labels in row 1 and the choices in row 2, one column each. `--choice` is the number of the choice a display label belongs to.
@@ -175,48 +169,91 @@ The same component can also be used to display the answers of the voter and anot
     vertical: 'gap-md auto-rows-fr',
     horizontal: 'auto-cols-fr grid-rows-[auto_max-content] gap-0',
     responsive:
-      'gap-md auto-rows-fr match-w-xl:auto-cols-fr match-w-xl:auto-rows-auto match-w-xl:grid-rows-[auto_max-content] match-w-xl:gap-0'
+      'gap-md auto-rows-fr @choices:auto-cols-fr @choices:auto-rows-auto @choices:grid-rows-[auto_max-content] @choices:gap-0'
   };
   const LABEL_CLASS = {
     vertical: 'col-start-2 min-w-[8rem] auto-cols-fr grid-flow-col grid-cols-[auto] items-center justify-items-start',
     horizontal: 'row-start-2 auto-rows-max grid-flow-row justify-items-center',
     responsive:
-      'col-start-2 min-w-[8rem] auto-cols-fr grid-flow-col grid-cols-[auto] items-center justify-items-start match-w-xl:col-start-auto match-w-xl:row-start-2 match-w-xl:min-w-0 match-w-xl:auto-cols-auto match-w-xl:auto-rows-max match-w-xl:grid-flow-row match-w-xl:grid-cols-none match-w-xl:items-stretch match-w-xl:justify-items-center'
+      'col-start-2 min-w-[8rem] auto-cols-fr grid-flow-col grid-cols-[auto] items-center justify-items-start @choices:col-start-auto @choices:row-start-2 @choices:min-w-0 @choices:auto-cols-auto @choices:auto-rows-max @choices:grid-flow-row @choices:grid-cols-none @choices:items-stretch @choices:justify-items-center'
   };
   const DISPLAY_LABEL_CLASS = {
     vertical: 'col-start-1 row-start-(--choice) self-center pe-6 text-end',
     horizontal: 'col-start-(--choice) row-start-1 self-end pb-6 text-center',
     responsive:
-      'col-start-1 row-start-(--choice) self-center pe-6 text-end match-w-xl:col-start-(--choice) match-w-xl:row-start-1 match-w-xl:self-end match-w-xl:pe-0 match-w-xl:pb-6 match-w-xl:text-center'
+      'col-start-1 row-start-(--choice) self-center pe-6 text-end @choices:col-start-(--choice) @choices:row-start-1 @choices:self-end @choices:pe-0 @choices:pb-6 @choices:text-center'
   };
   // The line joins the middles of the first and the last choice. `--line-gap` is the gap between the choices.
   const LINE_CLASS = {
     vertical: '[--line-gap:var(--spacing-md)] col-start-2 start-14 top-(--line-start) h-(--line-length) w-4',
     horizontal: '[--line-gap:0px] row-start-2 start-(--line-start) top-16 h-4 w-(--line-length) -translate-y-1/2',
     responsive:
-      '[--line-gap:var(--spacing-md)] match-w-xl:[--line-gap:0px] col-start-2 start-14 top-(--line-start) h-(--line-length) w-4 match-w-xl:col-start-auto match-w-xl:row-start-2 match-w-xl:start-(--line-start) match-w-xl:top-16 match-w-xl:h-4 match-w-xl:w-(--line-length) match-w-xl:-translate-y-1/2'
+      '[--line-gap:var(--spacing-md)] @choices:[--line-gap:0px] col-start-2 start-14 top-(--line-start) h-(--line-length) w-4 @choices:col-start-auto @choices:row-start-2 @choices:start-(--line-start) @choices:top-16 @choices:h-4 @choices:w-(--line-length) @choices:-translate-y-1/2'
   };
-  let fieldsetClass = $derived(cn('relative grid w-full grid-flow-row', FIELDSET_CLASS[layout]));
-  let labelClass = $derived(cn('gap-md grid', LABEL_CLASS[layout]));
-  let displayLabelClass = $derived(cn('text-secondary text-xs font-normal uppercase', DISPLAY_LABEL_CLASS[layout]));
+  // Compared answers. Side by side: the names have a row of their own below the markers, whose number differs by choice. In a list: the markers in columns 1 and 2, the choice in column 2 and its name in column 3.
+  const COMPARED_FIELDSET_CLASS = {
+    vertical: 'gap-y-md auto-rows-fr grid-cols-[minmax(0,2fr)_2rem_minmax(0,3fr)]',
+    horizontal: 'auto-cols-fr grid-rows-[auto_max-content_max-content] gap-0'
+  };
+  const COMPARED_LABEL_CLASS = {
+    vertical: 'col-span-full grid-cols-subgrid items-center',
+    horizontal: 'gap-y-md row-start-2 row-span-2 grid-rows-subgrid justify-items-center'
+  };
+  // The marker over a choice that the voter did not pick hides it, and so shows the keyboard focus for it
+  const MARKER_FOCUS_CLASS =
+    'group-has-[input:focus-visible]/choice:outline-2 group-has-[input:focus-visible]/choice:outline-offset-2 group-has-[input:focus-visible]/choice:outline-neutral';
+  const MARKERS_CLASS = {
+    vertical: 'col-start-1 col-span-2 row-start-1 flex-row-reverse items-center',
+    horizontal: 'col-start-1 row-start-1 flex-col items-center self-start'
+  };
+  /** Moves the markers past the voter's own choice. */
+  const MARKERS_BESIDE_OWN_CLASS = { vertical: 'pe-[2.1875rem]', horizontal: 'pt-[2.1875rem]' };
+
+  const comparedLayout = $derived(layout === 'horizontal' ? 'horizontal' : 'vertical');
+  const namesHidden = $derived(!showNames && layout === 'horizontal');
+
+  let fieldsetClass = $derived(
+    cn(
+      'relative grid w-full grid-flow-row',
+      compared ? COMPARED_FIELDSET_CLASS[comparedLayout] : FIELDSET_CLASS[layout]
+    )
+  );
+  let labelClass = $derived(
+    cn(
+      'group/choice grid',
+      compared && !namesHidden ? COMPARED_LABEL_CLASS[comparedLayout] : ['gap-md', LABEL_CLASS[layout]],
+      // Without a name below it, the choice alone is a small target.
+      namesHidden && 'min-h-touch -my-6 py-6'
+    )
+  );
+  let displayLabelClass = $derived(
+    compared ? 'sr-only' : cn('text-secondary text-xs font-normal uppercase', DISPLAY_LABEL_CLASS[layout])
+  );
+  let inputPlaceClass = $derived(
+    compared && (comparedLayout === 'vertical' ? 'col-start-2 row-start-1' : 'col-start-1 row-start-1')
+  );
   // At rest the outline has the background's colour and hides the line that joins the choices beside the input. Under keyboard focus it is the focus ring, so it takes the text colour.
   const INPUT_OUTLINE = 'outline-4 outline-(--radio-bg) focus-visible:outline-2 focus-visible:outline-neutral';
 
   // Horizontal choices share the width, so on a phone a label may be narrower than its longest word. There the text is smaller and in lower case, and a word that still does not fit breaks instead of running into the next label. A five-point scale needs this up to the widths where 'SOMEWHAT' (68 px) and 'JOKSEENKIN' (72 px) fit a fifth of the page; a shorter scale, or a longer one that `variant` keeps horizontal, only on the narrowest phones.
+  // A compared scale stands among scales whose shared names are not in capitals.
   // A responsive scale has the vertical list's text on a phone, and the utilities of `small-label` from the breakpoint up.
-  let optionLabelClass = $derived(
+  let optionLabelClass = $derived([
+    compared && (comparedLayout === 'vertical' ? 'col-start-3 ps-md' : 'row-start-2'),
+    size === 'compact' && 'text-sm',
     {
       vertical: 'text-start',
       horizontal: cn(
         'small-label text-center wrap-anywhere',
+        compared && 'normal-case',
         choices?.length === 5
           ? 'max-[410px]:text-[0.6875rem] max-[410px]:normal-case'
           : 'max-[360px]:text-[0.6875rem] max-[360px]:normal-case'
       ),
       responsive:
-        'text-start match-w-xl:text-center match-w-xl:text-xs match-w-xl:font-normal match-w-xl:text-secondary match-w-xl:uppercase match-w-xl:wrap-anywhere'
+        'text-start @choices:text-center @choices:text-xs @choices:font-normal @choices:text-secondary @choices:uppercase @choices:wrap-anywhere'
     }[layout]
-  );
+  ]);
 
   ////////////////////////////////////////////////////////////////////
   // Selecting choices
@@ -288,8 +325,8 @@ The same component can also be used to display the answers of the voter and anot
   /** The fieldset's description: the caller's, then the constraint sentence while it is rendered. */
   const describedBy = $derived(idRefs(callerDescribedBy, showConstraint ? constraintId : undefined));
 
-  /** The radios' shared name, which `handleRadioGroupKeydown` finds them by. */
-  let radioName = $derived(`questionChoices-${question.id}`);
+  /** The name of the inputs, which `handleRadioGroupKeydown` finds them by. It is this component's own: of all the radios on the page with the same name, the browser lets one be checked. */
+  const inputName = $derived(`${uid}-questionChoices-${question.id}`);
 
   /** Whether the choices are an answerable radiogroup. */
   let isRadioGroup = $derived(mode === 'answer' && !multiMode);
@@ -327,7 +364,7 @@ The same component can also be used to display the answers of the voter and anot
   function handleKeydown(event: KeyboardEvent): void {
     if (disabled || !isRadioGroup) return;
     if (isSpace(event)) spacePressed = true;
-    handleRadioGroupKeydown(event, radioName, (radio) => {
+    handleRadioGroupKeydown(event, inputName, (radio) => {
       selected = radio.value;
       radio.checked = true;
       triggerCallback(radio.value);
@@ -360,6 +397,28 @@ The same component can also be used to display the answers of the voter and anot
   }
 
   ////////////////////////////////////////////////////////////////////
+  // Who picked what
+  ////////////////////////////////////////////////////////////////////
+
+  /** Whether the voter's own answer has the choice. */
+  function isOwn(id: Id): boolean {
+    if (multiMode) return mode === 'display' ? !!selectedIds?.includes(id) : selectedMulti.includes(id);
+    return (mode === 'display' ? selectedId : selected) == id;
+  }
+
+  /** The others who picked the choice. */
+  function othersAt(id: Id): NonNullable<typeof compare> {
+    return compare?.filter(({ selectedIds: ids }) => ids.includes(id)) ?? [];
+  }
+
+  /** Whether there is an answer in `display` mode, which leaves the names of the other choices to assistive technology alone. */
+  const hasOwnAnswer = $derived(multiMode ? !!selectedIds?.length : !!selectedId);
+
+  function isNameHidden(id: Id): boolean {
+    return namesHidden || (mode === 'display' && !compared && hasOwnAnswer && !isOwn(id));
+  }
+
+  ////////////////////////////////////////////////////////////////////
   // Callbacks
   ////////////////////////////////////////////////////////////////////
 
@@ -377,144 +436,137 @@ The same component can also be used to display the answers of the voter and anot
   }
 </script>
 
-<!-- Whose answer the choice at `index` is: the voter's own, the other entity's or both. -->
-{#snippet answerer(own: boolean, other: boolean, index: number)}
-  {#if own || other}
-    <div class={displayLabelClass} style:--choice={index + 1} data-testid="question-choice-answerer">
-      {#if own && other}
-        {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
-      {:else if own}
-        {t('questions.answers.yourAnswer')}
-      {:else}
-        {otherLabel}
-      {/if}
+<!-- Whose answer the choice at `index` is: the voter's own, others' or both. It describes the choice. In answer mode the voter knows their own. -->
+{#snippet answerer(id: Id, index: number)}
+  {@const own = mode === 'display' && isOwn(id)}
+  {@const others = othersAt(id)
+    .map(({ entity }) => entity.name)
+    .join(', ')}
+  {#if own || others}
+    <div id="{uid}-answerer-{index}" class={displayLabelClass} style:--choice={index + 1}>
+      {own && others
+        ? t('questions.answers.yourAndOtherAnswer', { other: others })
+        : own
+          ? t('questions.answers.yourAnswer')
+          : others}
     </div>
   {/if}
 {/snippet}
 
-<!-- svelte-warning: accepted — the keydown handler serves the arrow keys of the radios inside, whose events bubble to the fieldset; the radios stay the interactive elements. -->
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<fieldset
-  onkeydown={handleKeydown}
-  onfocusout={() => (spacePressed = false)}
-  role={isRadioGroup ? 'radiogroup' : undefined}
-  aria-labelledby={isRadioGroup ? legendId : undefined}
-  style:--radio-bg={onShadedBg ? 'var(--color-base-200)' : 'var(--color-base-100)'}
-  style:--line-bg={onShadedBg ? 'var(--color-base-100)' : 'var(--color-base-200)'}
-  style:--num-choices={choices?.length ?? 0}
-  data-testid="question-choices"
-  aria-describedby={describedBy}
-  {...concatClass(restProps, fieldsetClass)}>
-  <!-- Add a label for screen readers -->
-  <legend id={legendId} class="sr-only">{text}</legend>
-
-  <!-- The line behind the choices -->
-  {#if doShowLine}
-    <div
-      aria-hidden="true"
-      class={cn('absolute bg-(--line-bg)', LINE_CLASS[layout])}
-      style:--line-start="calc((100% - var(--line-gap) * (var(--num-choices) - 1)) / var(--num-choices) / 2)"
-      style:--line-length="calc(100% - 2 * var(--line-start))"
-      data-testid="question-choices-line">
-    </div>
+<!-- The markers stand inside the choice's label, so that a press on one picks the choice under it. -->
+{#snippet markers(id: Id)}
+  {@const others = othersAt(id)}
+  {#if others.length}
+    <span
+      class={cn(
+        'z-1 flex min-w-0 gap-[0.1875rem]',
+        MARKERS_CLASS[comparedLayout],
+        isOwn(id) && MARKERS_BESIDE_OWN_CLASS[comparedLayout]
+      )}>
+      {#each others as other, i (i)}
+        <!-- Those in a row overlap when there is no room for all -->
+        <span class="flex min-w-0 shrink justify-end">
+          <AnswerMarker
+            answerer={other}
+            class={i === 0 && !isOwn(id) ? MARKER_FOCUS_CLASS : undefined}
+            data-testid="entity-selected-answer" />
+        </span>
+      {/each}
+    </span>
   {/if}
+{/snippet}
 
-  <!-- The choice buttons -->
-  {#each choices ?? [] as { id, label }, i}
-    {#if multiMode}
-      <!-- Checkbox multi-select mode (MultipleChoiceCategoricalQuestion) -->
-      {@const voterSelected = selectedIds?.includes(id) ?? false}
-      {@const entitySelected = otherSelectedIds?.includes(id) ?? false}
-      {@const hasAnySelection = (selectedIds?.length ?? 0) > 0 || (otherSelectedIds?.length ?? 0) > 0}
-      <!-- NB. deliberately NOT the same predicate as the `sr-only` one below, which additionally
-           requires that SOMETHING is selected. With nothing selected the labels stay visible but every
-           option is still drawn as a dot. -->
-      {@const unpicked = mode === 'display' && !voterSelected && !entitySelected}
+<!-- The container whose width decides a responsive layout -->
+<div class="@container w-full">
+  <!-- svelte-warning: accepted — the keydown handler serves the arrow keys of the radios inside, whose events bubble to the fieldset; the radios stay the interactive elements. -->
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <fieldset
+    onkeydown={handleKeydown}
+    onfocusout={() => (spacePressed = false)}
+    role={isRadioGroup ? 'radiogroup' : undefined}
+    aria-labelledby={isRadioGroup ? legendId : undefined}
+    style:--radio-bg="var(--color-{background})"
+    style:--line-bg="var(--color-{background === 'base-100' ? 'base-200' : 'base-100'})"
+    style:--num-choices={choices?.length ?? 0}
+    data-testid="question-choices"
+    aria-describedby={describedBy}
+    {...concatClass(restProps, fieldsetClass)}>
+    <!-- Add a label for screen readers -->
+    <legend id={legendId} class="sr-only">{text}</legend>
 
-      <!-- The voter's and entity's answers in `display` mode -->
-      {#if mode === 'display'}
-        {@render answerer(voterSelected, entitySelected, i)}
-      {/if}
-
-      <!-- The checkbox. The `<label>` widens the click target; a checkbox's
-           native change event handles both pointer and keyboard toggles, so no
-           custom keydown/focusout plumbing is needed (unlike the radio group). -->
-      <label class={labelClass}>
-        <input
-          type="checkbox"
-          class={cn(
-            'checkbox-primary checkbox border-lg relative h-32 w-32 disabled:opacity-100',
-            INPUT_OUTLINE,
-            unpicked && UNPICKED_CHECKBOX,
-            entitySelected && ENTITY_PICKED
-          )}
-          name="questionChoices-{question.id}"
-          disabled={mode !== 'answer'}
-          value={id}
-          data-testid="question-choice"
-          checked={selectedMulti.includes(id)}
-          onchange={() => handleToggle(id)} />
-
-        <!-- A test id marker for the entity's answer in display mode. -->
-        {#if entitySelected}
-          <span data-testid="entity-selected-answer" class="sr-only">entity-selected</span>
-        {/if}
-
-        <div
-          class:sr-only={mode === 'display' && hasAnySelection && !voterSelected && !entitySelected}
-          class={optionLabelClass}>
-          {label}
-        </div>
-      </label>
-    {:else}
-      <!-- NB. deliberately NOT the same predicate as the `sr-only` one below, which additionally
-           requires that SOMETHING is selected. With nothing selected the labels stay visible but every
-           option is still drawn as a dot. -->
-      {@const unpicked = mode === 'display' && selectedId != id && otherSelected != id}
-
-      <!-- The voter's and entity's answers in `display` mode -->
-      {#if mode === 'display'}
-        {@render answerer(selectedId == id, otherSelected == id, i)}
-      {/if}
-
-      <!-- The button -->
-      <!-- svelte-warning: accepted — the label wraps the interactive radio, and its click listener only widens the click target to the whole label. -->
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-      <label class={labelClass} onclick={() => handleClick(id)}>
-        <!-- bind: keep — $state target for bind:this; inputs is $state({}) per the declaration above; two-way DOM radio group bind:group={selected}, selected is $state. Directive order is immaterial for these shapes under Svelte 5 semantics. -->
-        <input
-          type="radio"
-          class={cn(
-            'radio-primary radio border-lg bg-base-100 relative h-32 w-32 disabled:opacity-100',
-            INPUT_OUTLINE,
-            unpicked && UNPICKED_RADIO,
-            otherSelected == id && ENTITY_PICKED
-          )}
-          name={radioName}
-          disabled={mode !== 'answer'}
-          value={id}
-          data-testid="question-choice"
-          bind:this={inputs[id]}
-          bind:group={selected}
-          onkeyup={(e) => handleKeyUp(e, id)} />
-
-        <!--
-          A test id marker for the entity's answer in display mode. It is a separate sr-only element because the input already carries `data-testid="question-choice"` and an element can have only one `data-testid`.
-        -->
-        {#if otherSelected == id}
-          <span data-testid="entity-selected-answer" class="sr-only">entity-selected</span>
-        {/if}
-
-        <!-- The text label. If we are displaying answers, we only show the label when it's in use to reduce clutter. We do show the answer also, when none are selected, because it would look weird otherwise. Due to Aria concerns we always show it to screenreaders. -->
-        <div
-          class:sr-only={mode === 'display' && (selectedId || otherSelected) && selectedId != id && otherSelected != id}
-          class={optionLabelClass}>
-          {label}
-        </div>
-      </label>
+    <!-- The line behind the choices -->
+    {#if doShowLine}
+      <div
+        aria-hidden="true"
+        class={cn('absolute bg-(--line-bg)', LINE_CLASS[layout])}
+        style:--line-start="calc((100% - var(--line-gap) * (var(--num-choices) - 1)) / var(--num-choices) / 2)"
+        style:--line-length="calc(100% - 2 * var(--line-start))"
+        data-testid="question-choices-line">
+      </div>
     {/if}
-  {/each}
-</fieldset>
+
+    <!-- The choice buttons -->
+    {#each choices ?? [] as { id, label }, i}
+      {@const unpicked = subtle && !isOwn(id)}
+      {@const hasAnswerer = !!othersAt(id).length || (mode === 'display' && isOwn(id))}
+      {@const describedByAnswerer = hasAnswerer ? `${uid}-answerer-${i}` : undefined}
+
+      {#if mode === 'display' || compared}
+        {@render answerer(id, i)}
+      {/if}
+
+      {#if multiMode}
+        <!-- The `<label>` widens the click target. A checkbox's native change event handles both pointer and keyboard toggles, so none of the radio group's event handling is needed. -->
+        <label class={labelClass}>
+          <input
+            type="checkbox"
+            class={cn(
+              'checkbox-primary checkbox border-lg relative h-32 w-32 disabled:opacity-100',
+              INPUT_OUTLINE,
+              inputPlaceClass,
+              unpicked && UNPICKED_CHECKBOX,
+              unpicked && mode === 'answer' && PICKABLE
+            )}
+            name={inputName}
+            disabled={mode !== 'answer'}
+            value={id}
+            data-testid="question-choice"
+            checked={selectedMulti.includes(id)}
+            aria-describedby={describedByAnswerer}
+            onchange={() => handleToggle(id)} />
+          {@render markers(id)}
+          <div class={[isNameHidden(id) ? 'sr-only' : optionLabelClass]}>{label}</div>
+        </label>
+      {:else}
+        <!-- svelte-warning: accepted — the label wraps the interactive radio, and its click listener only widens the click target to the whole label. -->
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+        <label class={labelClass} onclick={() => handleClick(id)}>
+          <!-- bind: keep — $state target for bind:this; inputs is $state({}) per the declaration above; two-way DOM radio group bind:group={selected}, selected is $state. Directive order is immaterial for these shapes under Svelte 5 semantics. -->
+          <input
+            type="radio"
+            class={cn(
+              'radio-primary radio border-lg bg-base-100 relative h-32 w-32 disabled:opacity-100',
+              INPUT_OUTLINE,
+              inputPlaceClass,
+              unpicked && UNPICKED_RADIO,
+              unpicked && mode === 'answer' && PICKABLE
+            )}
+            name={inputName}
+            disabled={mode !== 'answer'}
+            value={id}
+            data-testid="question-choice"
+            bind:this={inputs[id]}
+            bind:group={selected}
+            aria-describedby={describedByAnswerer}
+            onkeyup={(e) => handleKeyUp(e, id)} />
+          {@render markers(id)}
+          <!-- In display mode only the picked choice's name is visible, unless there is none or the answers are compared. Assistive technology always hears them all. -->
+          <div class={[isNameHidden(id) ? 'sr-only' : optionLabelClass]}>{label}</div>
+        </label>
+      {/if}
+    {/each}
+  </fieldset>
+</div>
 
 <!-- Multi-select constraint helper text. Rendered outside the grid
      `<fieldset>` so it does not create a stray grid cell. -->

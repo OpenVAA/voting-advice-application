@@ -8,7 +8,6 @@
       "ask": {
         "content": "Om du sparar dem kan du fortsätta senare och återvända till dina resultat. Alla som använder den här webbläsaren kan då se dem.",
         "dontSave": "Spara inte",
-        "heroEmoji": "💾",
         "save": "Spara på den här enheten",
         "sharedDevice": "Välj ”Spara inte” på en delad dator, till exempel i skolan eller på ett bibliotek. Dina svar tas då bort när du stänger fliken.",
         "title": "Vill du spara dina svar på den här enheten?"
@@ -97,7 +96,8 @@
     },
     "matchScore": {
       "label": "matchning",
-      "score": "{score}%"
+      "score": "{score}%",
+      "scoreAndLabel": "{score}% matchning"
     },
     "multipleTextInput": {
       "add": "Lägg till objekt",
@@ -154,7 +154,6 @@
       "moveOptionDown": "Flytta ned {option}",
       "moveOptionUp": "Flytta upp {option}",
       "moved": "{option} flyttad till plats {rank} av {count}.",
-      "notRanked": "Inte rangordnade",
       "notRankedList": "Inte rangordnade: {options}",
       "poolLabel": "Ännu inte rangordnade",
       "rankAll": [

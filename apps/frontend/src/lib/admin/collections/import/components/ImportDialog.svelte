@@ -268,7 +268,7 @@ The dialog that imports the rows of described collections from a file, one step 
         {#if session.banner.kind !== 'forbidden'}
           <Button
             text={t('adminApp.import.commit.recheck')}
-            class="w-auto self-start"
+            class="self-start"
             disabled={session.pending}
             onclick={() => session.recheck()}
             data-testid="admin-import-recheck" />

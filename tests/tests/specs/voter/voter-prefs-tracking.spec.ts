@@ -461,25 +461,53 @@ test.describe('the information dialog inside the consent prompt', () => {
   });
 });
 
+/**
+ * Enter the URL of an open results drawer with no consent choice stored, which opens the prompt and the drawer together. The drawer is opened once under a stored decline, for its URL.
+ */
+async function enterDrawerWithoutChoice(page: Page): Promise<void> {
+  await openVoterHome(page);
+  await dismissConsentPrompt(page);
+  await startToFirstQuestion(page);
+  await answerAndAdvanceToResults(page, 'max');
+  const resultsPage = createResultsPage(page);
+  // A party card's action is its header, inside the card; a candidate card without subcards is wrapped whole by its action.
+  await resultsPage.selectEntityTab('orgs');
+  await expect(resultsPage.getEntityCards().first()).toBeVisible({ timeout: TIMEOUTS.page });
+  await resultsPage.openEntityDetailsForCard(() => 0);
+  const drawerUrl = page.url();
+  await forgetStoredPreferences(page);
+  await page.goto(drawerUrl);
+  await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+}
+
+test.describe('the consent prompt over a results column', () => {
+  test('one Escape declines the prompt and leaves the column open, and the next closes the column', async ({
+    page
+  }) => {
+    const consentPrompt = consentPromptOn(page);
+    await enterDrawerWithoutChoice(page);
+    await expect.poll(() => consentPrompt.openKinds(), { timeout: TIMEOUTS.slowPage }).toStrictEqual(['prompt']);
+
+    await page.keyboard.press('Escape');
+    await consentPrompt.expectClosed();
+    await expectStoredConsent(page, 'denied');
+    const details = page.getByTestId(testIds.voter.results.entityDetails);
+    await expect(details).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(details).toBeHidden({ timeout: TIMEOUTS.slowPage });
+  });
+});
+
 test.describe('the consent prompt over a results drawer', () => {
+  // Narrower than two columns, so the drawer is modal.
+  test.use({ viewport: { width: 800, height: 720 } });
+
   test('on a cold entry to a results drawer, one Escape closes only the topmost of the prompt and the drawer', async ({
     page
   }) => {
     const consentPrompt = consentPromptOn(page);
-    // The drawer is opened once under a stored decline, for its URL. Entering that URL with no choice stored opens the prompt and the drawer together.
-    await openVoterHome(page);
-    await dismissConsentPrompt(page);
-    await startToFirstQuestion(page);
-    await answerAndAdvanceToResults(page, 'max');
-    const resultsPage = createResultsPage(page);
-    // A party card's action is its header, inside the card; a candidate card without subcards is wrapped whole by its action.
-    await resultsPage.selectEntityTab('orgs');
-    await expect(resultsPage.getEntityCards().first()).toBeVisible({ timeout: TIMEOUTS.page });
-    await resultsPage.openEntityDetailsForCard(() => 0);
-    const drawerUrl = page.url();
-    await forgetStoredPreferences(page);
-    await page.goto(drawerUrl);
-    await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    await enterDrawerWithoutChoice(page);
     await expect
       .poll(() => consentPrompt.openKinds(), {
         message: 'the consent prompt and the drawer did not both open',

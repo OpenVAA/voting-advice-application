@@ -59,6 +59,9 @@ If `separateSkip` is set to `true`, the `onNext` callback is switched to a `onSk
 
   const { t } = getComponentContext();
 
+  /** Only the `tight` variant has its icons beside the text, each where it stands by default. */
+  const iconPos = $derived(variant === 'tight' ? undefined : 'top');
+
   function handleDelete() {
     // We need to check `answered` here, because the button might be shown even when no answer was given due to the delay in hiding and showing actions
     if (answered) onDelete?.();
@@ -89,19 +92,19 @@ If `separateSkip` is set to `true`, the `onNext` callback is switched to a `onSk
     color="secondary"
     {disabled}
     variant={variant === 'icon' ? 'icon' : 'secondary'}
-    iconPos={variant === 'tight' ? 'right' : 'top'}
-    class={variant === 'icon' || variant === 'tight' ? 'content-end' : ''}
+    {iconPos}
+    class={{ icon: 'content-end', tight: 'justify-self-end', default: '' }[variant]}
     icon={answered || !separateSkip ? 'next' : 'skip'}
     data-testid="question-next"
     text={nextLabel ?? (answered || !separateSkip ? t('questions.next') : t('questions.skip'))} />
   <Button
     onclick={handleDelete}
     disabled={!disabled && answered ? undefined : true}
-    class="transition-opacity delay-500 disabled:opacity-0"
+    class={['transition-opacity delay-500 disabled:opacity-0', variant === 'tight' && 'justify-self-center']}
     style="grid-row: 1; grid-column: 2"
     color="secondary"
     variant={variant === 'icon' ? 'icon' : 'secondary'}
-    iconPos={variant === 'tight' ? 'left' : 'top'}
+    {iconPos}
     icon="close"
     data-testid="question-delete"
     text={t('questions.remove')} />
@@ -111,8 +114,8 @@ If `separateSkip` is set to `true`, the `onNext` callback is switched to a `onSk
     style="grid-row: 1; grid-column: 1"
     color="secondary"
     variant={variant === 'icon' ? 'icon' : 'secondary'}
-    iconPos={variant === 'tight' ? 'left' : 'top'}
-    class={variant === 'icon' || variant === 'tight' ? 'content-start' : ''}
+    {iconPos}
+    class={variant === 'icon' ? 'content-start' : ''}
     icon="previous"
     data-testid="question-previous"
     text={previousLabel ?? t('questions.previous')} />

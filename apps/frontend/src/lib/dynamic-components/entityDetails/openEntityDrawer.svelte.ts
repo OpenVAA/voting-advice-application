@@ -1,7 +1,6 @@
 import { untrack } from 'svelte';
-import { drawerHost } from '#lib/components/modal/drawerHost/index.ts';
+import { closeOnNavigation, drawerHost } from '#lib/components/modal/drawerHost/index.ts';
 import { unwrapEntity } from '#lib/utils/entities.ts';
-import { beforeNavigate } from '$app/navigation';
 import EntityDetails from './EntityDetails.svelte';
 import type { EntityDetailsProps } from './EntityDetails.type';
 
@@ -19,6 +18,7 @@ import type { EntityDetailsProps } from './EntityDetails.type';
  * @param options.excludeTabs - Tabs `EntityDetails` leaves out, e.g. `['children']` where the child cards' links would leave the current flow.
  * @param options.linkParent - Whether the info tab links the nominating party to its results page. Pass `false` where that link would leave the current flow. @default true
  * @param options.closeOnNavigation - Whether any navigation closes the drawer, calling `onClose`. It then closes without its animation, so the dialog is gone before the navigation moves focus to the new page's heading, which cannot take focus behind an open modal. For an unrouted caller; a routed one leaves it off, so its drawer animates and focus returns to the element that opened it. @default false
+ * @param options.over - Whether to open over the drawer that is open. @default false
  */
 export function openEntityDrawer(
   getEntity: () => MaybeWrappedEntityVariant | undefined,
@@ -28,6 +28,7 @@ export function openEntityDrawer(
     excludeTabs?: EntityDetailsProps['excludeTabs'];
     linkParent?: EntityDetailsProps['linkParent'];
     closeOnNavigation?: boolean;
+    over?: boolean;
   } = {}
 ): void {
   let latched = $state.raw<MaybeWrappedEntityVariant | undefined>();
@@ -47,7 +48,7 @@ export function openEntityDrawer(
   let openKey: string | undefined;
 
   if (options.closeOnNavigation)
-    beforeNavigate(() => {
+    closeOnNavigation(() => {
       if (!openKey) return;
       drawerHost.close(openKey, { instant: true });
       onClose();
@@ -69,6 +70,7 @@ export function openEntityDrawer(
           ...(options.linkParent === undefined ? {} : { linkParent: options.linkParent })
         }),
         onDismiss: onClose,
+        over: options.over,
         // The results specs locate the drawer by the default id.
         testId: options.testId ?? 'voter-results-drawer'
       })

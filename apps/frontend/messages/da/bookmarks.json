@@ -1,0 +1,104 @@
+{
+  "bookmarks": {
+    "title": "Dine bogmærker",
+    "toResults": "Alle resultater",
+    "openList": "Dine bogmærker ({numBookmarks})",
+    "toggle": "Sæt bogmærke ved {name}",
+    "empty": "Du har ingen bogmærker endnu. Tilføj kandidater og partier her eller med bogmærkeknappen i resultaterne.",
+    "add": {
+      "more": "Tilføj flere",
+      "first": "Tilføj bogmærker",
+      "one": "Tilføj {name}",
+      "title": {
+        "candidate": "Tilføj kandidater",
+        "organization": "Tilføj partier",
+        "alliance": "Tilføj alliancer"
+      },
+      "info": "Dem, du vælger, føjes til dine bogmærker.",
+      "added": "{name} er tilføjet.",
+      "none": "Alle er allerede blandt dine bogmærker."
+    },
+    "kept": {
+      "onDevice": "Dine bogmærker gemmes på denne enhed, ligesom dine svar.",
+      "inTab": "Dine bogmærker bevares, indtil du lukker fanen, ligesom dine svar."
+    },
+    "otherSelection": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "Yderligere 1 bogmærke er fra et valg eller en valgkreds, der ikke er valgt nu.",
+          "numBookmarks=*": "Yderligere {numBookmarks} bogmærker er fra valg eller valgkredse, der ikke er valgt nu."
+        }
+      }
+    ],
+    "gone": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "1 bogmærke findes ikke længere i resultaterne.",
+          "numBookmarks=*": "{numBookmarks} bogmærker findes ikke længere i resultaterne."
+        }
+      }
+    ],
+    "remove": "Fjern",
+    "clear": {
+      "button": "Ryd bogmærker",
+      "question": "Vil du rydde alle dine bogmærker? De kan ikke gendannes.",
+      "alsoClear": "Ryd også dine bogmærker ({numBookmarks})"
+    },
+    "export": {
+      "open": "Del listen",
+      "copy": "Kopiér listen",
+      "email": "Send med e-mail",
+      "subject": "Mine bogmærker: {appName}",
+      "copied": "Listen er kopieret",
+      "copyFailed": "Listen kunne ikke kopieres",
+      "truncated": "Listen er for lang til et e-mail-link, så e-mailen indeholder kun begyndelsen. Kopiér listen, og indsæt den i e-mailen.",
+      "leftOut": [
+        {
+          "declarations": ["input numBookmarks"],
+          "selectors": ["numBookmarks"],
+          "match": {
+            "numBookmarks=1": "…og 1 mere",
+            "numBookmarks=*": "…og {numBookmarks} mere"
+          }
+        }
+      ]
+    },
+    "compare": {
+      "info": "Du kan også sammenligne dine bogmærker.",
+      "open": "Sammenlign side om side",
+      "title": "Sammenlign dine bogmærker",
+      "who": "I sammenligningen",
+      "include": "Sammenlign {name}",
+      "basicInfo": "Grundlæggende oplysninger",
+      "comparing": "Sammenligner {entities}",
+      "close": "Luk sammenligningen",
+      "needOne": "Vælg mindst én at sammenligne med dine svar.",
+      "score": "Match",
+      "order": {
+        "label": "Spørgsmålenes rækkefølge",
+        "category": "Efter kategori",
+        "difference": "Hvor de er mest forskellige først",
+        "distance": "Længst fra dine svar først",
+        "weight": "Vigtigst for dig først",
+        "short": {
+          "category": "Efter kategori",
+          "difference": "Efter forskel",
+          "distance": "Efter uenighed",
+          "weight": "Efter vigtighed"
+        }
+      }
+    },
+    "hint": {
+      "compare": "Sæt bogmærke ved kandidater og partier for at se og sammenligne dem senere.",
+      "view": "Sæt bogmærke ved kandidater og partier for at se dem senere."
+    },
+    "view": {
+      "compare": "Se og sammenlign bogmærker",
+      "list": "Se bogmærker"
+    }
+  }
+}

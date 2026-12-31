@@ -146,14 +146,14 @@ export function createContestantPreviewPage(page: Page) {
       await expect(question).toBeVisible();
       const choices = question.getByTestId('question-choice');
       if (aNthChecked === null) {
-        // Assert NO choice has the checked-state indicator. The checked-indicator is the entity-selected-answer sr-only sibling marker on QuestionChoices.svelte. Absence means rendered-but-unanswered.
+        // Assert NO choice has the checked-state indicator. The checked-indicator is the entity-selected-answer marker of QuestionChoices.svelte. Absence means rendered-but-unanswered.
         await expect(question.getByTestId(testIds.voter.entityDetail.entitySelectedAnswer)).toHaveCount(0);
         return;
       }
       // Assert the nth choice is the selected-answer.
       const choice = choices.nth(aNthChecked);
       await expect(choice).toBeVisible();
-      // reason: the marker is a sr-only SIBLING of the choice's `<input data-testid="question-choice">` inside their shared `<label>` (an <input> cannot have children — see the choice `<label>` in QuestionChoices.svelte). The only way to reach the sibling from the input locator is an xpath parent-axis traversal; the parent <label> carries no stable testId, so there is no getByTestId/getByRole path to the parent. The chained getByTestId stays.
+      // reason: the marker is a SIBLING of the choice's `<input data-testid="question-choice">` inside their shared `<label>` (an <input> cannot have children — see the choice `<label>` in QuestionChoices.svelte). The only way to reach the sibling from the input locator is an xpath parent-axis traversal; the parent <label> carries no stable testId, so there is no getByTestId/getByRole path to the parent. The chained getByTestId stays.
       // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
       const choiceLabel = choice.locator('xpath=..');
       await expect(choiceLabel.getByTestId(testIds.voter.entityDetail.entitySelectedAnswer)).toHaveCount(1);

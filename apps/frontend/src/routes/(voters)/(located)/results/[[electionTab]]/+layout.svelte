@@ -12,7 +12,8 @@ The outermost of the three results route levels. It owns the page chrome — the
 - Chooser instead of children: when no election can be implied, this layout renders the select-an-election prompt INSTEAD of its children. The entity-tab layout below applies the same rule to its own param.
 
 Content concerns:
-- While the voter has answers, a button below the ingress clears them, after a question in its place. The page then shows the browse state, and focus moves to its heading.
+- While the voter has answers, a button below the ingress opens the answer editor. With `answerEditing.inResults` off, it clears the answers instead, after a question in a dialog. The page then shows the browse state, and focus moves to its heading.
+- While `bookmarks.enabled` is on, the ingress ends with a tip to bookmark, and a button to the bookmarks page stands beside the one for the answers. Both mention comparing only with `bookmarks.comparison` on.
 - `customization.pages.results.hero`: the hero, through `PageHero`. A video hero plays in the layout's video player, loaded once from this layout with `retainWithin` set to the results routes: it keeps playing on tab switches, pauses without vanishing when the entity drawer opens, and is cleared when the voter leaves the results.
 - The ingress, `dynamic.results.ingress.results` or `.browse`, renders as Markdown; the browse ingress's `{questionsLink}` is a Markdown link to the Questions route.
 
@@ -26,12 +27,15 @@ Sibling tracking concerns:
   import { onMount } from 'svelte';
   import { slide } from 'svelte/transition';
   import { MainContent } from '#layouts/main/index.ts';
-  import AccordionSelect from '#lib/components/accordionSelect/AccordionSelect.svelte';
+  import { AccordionSelect } from '#lib/components/accordionSelect/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
   import { Markdown } from '#lib/components/markdown/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { resultsAnswerEditor } from '#lib/dynamic-components/answerEditor/index.ts';
+  import { ClearAnswersModal } from '#lib/dynamic-components/clearAnswers/index.ts';
   import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
   import { overrideLang } from '#lib/i18n/overrides.ts';
   import { buildListRoute, narrowEntityPlural, pluralForEntityType, ROUTE } from '#lib/routes/index.ts';
@@ -54,8 +58,7 @@ Sibling tracking concerns:
   //
   // appSettings and dataRoot are NOT in that set. Both are bare reactive accessors, so per CLAUDE.md's Context Destructuring Rule neither may be destructured: appSettings is value-replacing, so a destructured local stops updating, and dataRoot is identity-stable behind a #version bridge, so the destructure takes the version dependency once at init and never again.
   const voterCtx = getVoterContext();
-  const { answers, getRoute, resetVoterData, track, startFeedbackPopupCountdown, startSurveyPopupCountdown, t } =
-    voterCtx;
+  const { answers, getRoute, track, startFeedbackPopupCountdown, startSurveyPopupCountdown, t } = voterCtx;
   // appSettings is value-replacing: a $derived read alias is safe and correct.
   const appSettings = $derived(voterCtx.appSettings);
   // dataRoot is identity-stable: read `voterCtx.dataRoot.<prop>` directly inside the consuming tracking scope, never through an intermediate $derived alias (referential equality would suppress downstream notification and the cold/direct-URL snapshot would stay empty). See CLAUDE.md "Context Destructuring Rule" and its stable-reference carve-out.
@@ -83,6 +86,16 @@ Sibling tracking concerns:
 
   // Plural → singular mapping uses American spelling. The implied entity type lives on voterContext via `currentResultsEntityType`: URL-first with default-pick fallback to the first available tab for the active election. Reading through `voterCtx.X` per the CLAUDE.md Context Destructuring Rule preserves reactivity (must not destructure).
   const activeEntityType = $derived(voterCtx.currentResultsEntityType);
+
+  ////////////////////////////////////////////////////////////////////
+  // Top bar
+  ////////////////////////////////////////////////////////////////////
+
+  const { topBarSettings } = getLayoutContext();
+
+  $effect(() => {
+    return topBarSettings.push({ actions: { bookmarks: voterCtx.voterTools.bookmarks ? 'show' : 'hide' } });
+  });
 
   ////////////////////////////////////////////////////////////////////
   // Page hero
@@ -128,10 +141,10 @@ Sibling tracking concerns:
     track('results_changeElection', { electionId: id });
   }
 
-  function clearAnswers(): void {
-    resetVoterData();
-    focusNavigationTarget();
-  }
+  const editor = resultsAnswerEditor();
+  const hasAnswers = $derived(Object.keys(answers.answers).length > 0);
+
+  let clearAnswersModal = $state<ClearAnswersModal>();
 
   function getName(e: unknown): string {
     return (e as Election).name;
@@ -166,15 +179,37 @@ Sibling tracking concerns:
       {#if electionsWithNominations.length > 1}
         <p lang={overrideLang('dynamic.results.multipleElections')}>{t('dynamic.results.multipleElections')}</p>
       {/if}
-      {#if Object.keys(answers.answers).length > 0}
-        <div class="mt-md mx-auto max-w-sm">
-          <ButtonWithConfirmation
-            text={t('common.resetAnswers')}
-            color="warning"
-            modalTitle={t('results.clearAnswers.question')}
-            confirmLabel={t('common.resetAnswers')}
-            onConfirm={clearAnswers}
-            data-testid="voter-results-clear-answers" />
+      {#if voterCtx.voterTools.bookmarks}
+        <p
+          class="text-secondary mt-16 flex items-center justify-center gap-8"
+          data-testid="voter-results-bookmark-hint">
+          <Icon name="bookmark" />
+          <span class="text-start"
+            >{t(voterCtx.voterTools.comparison ? 'bookmarks.hint.compare' : 'bookmarks.hint.view')}</span>
+        </p>
+      {/if}
+      {#if hasAnswers || voterCtx.voterTools.bookmarks}
+        <div class="mt-md gap-x-md flex flex-wrap justify-center">
+          {#if hasAnswers && editor.isAvailable}
+            <Button
+              onclick={editor.open}
+              icon="editAnswers"
+              text={t('questions.editing.editAll')}
+              data-testid="voter-results-edit-answers" />
+          {:else if hasAnswers}
+            <Button
+              onclick={() => clearAnswersModal?.openModal()}
+              text={t('common.resetAnswers')}
+              color="warning"
+              data-testid="voter-results-clear-answers" />
+          {/if}
+          {#if voterCtx.voterTools.bookmarks}
+            <Button
+              href={getRoute.current('Bookmarks')}
+              icon="bookmarks"
+              text={t(voterCtx.voterTools.comparison ? 'bookmarks.view.compare' : 'bookmarks.view.list')}
+              data-testid="voter-results-bookmarks" />
+          {/if}
         </div>
       {/if}
     </div>
@@ -209,7 +244,7 @@ Sibling tracking concerns:
         LIST CONTAINER — `content-visibility: auto` defers layout/paint until scrolled into view. The drawer is a top-layer dialog in the root layout, so nothing in this file's source order decides whether the drawer or the list paints first on a cold deeplink.
       -->
       <div
-        class="bg-base-300 flex min-h-[120vh] flex-col items-center [content-visibility:auto]"
+        class="bg-base-300 bleed-x-base-300 @container flex min-h-[120vh] flex-col items-center [content-visibility:auto]"
         style="content-visibility: auto;"
         data-testid="voter-results-list-container">
         {#if activeElectionId}
@@ -236,3 +271,5 @@ Sibling tracking concerns:
     {/snippet}
   </MainContent>
 {/if}
+
+<ClearAnswersModal bind:this={clearAnswersModal} onClear={focusNavigationTarget} />

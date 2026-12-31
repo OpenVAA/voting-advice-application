@@ -64,7 +64,9 @@ describe('BASE_APP_SETTINGS — base dataset settings contract', () => {
     expect(Object.keys(BASE_APP_SETTINGS).sort()).toEqual(
       [
         'access',
+        'answerEditing',
         'answerSaving',
+        'bookmarks',
         'contestantApp',
         'elections',
         'entities',
@@ -125,8 +127,9 @@ describe('BASE_APP_SETTINGS — base dataset settings contract', () => {
     expect(minimal.questions).toEqual(BASE_APP_SETTINGS.contestantApp.questions);
   });
 
-  it('questions block shows the intro + category tags + results link', () => {
+  it('questions block shows the intro + category tags + results link, without pinning', () => {
     expect(BASE_APP_SETTINGS.questions).toEqual({
+      allowPinning: false,
       categoryIntros: { allowSkip: true, show: true },
       interactiveInfo: { enabled: false },
       questionsIntro: { allowCategorySelection: true, show: true },

@@ -37,9 +37,11 @@ On the voter context also the three results preview functions: `getMatches(elect
 template, never once at init. Likewise `questionWeights`, the voter's weights: the state object is a
 stable reference that may be destructured, while its members `enabled`, `options` and `weights` are
 reactive getters that must be read as `questionWeights.X`, and `getWeight(id)` reads reactively when
-called. `answerSaving` follows the same rule: the object may be destructured, while `choice`,
-`savesToDevice` and `expiry` are reactive getters read as `answerSaving.X`, and `choose` survives being
-detached.
+called. The same holds for `pinnedQuestions` (reactive members `enabled` and `ids`) and `bookmarks`
+(reactive members `enabled` and `items`). `getOpinionQuestions(electionId, entityType)` is a stable
+function that reads reactively when called, like `getMatches`. `answerSaving` follows the same rule:
+the object may be destructured, while `choice`, `savesToDevice` and `expiry` are reactive getters read
+as `answerSaving.X`, and `choose` survives being detached.
 On the app context (and so every context) also `applyResearchParams(url)`, which the root layout calls
 after each navigation to take `?testCondition=` and `?trackingId=` into the tab's research session.
 
@@ -52,7 +54,7 @@ const { t, getRoute } = getVoterContext();
 Getters returning `$state`- or `$derived`-backed values that change over time. `appSettings`,
 `dataRoot` and `locale` (which became reactive accessors in v2.13 Phase 113 — the handle flatten;
 previously stable `{ current }` handles, now bare reactive fields). Plus: `selectedElections`,
-`selectedConstituencies`, `opinionQuestions`, `infoQuestions`, `infoQuestionCategories`,
+`selectedConstituencies`, `savedSelection`, `voterTools`, `opinionQuestions`, `infoQuestions`, `infoQuestionCategories`,
 `opinionQuestionCategories`, `questionBlocks`, `unansweredOpinionQuestions`,
 `unansweredRequiredInfoQuestions`, `requiredInfoQuestions`, `answersLocked`,
 `electionsSelectable`, `constituenciesSelectable`, `matches`, `nominationsAvailable`,

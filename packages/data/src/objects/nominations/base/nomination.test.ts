@@ -63,6 +63,26 @@ test('Name and shortName getters should default to entity properties', () => {
   expect(nom.shortName).toBe('Nomination shortName');
 });
 
+test('nearestColor should be that of the entity or else of the nearest parent nomination that has one', () => {
+  const root = getTestDataRoot();
+  const faction = root.factionNominations[0];
+  const inFaction = faction.candidateNominations[0];
+  const party = root.organizationNominations.find((n) => n.candidateNominations.length)!;
+  const inParty = party.candidateNominations[0];
+  for (const { entity } of [inFaction, faction, faction.list, inParty, party]) entity.data.color = undefined;
+  expect(inFaction.nearestColor).toBeNull();
+  expect(inParty.nearestColor).toBeNull();
+
+  party.entity.data.color = { normal: '#111111' };
+  expect(inParty.nearestColor).toEqual({ normal: '#111111' });
+  faction.list.entity.data.color = { normal: '#222222' };
+  expect(inFaction.nearestColor).toEqual({ normal: '#222222' });
+  faction.entity.data.color = { normal: '#333333' };
+  expect(inFaction.nearestColor).toEqual({ normal: '#333333' });
+  inFaction.entity.data.color = { normal: '#444444' };
+  expect(inFaction.nearestColor).toEqual({ normal: '#444444' });
+});
+
 test('Should return applicableQuestions', () => {
   const nom = root
     .getAlliance('alliance-1')

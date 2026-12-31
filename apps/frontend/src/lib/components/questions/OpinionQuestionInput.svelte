@@ -3,15 +3,17 @@
 
 NB. The layout differs from the `QuestionInput` component, which is used for info questions.
 
-A preference-order question renders `RankingInput` with its choices and effective bounds, centred, and passes it `onShadedBg`. In answer mode the input keeps its in-progress ranking per question, so a parent that clears an incomplete answer does not take the picks with it. In display mode both rankings are shown side by side with `RankingCompare` when `answer` and `otherAnswer` both hold one, and otherwise the one there is with `RankingDisplay`. When `otherLabel` is given, that one ranking is headed by whose it is: `questions.answers.yourAnswer` for `answer`, `otherLabel` for `otherAnswer`.
+A preference-order question renders `RankingInput` with its choices and effective bounds, centred. In answer mode the input keeps its in-progress ranking per question, so a parent that clears an incomplete answer does not take the picks with it. In display mode the rankings are shown side by side with `RankingCompare`, and a single one with `RankingDisplay`, headed by whose it is when there is someone in `compare`.
 
 ### Properties
 
 - `question`: The opinion `Question` for which to show the input. Not reactive.
 - `answer`: The `Answer` object to the question. Not reactive.
 - `mode`: The same component can be used both for answering the questions and displaying answers. @default `'answer'`
-- `otherAnswer`:The `Answer` of the other entity in `display` mode. @default undefined
-- `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
+- `compare`: The answers of others to show with this one, in either mode, each an `Answerer` with its `answer`. An answer the question does not accept counts as none. @default undefined
+- `size`: `'compact'` draws smaller texts and choices. @default `'default'`
+- `showNames`: Whether the choices of a side-by-side scale are named. Without them, only assistive technology hears the names. @default `true`
+- `background`: The colour of the background the component stands on: `'base-100'`, `'base-200'` or `'base-300'`. @default `'base-100'`
 - `valid`: Bindable: whether the current selection is a saveable answer. The multiple-choice and ranking branches compute it with `isMultiChoiceCountValid` from `@openvaa/app-shared`, which checks the number chosen against the question's effective bounds, and assign it synchronously before the bubbled `onChange`. Every other type leaves it `true`. @default `true`
 - `onConfirm`: Called with the question when a single-choice or boolean answer is confirmed by a pointer selection, `Enter` or `Space`; never by the arrow keys or by the other input types. @default undefined
 - `fillingInfo`: Instructions for filling in the answer, shown below the input of every supported type in answer mode only, and named as a description of the control or the group. Pass it only where a contestant answers, such as a question's `customData.fillingInfo`. @default undefined
@@ -33,13 +35,12 @@ A preference-order question renders `RankingInput` with its choices and effectiv
   {question}
   mode="display"
   answer={answers.answers[question.id]}
-  otherAnswer={entity.getAnswer(question)}
-  otherLabel={entity.shortName} />
+  compare={[{ entity, answer: entity.getAnswer(question) }]} />
 ```
 -->
 
 <script lang="ts">
-  import { getCustomData, isMultiChoiceCountValid, log } from '@openvaa/app-shared';
+  import { getCustomData, isMultiChoiceCountValid } from '@openvaa/app-shared';
   import {
     isBooleanQuestion,
     isMultipleChoiceCategoricalQuestion,
@@ -56,14 +57,18 @@ A preference-order question renders `RankingInput` with its choices and effectiv
   import ErrorMessage from '../errorMessage/ErrorMessage.svelte';
   import type { Id } from '@openvaa/core';
   import type { Choice } from '@openvaa/data';
+  import type { ComparedRanking } from '#lib/components/ranking/index.ts';
+  import type { Answerer } from './answerer';
   import type { OpinionQuestionInputProps } from './OpinionQuestionInput.type';
 
   let {
     question,
     mode = 'answer',
     answer = undefined,
-    otherAnswer = undefined,
-    otherLabel = undefined,
+    compare = undefined,
+    size = 'default',
+    showNames = true,
+    background = 'base-100',
     valid = $bindable(true),
     warnUnmetConstraint = false,
     fillingInfo,
@@ -113,12 +118,6 @@ A preference-order question renders `RankingInput` with its choices and effectiv
     rankingInput?.focus();
   }
 
-  // Debug warning — runs reactively so devs see the warning whenever the prop combination becomes invalid, not just at mount.
-  $effect(() => {
-    if (mode === 'display' && otherAnswer && !otherLabel)
-      log.debug('You should supply an otherLabel when mode is "display" and otherSelected is provided');
-  });
-
   ////////////////////////////////////////////////////////////////////
   // Get contexts
   ////////////////////////////////////////////////////////////////////
@@ -155,6 +154,41 @@ A preference-order question renders `RankingInput` with its choices and effectiv
     { id: 'yes', label: t('common.answer.yes') }
   ]);
 
+  ////////////////////////////////////////////////////////////////////
+  // Comparison
+  ////////////////////////////////////////////////////////////////////
+
+  /** The others' answers as the ids of the choices picked, for the questions drawn as choices. */
+  const compareChoices = $derived(
+    compare?.flatMap(({ answer: other, ...answerer }) => {
+      const ensured = isBooleanQuestion(question)
+        ? booleanToChoiceId(question.ensureValue(other?.value))
+        : question.ensureValue(other?.value);
+      if (ensured == null) return [];
+      return [{ ...answerer, selectedIds: (Array.isArray(ensured) ? ensured : [ensured]) as Array<Id> }];
+    })
+  );
+  const compareNumbers = $derived(
+    compare?.flatMap(({ answer: other, ...answerer }) => {
+      const ensured = question.ensureValue(other?.value);
+      return typeof ensured === 'number' ? [{ ...answerer, value: ensured }] : [];
+    })
+  );
+
+  const comparesSeveral = $derived((compare?.length ?? 0) > 1);
+  /** The rankings to show beside each other. The voter's is the first of many, but follows that of a single other. */
+  const rankings = $derived.by((): Array<ComparedRanking> => {
+    if (!isPreferenceOrderQuestion(question)) return [];
+    const asked = question;
+    function rankingOf(value: unknown, answerer?: Answerer): Array<ComparedRanking> {
+      const ids = asked.ensureValue(value);
+      return Array.isArray(ids) ? [{ answerer, ranked: asked.getChoices(ids) }] : [];
+    }
+    const own = rankingOf(answer?.value);
+    const others = compare?.flatMap(({ answer: other, ...answerer }) => rankingOf(other?.value, answerer)) ?? [];
+    return comparesSeveral ? [...own, ...others] : [...others, ...own];
+  });
+
   // Translate between stored boolean answer value and pseudo-choice id.
   // Answers MUST be stored as boolean (`true`/`false`), never as the strings `'yes'`/`'no'`. The branch's onChange adapter maps `'yes'` → `true` and `'no'` → `false` before bubbling to the parent.
   function booleanToChoiceId(v: unknown): string | null {
@@ -167,27 +201,29 @@ A preference-order question renders `RankingInput` with its choices and effectiv
 <div data-testid="opinion-question-input" class="w-full">
   {#if isSingleChoiceQuestion(question)}
     {@const selectedId = question.ensureValue(answer?.value)}
-    {@const otherSelected = question.ensureValue(otherAnswer?.value)}
     <QuestionChoices
       {question}
       {mode}
       {selectedId}
-      {otherSelected}
-      {otherLabel}
+      compare={compareChoices}
+      {size}
+      {showNames}
+      {background}
       onChange={onChange ? (d) => onChange({ value: d.value, question: d.question }) : undefined}
       onConfirm={onConfirm ? (d) => onConfirm({ question: d.question }) : undefined}
       {...restProps}
       aria-describedby={describedBy} />
   {:else if isBooleanQuestion(question)}
     {@const selectedId = booleanToChoiceId(answer?.value)}
-    {@const otherSelected = booleanToChoiceId(otherAnswer?.value)}
     <QuestionChoices
       {question}
       choices={booleanChoices}
       {mode}
       {selectedId}
-      {otherSelected}
-      {otherLabel}
+      compare={compareChoices}
+      {size}
+      {showNames}
+      {background}
       onChange={onChange ? (d) => onChange({ value: d.value === 'yes', question: d.question }) : undefined}
       onConfirm={onConfirm ? (d) => onConfirm({ question: d.question }) : undefined}
       {...restProps}
@@ -197,9 +233,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
          questions fall through to the unsupported fallback rather than rendering a broken 0-width slider. Values routed through `ensureValue`; missing /
          non-number answers coerce to `null` (unanswered). -->
     {@const rawValue = question.ensureValue(answer?.value)}
-    {@const rawOther = question.ensureValue(otherAnswer?.value)}
     {@const numberValue = typeof rawValue === 'number' ? rawValue : null}
-    {@const otherNumberValue = typeof rawOther === 'number' ? rawOther : null}
     <!-- restProps is spread FIRST: it carries `value?: unknown` from
          InputPropsBase, which would otherwise override the typed
          `value={numberValue}` and fail NumberScaleInput's `number | null` prop. -->
@@ -209,8 +243,9 @@ A preference-order question renders `RankingInput` with its choices and effectiv
       {question}
       {mode}
       value={numberValue}
-      otherValue={otherNumberValue}
-      {otherLabel}
+      compare={compareNumbers}
+      {size}
+      {background}
       onChange={onChange ? (d) => onChange({ value: d.value, question: d.question }) : undefined} />
   {:else if isPreferenceOrderQuestion(question)}
     <!-- Before the multiple-choice branch. Answer mode is driven by `currentSelection`; display mode shows both rankings side by side, or the one there is. The ranking components take the caller's props they understand by name rather than by spread: the rest are an `Input`'s, not a `<div>`'s. -->
@@ -227,7 +262,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
           {warnUnmetConstraint}
           rangeLabels={getCustomData(question).rangeLabels}
           disabled={restProps.disabled}
-          onShadedBg={restProps.onShadedBg}
+          onShadedBg={background !== 'base-100'}
           class={cn('mx-auto', restProps.class)}
           describedBy={restProps['aria-describedby'] ?? undefined}
           aria-describedby={showFillingInfo ? fillingInfoId : undefined}
@@ -238,35 +273,29 @@ A preference-order question renders `RankingInput` with its choices and effectiv
             onChange?.({ value: ids, question });
           }} />
       {/key}
-    {:else}
-      {@const ranking = question.ensureValue(answer?.value)}
-      {@const otherRanking = question.ensureValue(otherAnswer?.value)}
-      {@const shown = Array.isArray(ranking) ? ranking : otherRanking}
-      {#if Array.isArray(ranking) && Array.isArray(otherRanking)}
-        <RankingCompare
-          options={question.choices}
-          ranked={question.getChoices(ranking)}
-          otherRanked={question.getChoices(otherRanking)}
-          otherLabel={otherLabel ?? ''}
-          caption={question.text}
-          rangeLabels={getCustomData(question).rangeLabels}
-          onShadedBg={restProps.onShadedBg}
-          class={restProps.class} />
-      {:else if Array.isArray(shown)}
-        <!-- Headed by whose it is when `otherLabel` says the other side could be shown too -->
-        {#if otherLabel}
-          <div class="text-secondary pb-6 text-xs font-normal uppercase" data-testid="opinion-ranking-heading">
-            {shown === ranking ? t('questions.answers.yourAnswer') : otherLabel}
-          </div>
-        {/if}
-        <RankingDisplay
-          options={question.choices}
-          ranked={question.getChoices(shown)}
-          rangeLabels={getCustomData(question).rangeLabels}
-          onShadedBg={restProps.onShadedBg}
-          class={restProps.class}
-          data-testid={restProps['data-testid']} />
+    {:else if rankings.length > 1 || (rankings.length && comparesSeveral)}
+      <RankingCompare
+        options={question.choices}
+        {rankings}
+        caption={question.text}
+        rangeLabels={getCustomData(question).rangeLabels}
+        onShadedBg={background !== 'base-100'}
+        class={restProps.class} />
+    {:else if rankings.length}
+      {@const { answerer, ranked } = rankings[0]}
+      <!-- Headed by whose it is when the other side could be shown too -->
+      {#if compare?.length}
+        <div class="text-secondary pb-6 text-xs font-normal uppercase" data-testid="opinion-ranking-heading">
+          {answerer ? answerer.entity.shortName : t('questions.answers.yourAnswer')}
+        </div>
       {/if}
+      <RankingDisplay
+        options={question.choices}
+        {ranked}
+        rangeLabels={getCustomData(question).rangeLabels}
+        onShadedBg={background !== 'base-100'}
+        class={restProps.class}
+        data-testid={restProps['data-testid']} />
     {/if}
   {:else if isMultipleChoiceCategoricalQuestion(question)}
     <!-- Checkbox multi-select mode. Values are choice-Id arrays routed
@@ -274,15 +303,15 @@ A preference-order question renders `RankingInput` with its choices and effectiv
          Validity is surfaced via the bound `valid` prop — this component never
          disables anything; callers gate Save (candidate) / Skip (voter). -->
     {@const rawSelected = question.ensureValue(answer?.value)}
-    {@const rawOther = question.ensureValue(otherAnswer?.value)}
     {@const selectedIds = Array.isArray(rawSelected) ? rawSelected : null}
-    {@const otherSelectedIds = Array.isArray(rawOther) ? rawOther : null}
     <QuestionChoices
       {question}
       {mode}
       {selectedIds}
-      {otherSelectedIds}
-      {otherLabel}
+      compare={compareChoices}
+      {size}
+      {showNames}
+      {background}
       {warnUnmetConstraint}
       onChange={(d) => {
         if (Array.isArray(d.value)) {

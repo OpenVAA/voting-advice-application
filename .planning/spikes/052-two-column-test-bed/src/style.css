@@ -1,0 +1,4 @@
+@import '../../../../apps/frontend/static/fonts/inter.css';
+@import '../../../../apps/frontend/src/app.css';
+@source '../../../../apps/frontend/src/lib';
+@source '.';

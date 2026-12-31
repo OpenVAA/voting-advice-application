@@ -52,7 +52,8 @@
       ]
     },
     "clearAnswers": {
-      "question": "Vill du rensa alla dina svar? De går inte att få tillbaka."
+      "question": "Vill du rensa alla dina svar? De går inte att få tillbaka.",
+      "pinsToo": "Dina fästa frågor rensas också."
     },
     "faction": {
       "numShown": [

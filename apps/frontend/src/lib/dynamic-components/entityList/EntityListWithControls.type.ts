@@ -1,5 +1,7 @@
+import type { Id } from '@openvaa/core';
 import type { FilterGroup } from '@openvaa/filters';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { CardAction } from '#lib/dynamic-components/entityCard/index.ts';
 
 /**
  * Props for the compound `EntityListWithControls` component.
@@ -17,6 +19,8 @@ export type EntityListWithControlsProps<TEntity extends MaybeWrappedEntityVarian
      * Optional override for the active `FilterGroup`. When omitted, the component pulls the active group from `filterContext.filterGroup`.
      */
     filterGroup?: FilterGroup<TEntity>;
+    /** The id of the element of the nested `EntityList`. */
+    listId?: string;
     /** Property used by the search filter. @default 'name' */
     searchProperty?: string;
     /** Number of entities per page (forwarded to `EntityList`). @default 50 */
@@ -25,4 +29,8 @@ export type EntityListWithControlsProps<TEntity extends MaybeWrappedEntityVarian
     itemsTolerance?: number;
     /** Scroll loaded items into view (forwarded to `EntityList`). @default true */
     scrollIntoView?: boolean;
+    /** The id of the entity open beside the list (forwarded to `EntityList`). */
+    currentId?: Id;
+    /** What a press on the card of the open entity does (forwarded to `EntityList`). */
+    currentAction?: CardAction;
   };

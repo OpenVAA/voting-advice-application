@@ -174,14 +174,12 @@ The dialog in which an admin sends or copies a password reset link or a sign-in 
                 <Button
                   type="button"
                   text={t(LINK_KEYS[mail].send)}
-                  class="w-auto"
                   disabled={request.pending}
                   onclick={() => send(target)}
                   data-testid="admin-contestants-links-send-{mail}" />
                 <Button
                   type="button"
                   text={t(LINK_KEYS[mail].copy)}
-                  class="w-auto"
                   disabled={request.pending}
                   onclick={() => askToCopy(target)}
                   data-testid="admin-contestants-links-copy-{mail}" />

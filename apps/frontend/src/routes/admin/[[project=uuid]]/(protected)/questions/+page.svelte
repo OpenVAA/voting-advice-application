@@ -527,7 +527,6 @@ The project's question categories in stored order, each with its questions, thei
     onclick={() => toggleQuestion(question)}
     id="{question.id}-visibility"
     color="secondary"
-    class="w-auto"
     text={t(question.draft ? 'adminApp.questions.publish.question' : 'adminApp.questions.unpublish.question')}
     icon={question.draft ? 'show' : 'hide'}
     disabled={notReady}
@@ -537,7 +536,6 @@ The project's question categories in stored order, each with its questions, thei
   <Button
     type="button"
     color="warning"
-    class="w-auto"
     icon="trash"
     text={t('adminApp.questions.delete.question')}
     aria-describedby="{question.id}-name"
@@ -555,7 +553,6 @@ The project's question categories in stored order, each with its questions, thei
 {#snippet addQuestion(category: AdminQuestionCategoryRow, testId: string)}
   <Button
     href="{getRoute.current('AdminAppQuestionNew')}?category={encodeURIComponent(category.id)}"
-    class="w-auto"
     icon="create"
     text={t('adminApp.questions.editor.addQuestion')}
     aria-describedby="{category.id}-heading"
@@ -571,14 +568,12 @@ The project's question categories in stored order, each with its questions, thei
   {@render addQuestion(category, 'admin-questions-category-add-question')}
   <Button
     href={getRoute.current({ route: 'AdminAppQuestionCategory', categoryId: category.id })}
-    class="w-auto"
     icon="create"
     text={t('adminApp.questions.category.edit')}
     aria-describedby="{category.id}-heading"
     data-testid="admin-questions-category-edit" />
   <Button
     id="{category.id}-visibility"
-    class="w-auto"
     text={t(category.draft ? 'adminApp.questions.category.publish' : 'adminApp.questions.category.unpublish')}
     icon={category.draft ? 'show' : 'hide'}
     disabled={notReady}
@@ -588,7 +583,6 @@ The project's question categories in stored order, each with its questions, thei
     data-testid="admin-questions-category-visibility" />
   <Button
     color="warning"
-    class="w-auto"
     icon="trash"
     text={t('adminApp.questions.category.delete')}
     aria-describedby="{category.id}-heading"
@@ -599,7 +593,6 @@ The project's question categories in stored order, each with its questions, thei
 {#snippet addCategory()}
   <Button
     href={getRoute.current('AdminAppQuestionCategoryNew')}
-    class="w-auto"
     icon="create"
     text={t('adminApp.questions.actions.addCategory')} />
 {/snippet}
@@ -618,7 +611,6 @@ The project's question categories in stored order, each with its questions, thei
     {#if refused.stale}
       <Button
         type="button"
-        class="w-auto"
         text={t('adminApp.questions.reorder.reload')}
         onclick={() => reorder.reload()}
         data-testid="admin-questions-reorder-reload" />
@@ -627,7 +619,7 @@ The project's question categories in stored order, each with its questions, thei
 {/snippet}
 
 {#snippet clearFilters()}
-  <Button href={clearHref} text={t('adminApp.common.filters.clear')} class="w-auto" />
+  <Button href={clearHref} text={t('adminApp.common.filters.clear')} />
 {/snippet}
 
 <AdminPage title={t('adminApp.questions.title')}>
@@ -727,7 +719,6 @@ The project's question categories in stored order, each with its questions, thei
         <Button
           type="button"
           icon="upload"
-          class="w-auto"
           text={t('adminApp.import.actions.import')}
           onclick={() => {
             status = null;
@@ -737,7 +728,6 @@ The project's question categories in stored order, each with its questions, thei
         <Button
           type="button"
           icon="download"
-          class="w-auto"
           text={t('adminApp.import.actions.export')}
           disabled={data.categories.length === 0}
           disabledReasonId={data.categories.length === 0 ? exportReasonId : undefined}
@@ -754,7 +744,6 @@ The project's question categories in stored order, each with its questions, thei
             id={reorderButtonId}
             type="button"
             icon="sort"
-            class="w-auto"
             text={t('adminApp.questions.actions.reorder')}
             disabled={filtered}
             disabledReasonId={filtered ? reorderReasonId : undefined}

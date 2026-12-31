@@ -1,0 +1,104 @@
+{
+  "bookmarks": {
+    "title": "Your bookmarks",
+    "toResults": "Full results",
+    "openList": "Your bookmarks ({numBookmarks})",
+    "toggle": "Bookmark {name}",
+    "empty": "You have no bookmarks yet. Add candidates and parties here, or with the bookmark button in the results.",
+    "add": {
+      "more": "Add more",
+      "first": "Add bookmarks",
+      "one": "Add {name}",
+      "title": {
+        "candidate": "Add candidates",
+        "organization": "Add parties",
+        "alliance": "Add alliances"
+      },
+      "info": "Those you choose are added to your bookmarks.",
+      "added": "{name} added.",
+      "none": "All of them are in your bookmarks."
+    },
+    "kept": {
+      "onDevice": "Your bookmarks are saved on this device, like your answers.",
+      "inTab": "Your bookmarks are kept until you close this tab, like your answers."
+    },
+    "otherSelection": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "1 more bookmark is from an election or constituency that is not selected now.",
+          "numBookmarks=*": "{numBookmarks} more bookmarks are from elections or constituencies that are not selected now."
+        }
+      }
+    ],
+    "gone": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "1 bookmark is no longer in the results.",
+          "numBookmarks=*": "{numBookmarks} bookmarks are no longer in the results."
+        }
+      }
+    ],
+    "remove": "Remove",
+    "clear": {
+      "button": "Clear bookmarks",
+      "question": "Clear all your bookmarks? You can’t get them back.",
+      "alsoClear": "Also clear your bookmarks ({numBookmarks})"
+    },
+    "export": {
+      "open": "Share list",
+      "copy": "Copy the list",
+      "email": "Send by email",
+      "subject": "My bookmarks: {appName}",
+      "copied": "List copied",
+      "copyFailed": "The list could not be copied",
+      "truncated": "The list is too long for an email link, so the email holds only its beginning. Copy the list and paste it into the email.",
+      "leftOut": [
+        {
+          "declarations": ["input numBookmarks"],
+          "selectors": ["numBookmarks"],
+          "match": {
+            "numBookmarks=1": "…and 1 more",
+            "numBookmarks=*": "…and {numBookmarks} more"
+          }
+        }
+      ]
+    },
+    "compare": {
+      "info": "You can also compare bookmarked contestants.",
+      "open": "Compare side by side",
+      "title": "Compare your bookmarks",
+      "who": "In the comparison",
+      "include": "Compare {name}",
+      "basicInfo": "Basic information",
+      "comparing": "Comparing {entities}",
+      "close": "Close the comparison",
+      "needOne": "Choose at least one to compare with your answers.",
+      "score": "Score",
+      "order": {
+        "label": "Order of the questions",
+        "category": "By category",
+        "difference": "Where they differ the most first",
+        "distance": "Furthest from your answers first",
+        "weight": "Most important to you first",
+        "short": {
+          "category": "By category",
+          "difference": "By difference",
+          "distance": "By disagreement",
+          "weight": "By importance"
+        }
+      }
+    },
+    "hint": {
+      "compare": "Bookmark contestants to view and compare them later.",
+      "view": "Bookmark contestants to view them later."
+    },
+    "view": {
+      "compare": "View and compare bookmarks",
+      "list": "View bookmarks"
+    }
+  }
+}

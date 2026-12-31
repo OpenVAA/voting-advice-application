@@ -52,7 +52,8 @@
       ]
     },
     "clearAnswers": {
-      "question": "Effacer toutes vos réponses ? Vous ne pourrez pas les récupérer."
+      "question": "Effacer toutes vos réponses ? Vous ne pourrez pas les récupérer.",
+      "pinsToo": "Vos questions épinglées seront effacées aussi."
     },
     "faction": {
       "numShown": [

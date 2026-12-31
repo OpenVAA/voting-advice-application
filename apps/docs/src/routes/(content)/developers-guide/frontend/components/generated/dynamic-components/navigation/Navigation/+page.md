@@ -24,7 +24,7 @@ Create navigation menus for the application in a predefined style.
 ### Usage
 
 ```tsx
-<Navigation aria-label="Main navigation" onKeyboardFocusOut={closeDrawer}>
+<Navigation aria-label="Main navigation" onKeyboardFocusOut={closeMenu}>
   <NavGroup>
     <NavItem href={getRoute.current(ROUTE.Info)} icon="info" text="Show info" />
     <NavItem onclick={(e) => foo(e)} text="Do foo" />

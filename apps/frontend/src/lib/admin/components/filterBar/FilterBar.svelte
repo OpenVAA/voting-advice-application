@@ -165,7 +165,6 @@ The search and the filters of an Admin App list as one form, with the ones in us
       <Button
         href={href(new URLSearchParams(kept))}
         text={t('adminApp.common.filters.clear')}
-        class="w-auto"
         data-testid="{testIdPrefix}-filters-clear" />
     {/if}
   </form>

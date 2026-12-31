@@ -52,7 +52,8 @@
       ]
     },
     "clearAnswers": {
-      "question": "Vil du rydde alle dine svar? De kan ikke gendannes."
+      "question": "Vil du rydde alle dine svar? De kan ikke gendannes.",
+      "pinsToo": "Dine fastgjorte spørgsmål ryddes også."
     },
     "faction": {
       "numShown": [

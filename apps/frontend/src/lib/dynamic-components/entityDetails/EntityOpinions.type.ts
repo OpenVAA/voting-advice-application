@@ -1,6 +1,6 @@
 import type { AnyQuestionVariant } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { AnswerState, QuestionWeightState } from '#lib/contexts/voter/index.ts';
+import type { AnswerState, PinnedQuestionState, QuestionWeightState } from '#lib/contexts/voter/index.ts';
 import type { EntityDetailsProps } from './EntityDetails.type';
 
 export type EntityOpinionsProps = SvelteHTMLElements['div'] & {
@@ -13,11 +13,19 @@ export type EntityOpinionsProps = SvelteHTMLElements['div'] & {
    */
   questions: Array<AnyQuestionVariant>;
   /**
-   * An optional `AnswerStore` with the Voter's answers to the questions.
+   * An optional `AnswerState` with the Voter's answers to the questions.
    */
   answers?: AnswerState;
   /**
-   * The voter's optional question weights. A question's weight is shown under its heading when weights are enabled and the weight is not the default.
+   * The voter's optional question weights. A question's weight is shown when weights are enabled and the weight is not the default.
    */
   questionWeights?: QuestionWeightState;
+  /**
+   * The voter's optional pinned questions, which stand first.
+   */
+  pinnedQuestions?: PinnedQuestionState;
+  /**
+   * Whether the voter can change their answers and weights here. @default false
+   */
+  editable?: boolean;
 };

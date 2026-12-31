@@ -1,5 +1,5 @@
 /**
- * voter-nominations (rider) — the unscoped all-nominations route renders its entity list on the base dataset, and fits a screen 320 px wide.
+ * voter-nominations (rider) — the unscoped all-nominations route renders its entity list on the base dataset, filters it from the drawer, and fits a screen 320 px wide.
  *
  * Read-only LEAF spec on `data-setup-base` (`e2e/base`). The `/nominations` route is UNSCOPED (`(voters)/nominations/+layout.ts`): it is gated only by `entities.showAllNominations` (true in e2e/base) and loads locale-only question/nomination data — no election/constituency selection is required.
  * So a DIRECT `page.goto` reaches it for a fresh leaf context (the raw-goto idiom mirrors `perm-hide-all-nominations.spec.ts`).
@@ -33,6 +33,23 @@ test.describe('voter-nominations (UNBLK-04)', () => {
     const cards = list.getByTestId(testIds.voter.results.card);
     await expect(cards.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
     expect(await cards.count()).toBeGreaterThan(0);
+  });
+
+  test('the filters open in the drawer, narrow the list and close', async ({ page, entityFilters }) => {
+    await page.goto('/en/nominations');
+    const cards = page.getByTestId(testIds.voter.nominations.list).getByTestId(testIds.voter.results.card);
+    await expect(cards.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    const total = await cards.count();
+
+    const filters = await entityFilters.openFilterDialog();
+    const party = await filters.getFilter(/^\s*Party/);
+    await party.setSelection([/No answer/i]);
+    await filters.close();
+    await expect(cards.filter({ hasText: /Free Independent/i }).first()).toBeVisible();
+    await expect.poll(() => cards.count()).toBeLessThan(total);
+
+    await (await entityFilters.openFilterDialog()).reset();
+    await expect(cards).toHaveCount(total);
   });
 
   test.describe('on a phone 320 px wide', () => {

@@ -34,7 +34,6 @@ Accesses `AppContext` for the translations and `research`. The modal shows `comm
 <Button
   variant="icon"
   icon="info"
-  iconPos="left"
   onclick={() => modalRef?.openModal()}
   text={t('privacy.dataConsentInfoButton')}
   {...restProps} />

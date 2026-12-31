@@ -1,7 +1,13 @@
 import type { Answer, AnyQuestionVariant } from '@openvaa/data';
 import type { QuestionInputProps } from '../input';
+import type { Answerer } from './answerer';
 
-export type OpinionQuestionInputProps = QuestionInputProps & {
+/**
+ * Someone's answer to compare with the voter's.
+ */
+export type AnswerComparison = Answerer & { answer?: Answer | null };
+
+export type OpinionQuestionInputProps = Omit<QuestionInputProps, 'onShadedBg'> & {
   /**
    * The opinion `Question` whose input to show. Not reactive.
    */
@@ -15,13 +21,21 @@ export type OpinionQuestionInputProps = QuestionInputProps & {
    */
   mode?: 'answer' | 'display';
   /**
-   * The `Answer` of the other entity in `display` mode. @default undefined
+   * The answers of others to show with this one, in either mode. An answer the question does not accept counts as none. The ranking of a single other is shown in `display` mode alone. @default undefined
    */
-  otherAnswer?: Answer | null;
+  compare?: Array<AnswerComparison>;
   /**
-   * The label for the other entity's answer. Be sure to supply this if `otherSelected` is supplied.
+   * The size of the texts and of the choices nobody picked. @default 'default'
    */
-  otherLabel?: string;
+  size?: 'default' | 'compact';
+  /**
+   * Whether the choices of a side-by-side scale are named. Without them, only assistive technology hears the names. @default true
+   */
+  showNames?: boolean;
+  /**
+   * The colour of the background the component stands on. @default 'base-100'
+   */
+  background?: 'base-100' | 'base-200' | 'base-300';
   /**
    * Bindable. `true` when the current selection constitutes a saveable answer.
    * The multi-choice and ranking branches compute it by delegating to `isMultiChoiceCountValid` from `@openvaa/app-shared`, which checks the number chosen against the question's `effectiveMinSelections` and `effectiveMaxSelections`, so zero selections is always invalid-as-unanswered; all other branches leave it `true`. Callers use it to gate Save (candidate) or keep the action button as Skip (voter) — the component itself never disables anything. Both branches assign it SYNCHRONOUSLY before the bubbled `onChange`, so a caller reading it inside the same onChange stack sees fresh validity.

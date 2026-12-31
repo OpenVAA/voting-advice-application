@@ -53,7 +53,6 @@ See `ElectionsStepProps`.
         {#if answers.elections.length > 1}
           <Button
             type="button"
-            class="w-auto"
             color="warning"
             text={t('adminApp.setup.elections.remove', { number: index + 1 })}
             onclick={() => remove(index)}
@@ -81,9 +80,8 @@ See `ElectionsStepProps`.
   {#if answers.elections.length < MAX_SETUP_ELECTIONS}
     <Button
       type="button"
-      class="w-auto self-start"
+      class="self-start"
       icon="add"
-      iconPos="left"
       text={t('adminApp.setup.elections.add')}
       onclick={add}
       data-testid="admin-setup-election-add" />

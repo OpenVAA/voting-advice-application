@@ -81,8 +81,7 @@ The link to the feature's page is left out when the project has the feature disa
             text={t('adminApp.jobs.goToFeature')}
             variant="secondary"
             href={getRoute.current(featureRoute)}
-            icon="create"
-            iconPos="right" />
+            icon="create" />
         </div>
       {/if}
     </div>

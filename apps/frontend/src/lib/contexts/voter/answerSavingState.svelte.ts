@@ -19,7 +19,7 @@ export interface AnswerSavingState {
   /** When answers saved on the device expire, unless the voter changes them again. */
   readonly expiry: AnswerExpiry;
   /**
-   * Record the voter's choice, and move what is already answered to where it says.
+   * Record the voter's choice, also for later visits, and move what is already answered to where it says.
    * @param from - Where the voter chose.
    */
   choose: (choice: AnswerSavingChoice, from: EventAttributes<'answerSaving_chosen'>['from']) => void;
@@ -47,7 +47,7 @@ interface AnswerSavingDeps {
 class AnswerSavingStateImpl implements AnswerSavingState {
   #deps: AnswerSavingDeps;
   #handles: Array<SwitchableState<unknown>> = [];
-  #deviceChoice: PersistedState<'device' | null>;
+  #deviceChoice: PersistedState<AnswerSavingChoice | null>;
   #sessionChoice: PersistedState<'session' | null>;
   #lastChange: PersistedState<LastChange | null>;
   /** Whether the device held answers when the visit began. They stay there until the voter chooses otherwise, or another tab removes them. */
@@ -55,14 +55,15 @@ class AnswerSavingStateImpl implements AnswerSavingState {
 
   constructor(deps: AnswerSavingDeps) {
     this.#deps = deps;
-    this.#deviceChoice = localStorageState<'device' | null>(CHOICE_KEY, null, { persistDefault: false });
+    this.#deviceChoice = localStorageState<AnswerSavingChoice | null>(CHOICE_KEY, null, { persistDefault: false });
     this.#sessionChoice = sessionStorageState<'session' | null>(CHOICE_KEY, null, { persistDefault: false });
     this.#lastChange = localStorageState<LastChange | null>(LAST_CHANGE_KEY, null, { persistDefault: false });
   }
 
   get choice(): AnswerSavingChoice | undefined {
     if (this.#sessionChoice.current) return this.#sessionChoice.current;
-    return this.#holdsTabData ? undefined : (this.#deviceChoice.current ?? undefined);
+    const choice = this.#deviceChoice.current ?? undefined;
+    return choice === 'device' && this.#holdsTabData ? undefined : choice;
   }
 
   get savesToDevice(): boolean {
@@ -107,14 +108,22 @@ class AnswerSavingStateImpl implements AnswerSavingState {
       this.touch();
     } else {
       this.#sessionChoice.set('session');
+      // For the tabs opened later, unless the device holds what another tab saves there.
+      const isUsedByAnother =
+        this.#deviceChoice.current === 'device' || this.#handles.some((handle) => handle.hasDeviceValue);
+      if (!isUsedByAnother) this.#deviceChoice.set('session');
     }
     this.#deps.track('answerSaving_chosen', { choice, from });
   };
 
-  /** Remove the voter's data and choice from both storages. */
-  clear(): void {
-    for (const handle of this.#handles) handle.clear();
-    this.#forgetChoice();
+  /**
+   * Remove the voter's data from both storages. A choice the voter has made stays, so that they are not asked again.
+   * @param kept - The handles from `persisted` whose data stays.
+   */
+  clear(kept: ReadonlyArray<object> = []): void {
+    const hasChoice = !!this.choice;
+    for (const handle of this.#handles) if (!kept.includes(handle)) handle.clear();
+    if (!kept.length && !hasChoice) this.#forgetChoice();
   }
 
   /** Record that the data kept on the device changed now. */
@@ -150,7 +159,7 @@ class AnswerSavingStateImpl implements AnswerSavingState {
   }
 }
 
-/** The storage key of the voter's choice, stored where the choice says the answers are kept. */
+/** The storage key of the voter's choice. It is kept on the device, and a choice not to save in the tab too, where it holds whatever other tabs choose. */
 const CHOICE_KEY = 'VoterContext-answerSaving';
 
 /** The storage key of the last change of the data kept on the device. */

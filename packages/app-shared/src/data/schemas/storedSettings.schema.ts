@@ -156,6 +156,15 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
         expireAfterDays: z.number().int().nonnegative().optional()
       })
       .optional(),
+    answerEditing: z
+      .strictObject({
+        inResults: z.boolean().optional(),
+        showResultsPreview: z.boolean().optional(),
+        inEntityDetails: z.boolean().optional(),
+        inComparison: z.boolean().optional()
+      })
+      .optional(),
+    bookmarks: z.strictObject({ enabled: z.boolean().optional(), comparison: z.boolean().optional() }).optional(),
     about: z
       .strictObject({
         showOrganizationMatching: z.boolean().optional(),
@@ -203,6 +212,7 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
       .optional(),
     questions: z
       .strictObject({
+        allowPinning: z.boolean().optional(),
         categoryIntros: z.strictObject({ allowSkip: z.boolean().optional(), show: z.boolean().optional() }).optional(),
         interactiveInfo: z.strictObject({ enabled: z.boolean().optional() }).optional(),
         questionsIntro: z

@@ -6,6 +6,8 @@ import type { SettingsGroup } from './settingsFields';
 export const PROGRAM_SETTINGS: Readonly<Record<SettingsGroup['store'], ReadonlyArray<string>>> = {
   app: [
     'about',
+    'answerEditing',
+    'bookmarks',
     'elections',
     'entities',
     'entityDetails',

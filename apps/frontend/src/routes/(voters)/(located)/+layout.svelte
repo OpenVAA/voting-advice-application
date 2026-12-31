@@ -223,7 +223,7 @@ Displays a warning if the selected constituency does not have nominations in all
       </div>
     {/if}
     {#snippet actions()}
-      <div class="mx-auto flex w-full max-w-md flex-col">
+      <div class="mx-auto flex w-full max-w-md flex-col items-center">
         <Button onclick={() => modalRef?.closeModal()} text={t('common.continue')} variant="main" />
         <Button
           onclick={() => {

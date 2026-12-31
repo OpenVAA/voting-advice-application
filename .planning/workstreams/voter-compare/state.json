@@ -1,0 +1,58 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v2.27",
+  "phases": [
+    {
+      "number": "330",
+      "name": "Spikes",
+      "status": "complete"
+    },
+    {
+      "number": "331",
+      "name": "Settings, One Question Component and Editing in the Details",
+      "status": "complete"
+    },
+    {
+      "number": "332",
+      "name": "Editing Answers in the Results",
+      "status": "complete"
+    },
+    {
+      "number": "333",
+      "name": "Bookmarks",
+      "status": "complete"
+    },
+    {
+      "number": "334",
+      "name": "Comparison",
+      "status": "complete"
+    },
+    {
+      "number": "335",
+      "name": "Selection and Returning Voter",
+      "status": "complete"
+    },
+    {
+      "number": "336",
+      "name": "Two Columns",
+      "status": "pending"
+    },
+    {
+      "number": "337",
+      "name": "Milestone Close",
+      "status": "complete"
+    },
+    {
+      "number": "338",
+      "name": "Review Round of PR 1041",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step (verify)",
+    "reason": "Phase 8 of 9 · ready to verify"
+  },
+  "updated_at": "2026-12-30T09:22:22.138Z"
+}

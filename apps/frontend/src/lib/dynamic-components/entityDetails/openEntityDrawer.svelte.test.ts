@@ -1,5 +1,5 @@
 /**
- * `openEntityDrawer`: opens once per open transition, swaps entities in place, closes on undefined and on teardown, renders from the last defined entity, and with `closeOnNavigation` closes at once before a navigation.
+ * `openEntityDrawer`: opens once per open transition, swaps entities in place, closes on undefined and on teardown, renders from the last defined entity, and with `closeOnNavigation` closes at once on a navigation.
  */
 
 import { flushSync } from 'svelte';
@@ -18,16 +18,13 @@ const mocks = vi.hoisted(() => {
     newKey: vi.fn((prefix: string) => `${prefix}-${++counter}`),
     open: vi.fn(),
     close: vi.fn(),
-    /** The callbacks registered with `beforeNavigate`. */
-    navigationCallbacks: new Array<() => void>()
+    closeOnNavigation: vi.fn<(close: () => void) => void>()
   };
 });
 
 vi.mock('#lib/components/modal/drawerHost/index.ts', () => ({
+  closeOnNavigation: mocks.closeOnNavigation,
   drawerHost: { newKey: mocks.newKey, open: mocks.open, close: mocks.close }
-}));
-vi.mock('$app/navigation', () => ({
-  beforeNavigate: (callback: () => void) => mocks.navigationCallbacks.push(callback)
 }));
 vi.mock('./EntityDetails.svelte', () => ({ default: mocks.EntityDetailsStub }));
 vi.mock('#lib/utils/entities.ts', () => ({ unwrapEntity: (e: unknown) => ({ entity: e }) }));
@@ -46,7 +43,7 @@ afterEach(() => {
   mocks.newKey.mockClear();
   mocks.open.mockClear();
   mocks.close.mockClear();
-  mocks.navigationCallbacks.length = 0;
+  mocks.closeOnNavigation.mockClear();
 });
 
 /**
@@ -156,10 +153,10 @@ describe('openEntityDrawer', () => {
     expect(openedPayload(0).props()).toEqual({ entity: A, class: 'min-h-full', linkParent: false });
   });
 
-  it('closes at once and calls onClose before a navigation while open with closeOnNavigation', () => {
+  it('closes at once and calls onClose on a navigation while open with closeOnNavigation', () => {
     const { set, onClose } = setup({ closeOnNavigation: true });
-    expect(mocks.navigationCallbacks).toHaveLength(1);
-    const [navigate] = mocks.navigationCallbacks;
+    expect(mocks.closeOnNavigation).toHaveBeenCalledOnce();
+    const [navigate] = mocks.closeOnNavigation.mock.calls[0];
     navigate();
     expect(mocks.close).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
@@ -179,7 +176,7 @@ describe('openEntityDrawer', () => {
 
   it('leaves navigations alone without closeOnNavigation', () => {
     setup();
-    expect(mocks.navigationCallbacks).toEqual([]);
+    expect(mocks.closeOnNavigation).not.toHaveBeenCalled();
   });
 
   it('keeps the default test id when only excluded tabs are given', () => {

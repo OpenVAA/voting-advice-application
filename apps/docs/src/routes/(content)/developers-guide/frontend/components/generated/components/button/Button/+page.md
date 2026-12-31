@@ -1,16 +1,16 @@
 # Button
 
-A component for buttons that mostly contain text and an icon. Use the `variant` prop to specify the button type. When using an `icon`, use `iconPos` to set the position of the icon relative to the text.
+A component for buttons that mostly contain text and an icon. Use the `variant` prop to specify the button type. An `icon` stands before the text, or after it when it is an arrow that points forward; `iconPos` overrides that.
 
 - `main`: A large, prominent button that is used for the main action of the page. In general, there should only be one of these on a page.
 - `prominent`: A large, quite prominent button.
 - `floating-icon`: A button with a large icon and no text. This is usually used for a floating action button.
 - `icon`: A button containing only an icon. Note that you still need to provide the `text` property, which will be used as the `aria-label` and `title` of the button.
-- `responsive-icon`: A button rendered as icon only on small screens but which exposes the text label on large screens. Set the `iconPos` to `left` or `right` to control its location in the expanded view.
+- `responsive-icon`: A button rendered as icon only on small screens but which exposes the text label on large screens.
 - `secondary`: A button with a smaller (uppercase) text and possibly an icon.
 - `normal`: The default button type, which usually consists of an icon and text.
 
-Only `main` buttons have a backround color. The other variants use DaisyUI's `btn-ghost` class, i.e. they do not have a background color.
+Only `main` buttons have a backround color. The other variants use DaisyUI's `btn-ghost` class, i.e. they do not have a background color. Those with text are as wide as it, except with the icon on top, when they fill the width as the ones with a background do.
 
 The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<button>` element will be used. Be sure to provide an `onclick` event handler or other way of making the item interactive. A button with `href` is a link to assistive technology; a caller whose `href` button performs an action rather than navigating passes `role="button"`.
 
@@ -26,7 +26,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 - `disabledReason`: The sentence that says why the button is disabled, for a reason that needs no place on the page. It behaves as `disabledReasonId` does, the button described by a hidden copy of the sentence, and shows the sentence as the button's tooltip, on hover and on keyboard focus but not on touch. Pass this or `disabledReasonId`, not both.
 - `variant`: Type of the button, which defines it's appearance. Default: `'normal'`
 - `tight`: Makes the `icon` variant as wide as it is high, for a button that stands flush in a field or a row. Default: `false`
-- `iconPos`: Position of the icon in the button. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. Note that `top` and `bottom` are not supported if `variant='main'`. Default: `'right'` if `variant='main'`, otherwise `'left'`
+- `iconPos`: Position of the icon in the button: `start`, `end` or `top`. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. `top` is not supported by `main`, `prominent` and `responsive-icon`. Default: `end` for the icons `next`, `skip` and `skipNext`, otherwise `start`
 - `loading`: Set to `true` to show a loading spinner instead of the possible icon and disable the button. Default: `false`
 - `loadingText`: The text shown when `loading` is `true`. Default: `t('common.loading')`
 - `href`: The URL to navigate to. If this is not supplied be sure to provide an `onclick` event handler or other way of making the item interactive.
@@ -46,7 +46,7 @@ A natively disabled button is left out of the Tab order, so a keyboard or screen
 
 ### Reactivity
 
-Reactivity is not supported for the properties: `variant`, `iconPos`.
+Reactivity is not supported for the property `variant`.
 
 ### Usage
 

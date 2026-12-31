@@ -48,6 +48,10 @@
         "title": "Resultater",
         "intro": "Hvad resultaterne viser, og hvad der står på kortene."
       },
+      "voterTools": {
+        "title": "Svar og bogmærker i resultaterne",
+        "intro": "Hvad vælgerne kan gøre med deres resultater: ændre deres svar dér og markere det, der er vigtigt for dem."
+      },
       "entityDetails": {
         "title": "Kandidat- og partisider",
         "intro": "Hvad siden for en kandidat, et parti eller en alliance viser."
@@ -150,7 +154,9 @@
           "electionIdHint": "Uden et valg vises det aktuelle valg eller vælgerens første.",
           "contents": "Hvad forhåndsvisningen viser ved hvert navn",
           "initiallyOpen": "Start med forhåndsvisningen åben"
-        }
+        },
+        "allowPinning": "Lad vælgerne fastgøre spørgsmål",
+        "allowPinningHint": "Et fastgjort spørgsmål står øverst blandt holdningerne hos alle kandidater og partier."
       },
       "matching": {
         "minimumAnswers": "Svar, der kræves for resultater",
@@ -272,6 +278,22 @@
         "expireFromHint": "Hvis intet valg har en dato, eller hvis dagen for fjernelse er passeret, fjernes gemte svar 30 dage efter vælgerens seneste ændring.",
         "expireAfterDays": "Fjern gemte svar efter (dage)",
         "expireAfterDaysHint": "Med 0 beholdes de, indtil vælgeren rydder dem."
+      },
+      "answerEditing": {
+        "inResults": "Lad vælgere ændre deres svar på resultatsiden",
+        "inResultsHint": "En knap øverst i resultaterne åbner vælgerens svar, og listen følger hver ændring.",
+        "showResultsPreview": "Vis de bedste match over svarene",
+        "showResultsPreviewHint": "Bruges, når vælgere kan ændre deres svar på resultatsiden.",
+        "inEntityDetails": "Lad vælgerne ændre deres svar blandt en kandidats eller et partis holdninger",
+        "inEntityDetailsHint": "Vælgeren trykker på et spørgsmål for at ændre sit svar, og resultaterne ændres med det samme.",
+        "inComparison": "Lad vælgere ændre deres svar i sammenligningen",
+        "inComparisonHint": "Vælgerne trykker på et spørgsmål for at ændre deres svar. Bruges, når vælgerne kan sammenligne deres bogmærker."
+      },
+      "bookmarks": {
+        "enabled": "Lad vælgere bogmærke kandidater og partier",
+        "enabledHint": "Bogmærkerne findes på deres egen side, og vælgeren kan tage listen med som tekst.",
+        "comparison": "Lad vælgere sammenligne deres bogmærker",
+        "comparisonHint": "Vælgerne ser side om side, hvad to eller flere bogmærkede kandidater eller partier har svaret. Bruges, når vælgerne kan sætte bogmærker."
       }
     },
     "options": {

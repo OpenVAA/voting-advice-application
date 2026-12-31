@@ -4,7 +4,7 @@
 
 A disclosure on the question pages showing the voter's top matches so far: one chip per match with its rank, avatar and name, and the match score when the setting asks for it. A chip opens the entity's details through `onOpenEntity`.
 
-The preview is off unless the project enables it. Below the minimum number of answers an opened preview says how many more answers are needed. It opens by itself only when `initiallyOpen` is set and the threshold was already met when the current question appeared, so it never opens under the voter's pointer while they answer. The voter's own open or closed choice lasts for the session and wins over the setting. The matches are read only while the preview is open.
+The preview is off unless the project enables it. Below the minimum number of answers an opened preview says how many more answers are needed. It opens by itself only when `initiallyOpen` is set and the threshold was already met when the current question appeared, so it never opens under the voter's pointer while they answer. The voter's own open or closed choice lasts for the session and wins over the setting. The matches are read only while the preview is open. `TopMatches` draws them, and animates a change in the ranking.
 
 ### Properties
 
@@ -38,19 +38,14 @@ The preview is off unless the project enables it. Below the minimum number of an
 -->
 
 <script lang="ts">
-  import { isMatch } from '@openvaa/matching';
   import { untrack } from 'svelte';
-  import { flip } from 'svelte/animate';
-  import { Avatar } from '#lib/components/avatar/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
-  import { MatchScore } from '#lib/components/matchScore/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
-  import { prefersReducedMotion } from '#lib/utils/motion.ts';
-  import { compareMaybeWrappedEntities } from '#lib/utils/sorting.ts';
-  import { DELAY } from '#lib/utils/timing.ts';
+  import { topMatches } from '#lib/utils/matches.ts';
   import { markOnce } from './previewEvents';
+  import TopMatches from './TopMatches.svelte';
   import type { ResultsPreviewProps } from './ResultsPreview.type';
 
   let { questionId, onOpenEntity, ...restProps }: ResultsPreviewProps = $props();
@@ -82,14 +77,11 @@ The preview is off unless the project enables it. Below the minimum number of an
   /** The top matches, computed only while the preview is open and the threshold is met. */
   const top = $derived.by<Array<MaybeWrappedEntityVariant>>(() => {
     if (!open || !reached || !settings || !election) return [];
-    const matches = (voterCtx.getMatches(election.id, settings.entityType) ?? []).filter((m) => isMatch(m));
-    if (matches.length === 0) return [];
-    const scores = matches.map((m) => unwrapEntity(m).match!.score).toSorted((a, b) => b - a);
-    const cutoff = scores[Math.min(settings.numResults, scores.length) - 1];
-    return matches
-      .filter((m) => unwrapEntity(m).match!.score >= cutoff)
-      .toSorted(compareMaybeWrappedEntities(voterCtx.locale))
-      .slice(0, settings.numResults);
+    return topMatches(
+      voterCtx.getMatches(election.id, settings.entityType) ?? [],
+      settings.numResults,
+      voterCtx.locale
+    );
   });
 
   $effect(() => {
@@ -113,22 +105,6 @@ The preview is off unless the project enables it. Below the minimum number of an
     const { entity, match: matchResult } = unwrapEntity(match);
     if (matchResult) track('resultsPreview_entity', { entityType: entity.type, score: matchResult.score });
     onOpenEntity(match);
-  }
-
-  function keyOf(match: MaybeWrappedEntityVariant): string {
-    const { nomination, entity } = unwrapEntity(match);
-    return nomination?.id ?? entity.id;
-  }
-
-  function chipLabel(match: MaybeWrappedEntityVariant, rank: number): string {
-    const { entity, match: matchResult } = unwrapEntity(match);
-    return settings?.contents.includes('score') && matchResult
-      ? t('questions.resultsPreview.chipLabelWithScore', {
-          rank,
-          name: entity.name,
-          score: t('components.matchScore.score', { score: matchResult.score })
-        })
-      : t('questions.resultsPreview.chipLabel', { rank, name: entity.name });
   }
 </script>
 
@@ -159,40 +135,12 @@ The preview is off unless the project enables it. Below the minimum number of an
             {t('questions.resultsPreview.empty')}
           </p>
         {:else}
-          <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
-          <ol
-            role="list"
+          <TopMatches
+            matches={top}
+            showScore={settings.contents.includes('score')}
+            onOpenEntity={openEntity}
             data-testid="voter-questions-preview-list"
-            class="gap-xs m-0 flex list-none flex-col p-0 sm:mx-auto sm:max-w-md">
-            {#each top as match, i (keyOf(match))}
-              {@const { entity, match: matchResult } = unwrapEntity(match)}
-              <li
-                animate:flip={{ duration: prefersReducedMotion() ? 0 : DELAY.sm }}
-                data-testid="voter-questions-preview-item"
-                class="gap-sm bg-base-200 hover:bg-base-300 ps-sm pe-md py-xs min-h-touch has-[:focus-visible]:outline-base-content relative flex items-center rounded-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
-                <span aria-hidden="true" class="text-base-content w-24 shrink-0 text-center text-sm font-bold">
-                  {t('questions.resultsPreview.rank', { rank: i + 1 })}
-                </span>
-                <Avatar entity={match} size="sm" aria-hidden="true" />
-                <!-- The row draws the focus ring, and the button's `::after` makes the whole row its hit area. -->
-                <button
-                  type="button"
-                  data-testid="voter-questions-preview-chip"
-                  aria-label={chipLabel(match, i + 1)}
-                  onclick={() => openEntity(match)}
-                  class="text-md text-base-content min-w-0 grow cursor-pointer text-start font-normal break-words outline-none after:absolute after:inset-0 after:content-['']">
-                  <span>{entity.name}</span>
-                </button>
-                {#if settings.contents.includes('score') && matchResult}
-                  <MatchScore
-                    score={matchResult.score}
-                    showLabel={false}
-                    aria-hidden="true"
-                    class="pointer-events-none shrink-0" />
-                {/if}
-              </li>
-            {/each}
-          </ol>
+            class="sm:mx-auto sm:max-w-md" />
         {/if}
       </section>
     {/if}

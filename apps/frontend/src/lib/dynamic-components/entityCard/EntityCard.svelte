@@ -13,16 +13,21 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 ### Properties
 
 - `action`: Custom action to take when the card is clicked, defaults to a link to the entity's `ResultEntity` route. If the card has subentities, the action will only be triggered by clicking the content above them.
+- `actionHint`: What the `action` does when it is not to open the entity: an icon at the end of the card, and the action's name for assistive technology.
+- `current`: Whether the entity is the one open beside the list, which marks the card's action with `aria-current`. Default: `false`
 - `entity`: A possibly ranked entity, e.g. candidate or a party.
 - `variant`: The context-dependent layout variant. Usually set automatically. Default: `'list'`
   - `'list'`: In a list of entities.
   - `'details'`: As part of the header of `EntityDetails`.
   - `'subcard'`: In a list of nested entity cards, e.g., the candidates for a party.
+  - `'compact'`: In a list of many entities to pick from. The header only, without a background of its own.
 - `maxSubcards`: The maximum number of sub-entities to show. If there are more a button will be shown for displaying the remaining ones. Default: `3`
 - `showElection`: Whether to show the possible nomination's election and constituency. Default: `false`
 - `headerOnly`: Whether to render the card header only: avatar, title and subtitle. Featured questions, sub-matches and sub-cards are neither rendered nor looked up, so the card needs no question data. Default: `false`
 - `showType`: Whether to show the entity's type, e.g. "candidate" or "party", in the subtitle. Not shown in the `'subcard'` variant. Default: `false`
 - `keepScroll`: Whether a link action keeps the scroll position. Set to `false` when the action navigates to another page rather than opening an overlay over the list. Default: `true`
+- `bookmarkable`: Whether the voter can bookmark the entity on the card, when the project's settings allow bookmarks. Never offered in the `'subcard'` and `'compact'` variants or on a header-only card. Default: `true`
+- `shaded`: Whether the card is shaded, to stand on a `base-100` background. Default: `false`
 - Any valid attributes of an `<article>` element.
 
 ### Tracking events
@@ -49,11 +54,13 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   import { Button } from '#lib/components/button/index.ts';
   import { ElectionSymbol } from '#lib/components/electionSymbol/index.ts';
   import { EntityTag } from '#lib/components/entityTag/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
   import { InfoAnswer } from '#lib/components/infoAnswer/index.ts';
   import { MatchScore } from '#lib/components/matchScore/index.ts';
   import { SubMatches } from '#lib/components/subMatches/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { BookmarkButton } from '#lib/dynamic-components/bookmarks/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
   import { getCardQuestions } from '#lib/utils/entityCards.ts';
@@ -67,13 +74,17 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 
   let {
     action,
+    actionHint,
+    current = false,
     entity,
     variant = 'list',
     maxSubcards = 3,
     showElection,
-    headerOnly = false,
+    headerOnly: headerOnlyProp = false,
     showType = false,
     keepScroll = true,
+    bookmarkable = true,
+    shaded = false,
     children,
     ...restProps
   }: EntityCardProps = $props();
@@ -100,6 +111,8 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   }>;
 
   const baseId = $props.id();
+
+  const headerOnly = $derived(headerOnlyProp || variant === 'compact');
 
   const parsed = $derived.by(() => {
     const unwrapped = unwrapEntity(entity);
@@ -195,6 +208,16 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
     };
   });
 
+  /** The nomination the card's bookmark button is for, or `undefined` when it has none. */
+  const bookmarkNomination = $derived.by(() => {
+    if (!bookmarkable || headerOnly || variant === 'subcard') return undefined;
+    const { nomination } = parsed;
+    return nomination && voterContext?.bookmarks.canBookmark(nomination) ? nomination : undefined;
+  });
+
+  /** Whether the header has a place after the score. */
+  const hasEnd = $derived(!!bookmarkNomination || !!actionHint);
+
   ////////////////////////////////////////////////////////////////////
   // Event handlers
   ////////////////////////////////////////////////////////////////////
@@ -215,14 +238,18 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 
   /** A 1px rule drawn just above a subcard, separating it from the card or subcard before it. */
   const OFFSET_BORDER =
-    "after:absolute after:top-[calc(-10rem/16)] after:right-0 after:left-0 after:border-t-md after:border-base-300 after:content-['']";
+    "after:absolute after:top-[calc(-10rem/16)] after:right-0 after:left-0 after:border-t-md after:border-(--ghost-fill,var(--color-base-300)) after:content-['']";
+
+  /** Keeps the score and the bookmark button level with a one-line title however tall the header is, since the button is not in the header's grid on every card. */
+  const BOOKMARK_LEVEL = 'mt-[0.1875rem] self-start';
 
   /** The hover shading of a clickable subcard or card header. */
   const HOVER_SHADE = 'rounded-md hover:bg-base-content/20 hover:ring-4 hover:ring-base-content/20';
   const classes = $derived.by(() => {
     let c = `vaa-card relative ${gridClasses}`;
-    if (variant !== 'subcard') {
-      c += ' rounded-md bg-base-100 px-md py-16';
+    if (variant === 'compact') c += ' px-12 py-6';
+    else if (variant !== 'subcard') {
+      c += ` rounded-md px-md py-16 ${shaded ? 'bg-base-300' : 'bg-base-100'}`;
       if (parsed.action) c += ' text-neutral transition-shadow ease-in-out hover:shadow-xl';
     }
     return c;
@@ -256,13 +283,20 @@ Possibly wraps `content` in a clickable action. The snippet is card-local and is
   {:else if typeof action === 'function'}
     <button
       onclick={action}
+      aria-current={current || undefined}
+      aria-label={actionHint?.label}
+      aria-describedby={actionHint && `${baseId}_subtitle${parsed.match ? ` ${baseId}_callout` : ''}`}
       data-testid="entity-card-action"
-      {...concatClass({ class: extraClass }, cn('transition-all !text-neutral', shadeOnHover && HOVER_SHADE))}>
+      {...concatClass(
+        { class: extraClass },
+        cn('w-full text-start transition-all !text-neutral', shadeOnHover && HOVER_SHADE)
+      )}>
       {@render content()}
     </button>
   {:else if typeof action === 'string'}
     <a
       href={action}
+      aria-current={current || undefined}
       data-sveltekit-reset={keepScroll ? 'false' : undefined}
       data-testid="entity-card-action"
       {...concatClass({ class: extraClass }, cn('transition-all !text-neutral', shadeOnHover && HOVER_SHADE))}>
@@ -282,13 +316,10 @@ Possibly wraps `content` in a clickable action. The snippet is card-local and is
     <!-- Card header -->
     {#snippet cardHeaderBody()}
       <header
-        class="gap-x-md gap-y-xs grid items-center justify-items-start"
+        class="gap-x-md grid items-center justify-items-start"
         style="
-          grid-template-columns: auto 1fr auto;
-          grid-template-rows: 1fr auto;
-          grid-template-areas:
-            'avatar title    callout'
-            'avatar subtitle callout';
+          grid-template-columns: auto 1fr auto {hasEnd ? 'auto' : ''};
+          grid-template-areas: 'avatar title callout {hasEnd ? 'end' : ''}';
           ">
         <!-- Avatar -->
         <Avatar
@@ -297,38 +328,38 @@ Possibly wraps `content` in a clickable action. The snippet is card-local and is
           size={variant === 'subcard' ? 'sm' : undefined}
           style="grid-area: avatar" />
 
-        <!-- Title -->
-        <div class="gap-sm grid grid-flow-col items-center" style="grid-area: title" data-testid="entity-card-title">
-          <svelte:element this={variant === 'subcard' ? 'h4' : 'h3'} id="{baseId}_title">
-            {parsed.nakedEntity.name}
-          </svelte:element>
-          {#if variant === 'subcard' && parsed.electionSymbol}
-            <ElectionSymbol text={parsed.electionSymbol} />
-          {/if}
-        </div>
-
-        <!-- Subtitle -->
-        <div id="{baseId}_subtitle" class="gap-x-sm gap-y-xs flex flex-wrap items-center" style="grid-area: subtitle">
-          {#if variant !== 'subcard'}
-            {#if showType}
-              <span class="small-label" data-testid="entity-card-type">
-                {t(`common.${parsed.nakedEntity.type}.singular`)}
-              </span>
-            {/if}
-            {#if parsed.nomination?.parentNomination}
-              <EntityTag entity={parsed.nomination.parentNomination} variant="short" />
-            {/if}
-            {#if parsed.electionSymbol}
+        <!-- Title and subtitle -->
+        <div class="gap-y-xs flex min-w-0 flex-col items-start" style="grid-area: title">
+          <div class="gap-sm grid grid-flow-col items-center" data-testid="entity-card-title">
+            <svelte:element this={variant === 'subcard' ? 'h4' : 'h3'} id="{baseId}_title">
+              {parsed.nakedEntity.name}
+            </svelte:element>
+            {#if variant === 'subcard' && parsed.electionSymbol}
               <ElectionSymbol text={parsed.electionSymbol} />
             {/if}
-            {#if showElection && parsed.nomination?.election && parsed.nomination?.constituency}
-              <span>
-                {parsed.nomination.election.shortName}
-                {t('common.multipleAnswerSeparator')}
-                {parsed.nomination.constituency.name}
-              </span>
+          </div>
+          <div id="{baseId}_subtitle" class="gap-x-sm gap-y-xs flex flex-wrap items-center empty:hidden">
+            {#if variant !== 'subcard'}
+              {#if showType}
+                <span class="small-label" data-testid="entity-card-type">
+                  {t(`common.${parsed.nakedEntity.type}.singular`)}
+                </span>
+              {/if}
+              {#if parsed.nomination?.parentNomination}
+                <EntityTag entity={parsed.nomination.parentNomination} variant="short" />
+              {/if}
+              {#if parsed.electionSymbol}
+                <ElectionSymbol text={parsed.electionSymbol} />
+              {/if}
+              {#if showElection && parsed.nomination?.election && parsed.nomination?.constituency}
+                <span>
+                  {parsed.nomination.election.shortName}
+                  {t('common.multipleAnswerSeparator')}
+                  {parsed.nomination.constituency.name}
+                </span>
+              {/if}
             {/if}
-          {/if}
+          </div>
         </div>
 
         <!-- Callout (Match) -->
@@ -337,7 +368,22 @@ Possibly wraps `content` in a clickable action. The snippet is card-local and is
             id="{baseId}_callout"
             score={parsed.match.score}
             showLabel={variant !== 'subcard'}
+            class={bookmarkNomination ? BOOKMARK_LEVEL : undefined}
             style="grid-area: callout" />
+        {/if}
+
+        <!-- Bookmark: the button itself in the details, and the room for it on a card -->
+        {#if bookmarkNomination}
+          {#if variant === 'details'}
+            <BookmarkButton
+              nomination={bookmarkNomination}
+              class="-ms-16 -me-10 {BOOKMARK_LEVEL}"
+              style="grid-area: end" />
+          {:else}
+            <span class="w-touch -ms-16 -me-10" style="grid-area: end"></span>
+          {/if}
+        {:else if actionHint}
+          <Icon name={actionHint.icon} color="primary" class="mx-8" style="grid-area: end" />
         {/if}
       </header>
 
@@ -407,7 +453,7 @@ Possibly wraps `content` in a clickable action. The snippet is card-local and is
               onclick={handleSubcardsToggle}
               variant="secondary"
               color="secondary"
-              class="max-w-none"
+              class="mx-auto"
               text={showAllSubcards
                 ? t('entityCard.hideAllCandidates')
                 : t('entityCard.showAllCandidates', {
@@ -422,10 +468,26 @@ Possibly wraps `content` in a clickable action. The snippet is card-local and is
   </article>
 {/snippet}
 
-<!-- If there are no subcards, we make the whole card clickable... -->
-{@render cardAction(
-  variant === 'details' || parsed.subcards?.length ? false : parsed.action,
-  variant === 'subcard',
-  undefined,
-  cardBody
-)}
+{#snippet card()}
+  <!-- If there are no subcards, we make the whole card clickable... -->
+  {@render cardAction(
+    variant === 'details' || parsed.subcards?.length ? false : parsed.action,
+    variant === 'subcard',
+    variant === 'compact' ? 'hover:bg-base-300 focus-visible:-outline-offset-2' : undefined,
+    cardBody
+  )}
+{/snippet}
+
+{#if bookmarkNomination && variant === 'list'}
+  <!-- The button cannot be inside the card's link, so it is its sibling, over the room the header leaves for it. Its hover fill is the one for the card, not for the surface the card is on. -->
+  <div class="relative">
+    {@render card()}
+    <BookmarkButton
+      nomination={bookmarkNomination}
+      class="!absolute end-0 top-16 {shaded
+        ? '[--ghost-fill:var(--color-base-100)]'
+        : '[--ghost-fill:var(--color-base-300)]'} {BOOKMARK_LEVEL}" />
+  </div>
+{:else}
+  {@render card()}
+{/if}

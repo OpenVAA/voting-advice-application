@@ -36,17 +36,23 @@ When voters use the VAA, the process they go through includes the steps below, s
    3. Selection between candidates and parties if both are available (for the selected election)
    4. Apply filters to the results if available
    5. Clear the answers the voter has given
+   6. Optional: [change the answers](/publishers-guide/app-settings#answerediting), and the statement weights if used, over the results or beside them on a wide screen
+   7. Optional: [bookmark](/publishers-guide/app-settings#bookmarks) candidates and parties. A page lists the bookmarks, copies or emails the list and compares the bookmarked candidates or parties side by side.
 4. Details of a single candidate or party
    1. The user may click on any candidate or party to show their details (with regard to the selected election if there are many) which may include:
       - answers to statements compared to the voter’s answers
       - other details including name, possible election symbol and answers to non-statement questions
       - in case of parties, a list of their candidates
+   2. Optional: [change the answers](/publishers-guide/app-settings#answerediting) among the statements
+   3. Optional: [pin statements](/publishers-guide/app-settings#questions) to the top
+   4. Optional: [bookmark](/publishers-guide/app-settings#bookmarks) the candidate or party
 
 In addition to them they may use the application menu at any time to access other content or move back to previous steps:
 
 - Return to the front page (step 1 above)
 - Return to answering the statements (step 2)
 - Go to results or browse candidates and parties if the voter hasn’t answered enough statements (step 3)
+- See their bookmarks, if [bookmarks](/publishers-guide/app-settings#bookmarks) are on
 - View information about the elections
 - View information on how the VAA works
 - View privacy information
@@ -59,7 +65,7 @@ In addition to them they may use the application menu at any time to access othe
 
 Voters may use the VAA on a computer they share with others, for example at a school or a library, where the next person could see their answers. By default the voter is therefore asked, on a page before the statements, whether to save their answers on the device. The question can also be shown in a popup that leaves the statement usable, or not be asked at all.
 
-- **Saved answers** are there when the voter returns with the same browser. They are removed the next time the voter opens the VAA with that browser at least 7 days after its last election date, unless you choose another time.
+- **Saved answers** are there when the voter returns with the same browser, and so are the elections and constituencies the voter chose. A dialog then tells the voter so when the VAA opens, and leads to the results or the questions. They are removed the next time the voter opens the VAA with that browser at least 7 days after its last election date, unless you choose another time.
 - **Answers that are not saved** are kept only until the voter closes the browser tab. This is also where the answers are kept until the voter chooses, unless you change it.
 
 The voter can change the choice in the application menu at any time, whether or not they are asked. See [Application settings](/publishers-guide/app-settings#answersaving).
@@ -230,7 +236,7 @@ For parties, the list may also include the top 3 candidates from that party alon
 
 ## What details of the candidates and parties should be shown when they’re viewed individually?
 
-When the voter clicks on a candidate or party in the results view, the target’s details are shown in a popup.
+When the voter clicks on a candidate or party in the results view, the target’s details open over the results, or beside them on a wide screen.
 
 These details may include any of the following divided into tabs:
 

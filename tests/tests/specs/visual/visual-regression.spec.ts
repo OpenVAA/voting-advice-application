@@ -110,6 +110,11 @@ async function guardThirdPartyFonts(page: Page): Promise<void> {
   ).toBe(200);
 }
 
+/** The results leave cards out of view undrawn (`content-visibility: auto`), and a full-page capture does not scroll to them. */
+async function drawAllCards(page: Page): Promise<void> {
+  await page.addStyleTag({ content: '* { content-visibility: visible !important; }' });
+}
+
 // ── Voter Results - Desktop ──────────────────────────────────────────
 
 voterTest.describe('Voter Results - Desktop @visual', { tag: ['@visual'] }, () => {
@@ -120,6 +125,7 @@ voterTest.describe('Voter Results - Desktop @visual', { tag: ['@visual'] }, () =
     await page.getByTestId(testIds.voter.results.list).waitFor({ state: 'visible' });
     // Pin the election: the walk's landing election is a coin flip between Regional and Municipal, and the two lists differ in length, so an unpinned screenshot compares two different pages.
     await selectElectionByName(page, /Regional/i);
+    await drawAllCards(page);
     await settleFonts(page);
     await guardThirdPartyFonts(page);
 
@@ -140,6 +146,7 @@ voterTest.describe('Voter Results - Mobile @visual', { tag: ['@visual'] }, () =>
     await page.getByTestId(testIds.voter.results.list).waitFor({ state: 'visible' });
     // Same election pin as the desktop case — see selectElectionByName.
     await selectElectionByName(page, /Regional/i);
+    await drawAllCards(page);
     await settleFonts(page);
     await guardThirdPartyFonts(page);
 

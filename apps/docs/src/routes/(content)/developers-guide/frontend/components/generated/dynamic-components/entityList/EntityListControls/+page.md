@@ -1,6 +1,6 @@
 # EntityListControls
 
-Show filter, sorting (TBA) and search tools for an associated `<EntityList>`.
+Show filter, sorting (TBA) and search tools for an associated `<EntityList>`. The filters open in the app's drawer.
 
 TODO: Consider moving the tracking events away from the component and just adding callbacks that the consumer can use to trigger tracking events.
 
@@ -13,6 +13,8 @@ TODO: Consider moving the tracking events away from the component and just addin
 - Any valid attributes of a `<div>` element.
 
 ### Tracking events
+
+Those of `filtersDrawer`:
 
 - `filters_reset`
 - `filters_active` with `count`, the number of currently active filters

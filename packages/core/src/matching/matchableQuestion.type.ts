@@ -6,6 +6,10 @@ import type { CoordinateOrMissing } from './distance.type';
  */
 export interface MatchableQuestion extends HasId {
   /**
+   * Whether the answers to the question can be normalized. Set this to `false` for a question that has no way to place its answers in the matching space, such as a number question with no range, and it is left out of matching. @default true
+   */
+  readonly isMatchable?: boolean;
+  /**
    * Set this to more than 1 for questions, such as preference order, that produce multidimensional normalized values. Note that this number should match the length of the array returned by normalizeValue or be `undefined` or 1 if only a single coordinate is returned.
    */
   normalizedDimensions?: number;

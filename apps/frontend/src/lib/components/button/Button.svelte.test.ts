@@ -370,3 +370,30 @@ describe('Button — disabled with a tooltip reason', () => {
     expect(button.hasAttribute('title')).toBe(false);
   });
 });
+
+describe('Button — the icon and the width', () => {
+  it.each([
+    ['before the text', { icon: 'create' }, 'flex-row'],
+    ['before the text of a button with a background', { icon: 'results', variant: 'main' }, 'flex-row'],
+    ['after the text when it points forward', { icon: 'next' }, 'flex-row-reverse'],
+    ['before the text when asked', { icon: 'next', iconPos: 'start' }, 'flex-row'],
+    ['after the text when asked', { icon: 'create', iconPos: 'end' }, 'flex-row-reverse'],
+    ['above the text when asked', { icon: 'next', iconPos: 'top' }, 'flex-col'],
+    [
+      'where it is by default when the variant has no place above',
+      { icon: 'next', iconPos: 'top', variant: 'main' },
+      'flex-row-reverse'
+    ]
+  ])('puts the icon %s', (_, props, expected) => {
+    expect(render({ text: 'Go', ...props }).classList).toContain(expected);
+  });
+
+  it.each([
+    ['as wide as its text without a background', {}, 'w-fit'],
+    ['as wide as its text and icon without a background', { icon: 'create', variant: 'secondary' }, 'w-fit'],
+    ['as wide as its container with the icon on top', { icon: 'create', iconPos: 'top' }, 'w-full'],
+    ['as wide as its container with a background', { variant: 'main' }, 'w-full']
+  ])('is %s', (_, props, expected) => {
+    expect(render({ text: 'Go', ...props }).classList).toContain(expected);
+  });
+});

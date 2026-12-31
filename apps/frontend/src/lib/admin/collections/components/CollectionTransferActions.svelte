@@ -46,16 +46,12 @@ The Import and Export buttons of a page and the dialogs they open.
 <Button
   type="button"
   icon="upload"
-  iconPos="left"
-  class="w-auto"
   text={t('adminApp.collections.list.import')}
   onclick={() => importDialog?.openModal()}
   data-testid="{testId}-import" />
 <Button
   type="button"
   icon="download"
-  iconPos="left"
-  class="w-auto"
   text={t('adminApp.collections.list.export')}
   onclick={() => exportDialog?.openModal()}
   data-testid="{testId}-export" />

@@ -397,6 +397,14 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.questionId'
     }
   ],
+  question_pin: [
+    { why: 'no state', input: withoutAttribute('question_pin', 'pinned'), path: 'attributes.pinned' },
+    {
+      why: 'a question id with a slash',
+      input: withAttributes('question_pin', { questionId: 'a/b' }),
+      path: 'attributes.questionId'
+    }
+  ],
   answerSaving_shown: [
     { why: 'no origin', input: withoutAttribute('answerSaving_shown', 'from'), path: 'attributes.from' },
     {
@@ -772,6 +780,58 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.entityType'
     }
   ],
+  entity_bookmark: [
+    { why: 'no state', input: withoutAttribute('entity_bookmark', 'bookmarked'), path: 'attributes.bookmarked' },
+    {
+      why: 'the id of the entity',
+      input: withAttributes('entity_bookmark', { entityId: SAMPLE_ID }),
+      path: 'attributes.entityId'
+    }
+  ],
+  bookmarks_export: [
+    {
+      why: 'a means outside the two',
+      input: withAttributes('bookmarks_export', { method: 'print' }),
+      path: 'attributes.method'
+    },
+    {
+      why: 'an empty list',
+      input: withAttributes('bookmarks_export', { numBookmarks: 0 }),
+      path: 'attributes.numBookmarks'
+    }
+  ],
+  bookmarks_clear: [
+    {
+      why: 'an empty list',
+      input: withAttributes('bookmarks_clear', { numBookmarks: 0 }),
+      path: 'attributes.numBookmarks'
+    },
+    {
+      why: 'the type of the entities',
+      input: withAttributes('bookmarks_clear', { entityType: 'candidate' }),
+      path: 'attributes.entityType'
+    }
+  ],
+  returningVoter_chosen: [
+    {
+      why: 'a choice outside the three',
+      input: withAttributes('returningVoter_chosen', { choice: 'close' }),
+      path: 'attributes.choice'
+    }
+  ],
+  answerEditor_open: [
+    { why: 'no election', input: withoutAttribute('answerEditor_open', 'electionId'), path: 'attributes.electionId' },
+    {
+      why: 'an entity type outside the four',
+      input: withAttributes('answerEditor_open', { entityType: 'voter' }),
+      path: 'attributes.entityType'
+    },
+    {
+      why: 'a negative answer count',
+      input: withAttributes('answerEditor_open', { numAnswers: -1 }),
+      path: 'attributes.numAnswers'
+    }
+  ],
   results_ranked: [
     {
       why: 'an election id of 65 characters',
@@ -1111,7 +1171,9 @@ describe('SENSITIVE_EVENTS', () => {
         'answer_delete',
         'answer_resetWeight',
         'answer_setWeight',
+        'entity_bookmark',
         'filters_active',
+        'question_pin',
         'question_skip',
         'results_browse_entity',
         'results_ranked_entity',
@@ -1147,6 +1209,14 @@ describe('SENSITIVE_EVENTS', () => {
       expect(isSensitiveEvent(name)).toBe(false);
     }
   );
+
+  it('does not hold bookmarks_export, which says how a list was taken along and nothing of what is on it', () => {
+    expect(isSensitiveEvent('bookmarks_export')).toBe(false);
+  });
+
+  it('does not hold bookmarks_clear, which says how many bookmarks were removed and nothing of what they were', () => {
+    expect(isSensitiveEvent('bookmarks_clear')).toBe(false);
+  });
 
   it('does not hold share, which says how the front page was shared and nothing of an answer or a match', () => {
     expect(isSensitiveEvent('share')).toBe(false);

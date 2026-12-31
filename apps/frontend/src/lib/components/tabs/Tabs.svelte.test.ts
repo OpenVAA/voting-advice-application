@@ -60,6 +60,14 @@ describe('tabKey', () => {
 });
 
 describe('Tabs', () => {
+  it('says how many things a tab holds after its label', () => {
+    target = document.body.appendChild(document.createElement('div'));
+    component = mount(Tabs, { target, props: { tabs: [{ label: 'Candidates', count: 0 }, { label: 'Parties' }] } });
+    flushSync();
+    const tabs = [...target.querySelectorAll('[role="tab"]')];
+    expect(tabs.map((tab) => tab.textContent?.trim().replace(/\s+/g, ' '))).toEqual(['Candidates 0', 'Parties']);
+  });
+
   it('marks the tab whose id matches activeTab', () => {
     expect(activeLabels(render({ activeTab: 'opinions' }))).toEqual(['Opinions']);
   });

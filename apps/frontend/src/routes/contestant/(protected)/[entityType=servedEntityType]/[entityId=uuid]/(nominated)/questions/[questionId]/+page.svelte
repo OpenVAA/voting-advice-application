@@ -394,7 +394,7 @@ A write refused because the entity was changed elsewhere since it was read says 
               {question}
               {answer}
               mode={answersLocked ? 'display' : 'answer'}
-              onShadedBg
+              background="base-200"
               warnUnmetConstraint
               fillingInfo={customData.fillingInfo}
               bind:valid={answerValid}

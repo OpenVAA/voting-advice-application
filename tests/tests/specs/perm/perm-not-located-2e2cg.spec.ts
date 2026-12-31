@@ -1,16 +1,18 @@
 /**
  * Topology: 2 elections × 2 disjoint CGs × 2 COs each.
  *
- * The 5 not-located-redirect contracts against the minimal 2E×2disjointCG×2CO dataset:
+ * The 6 not-located-redirect contracts against the minimal 2E×2disjointCG×2CO dataset:
  *   1. /results → bounces twice → resumes /results
  *   2. /results?foo=bar → bounces twice → resumes /results?foo=bar
  *   3. /results?electionId=<uuid> → single-bounce → resumes /results
  *   4. localStorage.clear() + reload → resumes /results
  *   5. external next= → whitelist rejects → lands on /(questions|results)
+ *   6. ids that name nothing in the project → dropped, and the voter chooses and reaches /results
  *
  * Rigidity contract: every assertion is HARD.
  */
 
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { expectLandedOn, iterateSelectOptions, settleNetworkIdle, TIMEOUTS } from '../../helpers';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
@@ -101,6 +103,29 @@ test.describe('perm-not-located-2e2cg', () => {
     await fillAllConstituencies(page);
     await page.getByTestId(testIds.voter.constituencies.continue).click();
     await expectLandedOn(page, /\/results\b.*[&?]electionId=/);
+  });
+
+  test('unknown election and constituency ids are dropped, and the voter chooses and reaches the results', async ({
+    page
+  }) => {
+    test.setTimeout(BOUNCE_TEST_MAX);
+
+    const [unknownElection, unknownConstituency] = [randomUUID(), randomUUID()];
+    // reason: a link of an earlier election, whose ids the project does not hold — not a named-ROUTE navigation; kept as a raw goto.
+    await page.goto(
+      `/results/${unknownElection}/candidates?electionId=${unknownElection}&constituencyId=${unknownConstituency}`
+    );
+
+    await expectLandedOn(page, /\/elections\b.*[&?]next=%2Fresults/);
+    expect(page.url()).not.toContain(unknownElection);
+    await page.getByTestId(testIds.voter.elections.continue).click();
+    await expectLandedOn(page, /\/constituencies\b.*[&?]next=%2Fresults/);
+    await fillAllConstituencies(page);
+    await page.getByTestId(testIds.voter.constituencies.continue).click();
+    await expectLandedOn(page, /\/results(\/|\?|$)/);
+    expect(page.url()).not.toContain(unknownConstituency);
+    await page.getByTestId(testIds.voter.results.electionAccordion).getByRole('button').first().click();
+    await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible({ timeout: TIMEOUTS.slowPage });
   });
 
   test('refresh after localStorage clear mid-session resumes deferred target', async ({ page }) => {

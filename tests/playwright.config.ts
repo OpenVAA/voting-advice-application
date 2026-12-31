@@ -381,10 +381,10 @@ const PERM_CHAIN: Array<Omit<DataTriadOptions, 'after'>> = [
   // Voter questions-flow info matrix: popup-modal mode (interactiveInfo.enabled=true, shipped default) vs the static-expander mode (per-question re-seed), plus customData.infoSections and per-type arguments (Likert/Boolean/Categorical). Unauthenticated voter slice → no storage state.
   { name: 'perm-interactive-info' },
   // Voter results-flow organization-match matrix: matching.organizationMatching none / answersOnly / impute, re-seeded per mode. PRIMARY: exact per-mode org match scores (none → no score; answersOnly → org's own answers only, blanks penalised polar-opposite; impute → member-imputed, differs from answersOnly). SECONDARY: About-page org-matching disclosure per mode. Unauthenticated voter slice → no storage state (the results path answers in-test).
-  // `perm-results-preview.spec.ts`, the live top results on the question pages, runs on the same dataset. Both files write the settings row, so they run one at a time.
+  // `perm-results-preview.spec.ts`, the live top results on the question pages, and `perm-voter-tools.spec.ts`, changing answers beside the results, bookmarks and the comparison, run on the same dataset. All three files write the settings row, so they run one at a time.
   {
     name: 'perm-org-matching',
-    specMatch: /[\\/](perm-org-matching|perm-results-preview)\.spec\.ts$/,
+    specMatch: /[\\/](perm-org-matching|perm-results-preview|perm-voter-tools)\.spec\.ts$/,
     workers: 1
   },
   // The page heroes and trimmed sections of About, Info, Intro and the results; each test writes the customization or the settings and restores both. Its setup uploads two poster pairs and its teardown empties the customization.
@@ -1194,7 +1194,13 @@ if (staleClosedProjectExclusions.length > 0) {
 // It seeds `perm-closed-project`, whose `openForVoters: false` closes the E2E project, and then drives the application as anon, as a candidate and as an admin grant holder. Closing the one project the dev server serves blanks every concurrent voter spec, which is far more destructive than the `app_settings` singleton the perm chain serializes, so the node runs after EVERY leaf of the suite: its setup's dependencies are `CLOSED_PROJECT_DEPENDENCIES`, derived above rather than listed.
 //
 // The project is reopened in three layers: the spec's `afterAll`, this node's teardown (`ensureProject()`), and the next run's global setup (`ensureProject()` again), so a crashed run cannot leave the next one closed.
-const CLOSED_PROJECT_TRIO = dataTriad({ name: 'perm-closed-project', after: CLOSED_PROJECT_DEPENDENCIES });
+// `perm-project-limits.spec.ts`, a suspended project and one on a plan, runs after it on the same dataset. Both files close and open the project, so they run one at a time.
+const CLOSED_PROJECT_TRIO = dataTriad({
+  name: 'perm-closed-project',
+  specMatch: /[\\/](perm-closed-project|perm-project-limits)\.spec\.ts$/,
+  workers: 1,
+  after: CLOSED_PROJECT_DEPENDENCIES
+});
 
 // perm-locale-subset — AFTER THE TERMINAL NODE.
 //

@@ -8,9 +8,9 @@
  * cand-1 authors info text on BOTH Q1 + Q2 answers. customData.allowOpen=true on Q1 keeps the info surfaces visible (candidate-side comment input + voter-side QuestionOpenAnswer wrapper). customData.allowOpen=false on Q2 SUPPRESSES rendering on BOTH surfaces:
  *
  *   Candidate side: the candidate question page (`contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/[questionId]/+page.svelte`) gates the comment input on `{#if customData.allowOpen}` → Q2's `false` skips the <Input data-testid="contestant-questions-comment" /> entirely (toHaveCount(0)).
- *   Voter side: `EntityOpinions.svelte` gates on
+ *   Voter side: `OpinionQuestion.svelte` gates on
  *     `{#if answer?.info && customData?.allowOpen !== false}` → Q2's
- *     `false` skips the QuestionOpenAnswer (no entity-opinion-open-answer for that question).
+ *     `false` skips the QuestionOpenAnswer (no opinion-question-open-answer for that question).
  *
  * Rigidity contract: no soft assertions, no .catch fallbacks, testid-only.
  */
@@ -44,7 +44,7 @@ test.describe('perm-disable-allow-open (candidate side — authenticated)', () =
 });
 
 test.describe('perm-disable-allow-open (voter side — unauthenticated)', () => {
-  test('voter detail drawer: Q1 info visible (entity-opinion-open-answer) AND Q2 info hidden', async ({
+  test('voter detail drawer: Q1 info visible (opinion-question-open-answer) AND Q2 info hidden', async ({
     minimalVoterResultsPage
   }) => {
     // Click the only candidate card ([CA1A]) to open the detail drawer.
@@ -67,7 +67,7 @@ test.describe('perm-disable-allow-open (voter side — unauthenticated)', () => 
     await expect(openAnswers).toHaveCount(1);
     await expect(openAnswers.first()).toContainText(/\[Q1 info from cand-1\]/);
 
-    // Q2 info — verify the seeded `[Q2 info from cand-1]` marker is NOT present anywhere in the detail (the open-answer wrapper is suppressed by `EntityOpinions.svelte`'s `customData?.allowOpen !== false` gate).
+    // Q2 info — verify the seeded `[Q2 info from cand-1]` marker is NOT present anywhere in the detail (the open-answer wrapper is suppressed by `OpinionQuestion.svelte`'s `customData?.allowOpen !== false` gate).
     await expect(
       detail.getByTestId(testIds.voter.entityDetail.opinionOpenAnswer).filter({
         hasText: /\[Q2 info from cand-1\]/
