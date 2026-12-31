@@ -46,13 +46,18 @@ function dataRootOf(): DataRoot {
 /** The few-nominations warning as the project leaves it: shown nowhere, because no threshold is set. */
 const WARNING_OFF: FewNominationsWarningSettings = dynamicSettings.elections.fewNominationsWarning;
 
-const box = { dataRoot: new DataRoot(), fewNominationsWarning: WARNING_OFF };
+const box = {
+  dataRoot: new DataRoot(),
+  fewNominationsWarning: WARNING_OFF,
+  startFrom: 'municipalities' as string | undefined,
+  savedIds: [] as Array<string>
+};
 
 function appSettingsOf(fewNominationsWarning: FewNominationsWarningSettings) {
   return {
     ...staticSettings,
     ...dynamicSettings,
-    elections: { ...dynamicSettings.elections, startFromConstituencyGroup: 'municipalities', fewNominationsWarning }
+    elections: { ...dynamicSettings.elections, startFromConstituencyGroup: box.startFrom, fewNominationsWarning }
   };
 }
 
@@ -65,11 +70,14 @@ const context = {
   get dataRoot() {
     return box.dataRoot;
   },
+  get savedSelection() {
+    return { elections: [], constituencies: box.savedIds.map((id) => box.dataRoot.getConstituency(id)) };
+  },
   get selectedConstituencies() {
     return [];
   },
   get selectedElections() {
-    return [];
+    return box.startFrom ? [] : box.dataRoot.elections;
   }
 };
 
@@ -110,6 +118,8 @@ afterEach(() => {
   teardown = [];
   box.dataRoot = new DataRoot();
   box.fewNominationsWarning = WARNING_OFF;
+  box.startFrom = 'municipalities';
+  box.savedIds = [];
   vi.restoreAllMocks();
   vi.resetAllMocks();
 });
@@ -148,6 +158,21 @@ async function choose(root: ParentNode, name: string): Promise<void> {
   await tick();
   flushSync();
 }
+
+describe('while the elections are chosen first', () => {
+  it('starts from the constituency saved with the answers', async () => {
+    Object.assign(box, { startFrom: undefined, savedIds: ['region-2'] });
+    const root = render();
+    await tick();
+    flushSync();
+    const pickers = [...root.querySelectorAll<HTMLInputElement>(PICKER)];
+    expect(pickers.length).toBeGreaterThan(0);
+    for (const picker of pickers) expect(picker.value).toMatch(/Region 2\s*$/);
+    one(root, CONTINUE).click();
+    await tick();
+    expect(goto.mock.lastCall?.[0]).toContain('"constituencyId":["region-2"]');
+  });
+});
 
 describe('while a constituency group is chosen first', () => {
   it('disables Continue for a constituency in which none of the elections is held', async () => {

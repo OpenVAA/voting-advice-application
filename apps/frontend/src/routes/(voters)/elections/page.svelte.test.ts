@@ -35,7 +35,11 @@ function dataRootOf(count: number): DataRoot {
   return dataRoot;
 }
 
-const box: { dataRoot: DataRoot; chosenIds: Array<string> } = { dataRoot: new DataRoot(), chosenIds: [] };
+const box: { dataRoot: DataRoot; chosenIds: Array<string>; savedIds: Array<string> } = {
+  dataRoot: new DataRoot(),
+  chosenIds: [],
+  savedIds: []
+};
 
 const context = {
   t: (key: string) => key,
@@ -45,6 +49,9 @@ const context = {
   },
   get dataRoot() {
     return box.dataRoot;
+  },
+  get savedSelection() {
+    return { elections: box.savedIds.map((id) => box.dataRoot.getElection(id)), constituencies: [] };
   },
   get selectedConstituencies() {
     return [];
@@ -87,6 +94,7 @@ afterEach(() => {
   teardown = [];
   box.dataRoot = new DataRoot();
   box.chosenIds = [];
+  box.savedIds = [];
   vi.restoreAllMocks();
   vi.resetAllMocks();
 });
@@ -94,14 +102,17 @@ afterEach(() => {
 function render({
   count,
   unavailable = [],
-  chosen = []
+  chosen = [],
+  saved = []
 }: {
   count: number;
   unavailable?: Array<string>;
   chosen?: Array<string>;
+  saved?: Array<string>;
 }): HTMLElement {
   box.dataRoot = dataRootOf(count);
   box.chosenIds = chosen;
+  box.savedIds = saved;
   const target = document.body.appendChild(document.createElement('div'));
   const component = mount(Page, {
     target,
@@ -150,6 +161,11 @@ describe('the selected elections', () => {
 
   it('are those chosen earlier, less an unavailable one', () => {
     expect(tickedIds(render({ count: 3, unavailable: ['e2'], chosen: ['e2', 'e3'] }))).toEqual(['e3']);
+  });
+
+  it('are those saved with the answers when none is chosen now', () => {
+    expect(tickedIds(render({ count: 3, saved: ['e3'] }))).toEqual(['e3']);
+    expect(tickedIds(render({ count: 3, saved: ['e3'], chosen: ['e1'] }))).toEqual(['e1']);
   });
 
   it('follow the voter unticking and ticking an election', async () => {

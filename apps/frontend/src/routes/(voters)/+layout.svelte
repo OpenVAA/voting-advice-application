@@ -5,7 +5,7 @@
 - Inits VoterContext
 - Sets top bar settings
 - Render the `Layout` component for the Voter App
-- Mounts the Voter App's `DrawerHost`
+- Lets the Voter App's pages open drawers, which `Layout` shows
 - Queues the possible Voter App notification
 - Queues the data consent popup while the voter has a choice to make, again if a research tracking id arrives that the given consent does not cover
 - Renders the popup that asks whether to save the voter's answers (`AnswerSavingPopup`)
@@ -25,16 +25,20 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { Layout, MaintenancePage } from '#layouts/main/index.ts';
-  import { DrawerHost } from '#lib/components/modal/drawerHost/index.ts';
   import { Notification } from '#lib/components/notification/index.ts';
   import { shouldShowVoterPrompt } from '#lib/contexts/app/tracking/sendPolicy.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { sessionStorageState } from '#lib/contexts/utils/persistedState.svelte.ts';
   import { initVoterContext } from '#lib/contexts/voter/index.ts';
   import { AnswerSavingPopup } from '#lib/dynamic-components/answerSaving/index.ts';
+  import { ClearAnswersModal } from '#lib/dynamic-components/clearAnswers/index.ts';
   import { DataConsentPopup } from '#lib/dynamic-components/dataConsent/popup/index.ts';
   import { VoterNav } from '#lib/dynamic-components/navigation/voter/index.ts';
   import { OpenGraphTags } from '#lib/dynamic-components/openGraphTags/index.ts';
+  import { SavedAnswersPopup } from '#lib/dynamic-components/savedAnswers/index.ts';
   import { VoterTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
+  import { VOTER_LOCATED } from '#lib/routes/index.ts';
+  import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
   ////////////////////////////////////////////////////////////////////
@@ -102,17 +106,39 @@
     );
   });
 
+  // Tell a returning voter that their earlier answers are in use: once in a tab, and not on the pages that already use the answers. Mounted after the effect above, so it queues behind the consent prompt.
+  const hasVisited = sessionStorageState('voterContext-hasVisited', false, { persistDefault: false });
+  onMount(() => {
+    const isFirstLoad = !hasVisited.current;
+    hasVisited.set(true);
+    const isLocated = !!page.route.id?.startsWith(VOTER_LOCATED);
+    if (!isFirstLoad || isLocated || appSettings.projectClosed || !Object.keys(ctx.answers.answers).length) return;
+    popupQueue.push({ component: SavedAnswersPopup, props: { voterContext: ctx, onClear: clearAnswers } });
+  });
+
   const menuId = 'voter-app-menu';
   let { children }: { children: Snippet } = $props();
-  let isDrawerOpen = $state(false);
+  let isMenuOpen = $state(false);
+
+  let clearAnswersModal: ClearAnswersModal | undefined = $state();
+
+  /** Clear the answers at once, or ask first when there are bookmarks that could be cleared too. */
+  function clearAnswers(): void {
+    if (ctx.bookmarks.items.length) clearAnswersModal?.openModal();
+    else ctx.resetVoterData();
+  }
 </script>
 
 <OpenGraphTags />
 
 {#if !appSettings.projectClosed}
-  <Layout {menuId} bind:isDrawerOpen>
+  <Layout {menuId} drawers bind:isMenuOpen>
     {#snippet menu()}
-      <VoterNav onKeyboardFocusOut={() => navigation.close?.()} id={menuId} hidden={!isDrawerOpen} />
+      <VoterNav
+        onClearAnswers={clearAnswers}
+        onKeyboardFocusOut={() => navigation.close?.()}
+        id={menuId}
+        hidden={!isMenuOpen} />
     {/snippet}
     {#snippet actions()}
       <VoterTopBarActions />
@@ -121,8 +147,7 @@
     {@render children?.()}
   </Layout>
 
-  <!-- The voter app's single drawer. Mounted below `initVoterContext()`, so hosted content resolves the voter and filter contexts itself. -->
-  <DrawerHost />
+  <ClearAnswersModal bind:this={clearAnswersModal} />
 {:else}
   <MaintenancePage
     reason="closed"

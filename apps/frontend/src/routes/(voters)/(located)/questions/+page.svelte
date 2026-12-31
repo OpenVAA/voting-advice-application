@@ -20,6 +20,7 @@ Display a general intro before starting answering the questions and possibly all
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { goto } from '$app/navigation';
+  import type { Id } from '@openvaa/core';
   import type { QuestionCategory } from '@openvaa/data';
 
   ////////////////////////////////////////////////////////////////////
@@ -41,17 +42,11 @@ Display a general intro before starting answering the questions and possibly all
   // Possible redirect and selection initialization
   ////////////////////////////////////////////////////////////////////
 
-  // On mount either redirect or filter stale category IDs and clear out the possible firstQuestionId store
+  // On mount either redirect or start from all categories if none is selected, and clear out the possible firstQuestionId store
   onMount(() => {
     voterCtx.firstQuestionId = null;
-    // Filter stale category IDs (holdovers from a different election/constituency).
-    // Navigation-level concern — stays here. Default-seeding is voterContext's.
-    const filtered = voterCtx.selectedQuestionCategoryIds.filter((id) =>
-      voterCtx.opinionQuestionCategories.find((c) => c.id === id)
-    );
-    if (filtered.length !== voterCtx.selectedQuestionCategoryIds.length) {
-      voterCtx.selectedQuestionCategoryIds = filtered;
-    }
+    if (voterCtx.opinionQuestionCategories.length && !voterCtx.selectedQuestionCategoryIds.length)
+      voterCtx.selectedQuestionCategoryIds = voterCtx.opinionQuestionCategories.map((c) => c.id);
     // Redirect: unchanged behavior — preserve the existing logic exactly.
     if (!appSettings.questions.questionsIntro.show) {
       const categoryId = voterCtx.selectedQuestionBlocks.blocks[0]?.[0]?.category.id;
@@ -86,6 +81,11 @@ Display a general intro before starting answering the questions and possibly all
       ? t('questions.intro.selectionRequired', { minQuestions })
       : undefined
   );
+
+  function selectCategory(id: Id, isSelected: boolean): void {
+    const others = voterCtx.selectedQuestionCategoryIds.filter((selected) => selected !== id);
+    voterCtx.selectedQuestionCategoryIds = isSelected ? [...others, id] : others;
+  }
 
   function handleSubmit(): void {
     if (!canSubmit) return;
@@ -132,7 +132,10 @@ Display a general intro before starting answering the questions and possibly all
             class="checkbox"
             name="vaa-selectedCategories"
             value={category.id}
-            bind:group={voterCtx.selectedQuestionCategoryIds}
+            bind:checked={
+              () => voterCtx.selectedQuestionCategoryIds.includes(category.id),
+              (checked) => selectCategory(category.id, checked)
+            }
             data-testid="voter-questions-category-checkbox" />
           <CategoryTag {category} />
           <span class="text-secondary">{countQuestions(category)}</span>

@@ -33,7 +33,12 @@
   import { Hero } from '#lib/components/hero/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
-  import { OpinionQuestionInput, QuestionActions, QuestionWeightInput } from '#lib/components/questions/index.ts';
+  import {
+    inputEpoch,
+    OpinionQuestionInput,
+    QuestionActions,
+    QuestionWeightInput
+  } from '#lib/components/questions/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { AnswerSavingPage } from '#lib/dynamic-components/answerSaving/index.ts';
@@ -42,6 +47,7 @@
   import { QuestionInfo } from '#lib/dynamic-components/questionInfo/index.ts';
   import { ResultsPreview } from '#lib/dynamic-components/resultsPreview/index.ts';
   import { FIRST_QUESTION_ID, parseParams } from '#lib/routes/index.ts';
+  import { currentMatch } from '#lib/utils/matches.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -144,8 +150,7 @@
   onMount(() => {
     if (!question) return;
     if (page.url.searchParams.get('start')) {
-      // Clear any possible selected categories, although there should under normal circumstances be none
-      voterCtx.selectedQuestionCategoryIds = [];
+      voterCtx.selectedQuestionCategoryIds = voterCtx.opinionQuestionCategories.map((c) => c.id);
       voterCtx.firstQuestionId = question.id;
       track('question_startFrom', { questionId: question.id });
     }
@@ -158,9 +163,22 @@
   /** The entity whose details the preview drawer shows, or `undefined` while it is closed. */
   let previewEntity = $state.raw<MaybeWrappedEntityVariant>();
 
+  function openPreview(entity: MaybeWrappedEntityVariant): void {
+    previewEntity = entity;
+  }
+
+  /** The entity with its present score, which changes when the voter edits their answers in the drawer. */
+  function getPreviewEntity(): MaybeWrappedEntityVariant | undefined {
+    return previewEntity && currentMatch(voterCtx.matches, previewEntity);
+  }
+
+  function closePreview(): void {
+    previewEntity = undefined;
+  }
+
   openEntityDrawer(
-    () => previewEntity,
-    () => (previewEntity = undefined),
+    getPreviewEntity,
+    closePreview,
     // The drawer keeps the voter on the question, so it leaves out the links to the results. It is unrouted, so it closes before any navigation and before that navigation's view transition.
     {
       testId: 'voter-questions-preview-drawer',
@@ -185,22 +203,24 @@
     opinionInputValid = true;
   });
 
-  // Bumped on every explicit answer deletion (question-delete button). Combined with `question.type` in the input's {#key} so an explicit delete remounts QuestionChoices, forcing its question-keyed seed to re-read the now-absent answer and visually clear the boxes. Lives OUTSIDE the {#key}.
-  let deleteEpoch = $state(0);
+  // An input holding its own selection reads an answer deleted with the button, or changed in the preview beside the question, only when mounted anew. Lives OUTSIDE the {#key}.
+  const inputKey = inputEpoch(
+    () => question?.id,
+    () => question && answers.answers[question.id]?.value
+  );
 
   function handleAnswer({ question, value }: { question: AnyQuestionVariant; value?: unknown }): void {
-    // Zero selections in a multi-choice question = unanswered: delete the answer rather than persisting an empty array, keeping matching clean and the results-CTA answer count honest.
-    if (Array.isArray(value) && value.length === 0) {
-      answers.deleteAnswer(question.id);
-      return;
-    }
-    // Out-of-range (non-empty) multi-choice selection = in-progress/unanswered NEVER persist it — an invalid selection must not reach matching.
+    // Zero selections = unanswered, and an out-of-range selection = in progress. Neither may reach matching, so they are never persisted, and a persisted answer is deleted.
     // `opinionInputValid` is fresh here because OpinionQuestionInput assigns the bound valid synchronously before bubbling onChange.
-    // Delete any previously-persisted answer, but only when one actually exists, so a fresh invalid toggle does not fire a spurious answer_delete tracking event / store churn.
-    if (Array.isArray(value) && !opinionInputValid) {
-      if (answers.answers[question.id] != null) answers.deleteAnswer(question.id);
+    // Only an answer that exists is deleted, so a fresh invalid toggle does not fire a spurious answer_delete tracking event / store churn.
+    if (Array.isArray(value) && (!value.length || !opinionInputValid)) {
+      if (answers.answers[question.id] != null) {
+        inputKey.sending(undefined);
+        answers.deleteAnswer(question.id);
+      }
       return;
     }
+    inputKey.sending(value);
     answers.setAnswer(question.id, value);
   }
 
@@ -221,8 +241,6 @@
     if (!question) return;
     answers.deleteAnswer(question.id);
     voterCtx.questionWeights.resetWeight(question.id);
-    // Bump the remount epoch so QuestionChoices re-seeds from the now-absent answer and the rendered selection visually clears.
-    deleteEpoch += 1;
   }
 
   /**
@@ -267,7 +285,7 @@
 
 {#snippet resultsPreviewNote()}
   {#if question}
-    <ResultsPreview questionId={question.id} onOpenEntity={(entity) => (previewEntity = entity)} />
+    <ResultsPreview questionId={question.id} onOpenEntity={openPreview} />
   {/if}
 {/snippet}
 
@@ -316,10 +334,8 @@
             data-testid="voter-questions-weight"
             class="mb-md" />
         {/if}
-        <!-- {#key `${question.type}-${deleteEpoch}`}: remount the variant input at
-             a question-type boundary (Likert↔open-text↔slider), NOT per question id — AND on explicit answer deletion (deleteEpoch bump) so QuestionChoices' question-keyed seed re-reads the now-absent answer and visually clears the boxes. A same-type Q→Q run keeps the input mounted (deleteEpoch only bumps on the delete
-             button); layout-owned `disabled` $state + voterCtx.answers survive. -->
-        {#key `${question.type}-${deleteEpoch}`}
+        <!-- Mounts the input anew at a question-type boundary (Likert↔open-text↔slider), NOT per question id, and when the stored answer changes other than through the input. A same-type Q→Q run keeps the input mounted; layout-owned `disabled` $state + voterCtx.answers survive. -->
+        {#key `${question.type}-${inputKey.current}`}
           <OpinionQuestionInput
             question={question!}
             answer={answers.answers[question!.id]}

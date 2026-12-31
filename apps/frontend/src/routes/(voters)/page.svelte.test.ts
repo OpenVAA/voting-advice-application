@@ -62,6 +62,9 @@ const context = {
   get dataRoot() {
     return box.dataRoot;
   },
+  bookmarks: { items: [] },
+  resetVoterData: () => undefined,
+  track: () => undefined,
   questionWeights: {
     get enabled() {
       return getQuestionWeightOptions(box.appSettings.matching.questionWeights).length > 0;
