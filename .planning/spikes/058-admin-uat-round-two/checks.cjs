@@ -186,10 +186,11 @@ const VIEWS = ['Home', 'Getting started', 'Questions', 'A question', 'Candidates
   const others = async () => {
     const p = await page(DESKTOP);
     await view(p, 'Getting started');
-    ok('done steps are folded', (await p.locator('.stage [aria-expanded=false]').count()) === 2);
+    ok('only the first step not done is open', (await p.locator('.stage [aria-expanded=true]').count()) === 1 && (await p.locator('#step-people').getAttribute('aria-expanded')) === 'true');
+    await p.locator('#step-look').click();
     await p.getByLabel('Mark as completed').check();
     await p.waitForTimeout(300);
-    ok('marking folds and counts', (await p.locator('.steps-count').innerText()).startsWith('3 of 6') && (await p.locator('.stage [aria-expanded=false]').count()) === 3);
+    ok('marking folds and counts', (await p.locator('.steps-count').innerText()).startsWith('3 of 6') && (await p.locator('#step-look').getAttribute('aria-expanded')) === 'false');
     await p.locator('#step-election').click();
     await p.waitForTimeout(300);
     ok('a done step opens', (await p.locator('#step-election-body').isVisible()));

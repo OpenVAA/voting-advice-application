@@ -26,7 +26,7 @@ Built on spike 050's page: the app's own components and styles, invented data. `
 | One candidate: no "Edit nominations"; "Confirmed" as a boolean input that asks when switched off | `ContestantView.svelte`, `Toggle.svelte` | `confirmOff` on the boolean `Input`. The switches belong to the page's draft and are saved with the rest, not at once |
 | Compact pagination, sticky at the bottom, at least the available height | `Pager.svelte`, `.frame` in `style.css` | |
 | Home: title, introduction and main button centred, one below the other; the lists as blocks beside each other (2026-12-31, second ask), the apps' icons for objects | `HomeView.svelte` | `ADMIN_FEATURE_PAGES[].icon` |
-| Getting started: cards, done ones ticked and folded, a "Mark as completed" on step 5 | `StartView.svelte` | The mark must be stored per project |
+| Getting started: centred as Home (comment 2026-12-31), cards, done ones ticked, all folded but the first not done, links as on Home and one below the other (comment 2026-12-31), a "Mark as completed" on step 5 | `StartView.svelte` | The mark must be stored per project |
 | Where the choices go, said in the save panel too | `QuestionView.svelte` (`note`) | A `note` snippet on `FormActions` |
 | Subsections as a sticky, full-width bar of tabs | `SectionTabs.svelte` | A dot marks a tab with unsaved changes or something to fix; a problem's link opens its tab |
 | Choices: tinted rows, white fields, value in front, no index, equal columns that shrink to the start | `ChoiceList.svelte` | One grid with subgrid rows; a language's column is as wide as its longest text (11 to 34 ch) |
