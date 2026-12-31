@@ -25,7 +25,8 @@ The container of the secondary action buttons in the header. It is static: each 
   let { actions }: { actions?: Snippet } = $props();
 </script>
 
-<div class="vaa-basicPage-actions flex gap-0" style:--headerIcon-color="var(--color-primary)">
+<!-- On a narrow screen the icon buttons are only as wide as a touch target, which leaves room for the logo. -->
+<div class="vaa-basicPage-actions flex gap-0 max-sm:[&_.btn]:px-10" style:--headerIcon-color="var(--color-primary)">
   {@render actions?.()}
 </div>
 

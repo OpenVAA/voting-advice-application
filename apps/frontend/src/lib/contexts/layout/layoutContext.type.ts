@@ -55,15 +55,24 @@ export interface PageStyles {
   drawer: {
     background: 'bg-base-100' | 'bg-base-200' | 'bg-base-300';
   };
+  /** The widths of the page's own content beside a drawer that stands in a column of its own, in rem. */
+  main: {
+    /** The least the content needs. Where there is less, drawers open over the page instead. @default 22 */
+    minWidth: number;
+    /** @default 36 */
+    maxWidth: number;
+  };
 }
 
-export type TopBarAction = 'cancel' | 'feedback' | 'help' | 'logout' | 'results' | 'return' | 'share';
+export type TopBarAction = 'bookmarks' | 'cancel' | 'feedback' | 'help' | 'logout' | 'results' | 'return' | 'share';
 
 export type TopBarActionsSettings = {
-  [action in TopBarAction]: 'hide' | 'show';
+  [action in Exclude<TopBarAction, 'results'>]: 'hide' | 'show';
 } & {
   cancelButtonLabel: string;
   cancelButtonCallback?: () => void;
+  /** `'showAlways'` also enables the link before the voter has enough answers for a match. */
+  results: 'hide' | 'show' | 'showAlways';
   returnButtonLabel: string;
   returnButtonCallback?: () => void;
 };
@@ -90,7 +99,7 @@ export interface RouteTitle {
 
 export interface Navigation {
   /**
-   * A function that closes the navigation drawer.
+   * A function that closes the navigation menu.
    */
   close?: () => void;
 }

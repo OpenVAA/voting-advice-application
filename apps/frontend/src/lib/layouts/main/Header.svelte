@@ -29,16 +29,16 @@ Accesses `AppContext` and renders the static `Banner` component with the actions
 
   let {
     menuId,
-    openDrawer,
-    isDrawerOpen = false,
-    drawerOpenElement = $bindable(),
+    openMenu,
+    isMenuOpen = false,
+    menuButton = $bindable(),
     actions
   }: {
     menuId: string;
-    openDrawer: () => void;
-    isDrawerOpen?: boolean;
-    /** Bindable: the menu button that opens the drawer, so the parent can return focus to it when the drawer closes. */
-    drawerOpenElement?: HTMLButtonElement;
+    openMenu: () => void;
+    isMenuOpen?: boolean;
+    /** Bindable: the button that opens the menu, so the parent can return focus to it when the menu closes. */
+    menuButton?: HTMLButtonElement;
     /** The app's top-bar actions, rendered by `Banner`. */
     actions?: Snippet;
   } = $props();
@@ -74,9 +74,9 @@ Accesses `AppContext` and renders the static `Banner` component with the actions
     )}>
     <button
       data-testid="nav-menu-toggle"
-      onclick={openDrawer}
-      bind:this={drawerOpenElement}
-      aria-expanded={isDrawerOpen}
+      onclick={openMenu}
+      bind:this={menuButton}
+      aria-expanded={isMenuOpen}
       aria-controls={menuId}
       aria-label={t('common.openMenu')}
       disabled={navigationSettings.current.hide}

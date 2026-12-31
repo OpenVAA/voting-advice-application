@@ -7,9 +7,13 @@ export type LayoutProps = {
    */
   menuId: string;
   /**
-   * A bindable boolean indicating whether the drawer is open or not. NB. To close the drawer, use the method in `LayoutContext.navigation`.
+   * Whether the app offers drawers, opened through `drawerHost`. @default false
    */
-  isDrawerOpen?: boolean;
+  drawers?: boolean;
+  /**
+   * A bindable boolean indicating whether the navigation menu is open or not. NB. To close the menu, use the method in `LayoutContext.navigation`.
+   */
+  isMenuOpen?: boolean;
   /**
    * Optional properties to be passed to the `<main>` element into which the components default slot is inserted.
    */

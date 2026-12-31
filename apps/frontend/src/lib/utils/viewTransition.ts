@@ -12,6 +12,7 @@
  * ⚠ DOCUMENT VIEW TRANSITIONS AND MODAL `<dialog>`S DO NOT MIX. A modal dialog lives in the top layer, which a document VT captures as part of the `root` snapshot. Every element with a `view-transition-name` (`persistent-header`, `main-content`, …) becomes its own group painted ABOVE `root` — so for the duration of the transition the page under the dialog is drawn on top of it: the header flashes over the backdrop, and the results list covers the drawer during a drawer-tab switch (see spike 031). Hence the two rules below: overlay navigations get no document VT at all, and a VT that runs while a modal is open runs with every name stripped.
  */
 
+import { hasOpenDialog } from '#lib/components/modal/openDialogs.ts';
 import { prefersReducedMotion } from './motion';
 
 /** Class set on `<html>` for the duration of a VT that must run without named groups. The matching rule lives in the root layout stylesheet (`routes/+layout.svelte`), and its `!important` is load-bearing — the named elements carry their names as inline `style` attributes. */
@@ -36,7 +37,7 @@ export interface NavigationEnd {
 }
 
 /**
- * Whether a navigation opens or closes a modal overlay — the results entity drawer, whose URL carries both `entity` and `id` params. Such navigations must not run a document VT (see the module doc); the overlay's own open/close motion is the transition.
+ * Whether a navigation opens or closes a modal overlay — the results entity drawer, whose URL carries both `entity` and `id` params. Such navigations must not run a document VT (see the module doc); the overlay's own open/close motion is the transition, also where it is a column beside the page.
  *
  * ⚠ ASSUMPTION: the results entity drawer is the ONLY routed overlay in the application, which is what makes `entity` + `id` a sufficient key. A second routed overlay — a routed question-info dialog, a routed comparison sheet — would force this predicate to generalise (a route-id allowlist, or an overlay flag on the route's data). `viewTransition.test.ts` pins the contract but cannot detect a new overlay being added; that is a review obligation, not a testable one.
  */
@@ -49,6 +50,16 @@ export function hasOverlay(end: NavigationEnd | null): boolean {
   return !!(end?.params?.entity && end.params.id);
 }
 
+/** The part of a SvelteKit navigation end that tells which page it is on. */
+export interface NavigationPage extends NavigationEnd {
+  route: { id: string | null };
+}
+
+/** Whether a navigation only opens, changes or closes the overlay of the page it is on. Such a navigation leaves focus and what else is open to the overlay. */
+export function staysOnOverlayPage(from: NavigationPage | null, to: NavigationPage | null): boolean {
+  return !!from && from.route.id === to?.route.id && isOverlayNavigation(from, to);
+}
+
 /**
  * Thin wrapper around the browser-native `document.startViewTransition`.
  *
@@ -58,8 +69,7 @@ export function startViewTransition(updateCallback: () => void | Promise<void>):
   if (typeof document === 'undefined') return undefined;
   if (!('startViewTransition' in document)) return undefined;
   const root = document.documentElement;
-  const stripNames = !!document.querySelector('dialog[open]');
-  if (stripNames) root.classList.add(VT_NO_NAMES_CLASS);
+  if (hasOpenDialog()) root.classList.add(VT_NO_NAMES_CLASS);
   const transition = document.startViewTransition(updateCallback);
   // `ready` and `finished` reject when the transition is skipped or aborted, as by the next one; handling both keeps the rejections from surfacing as unhandled.
   transition.ready.catch(() => undefined);
