@@ -12,7 +12,7 @@
  * @param node - The target element
  * @param callback - The event handler to call
  *
- * @example `<div use:onKeyboardFocusOut={closeDrawer}>`
+ * @example `<div use:onKeyboardFocusOut={closeMenu}>`
  */
 export function onKeyboardFocusOut(node: HTMLElement, callback: () => void) {
   let focused = false;

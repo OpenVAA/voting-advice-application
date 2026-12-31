@@ -1,5 +1,5 @@
 <!--
-@component Display either an image or a initials-based avatar for an entity. The color of the initials background is based on the entity's color or `'base-300'` by default. If the color is specified, it should be dark enough, because the `primary-content` color is used for the text.
+@component Display either an image or a initials-based avatar for an entity. The color of the initials background is based on the entity's color or the base shade that shows on the surface by default. If the color is specified, it should be dark enough, because the `primary-content` color is used for the text.
 
 ### Properties
 
@@ -79,7 +79,8 @@
           classes += ' dark:bg-[var(--bg-color-dark)]';
         }
       } else {
-        classes += ' bg-base-300';
+        // The base shade that shows on the surface
+        classes += ' bg-(--ghost-fill,var(--color-base-300))';
       }
 
       // Set initials
