@@ -1,3 +1,7 @@
+export * from './answerer';
+export { default as AnswerMarker } from './AnswerMarker.svelte';
+export * from './AnswerMarker.type';
+export * from './inputEpoch.svelte';
 export { default as NumberScaleInput } from './NumberScaleInput.svelte';
 export * from './NumberScaleInput.type';
 export { default as OpinionQuestionInput } from './OpinionQuestionInput.svelte';
@@ -14,7 +18,10 @@ export { default as QuestionExtendedInfo } from './QuestionExtendedInfo.svelte';
 export * from './QuestionExtendedInfo.type';
 export { default as QuestionExtendedInfoButton } from './QuestionExtendedInfoButton.svelte';
 export * from './QuestionExtendedInfoButton.type';
+export * from './questionInfoDrawer.svelte';
 export { default as QuestionOpenAnswer } from './QuestionOpenAnswer.svelte';
 export * from './QuestionOpenAnswer.type';
+export { default as QuestionText } from './QuestionText.svelte';
+export * from './QuestionText.type';
 export { default as QuestionWeightInput } from './QuestionWeightInput.svelte';
 export * from './QuestionWeightInput.type';

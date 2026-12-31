@@ -119,6 +119,15 @@ describe.each(['answer', 'display'] as const)('QuestionWeightInput tooltip dismi
 });
 
 describe('QuestionWeightInput in answer mode', () => {
+  it('fills the segments on a shaded background', () => {
+    render({ onShadedBg: true });
+    expect(radios().map((radio) => radio.closest('label')!.classList.contains('bg-base-100'))).toEqual([
+      true,
+      true,
+      true
+    ]);
+  });
+
   it('is a group named Importance of radios named by their labels, the chosen one checked', () => {
     render();
     const fieldset = target.querySelector('fieldset');

@@ -7,6 +7,7 @@ import type {
   SingleChoiceOrdinalQuestion
 } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { Answerer } from './answerer';
 
 export type QuestionChoicesProps = SvelteHTMLElements['fieldset'] & {
   /**
@@ -37,22 +38,21 @@ export type QuestionChoicesProps = SvelteHTMLElements['fieldset'] & {
    */
   selectedIds?: Array<Id> | null;
   /**
-   * The `Id` of the `Choice` selected by the other entity in `display` mode. @default undefined
+   * The answers of others to mark on the choices, in either mode. @default undefined
    */
-  otherSelected?: Id | null;
+  compare?: Array<Answerer & { selectedIds: Array<Id> }>;
   /**
-   * The `Id`s of the `Choice`s selected by the other entity in `display` mode in checkbox multi-select mode. The multi-mode counterpart of `otherSelected`.
-   * @default undefined
+   * The size of the texts and of the choices nobody picked. The layout is set by `variant`. @default 'default'
    */
-  otherSelectedIds?: Array<Id> | null;
+  size?: 'default' | 'compact';
   /**
-   * The label for the other entity's answer. Be sure to supply this if `otherSelected` is supplied.
+   * Whether the choices of a side-by-side scale are named. Without them, only assistive technology hears the names. @default true
    */
-  otherLabel?: string;
+  showNames?: boolean;
   /**
-   * Set to `true` if using the component on a dark (`base-300`) background. @default false
+   * The colour of the background the component stands on. @default 'base-100'
    */
-  onShadedBg?: boolean;
+  background?: 'base-100' | 'base-200' | 'base-300';
   /**
    * Whether to show a line connecting the choices. @default true for ordinal questions, and false for categorical questions.
    */

@@ -3,7 +3,7 @@
 
 If the provided entity is a (possibly matched) nomination, the questions to include will be those applicable to the election and constituency of the nomination.
 
-If `AppContext.appType` is `voter`, the voter's possible answers are included in the `opinions` tab, as are their non-default question weights while weights are on.
+If `AppContext.appType` is `voter`, the voter's possible answers are included in the `opinions` tab, as are their question weights and pinned questions, and can be edited there if the project lets them.
 
 ### Dynamic component
 
@@ -37,12 +37,12 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   import { EntityCard } from '#lib/dynamic-components/entityCard/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
+  import { entityContents } from '#lib/utils/entityDetails.ts';
   import { getAllianceSummary } from '#lib/utils/getAllianceSummary.ts';
   import { findCandidateNominations, findOrganizationNominations } from '#lib/utils/matches.ts';
   import { EntityChildren, EntityInfo, EntityOpinions } from './';
   import type { EntityDetailsContent, ParentEntityDetailsContent } from '@openvaa/app-shared';
   import type { AnyQuestionVariant } from '@openvaa/data';
-  import type { AnswerState, QuestionWeightState } from '#lib/contexts/voter/index.ts';
   import type { VoterContext } from '#lib/contexts/voter/voterContext.type.ts';
   import type { EntityDetailsProps } from './EntityDetails.type';
 
@@ -52,42 +52,18 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 
   const ctx = getAppContext();
   const { appType, track, t } = ctx;
-  // appSettings is a reactive accessor — read via ctx.X, never destructure.
-  const appSettings = $derived(ctx.appSettings);
   // appType is determined at app boot and does not change at runtime; we read it once at init to decide whether voter context is available.
-  // `answers` and `questionWeights` are consumed in the template so they must be in the reactive graph — declare with $state. Both are stable state objects whose members read reactive state.
-  let voterContext: VoterContext | undefined;
-  let answers: AnswerState | undefined = $state(undefined);
-  let questionWeights: QuestionWeightState | undefined = $state(undefined);
-  if (appType.current === 'voter') {
-    voterContext = getVoterContext();
-    answers = voterContext.answers;
-    questionWeights = voterContext.questionWeights;
-  }
+  const voterContext: VoterContext | undefined = appType.current === 'voter' ? getVoterContext() : undefined;
 
   type ContentTab = { id: EntityDetailsContent | ParentEntityDetailsContent; label: string };
 
   let activeTab = $state<string>();
 
-  let contentTabs: Array<ContentTab> = $derived.by(() => {
-    const { entity: nakedEntity } = unwrapEntity(entity);
-    // cardContents.alliance / entityDetails.contents.alliance are typed as optional in @openvaa/app-shared, so the indexed access can yield `undefined` when the alliance entry is missing from the active settings.
-    // The `!tabs?.length` guard already handles undefined at runtime.
-    let tabs: Array<EntityDetailsContent | ParentEntityDetailsContent> | undefined =
-      appSettings.entityDetails.contents[nakedEntity.type as keyof AppSettings['entityDetails']['contents']];
-    if (!tabs?.length)
-      tabs =
-        nakedEntity.type === 'alliance'
-          ? ['info', 'children']
-          : nakedEntity.type === 'organization'
-            ? ['info', 'opinions', 'children']
-            : ['info', 'opinions'];
-    if (excludeTabs.length) {
-      tabs = tabs.filter((tab) => !excludeTabs.includes(tab));
-      if (!tabs.length) tabs = ['info', 'opinions'];
-    }
-    return tabs.map((tab) => ({ id: tab, label: t(`entityDetails.tabs.${tab}`) }));
-  });
+  const contentTabs: Array<ContentTab> = $derived(
+    entityContents({ appSettings: ctx.appSettings, entityType: unwrapEntity(entity).entity.type, excludeTabs }).map(
+      (id) => ({ id, label: t(`entityDetails.tabs.${id}`) })
+    )
+  );
 
   // `Tabs` shows the first tab when `activeTab` matches none, e.g. after the drawer swaps to an entity without that tab.
   const activeContent = $derived(contentTabs[activeTabIndex(contentTabs, activeTab)]?.id);
@@ -164,7 +140,13 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
       <div data-testid="voter-entity-detail-info"><EntityInfo {entity} questions={infoQuestions} {linkParent} /></div>
     {:else if activeContent === 'opinions'}
       <div data-testid="voter-entity-detail-opinions">
-        <EntityOpinions {entity} questions={opinionQuestions} {answers} {questionWeights} />
+        <EntityOpinions
+          {entity}
+          questions={opinionQuestions}
+          answers={voterContext?.answers}
+          questionWeights={voterContext?.questionWeights}
+          pinnedQuestions={voterContext?.pinnedQuestions}
+          editable={voterContext?.voterTools.editInEntityDetails} />
       </div>
     {:else if activeContent === 'children'}
       <div data-testid="voter-entity-detail-children">

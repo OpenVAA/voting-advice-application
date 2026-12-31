@@ -1,5 +1,6 @@
 import type { NumberQuestion } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { Answerer } from './answerer';
 
 export type NumberScaleInputProps = SvelteHTMLElements['div'] & {
   /**
@@ -15,17 +16,17 @@ export type NumberScaleInputProps = SvelteHTMLElements['div'] & {
    */
   value?: number | null;
   /**
-   * The other entity's numeric answer in `display` mode. @default undefined
+   * The answers of others to mark on the scale, in either mode. @default undefined
    */
-  otherValue?: number | null;
+  compare?: Array<Answerer & { value: number }>;
   /**
-   * The label for the other entity's answer in `display` mode. Be sure to supply this if `otherValue` is supplied.
+   * `'compact'` draws the slider's track as the thin line of the display mode. A comparison does so in either size. @default 'default'
    */
-  otherLabel?: string;
+  size?: 'default' | 'compact';
   /**
-   * Set to `true` if using the component on a dark (`base-300`) background. @default false
+   * The colour of the background the component stands on. @default 'base-100'
    */
-  onShadedBg?: boolean;
+  background?: 'base-100' | 'base-200' | 'base-300';
   /**
    * Triggered when the voter releases the slider or steps it with the keyboard — fired on the `change` event only, never per drag pixel. The `value` is routed through `question.ensureValue`.
    */

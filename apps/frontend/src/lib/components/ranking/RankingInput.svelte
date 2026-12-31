@@ -324,10 +324,9 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     {#if showDelete}
       <Button
         type="button"
-        class="mt-md !w-auto"
+        class="mt-md"
         variant="normal"
         icon="close"
-        iconPos="left"
         text={t('questions.remove')}
         {disabled}
         data-testid="ranking-delete"

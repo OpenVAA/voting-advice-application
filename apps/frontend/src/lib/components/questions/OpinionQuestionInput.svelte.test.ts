@@ -1,7 +1,7 @@
 /**
  * `OpinionQuestionInput` with a ranking question and with a multiple-choice question.
  *
- * A ranking is not a set of checkbox selections: the ranking branch renders the ranking input with the question's choices and effective bounds, keeps the in-progress ranking per question across an answer the parent clears, and sets the bound `valid` from the class's `isAnswered` before every `onChange`, which the voter layout reads in the same call stack. Its `focus` moves to the ranking input. In display mode the two rankings are compared side by side, or the one there is shown, headed by whose it is when `otherLabel` is given.
+ * A ranking is not a set of checkbox selections: the ranking branch renders the ranking input with the question's choices and effective bounds, keeps the in-progress ranking per question across an answer the parent clears, and sets the bound `valid` from the class's `isAnswered` before every `onChange`, which the voter layout reads in the same call stack. Its `focus` moves to the ranking input. In display mode the two rankings are compared side by side, or the one there is shown, headed by whose it is in a comparison.
  *
  * A ranking question's range labels, from its custom data, reach the ranking views in both modes.
  *
@@ -25,7 +25,9 @@ import {
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import BoundValidHarness from './__tests__/BoundValidHarness.svelte';
+import { entityStub } from './__tests__/entityStub';
 import {
   displayLabels,
   poolButton,
@@ -35,6 +37,8 @@ import {
 } from '../ranking/__tests__/rankingTestHarness.svelte';
 import type { Answer, AnyQuestionVariant } from '@openvaa/data';
 import type { OpinionQuestionInputProps } from './OpinionQuestionInput.type';
+
+installResizeObserver();
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
@@ -111,7 +115,7 @@ function mountHarness(initial: {
 }
 
 /** Mount a ranking question in display mode with the given answers. */
-function mountDisplay(props: { answer?: Answer | null; otherAnswer?: Answer | null; otherLabel?: string }): void {
+function mountDisplay(props: Pick<OpinionQuestionInputProps, 'answer' | 'compare'>): void {
   component = mount(OpinionQuestionInput, {
     target: mountTarget(),
     props: { question: rankingQuestion(), mode: 'display', ...props }
@@ -210,13 +214,16 @@ describe('OpinionQuestionInput with a ranking question', () => {
     expect(target.querySelector('button')).toBeNull();
   });
 
-  it('shows no heading over the one ranking without otherLabel', () => {
+  it('shows no heading over the one ranking outside a comparison', () => {
     mountHarness({ question: rankingQuestion(), answer: { value: ['b'] }, mode: 'display' });
     expect(target.querySelector('[data-testid="opinion-ranking-heading"]')).toBeNull();
   });
 
   it('shows the other ranking beside the answer in display mode when both are there', () => {
-    mountDisplay({ answer: { value: ['b'] }, otherAnswer: { value: ['c', 'a'] }, otherLabel: 'Other' });
+    mountDisplay({
+      answer: { value: ['b'] },
+      compare: [{ entity: entityStub('Other'), answer: { value: ['c', 'a'] } }]
+    });
     const table = target.querySelector<HTMLTableElement>('[data-testid="ranking-compare"]');
     expect(table).not.toBeNull();
     expect(table!.caption?.textContent?.trim()).toBe('Ranking');
@@ -226,8 +233,8 @@ describe('OpinionQuestionInput with a ranking question', () => {
     expect(target.querySelector('[data-testid="opinion-ranking-heading"]')).toBeNull();
   });
 
-  it('heads the answer as yours when it is the one ranking there and otherLabel is given', () => {
-    mountDisplay({ answer: { value: ['b'] }, otherAnswer: null, otherLabel: 'Other' });
+  it('heads the answer as yours when it is the one ranking there in a comparison', () => {
+    mountDisplay({ answer: { value: ['b'] }, compare: [{ entity: entityStub('Other'), answer: null }] });
     expect(target.querySelector('[data-testid="opinion-ranking-heading"]')?.textContent?.trim()).toBe(
       'questions.answers.yourAnswer'
     );
@@ -235,8 +242,11 @@ describe('OpinionQuestionInput with a ranking question', () => {
     expect(target.querySelector('[data-testid="ranking-compare"]')).toBeNull();
   });
 
-  it('heads the other ranking with otherLabel when it is the one ranking there', () => {
-    mountDisplay({ answer: { value: ['gone'] }, otherAnswer: { value: ['c', 'a'] }, otherLabel: 'Other' });
+  it('heads the other ranking by whose it is when it is the one ranking there', () => {
+    mountDisplay({
+      answer: { value: ['gone'] },
+      compare: [{ entity: entityStub('Other'), answer: { value: ['c', 'a'] } }]
+    });
     expect(target.querySelector('[data-testid="opinion-ranking-heading"]')?.textContent?.trim()).toBe('Other');
     expect(displayLabels(target)).toEqual(['C', 'A']);
     expect(target.querySelector('[data-testid="ranking-compare"]')).toBeNull();
@@ -358,13 +368,55 @@ describe('OpinionQuestionInput with a ranking question with range labels', () =>
         question: labelledQuestion(),
         mode: 'display',
         answer: { value: ['a', 'b'] },
-        otherAnswer: { value: ['b'] },
-        otherLabel: 'TP'
+        compare: [{ entity: entityStub('TP'), answer: { value: ['b'] } }]
       }
     });
     flushSync();
     expect(text('ranking-compare-range-top')).toBe(RANGE.top);
     expect(text('ranking-compare-range-bottom')).toBe(RANGE.bottom);
+  });
+});
+
+describe('OpinionQuestionInput with the answers of others', () => {
+  function markers(): Array<[string | undefined, string | undefined]> {
+    return [...target.querySelectorAll<HTMLElement>('[data-testid="entity-selected-answer"]')].map((marker) => [
+      marker.textContent?.trim(),
+      marker.closest('label')?.querySelector('input')?.value
+    ]);
+  }
+
+  function render(question: AnyQuestionVariant, ...answers: Array<unknown>): void {
+    component = mount(OpinionQuestionInput, {
+      target: mountTarget(),
+      props: {
+        question,
+        mode: 'display',
+        compare: answers.map((value, i) => ({
+          entity: entityStub(`P${i}`),
+          answer: value === undefined ? null : { value }
+        }))
+      }
+    });
+    flushSync();
+  }
+
+  it('marks each on the choice picked, counting an answer the question does not accept as none', () => {
+    const question = new MultipleChoiceCategoricalQuestion({
+      data: {
+        id: 'question-compared',
+        type: QUESTION_TYPE.MultipleChoiceCategorical,
+        name: 'Compared',
+        categoryId: 'X',
+        choices: CHOICES
+      },
+      root
+    });
+    render(question, ['a', 'b'], undefined, ['gone'], ['b']);
+    expect(markers()).toEqual([
+      ['P0', 'a'],
+      ['P0', 'b'],
+      ['P3', 'b']
+    ]);
   });
 });
 

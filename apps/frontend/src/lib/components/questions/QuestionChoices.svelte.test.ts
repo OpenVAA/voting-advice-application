@@ -1,7 +1,7 @@
 /**
  * `QuestionChoices` — the class set on each choice input, per branch.
  *
- * In `display` mode an option that neither the voter nor the entity picked is drawn as a small dot, and the entity's answer, when the voter did not pick it, as a filled dot inside a ring. Both are class sets applied through `cn`, so these cases assert the final class set of each input.
+ * In `display` mode an option that the voter did not pick is drawn as a small dot, and in a comparison or a compact question to answer as a small open circle, a class set applied through `cn`, so these cases assert the final class set of each input. The answers of others are markers beside the inputs.
  *
  * `cn` merges, so the dot's classes replace the base sizes rather than sitting alongside them: a dimmed input carries `h-16` and not `h-32`.
  *
@@ -12,6 +12,7 @@ import { DataRoot, MultipleChoiceCategoricalQuestion, OBJECT_TYPE, QUESTION_TYPE
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { entityStub } from './__tests__/entityStub';
 import type { QuestionChoicesProps } from './QuestionChoices.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -34,12 +35,26 @@ const QuestionChoices = (await import('./QuestionChoices.svelte')).default;
 const FULL_SIZE = ['h-32', 'w-32', 'outline-4'] as const;
 /** The tokens the dimmed branch must carry. */
 const DIMMED = ['m-8', 'h-16', 'w-16', 'border-none', 'bg-(--line-bg)', 'outline-2'] as const;
-/** The tokens the entity's answer must carry, which take effect only while the input is disabled and unchecked. */
-const ENTITY_PICKED = [
-  'disabled:not-checked:border-neutral',
-  'disabled:not-checked:bg-neutral',
-  'disabled:not-checked:shadow-[inset_0_0_0_4px_var(--color-base-100)]'
+/** The tokens of an unpicked choice that can be picked, where such are drawn small. */
+const OPEN_CIRCLE = [
+  'm-8',
+  'h-16',
+  'w-16',
+  'border-lg',
+  'border-solid',
+  'border-secondary',
+  'bg-base-100',
+  'outline-base-100',
+  'group-hover/choice:bg-primary',
+  'outline-2'
 ] as const;
+/** The tokens an open circle must not carry: the full size's and the dot's look. */
+const NOT_OPEN_CIRCLE = [...FULL_SIZE, 'border-none', 'bg-(--line-bg)', 'outline-(--radio-bg)'] as const;
+
+/** Someone else's answer. */
+function other(name: string, ...selectedIds: Array<string>): NonNullable<QuestionChoicesProps['compare']>[number] {
+  return { entity: entityStub(name), selectedIds };
+}
 
 /**
  * A question fixture.
@@ -95,24 +110,39 @@ function expectClasses(
   for (const token of absent) expect(classes, `expected NO ${token} on ${element.value}`).not.toContain(token);
 }
 
+/** The initials of those marked at the choice, in document order. */
+function markersAt(value: string): Array<string | undefined> {
+  return [...input(value).closest('label')!.querySelectorAll('[data-testid="entity-selected-answer"]')].map((marker) =>
+    marker.textContent?.trim()
+  );
+}
+
+/** The element that says whose answer the choice at `index` is. */
+function answererAt(value: string): HTMLElement | null {
+  const id = input(value).getAttribute('aria-describedby');
+  return id ? document.getElementById(id) : null;
+}
+
 afterEach(() => {
   for (const stop of teardown.reverse()) stop();
   teardown = [];
 });
 
 describe('QuestionChoices — display mode, single choice', () => {
-  it('case 1: dims only the option neither the voter nor the entity selected', () => {
-    mountSubject({ mode: 'display', selectedId: 'A', otherSelected: 'B', otherLabel: 'Candidate' });
+  it("case 1: draws every option but the voter's as a dot, and marks the other's", () => {
+    mountSubject({ mode: 'display', selectedId: 'A', compare: [other('Candidate', 'B')] });
 
-    expectClasses(input('A'), { present: FULL_SIZE, absent: [...DIMMED, ...ENTITY_PICKED] });
+    expectClasses(input('A'), { present: FULL_SIZE, absent: DIMMED });
 
-    expectClasses(input('B'), { present: [...FULL_SIZE, ...ENTITY_PICKED], absent: DIMMED });
+    expectClasses(input('B'), { present: DIMMED, absent: FULL_SIZE });
+    expect(markersAt('B')).toEqual(['C']);
 
-    expectClasses(input('C'), { present: DIMMED, absent: [...FULL_SIZE, ...ENTITY_PICKED] });
+    expectClasses(input('C'), { present: DIMMED, absent: FULL_SIZE });
+    expect(markersAt('C')).toEqual([]);
   });
 
   it('labels an option both sides picked with the one message naming both', () => {
-    mountSubject({ mode: 'display', selectedId: 'A', otherSelected: 'A', otherLabel: 'Candidate' });
+    mountSubject({ mode: 'display', selectedId: 'A', compare: [other('Candidate', 'A')] });
 
     expect(target.textContent).toContain('questions.answers.yourAndOtherAnswer');
     expect(target.textContent).not.toContain('&');
@@ -120,13 +150,13 @@ describe('QuestionChoices — display mode, single choice', () => {
 
   it('case 3: dims EVERY option when nothing at all is selected', () => {
     // Pins that the dimming predicate carries no "something is selected" guard. That is exactly what distinguishes it from the neighbouring `sr-only` predicate, which DOES carry one — with nothing selected the labels stay visible but every option is still dimmed. Merging the two would be a behaviour change, and this case is what catches it.
-    mountSubject({ mode: 'display', selectedId: null, otherSelected: null });
+    mountSubject({ mode: 'display', selectedId: null });
 
     for (const id of ['A', 'B', 'C']) expectClasses(input(id), { present: DIMMED, absent: FULL_SIZE });
   });
 
   it('case 5: the dimmed const OVERRIDES the base sizes rather than being added alongside them', () => {
-    mountSubject({ mode: 'display', selectedId: 'A', otherSelected: 'B', otherLabel: 'Candidate' });
+    mountSubject({ mode: 'display', selectedId: 'A', compare: [other('Candidate', 'B')] });
 
     const classes = [...input('C').classList];
     expect(classes).toContain('h-16');
@@ -139,7 +169,7 @@ describe('QuestionChoices — display mode, single choice', () => {
 
   it('keeps the base border WIDTH alongside the dimmed border STYLE, as the scoped rule did', () => {
     // Different CSS properties, so the merge must keep both. If a future merge-configuration change ever collapsed these into one group, the dot would lose its `border-none` or its width silently.
-    mountSubject({ mode: 'display', selectedId: 'A', otherSelected: 'B', otherLabel: 'Candidate' });
+    mountSubject({ mode: 'display', selectedId: 'A', compare: [other('Candidate', 'B')] });
 
     const classes = [...input('C').classList];
     expect(classes).toContain('border-lg');
@@ -158,18 +188,111 @@ describe('QuestionChoices — answer mode', () => {
   });
 });
 
+describe('QuestionChoices — a comparison', () => {
+  const compare = [other('Ann Berg', 'B'), other('Carl Dahl', 'B'), other('Eva Frost', 'A')];
+
+  it('takes an answer, with the others described on their choices', async () => {
+    mountSubject({ mode: 'answer', selectedId: 'A', compare });
+
+    expect(markersAt('A')).toEqual(['EF']);
+    expect(markersAt('B')).toEqual(['AB', 'CD']);
+    expect(answererAt('A')?.textContent?.trim()).toBe('Eva Frost');
+    expect(answererAt('B')?.textContent?.trim()).toBe('Ann Berg, Carl Dahl');
+    expect(input('C').hasAttribute('aria-describedby')).toBe(false);
+    expectClasses(input('A'), { present: FULL_SIZE, absent: DIMMED });
+    for (const id of ['B', 'C']) expectClasses(input(id), { present: OPEN_CIRCLE, absent: NOT_OPEN_CIRCLE });
+    await expectNoAxeViolations(target);
+  });
+
+  it('shows the keyboard focus on the first marker over a choice the voter did not pick', () => {
+    mountSubject({ mode: 'answer', selectedId: 'A', compare });
+
+    function drawFocus(value: string): Array<boolean> {
+      return [...input(value).closest('label')!.querySelectorAll('[data-testid="entity-selected-answer"]')].map(
+        (marker) => marker.classList.contains('group-has-[input:focus-visible]/choice:outline-2')
+      );
+    }
+    expect(drawFocus('A')).toEqual([false]);
+    expect(drawFocus('B')).toEqual([true, false]);
+  });
+
+  it('picks the choice under a marker that is pressed', () => {
+    const onChange = vi.fn();
+    mountSubject({ mode: 'answer', selectedId: 'A', compare, onChange });
+
+    input('B').closest('label')!.querySelector<HTMLElement>('[data-testid="entity-selected-answer"]')!.click();
+    flushSync();
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ value: 'B' }));
+  });
+
+  it('names every choice in display mode, and none visibly with `showNames` off', () => {
+    function isVisible(id: string): boolean {
+      return !input(id).closest('label')!.querySelector('div')!.classList.contains('sr-only');
+    }
+
+    mountSubject({ mode: 'display', selectedId: 'A', compare });
+    expect(['A', 'B', 'C'].map(isVisible)).toEqual([true, true, true]);
+
+    mountSubject({ mode: 'display', selectedId: 'A', compare, showNames: false });
+    expect(['A', 'B', 'C'].map(isVisible)).toEqual([false, false, false]);
+    expect(input('B').closest('label')!.textContent).toContain('Choice B');
+  });
+
+  it('keeps the names of a list with `showNames` off', () => {
+    mountSubject({
+      question: question(OBJECT_TYPE.SingleChoiceCategoricalQuestion),
+      mode: 'display',
+      selectedId: 'A',
+      compare,
+      showNames: false
+    });
+    expect(input('B').closest('label')!.querySelector('div')!.classList).not.toContain('sr-only');
+  });
+});
+
+describe('QuestionChoices — size and background', () => {
+  it('draws the unpicked choices of a compact question as open circles in answer mode', () => {
+    mountSubject({ mode: 'answer', selectedId: 'A', size: 'compact' });
+    expectClasses(input('A'), { present: FULL_SIZE, absent: DIMMED });
+    expectClasses(input('B'), { present: OPEN_CIRCLE, absent: NOT_OPEN_CIRCLE });
+  });
+
+  it('draws the unpicked checkboxes of a compact question as open squares in answer mode', () => {
+    mountSubject({
+      question: question(OBJECT_TYPE.MultipleChoiceCategoricalQuestion),
+      mode: 'answer',
+      selectedIds: ['A'],
+      size: 'compact'
+    });
+    expectClasses(input('A'), { present: FULL_SIZE, absent: DIMMED });
+    expectClasses(input('B'), { present: [...OPEN_CIRCLE, 'rounded-sm'], absent: NOT_OPEN_CIRCLE });
+  });
+
+  it.each([
+    [undefined, 'base-100', 'base-200'],
+    ['base-200', 'base-200', 'base-100'],
+    ['base-300', 'base-300', 'base-100']
+  ] as const)('takes the colours of a background given as %s', (given, background, line) => {
+    mountSubject({ background: given });
+    const { style } = target.querySelector('fieldset')!;
+    expect(style.getPropertyValue('--radio-bg')).toBe(`var(--color-${background})`);
+    expect(style.getPropertyValue('--line-bg')).toBe(`var(--color-${line})`);
+  });
+});
+
 describe('QuestionChoices — display mode, multiple choice', () => {
   it('case 4: dims an unselected checkbox and gives it rounded-sm, leaving selected ones full size', () => {
     mountSubject({
       question: question(OBJECT_TYPE.MultipleChoiceCategoricalQuestion),
       mode: 'display',
       selectedIds: ['A'],
-      otherSelectedIds: ['B'],
-      otherLabel: 'Candidate'
+      compare: [other('Candidate', 'B')]
     });
 
-    expectClasses(input('A'), { present: FULL_SIZE, absent: [...DIMMED, ...ENTITY_PICKED] });
-    expectClasses(input('B'), { present: [...FULL_SIZE, ...ENTITY_PICKED], absent: DIMMED });
+    expectClasses(input('A'), { present: FULL_SIZE, absent: DIMMED });
+    expectClasses(input('B'), { present: [...DIMMED, 'rounded-sm'], absent: FULL_SIZE });
+    expect(markersAt('B')).toEqual(['C']);
 
     expectClasses(input('C'), { present: [...DIMMED, 'rounded-sm'], absent: FULL_SIZE });
   });
@@ -247,29 +370,35 @@ describe('QuestionChoices — the layout of a scale', () => {
     return { ...question(OBJECT_TYPE.SingleChoiceOrdinalQuestion), choices } as QuestionChoicesProps['question'];
   }
 
-  /** The layout the fieldset's classes give: below the breakpoint, and from it up. */
-  function layoutOf(): { phone: string; wide: string } {
+  /** The layout the fieldset's classes give: in a container narrower than 33rem, and from that up. */
+  function layoutOf(): { narrow: string; wide: string } {
     const classes = [...target.querySelector('fieldset')!.classList];
-    const phone = classes.includes('auto-rows-fr') ? 'column' : 'row';
-    return { phone, wide: classes.includes('match-w-xl:auto-cols-fr') ? 'row' : phone };
+    const narrow = classes.includes('auto-rows-fr') ? 'column' : 'row';
+    return { narrow, wide: classes.includes('@choices:auto-cols-fr') ? 'row' : narrow };
   }
 
   it.each(['answer', 'display'] as const)('is a row at every width up to five choices in %s mode', (mode) => {
     mountSubject({ question: scale(5), mode });
-    expect(layoutOf()).toEqual({ phone: 'row', wide: 'row' });
+    expect(layoutOf()).toEqual({ narrow: 'row', wide: 'row' });
   });
 
-  it.each(['answer', 'display'] as const)('is a column on a phone above five choices in %s mode', (mode) => {
+  it.each(['answer', 'display'] as const)('is a column in a narrow container above five choices in %s mode', (mode) => {
     mountSubject({ question: scale(6), mode });
-    expect(layoutOf()).toEqual({ phone: 'column', wide: 'row' });
+    expect(target.querySelector('fieldset')!.parentElement!.classList).toContain('@container');
+    expect(layoutOf()).toEqual({ narrow: 'column', wide: 'row' });
     expect(target.querySelectorAll('input')).toHaveLength(6);
+  });
+
+  it('is a column at every width above five choices in a comparison', () => {
+    mountSubject({ question: scale(6), compare: [other('Ann Berg', '1')] });
+    expect(layoutOf()).toEqual({ narrow: 'column', wide: 'column' });
   });
 
   it('follows an explicit variant at every width', () => {
     mountSubject({ question: scale(7), variant: 'horizontal' });
-    expect(layoutOf()).toEqual({ phone: 'row', wide: 'row' });
+    expect(layoutOf()).toEqual({ narrow: 'row', wide: 'row' });
     mountSubject({ question: scale(7), variant: 'vertical' });
-    expect(layoutOf()).toEqual({ phone: 'column', wide: 'column' });
+    expect(layoutOf()).toEqual({ narrow: 'column', wide: 'column' });
   });
 });
 
@@ -331,7 +460,7 @@ describe('QuestionChoices — the radiogroup and its callbacks', () => {
   });
 
   it('is a plain group in display mode', () => {
-    mountSubject({ question: fourChoices(), mode: 'display', selectedId: 'A', otherSelected: 'B', otherLabel: 'X' });
+    mountSubject({ question: fourChoices(), mode: 'display', selectedId: 'A', compare: [other('X', 'B')] });
     expect(target.querySelector('fieldset')?.hasAttribute('role')).toBe(false);
   });
 
@@ -476,5 +605,15 @@ describe('QuestionChoices — the radiogroup and its callbacks', () => {
   it('has no axe violations in answer mode', async () => {
     mountWithSpies({ selectedId: 'B' });
     await expectNoAxeViolations(target);
+  });
+});
+
+describe('the same question twice on the page', () => {
+  it('has its answer checked in both', () => {
+    mountSubject({ mode: 'display', selectedId: 'A' });
+    const first = input('A');
+    mountSubject({ mode: 'display', selectedId: 'B' });
+    expect(input('B').checked).toBe(true);
+    expect(first.checked).toBe(true);
   });
 });
