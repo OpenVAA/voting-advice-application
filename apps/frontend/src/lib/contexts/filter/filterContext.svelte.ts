@@ -30,6 +30,7 @@ class FilterContextProvider implements FilterContext {
   #version = $state(0);
   readonly #entityFilters: InitFilterContextArgs['entityFilters'];
   readonly #currentEntityType: InitFilterContextArgs['currentEntityType'];
+  readonly #electionId: InitFilterContextArgs['electionId'];
 
   // The active FilterGroup, derived from the URL scope tuple (reactive projection in a `$derived` field). `void this.#version` is the version-bridge defensive edge: it ensures a $derived that reads ONLY filterGroup still re-runs on filter mutation.
   // We use `parseParams(page)` (matching the voterContext paramState analog) so the persistent `?electionId=` search param and the route-side `entityTab` key are merged transparently. When `currentEntityType` is injected (production path), prefer it over the URL-derived plural so the results route need not force-fill `entityTab` into the URL; fall back to the URL scope when absent.
@@ -38,7 +39,7 @@ class FilterContextProvider implements FilterContext {
     const tree = this.#entityFilters();
     const params = parseParams(page);
     const electionIdRaw = params.electionId;
-    const electionId = Array.isArray(electionIdRaw) ? electionIdRaw[0] : electionIdRaw;
+    const electionId = this.#electionId?.() ?? (Array.isArray(electionIdRaw) ? electionIdRaw[0] : electionIdRaw);
     let entityType = this.#currentEntityType?.();
     if (!entityType) {
       const pluralRaw = params.entityTab;
@@ -48,9 +49,10 @@ class FilterContextProvider implements FilterContext {
     return tree?.[electionId]?.[entityType];
   });
 
-  constructor({ entityFilters, currentEntityType }: InitFilterContextArgs) {
+  constructor({ entityFilters, currentEntityType, electionId }: InitFilterContextArgs) {
     this.#entityFilters = entityFilters;
     this.#currentEntityType = currentEntityType;
+    this.#electionId = electionId;
 
     // sanctioned exception — constructor `$effect` is legal ONLY because `initFilterContext()` runs during component init (an effect context). Bridge: attach an onChange handler to the active FilterGroup. The $effect re-runs when #filterGroup changes (scope change), so the cleanup detaches the handler from the old group before the new one is attached.
     $effect(() => {

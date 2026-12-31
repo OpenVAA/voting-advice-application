@@ -46,6 +46,7 @@ import {
 import { toDataObject } from '../utils/toDataObject';
 import { withinFeatures } from '../utils/withinFeatures';
 import type { LocalizedChoice, StoredImage, StoredSettings, ThemeInput } from '@openvaa/app-shared';
+import type { Id } from '@openvaa/core';
 import type {
   AnyEntityVariantData,
   AnyNominationVariantPublicData,
@@ -55,6 +56,7 @@ import type {
   ConstituencyGroupData,
   DataObjectData,
   ElectionData,
+  EntityType,
   Image,
   QuestionCategoryData
 } from '@openvaa/data';
@@ -230,6 +232,26 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
 
   getNominationCounts(): DPReturnType<'nominationCounts'> {
     return this._getNominationCounts();
+  }
+
+  async getNominationPlaces({
+    entityType,
+    entityId
+  }: {
+    entityType: EntityType;
+    entityId: Id;
+  }): DPReturnType<'nominationPlaces'> {
+    const { data, error } = await this.scopedFrom('nominations')
+      .select('id, election_id, constituency_id')
+      .eq(`${entityType}_id` as 'candidate_id', entityId)
+      .eq('confirmed', true)
+      .order('id');
+    if (error) throw new Error(`getNominationPlaces: ${error.message}`);
+    return data.map((row) => ({
+      nominationId: row.id,
+      electionId: row.election_id,
+      constituencyId: row.constituency_id
+    }));
   }
 
   getEntityData(options?: GetEntitiesOptions): DPReturnType<'entities'> {

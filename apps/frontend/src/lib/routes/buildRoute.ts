@@ -2,6 +2,7 @@ import { removeDuplicates } from '@openvaa/data';
 import qs from 'qs';
 import { localizeHref } from '#lib/i18n/routing.ts';
 import { resolve } from '$app/paths';
+import { withShortIds } from './addressIds';
 import { filterPersistent } from './filterPersistent';
 import { isRouteParam } from './params';
 import { parseParams } from './parseParams';
@@ -64,7 +65,7 @@ export function buildRoute(options: RouteOptions, current?: BuildRouteCurrent): 
 
   // Build url reason: SvelteKit's `resolve` typings demand a literal route-id and a params record narrowed to that route. We assemble both dynamically from the generic ROUTE map at runtime, so the literal-type contract cannot be honored structurally — `as any` is the documented escape hatch for this pattern.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let url = rootPath(resolve(routeId as any, flattenParams(routeParams) as any));
+  let url = rootPath(resolve(routeId as any, flattenParams(withShortIds(routeParams)) as any));
   if (Object.keys(searchParams).length) url += `?${qs.stringify(searchParams, { encodeValuesOnly: true })}`;
 
   // The project's routing adds the locale prefix

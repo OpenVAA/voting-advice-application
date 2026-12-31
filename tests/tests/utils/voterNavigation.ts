@@ -80,8 +80,9 @@ const LOCALE = '(?:/[a-z]{2})?';
 const STAGE_PATH: Record<VoterStage, RegExp> = {
   home: new RegExp(`^${LOCALE}/?$`),
   intro: new RegExp(`^${LOCALE}/intro/?$`),
-  elections: new RegExp(`^${LOCALE}/elections/?$`),
-  constituencies: new RegExp(`^${LOCALE}/constituencies/?$`),
+  // A picker stands in for the wanted view at that view's address.
+  elections: /^/,
+  constituencies: /^/,
   'answer-saving': new RegExp(`^${LOCALE}/questions(?:/|$)`),
   'questions-intro': new RegExp(`^${LOCALE}/questions/?$`),
   'category-intro': new RegExp(`^${LOCALE}/questions/category/[^/]+/?$`),

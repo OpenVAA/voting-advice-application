@@ -20,7 +20,7 @@
 <script lang="ts">
   import '../app.css';
   import { log, staticSettings } from '@openvaa/app-shared';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { MaintenancePage } from '#layouts/main/index.ts';
   import { isValidResult } from '#lib/api/utils/isValidResult.ts';
   import { settleLogoutDeadline } from '#lib/auth/logoutDeadline.ts';
@@ -156,6 +156,18 @@
   // Valid data needs nothing else here: its consumers read it from `page.data`.
   //
   // IMPORTANT: mutate the DataRoot via `setDataRoot(updater)` (the encapsulated non-reactive write path on the rune-native DataContext class) rather than the `dataRoot` reactive form. `dataRoot.update(() => provide*(...))` inside a `$effect` creates an infinite reactive loop in Svelte 5: reading `.current` takes a dependency on the dataContext `version` $state, and `DataRoot.update()` notifies subscribers (bumping `version`) — retriggering the effect. `setDataRoot` runs the mutation inside `untrack`, so this effect takes no dependency on the version counter.
+  // The first data is provided before the first render, on the server too, so that a view that depends on the elections is drawn at once and the browser's first render agrees with the server's.
+  untrack(() => {
+    if ('error' in validity) return;
+    const { electionData, constituencyData } = validity;
+    setDataRoot((dr) => {
+      dr.update(() => {
+        dr.provideElectionData(electionData);
+        dr.provideConstituencyData(constituencyData);
+      });
+    });
+  });
+
   $effect(() => {
     if ('error' in validity) return;
     // Snapshot validity fields inside the effect's tracked scope (so the effect re-runs when they change); the write itself is untracked inside setDataRoot.

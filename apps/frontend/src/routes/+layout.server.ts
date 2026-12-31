@@ -38,6 +38,7 @@
 
 import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
+import { parseSelectionCookie, SELECTION_COOKIE } from '#lib/contexts/voter/selectionCookie.ts';
 import { analyticsProjection } from '#lib/server/analytics/env.ts';
 import type { UniversalCookie } from '#lib/api/dataProvider.ts';
 
@@ -55,6 +56,7 @@ export function load({ cookies, locals, params }) {
     supabaseCookies,
     analytics: locals.hostClass === 'deployment' ? INACTIVE_PROJECTION : analyticsProjection,
     localeRouting: locals.localeRouting,
-    projectId: locals.projectId ?? null
+    projectId: locals.projectId ?? null,
+    voterSelection: parseSelectionCookie(requestCookies.find(({ name }) => name === SELECTION_COOKIE)?.value)
   };
 }

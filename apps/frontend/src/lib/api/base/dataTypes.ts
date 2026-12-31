@@ -15,6 +15,9 @@ import type { AppCustomization } from '#lib/contexts/app/index.ts';
 /**
  * The number of confirmed, published nominations of one entity type in one constituency of one election round.
  */
+/** Where a candidate or a party is nominated: one confirmed, published nomination. */
+export type NominationPlace = { nominationId: Id; electionId: Id; constituencyId: Id };
+
 export type NominationCount = {
   /**
    * The election the nominations are for.
@@ -54,6 +57,7 @@ export type DPDataType = {
     entities: Array<AnyEntityVariantData>;
   };
   nominationCounts: Array<NominationCount>;
+  nominationPlaces: Array<NominationPlace>;
   entities: Array<AnyEntityVariantData>;
   questions: {
     categories: Array<QuestionCategoryData>;

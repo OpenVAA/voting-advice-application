@@ -1,35 +1,16 @@
 /**
- * - Check if the nominations route is available
- * - Load the data used by the route
+ * Load the data used by the route.
  */
 
-import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
-import { redirect } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { buildRoute, researchParamsOf } from '#lib/routes/index.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
-import { mergeInitialAppSettings } from '#lib/utils/settings.ts';
 
-export async function load({ parent, fetch, untrack, url }) {
+export async function load({ parent, fetch }) {
   const lang = getLocale();
 
-  // 1. Check if the nominations route is available
-  const { appSettingsData, supabaseClient, projectId } = await parent();
-  const appSettings = mergeInitialAppSettings(staticSettings, dynamicSettings, await appSettingsData);
-  if (!appSettings.entities.showAllNominations) {
-    redirect(
-      307,
-      buildRoute({
-        route: 'Home',
-        locale: lang,
-        // The research parameters are read after the navigation ends, so the redirect carries them. They are read untracked, so that this load does not rerun when the search changes.
-        ...untrack(() => researchParamsOf(url.searchParams))
-      })
-    );
-  }
+  const { supabaseClient, projectId } = await parent();
 
-  // 2. Load the data used by the route
   const dataProvider = createDataProvider({ fetch, client: supabaseClient, projectId: projectOfLoad(projectId) });
   return {
     // Both promises below are returned UNAWAITED on purpose: they stream, and SvelteKit resolves them after this load returns. That is safe under per-request instancing because the promise captures THIS request's own adapter, which nothing else can rebind; do not "fix" it by awaiting.

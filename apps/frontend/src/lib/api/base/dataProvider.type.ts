@@ -1,4 +1,6 @@
 import type { StoredSettings } from '@openvaa/app-shared';
+import type { Id } from '@openvaa/core';
+import type { EntityType } from '@openvaa/data';
 import type { StoredProjectLocales } from '#lib/i18n/projectLocales.ts';
 import type { DPDataType } from './dataTypes';
 import type {
@@ -60,6 +62,13 @@ export interface DataProvider {
    * @throws Error on failure.
    */
   getNominationCounts: () => DPReturnType<'nominationCounts'>;
+
+  /**
+   * Where one candidate or party is nominated, in every election and constituency of the project: for an address that names it while the voter's selection does not hold it.
+   * @returns A `Promise` resolving to its confirmed, published nominations.
+   * @throws Error on failure.
+   */
+  getNominationPlaces: (options: { entityType: EntityType; entityId: Id }) => DPReturnType<'nominationPlaces'>;
 
   /**
    * Get `AnyEntityVariantData` for providing to the `DataRoot`.

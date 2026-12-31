@@ -114,7 +114,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 
 stubMatchMedia();
 
-const PrivacyPage = (await import('./+page.svelte')).default;
+const PrivacyPage = (await import('#lib/voterFlow/screens/PrivacyScreen.svelte')).default;
 
 let teardown: Array<() => void> = [];
 

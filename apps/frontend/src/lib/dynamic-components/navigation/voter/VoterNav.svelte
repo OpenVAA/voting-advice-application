@@ -35,8 +35,9 @@ The Contact support item opens the support dialog, and is shown while the root l
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
-  import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { getVoterFlow } from '#lib/voterFlow/index.ts';
   import { LanguageSelection } from '../languages';
+  import type { OpenViewId } from '#lib/voterFlow/index.ts';
   import type { VoterNavProps } from './VoterNav.type';
 
   let { onClearAnswers, onKeyboardFocusOut, ...restProps }: VoterNavProps = $props();
@@ -48,51 +49,57 @@ The Contact support item opens the support dialog, and is shown while the root l
   // `appSettings` is a bare reactive accessor — read via voterCtx.X / $derived, never destructure (destructuring captures the mount-time snapshot and freezes when mergeAppSettings returns a new object). Stable members (answerSaving, getRoute, openFeedbackModal, openSupportModal, surveyLink, t) destructure safely; the members of `answerSaving` are read as `answerSaving.X`.
   const { answerSaving, getRoute, openFeedbackModal, openSupportModal, surveyLink, t } = voterCtx;
   const appSettings = $derived(voterCtx.appSettings);
-  const elections = $derived(voterCtx.selectedElections);
-  const constituencies = $derived(voterCtx.selectedConstituencies);
-  // Whether the constituency is selected before the elections: `startFromConstituencyGroup` names a group the data root holds.
-  const constituencyFirst = $derived(
-    !!usesSingleConstituencyGroup({ appSettings, constituencyGroups: voterCtx.dataRoot.constituencyGroups })
-  );
+  const flow = getVoterFlow();
+  /** Which views are open, and which wait for the selection. */
+  const open = $derived(flow.availability);
+  const constituencyFirst = $derived(flow.facts.settings.selectionOrder === 'constituenciesFirst');
+
+  /** Whether a view waits for the election or the constituency to be chosen. */
+  function awaitsSelection(view: OpenViewId): boolean {
+    const { gate } = open[view];
+    return gate === 'electionsSettled' || gate === 'constituenciesSettled';
+  }
 </script>
+
+{#snippet electionsItem()}
+  {#if open.elections.status !== 'off'}
+    <NavItem
+      disabled={awaitsSelection('elections')}
+      href={flow.href({ view: 'elections' })}
+      icon="election"
+      text={t('elections.title')} />
+  {/if}
+{/snippet}
 
 <Navigation {onKeyboardFocusOut} {...restProps}>
   <NavItem onclick={navigation.close} icon="close" text={t('common.closeMenu')} class="pt-16" id="drawerCloseButton" />
   <NavGroup>
     <NavItem href={getRoute.current('Home')} icon="home" text={t('common.home')} />
     <!-- Elections are selected either before or after constituencies depending on `startFromConstituencyGroup` -->
-    {#if voterCtx.electionsSelectable && !constituencyFirst}
-      <NavItem href={getRoute.current('Elections')} icon="election" text={t('elections.title')} />
-    {/if}
-    {#if voterCtx.constituenciesSelectable}
+    {#if !constituencyFirst}{@render electionsItem()}{/if}
+    {#if open.constituencies.status !== 'off'}
       <NavItem
-        disabled={!constituencyFirst && !elections.length}
-        href={getRoute.current('Constituencies')}
+        disabled={awaitsSelection('constituencies')}
+        href={flow.href({ view: 'constituencies' })}
         icon="constituency"
         text={t('constituencies.title')} />
     {/if}
-    {#if voterCtx.electionsSelectable && constituencyFirst}
-      <NavItem
-        disabled={!constituencies.length}
-        href={getRoute.current('Elections')}
-        icon="election"
-        text={t('elections.title')} />
-    {/if}
+    {#if constituencyFirst}{@render electionsItem()}{/if}
     <NavItem
-      disabled={!(elections.length && constituencies.length)}
-      href={getRoute.current('Questions')}
+      disabled={awaitsSelection('questionsIntro')}
+      href={flow.href({ view: 'questionsIntro' })}
       icon="opinion"
       text={t('questions.title')} />
     <NavItem
-      disabled={!(elections.length && constituencies.length)}
-      href={getRoute.current('Results')}
+      disabled={awaitsSelection('results')}
+      href={flow.href({ view: 'results' })}
       icon="results"
       text={voterCtx.resultsAvailable ? t('results.title.results') : t('results.title.browse')}
       data-testid="voter-nav-results" />
-    {#if voterCtx.voterTools.bookmarks}
+    {#if open.bookmarks.status !== 'off'}
       <NavItem
-        disabled={!(elections.length && constituencies.length)}
-        href={getRoute.current('Bookmarks')}
+        disabled={awaitsSelection('bookmarks')}
+        href={flow.href({ view: 'bookmarks' })}
         icon="bookmarks"
         text={t('bookmarks.title')}
         data-testid="voter-nav-bookmarks" />
@@ -116,7 +123,7 @@ The Contact support item opens the support dialog, and is shown while the root l
   <NavGroup>
     <NavItem href={getRoute.current('Info')} icon="election" text={t('info.title')} />
     <NavItem href={getRoute.current('About')} icon="info" text={t('about.title')} />
-    {#if appSettings.entities.showAllNominations}
+    {#if open.nominations.status !== 'off'}
       <NavItem href={getRoute.current('Nominations')} icon="search" text={t('dynamic.nominations.title')} />
     {/if}
     <NavItem href={getRoute.current('Privacy')} icon="privacy" text={t('privacy.title')} />

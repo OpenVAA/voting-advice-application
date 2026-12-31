@@ -1,0 +1,199 @@
+<!--@component
+
+# Constituency selection screen
+
+Display constituency selection inputs. While Continue is disabled it stays in the Tab order: the sentence above it says why — a constituency is still to be selected, or the one selected is one in which no election is held — and is its description, and a press of it moves focus to the first selection.
+
+Shown for its own address and in place of a view that needs the constituency chosen. The view controller decides when, and where Continue leads.
+
+### Settings
+
+- `elections.startFromConstituencyGroup`: If set, only this `ConstituencyGroup` will be displayed for selection. With several elections, Continue is disabled for a selected `Constituency` that implies none for any of them: one in which none of them is held, nor in a `Constituency` it lies in.
+- `elections.fewNominationsWarning`: When it is shown on the picker, a status region below the selector, rendered before any choice, holds one warning per election and entity type with few confirmed nominations in the `Constituency` chosen for that election.
+-->
+
+<script lang="ts">
+  import { fewNominationsWarningOn } from '@openvaa/app-shared';
+  import { onMount } from 'svelte';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ConstituencySelector } from '#lib/components/constituencySelector/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { Warning } from '#lib/components/warning/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
+  import { fewNominationTypesOf, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { getVoterFlow } from '../voterFlow.svelte';
+  import type { FewNominationsEntityType } from '@openvaa/app-shared';
+  import type { Id } from '@openvaa/core';
+  import type { Constituency, Election } from '@openvaa/data';
+  import type { NominationCount } from '#lib/api/base/dataTypes.ts';
+  import type { TranslationKey } from '#types/index.ts';
+
+  ////////////////////////////////////////////////////////////////////
+  // Get contexts
+  ////////////////////////////////////////////////////////////////////
+
+  // Read selectedConstituencies + selectedElections via voterCtx.X (live $state) rather than as destructured snapshots: destructuring captures an empty `selectedElections` on a cold deeplink and never updates.
+  const voterCtx = getVoterContext();
+  const { t } = voterCtx;
+  const flow = getVoterFlow();
+  // appSettings/dataRoot are reactive accessors — read via voterCtx.X, never destructure.
+  const appSettings = $derived(voterCtx.appSettings);
+  // dataRoot is identity-stable (#version-bridge): NEVER bind it to an intermediate $derived alias and read through the alias — the alias yields the same DataRoot ref on each #version bump, so Svelte 5 skips downstream notification and the cold/direct-URL snapshot stays empty. Read `voterCtx.dataRoot.<prop>` directly inside each consuming tracking scope. See CLAUDE.md "Context Destructuring Rule" and the stable-reference alias anti-pattern.
+
+  ////////////////////////////////////////////////////////////////////
+  // Set initial values
+  ////////////////////////////////////////////////////////////////////
+
+  /** The selected `constituencyIds` per election */
+  let selected = $state<{ [electionId: Id]: Id }>({});
+
+  // `useSingleGroup` must be `$derived`, and its lookup must not throw: the constituency data may not be provided yet when this is first read, and a throw in a `$derived` surfaces as a page error.
+  const useSingleGroup = $derived(
+    usesSingleConstituencyGroup({ appSettings, constituencyGroups: voterCtx.dataRoot.constituencyGroups })
+  );
+
+  let elections = $derived(useSingleGroup ? voterCtx.dataRoot.elections : voterCtx.selectedElections);
+
+  // Pre-fill `selected` from the voter context's current constituency choices (e.g., on back-navigation from /questions), or from those saved with the voter's answers. Several of them may be applicable to one election: two elections may share a constituency group for which a different member was selected for each, and a constituency may be selected together with its parent. `Election.getMostSpecificConstituency` picks one of them per election and does not throw for such a selection.
+  $effect(() => {
+    const chosen = voterCtx.selectedConstituencies.length
+      ? voterCtx.selectedConstituencies
+      : voterCtx.savedSelection?.constituencies;
+    if (!chosen?.length) return;
+    for (const election of elections) {
+      const best = election.getMostSpecificConstituency(chosen);
+      if (best) selected[election.id] = best.id;
+    }
+  });
+
+  ////////////////////////////////////////////////////////////////////
+  // Selecting constituencies and submitting
+  ////////////////////////////////////////////////////////////////////
+
+  /** Bound to `ConstituencySelector` */
+  let selectionComplete = $state(false);
+
+  // Dedupe: when two elections share a constituency group and the selector linked their picks (ConstituencySelector cross-section propagation), `selected` carries the same id under multiple election keys. The URL contract is a set, not a per-election map, so collapse.
+  const constituencyId = $derived(Array.from(new Set(Object.values(selected).filter((id) => id))));
+
+  // A constituency of the group chosen first in which none of the elections is held completes the selection but implies no constituency for any election, so there is nothing to continue with.
+  let canSubmit = $derived(selectionComplete && constituencyId.length > 0);
+  /** The id of the sentence that says why Continue is disabled. */
+  const CONTINUE_REASON_ID = 'voter-constituencies-continue-reason';
+  /** The sentence that says why Continue is disabled, or nothing while it is not or there is nothing to select. */
+  const continueReason = $derived.by((): string | undefined => {
+    if (!elections.length) return undefined;
+    let key: TranslationKey | undefined;
+    if (!selectionComplete) key = 'constituencies.selectionRequired';
+    else if (constituencyId.length === 0) key = 'constituencies.noElectionHeld';
+    return key && t(key);
+  });
+
+  ////////////////////////////////////////////////////////////////////
+  // Few-nominations warning
+  ////////////////////////////////////////////////////////////////////
+
+  /** Whether the few-nominations warning is shown on this page at all; its status region is rendered only then. */
+  const warnOnPicker = $derived(
+    fewNominationsWarningOn({ setting: appSettings.elections.fewNominationsWarning, place: 'picker' })
+  );
+
+  let counts = $state.raw<Array<NominationCount>>();
+  onMount(async () => {
+    if (warnOnPicker) counts = await flow.nominationCounts();
+  });
+
+  /** One warning per election, in the order of `elections`, and entity type with few nominations in the constituency chosen for the election. */
+  const fewNominationsWarnings = $derived.by(() => {
+    const warnings: Array<{ election: Election; constituency: Constituency; entityType: FewNominationsEntityType }> =
+      [];
+    if (!warnOnPicker || !counts) return warnings;
+    for (const election of elections) {
+      const constituency = voterCtx.dataRoot.constituencies.find((c) => c.id === selected[election.id]);
+      if (!constituency) continue;
+      const types = fewNominationTypesOf({
+        counts,
+        election,
+        constituency,
+        setting: appSettings.elections.fewNominationsWarning,
+        entityTypes: appSettings.results.sections
+      });
+      for (const entityType of types) warnings.push({ election, constituency, entityType });
+    }
+    return warnings;
+  });
+
+  async function handleSubmit(): Promise<void> {
+    if (!canSubmit) return;
+    // Chosen first, the constituencies replace the elections of an earlier choice.
+    await flow.commands.chooseSelection(useSingleGroup ? { constituencyId, electionId: null } : { constituencyId });
+  }
+
+  const ingress = $derived(
+    useSingleGroup
+      ? 'dynamic.constituencies.ingress.singleGroup'
+      : elections.length > 1
+        ? 'dynamic.constituencies.ingress.multipleElections'
+        : 'dynamic.constituencies.ingress.singleElection'
+  );
+</script>
+
+<MainContent title={t('constituencies.title')}>
+  {#snippet hero()}
+    <figure role="presentation">
+      <HeroEmoji emoji={t('dynamic.constituencies.heroEmoji')} />
+    </figure>
+  {/snippet}
+
+  {#if elections.length}
+    <p class="text-center" lang={overrideLang(ingress)}>{t(ingress)}</p>
+
+    <ConstituencySelector
+      {elections}
+      {useSingleGroup}
+      bind:selected
+      bind:selectionComplete
+      data-testid="voter-constituencies-list" />
+
+    {#if warnOnPicker}
+      <!-- Always rendered while the warning is on, so that the lines put into it after a choice are announced. -->
+      <div role="status" class="mt-lg gap-sm grid" data-testid="voter-constituencies-few-nominations">
+        {#each fewNominationsWarnings as { election, constituency, entityType } (`${election.id}-${entityType}`)}
+          <Warning data-testid="voter-constituencies-few-nominations-warning">
+            {t(`constituencies.fewNominations.${entityType}`, {
+              election: election.name,
+              constituency: constituency.name
+            })}
+          </Warning>
+        {/each}
+      </div>
+    {/if}
+  {/if}
+
+  {#snippet primaryActions()}
+    {#if elections.length}
+      <!-- Always rendered, so that the reason put into it is announced. -->
+      <p
+        id={CONTINUE_REASON_ID}
+        role="status"
+        class={continueReason ? 'mb-md text-center' : undefined}
+        data-testid={CONTINUE_REASON_ID}>
+        {continueReason ?? ''}
+      </p>
+    {/if}
+    <Button
+      onclick={handleSubmit}
+      disabled={!canSubmit}
+      disabledReasonId={continueReason ? CONTINUE_REASON_ID : undefined}
+      onDisabledPress={() =>
+        document
+          .querySelector<HTMLElement>('[data-testid="voter-constituencies-list"] :is(select, input):not([disabled])')
+          ?.focus()}
+      variant="main"
+      icon="next"
+      text={t('common.continue')}
+      data-testid="voter-constituencies-continue" />
+  {/snippet}
+</MainContent>

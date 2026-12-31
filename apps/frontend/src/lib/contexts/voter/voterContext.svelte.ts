@@ -15,6 +15,7 @@ import { answerSavingState } from './answerSavingState.svelte';
 import { ANSWER_STORE_KEY, answerState } from './answerState.svelte';
 import { BOOKMARKS_KEY, bookmarkState } from './bookmarkState.svelte';
 import { categorySelectionState, DESELECTED_CATEGORIES_KEY } from './categorySelectionState.svelte';
+import { ChosenSelection } from './chosenSelection.svelte';
 import { countAnswers } from './countAnswers';
 import { electionDatesOf } from './electionDatesOf';
 import { filterState } from './filters/filterState.svelte';
@@ -34,7 +35,6 @@ import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
 import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
-import { paramState } from '../utils/paramState.svelte';
 import { sessionStorageState } from '../utils/persistedState.svelte';
 import { toQuestionBlocks } from '../utils/questionBlocks';
 import { rollUpQuestionCategories } from '../utils/questionRollup';
@@ -82,8 +82,8 @@ export class VoterContextProvider implements VoterContext {
   #resultsPreviewOpen = sessionStorageState('voterContext-resultsPreviewOpen', null as boolean | null);
 
   // Param-based collection stores (class instances; read via `.value`).
-  #electionId = paramState('electionId');
-  #constituencyId = paramState('constituencyId');
+  /** The voter's choice of elections and constituencies, kept in the tab. */
+  #chosen = new ChosenSelection();
 
   ////////////////////////////////////////////////////////////
   // The app context and its stable references, declared before the producers and projections below that read them.
@@ -239,13 +239,18 @@ export class VoterContextProvider implements VoterContext {
   //   1. The route segment is present and found in `selectedElections`: that election.
   //   2. The route segment is absent and exactly one selected election has nominations: that election.
   //   3. Otherwise `undefined`. When the segment is stale, `(voters)/(located)/results/[[electionTab]]/+layout.ts` normally redirects first; this covers late updates.
-  #currentResultsElection = $derived.by<Election | undefined>(() =>
-    currentResultsElectionOf({
+  #currentResultsElection = $derived.by<Election | undefined>(() => {
+    const place = this.resultsPlaceOf?.();
+    if (place) return this.#selectedElections.find((e) => e.id === place.electionId);
+    return currentResultsElectionOf({
       tab: page.params.electionTab,
       selectedElections: this.#selectedElections,
       electionsWithNominations: this.#electionsWithNominations
-    })
-  );
+    });
+  });
+
+  /** The place within the results as the view controller decides it. While it is set, the election and the entity type of the results follow it instead of the route params. */
+  resultsPlaceOf = $state.raw<() => { electionId?: Id; tab?: string }>();
 
   #resultsAvailable = $derived.by(() => {
     const settings = this.#appSettings;
@@ -313,6 +318,8 @@ export class VoterContextProvider implements VoterContext {
   // Read it as `ctx.currentResultsEntityType`; never destructure it (CLAUDE.md, Context Destructuring Rule).
   #currentResultsEntityType = $derived.by<EntityType | undefined>(() => {
     if (!this.#currentResultsElection) return undefined;
+    const place = this.resultsPlaceOf?.();
+    if (place) return place.tab as EntityType | undefined;
     return resolveResultsEntityType({
       availableTypes: this.#matches.entityTypes(this.#currentResultsElection.id),
       entityTab: page.params.entityTab
@@ -369,8 +376,8 @@ export class VoterContextProvider implements VoterContext {
     $effect(() => {
       const dr = this.#dataRoot;
       const settings = this.#appSettings;
-      const electionId = this.#electionId.value;
-      const constituencyId = this.#constituencyId.value;
+      const electionId = this.#chosen.electionId;
+      const constituencyId = this.#chosen.constituencyId;
       if (!dr.elections.length) {
         if (this.#selectedElections.length !== 0) this.#selectedElections = [];
         return;
@@ -399,8 +406,8 @@ export class VoterContextProvider implements VoterContext {
 
     $effect(() => {
       const dr = this.#dataRoot;
-      const constituencyId = this.#constituencyId.value;
-      const electionId = this.#electionId.value;
+      const constituencyId = this.#chosen.constituencyId;
+      const electionId = this.#chosen.electionId;
       if (!dr.constituencies.length) {
         if (this.#selectedConstituencies.length !== 0) this.#selectedConstituencies = [];
         return;
@@ -427,8 +434,8 @@ export class VoterContextProvider implements VoterContext {
 
     // The choice is saved only with answers or bookmarks, so a voter who has neither leaves nothing behind. An address that names no choice, such as the front page's on a later visit, keeps what is saved.
     $effect(() => {
-      const electionId = this.#electionId.value ?? [];
-      const constituencyId = this.#constituencyId.value ?? [];
+      const electionId = this.#chosen.electionId ?? [];
+      const constituencyId = this.#chosen.constituencyId ?? [];
       if (!this.#hasAnswers && !this.#bookmarks.items.length) return;
       if (!this.#selectedElections.length || !this.#selectedConstituencies.length) return;
       if (electionId.length || constituencyId.length)
@@ -495,7 +502,8 @@ export class VoterContextProvider implements VoterContext {
     // The filter context reads the filter tree and the current entity type through these thunks, so it resolves its scope without `entityTab` in the URL. `initFilterContext` throws a 500 when called a second time.
     initFilterContext({
       entityFilters: () => this.#entityFilters.value,
-      currentEntityType: () => this.#currentResultsEntityType
+      currentEntityType: () => this.#currentResultsEntityType,
+      electionId: () => this.#selectedElections[0]?.id
     });
   }
 
@@ -608,6 +616,9 @@ export class VoterContextProvider implements VoterContext {
   }
   get resultsAvailable() {
     return this.#resultsAvailable;
+  }
+  get chosenSelection() {
+    return this.#chosen;
   }
   get savedSelection() {
     return this.#savedSelection.current;

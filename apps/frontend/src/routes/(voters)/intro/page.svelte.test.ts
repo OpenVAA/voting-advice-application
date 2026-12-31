@@ -90,7 +90,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 
 stubMatchMedia();
 
-const Page = (await import('./+page.svelte')).default;
+const Page = (await import('#lib/voterFlow/screens/IntroScreen.svelte')).default;
 
 let teardown: Array<() => void> = [];
 

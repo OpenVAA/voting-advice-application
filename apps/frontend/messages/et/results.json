@@ -85,6 +85,20 @@
         }
       ]
     },
+    "linkedEntity": {
+      "elsewhereTitle": "Ei kandideeri sinu ringkonnas",
+      "elsewhere": "{name} ei kandideeri ringkonnas {current}, kuid kandideerib ringkonnas {place}.",
+      "missingTitle": "Ei leitud",
+      "missing": "Lingil olev kandidaat või erakond ei kandideeri nendel valimistel.",
+      "suggestTitle": "Kas kasutada lingi ringkonda?",
+      "suggest": "Avatud link viitab kandidaadile või erakonnale {name}, kes kandideerib ringkonnas {place}.",
+      "switchTo": "Vaheta ringkonnaks {place}",
+      "choose": "Vali {place}",
+      "stay": "Jää ringkonda {current}",
+      "chooseOther": "Vali teine ringkond",
+      "backToResults": "Tagasi tulemuste juurde",
+      "fallbackName": "Kandidaat või erakond"
+    },
     "missingNominations": {
       "noNominations": {
         "title": "Sinu valimisringkonnas pole valimiskompassile vastanud kandidaate ega erakondi",

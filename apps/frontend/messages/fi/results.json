@@ -85,6 +85,20 @@
         }
       ]
     },
+    "linkedEntity": {
+      "elsewhereTitle": "Ei ehdolla vaalipiirissäsi",
+      "elsewhere": "{name} ei ole ehdolla vaalipiirissä {current}, mutta on vaalipiirissä {place}.",
+      "missingTitle": "Ei löytynyt",
+      "missing": "Linkin ehdokas tai puolue ei ole ehdolla näissä vaaleissa.",
+      "suggestTitle": "Käytetäänkö linkin vaalipiiriä?",
+      "suggest": "Avaamasi linkki osoittaa ehdokkaaseen tai puolueeseen {name}, joka on ehdolla vaalipiirissä {place}.",
+      "switchTo": "Vaihda vaalipiiriin {place}",
+      "choose": "Valitse {place}",
+      "stay": "Pysy vaalipiirissä {current}",
+      "chooseOther": "Valitse toinen vaalipiiri",
+      "backToResults": "Takaisin tuloksiin",
+      "fallbackName": "Ehdokas tai puolue"
+    },
     "missingNominations": {
       "noNominations": {
         "title": "Vaalipiirissäsi ei ole vaalikoneeseen vastanneita ehdokkaita tai puolueita",

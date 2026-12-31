@@ -38,6 +38,7 @@
   import { SavedAnswersPopup } from '#lib/dynamic-components/savedAnswers/index.ts';
   import { VoterTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
   import { VOTER_LOCATED } from '#lib/routes/index.ts';
+  import { initVoterFlow, VoterViewHost } from '#lib/voterFlow/index.ts';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
@@ -50,6 +51,7 @@
   const { appType, popupQueue, t } = ctx;
   const appSettings = $derived(ctx.appSettings);
   appType.set('voter');
+  const flow = initVoterFlow(ctx);
 
   ////////////////////////////////////////////////////////////////////
   // Layout
@@ -131,7 +133,7 @@
 
 <OpenGraphTags />
 
-{#if !appSettings.projectClosed}
+{#if flow.resolution?.view !== 'maintenance'}
   <Layout {menuId} drawers bind:isMenuOpen>
     {#snippet menu()}
       <VoterNav
@@ -144,7 +146,7 @@
       <VoterTopBarActions />
       <AnswerSavingPopup />
     {/snippet}
-    {@render children?.()}
+    <VoterViewHost>{@render children?.()}</VoterViewHost>
   </Layout>
 
   <ClearAnswersModal bind:this={clearAnswersModal} />

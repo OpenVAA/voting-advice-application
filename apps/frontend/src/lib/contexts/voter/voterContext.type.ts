@@ -7,6 +7,7 @@ import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { AnswerSavingState } from './answerSavingState.svelte';
 import type { AnswerState } from './answerState.type';
 import type { BookmarkState } from './bookmarkState.type';
+import type { ChosenSelection } from './chosenSelection.svelte';
 import type { FilterTree } from './filters/filterState.svelte';
 import type { MatchTree } from './matchState.svelte';
 import type { PinnedQuestionState } from './pinnedQuestionState.type';
@@ -56,6 +57,12 @@ export type VoterContext = AppContext & {
    * A reactive accessor: read it as `ctx.savedSelection` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
    */
   savedSelection: SavedSelection | undefined;
+  /**
+   * The elections and constituencies the voter has chosen on this visit, kept in the tab and not in the address. A stable reference whose members are reactive.
+   */
+  chosenSelection: ChosenSelection;
+  /** The place within the results as the view controller decides it. While it is set, `currentResultsElection` and `currentResultsEntityType` follow it instead of the route params. */
+  resultsPlaceOf: (() => { electionId?: Id; tab?: string }) | undefined;
   /**
    * The `Election`s selected by the voter or automatically selected if they can be implied, e.g. when election selection is disabled by the app settings or there is just one election.
    */

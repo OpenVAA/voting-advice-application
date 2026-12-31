@@ -48,4 +48,6 @@ export type InitFilterContextArgs = {
    * Optional getter returning the singular `EntityType` implied for the current results election. When provided, filterContext resolves its `(electionId, entityType)` scope tuple by reading this getter instead of `page.params.entityTab`. This lets the results route stop force-filling `entityTab` into URLs (which produced a redirect loop). When omitted, filterContext falls back to the legacy URL-derived scope so existing tests + direct entry points keep working.
    */
   currentEntityType?: () => EntityType | undefined;
+  /** Optional getter of the election whose filters are active. When omitted, the first `electionId` of the address is used. */
+  electionId?: () => string | undefined;
 };

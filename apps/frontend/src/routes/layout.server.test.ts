@@ -106,7 +106,8 @@ describe('root server load', () => {
       supabaseCookies: [{ name: 'sb-test-auth-token', value: 'cookie-value' }],
       analytics: INACTIVE_PROJECTION,
       localeRouting: LOCALS_ROUTING,
-      projectId: LOCALS_PROJECT
+      projectId: LOCALS_PROJECT,
+      voterSelection: {}
     });
   });
 
