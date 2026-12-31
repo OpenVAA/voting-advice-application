@@ -34,16 +34,28 @@ Built on spike 050's page: the app's own components and styles, invented data. `
 | "< Home" on every section | `Page.svelte` | `AdminPage`'s `back`; a page below a section goes back to the section |
 | Filters: closed with one option; searchable with "No filter" first; a question only narrows its category's, with a note; no "applies to" for the only election | `ScopePicker.svelte`, `QuestionView.svelte` | The database must refuse a question wider than its category; look for stored ones first. `categoryScope` in `QuestionForm` ignores that there is one election |
 | Edit button on a category's heading row | `DataTable.svelte` (`groupEdit`) | |
+| Home and the menu in five groups: Contestant support, Contestants, Configuration, Content, Tools (2026-12-31, third ask); factions hidden | `pages.ts`, `HomeView.svelte`, `AppMenu.svelte` | `ADMIN_PAGE_GROUPS` and `ADMIN_FEATURE_PAGES` in `lib/admin/features.ts`, read by both Home and `AdminNav`. The AI tools go under Tools. Factions: todo `2026-12-31-enable-election-types-with-factions` |
+| Who the project is open to, as a badge above the main button | `HomeView.svelte` | From the access settings and the project's suspension |
+| Constituencies as one table by group, "Regions & Municipalities" when nested, the smaller ones indented, dragged to another larger one; sorting only the larger ones | `DistrictsView.svelte`, `districts.svelte.ts`, `DataTable.svelte` (`parentOf`, `allows`) | Groups are many-to-many and `constituencies.parent_id` is on the constituency, so two groups are drawn as one when the members of one have their parents in the other. One page in place of Constituencies and Constituency groups. Moving needs a command that sets `parent_id` of several |
+| The setup wizard as the first step of Getting started; Home's items disabled until it has run | `SetupForm.svelte`, `setup.svelte.ts`, `StartView.svelte` | `lib/admin/setup/` and `(protected)/setup`. The list of steps must be upstream for this |
+| A whole project imported at the start | `SetupForm.svelte` (path `file`) | `PROJECT_TRANSFER`. The languages need not be set first: the file names them. The import now drops text in a language the project does not offer, so the setup must set the languages before it imports |
+| Pictures turned (contestants), cropped and freed of their background, with smooth edges (administrators and party editors) (2026-12-31, fourth ask) | `PictureField.svelte`, `PictureEditor.svelte`, `picture.ts` | `ImagePart`, which both apps share, with a `tools` prop. All in the browser, no library: the result is an ordinary new file, so uploading and its limits stay as they are. WebP or PNG when transparent. The original is not kept once saved |
 
 ## Options left to the operator
 
-A tab shows its part only, or scrolls to it; the warning has "Save and leave" or not; page numbers or arrows; old rows faded under the spinner or the spinner alone. The first of each is the default.
+A tab shows its part only, or scrolls to it; the warning has "Save and leave" or not; page numbers or arrows; old rows faded under the spinner or the spinner alone. The first of each is the default. Also: the setup inside the first card or as a page of its own before the steps; a portrait only turned, or cropped too.
 
 ## Choices made without asking
 
 - All three filters (elections, constituencies, who answers) use the same searchable list.
 - Changing a question's category drops the filters the new category does not allow.
 - The old name "Scope" reads "Filters" in the tab.
+- "Compare with the official list" is a tool on Candidates, since it was not in the list of groups.
+- Before the setup has run, Settings, Look, Support requests and Jobs stay open.
+- The answers of the setup are kept while the person visits other pages; nothing is stored before its last step.
+- A larger constituency folds the smaller ones; a search that finds a smaller one shows its larger one too.
+- Importing into a project that already has content stays on the Export project page.
+- A picture is always drawn from the chosen file, so editing again loses nothing until it is saved. The background's colour is the commonest along the edges, or picked from the picture; white inside the logo stays unless asked.
 
 ## Found on the way
 

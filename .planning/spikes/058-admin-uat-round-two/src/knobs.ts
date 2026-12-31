@@ -1,7 +1,16 @@
 /** Every option of the test bed. The first value of each is the one it starts with. */
-export type View = 'home' | 'start' | 'questions' | 'question' | 'category' | 'contestants' | 'contestant' | 'alliances';
+export type View = 'home' | 'start' | 'districts' | 'questions' | 'question' | 'category' | 'contestants' | 'contestant' | 'party' | 'alliances';
 export type Knob = { id: string; name: string; options: Array<[value: string, label: string]> };
 export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob> }> = [
+  {
+    title: 'Setup and getting started',
+    views: ['home', 'start'],
+    knobs: [
+      { id: 'setup', name: 'The setup is', options: [['card', 'Inside the first step'], ['page', 'A page of its own before the steps']] },
+      { id: 'stage', name: 'To try: the project is', options: [['running', 'Under way'], ['new', 'Not set up yet'], ['set', 'Just set up'], ['imported', 'Set up from a file']] },
+      { id: 'access', name: 'To try: the project is open to', options: [['candidates', 'Candidates'], ['both', 'Candidates and voters'], ['voters', 'Voters'], ['closed', 'Nobody yet'], ['suspended', 'Nobody, suspended']] }
+    ]
+  },
   {
     title: 'Tabs of a page',
     views: ['question', 'category', 'contestant'],
@@ -16,6 +25,11 @@ export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob
       { id: 'leaving', name: 'The warning offers', options: [['3', 'Save and leave, leave, stay'], ['2', 'Leave or stay']] },
       { id: 'result', name: 'To try: what saving leads to', options: [['ok', 'Saved'], ['conflict', 'Somebody else saved first'], ['fail', 'No connection']] }
     ]
+  },
+  {
+    title: 'Pictures',
+    views: ['contestant', 'party'],
+    knobs: [{ id: 'portrait', name: 'A portrait can be', options: [['rotate', 'Turned'], ['crop', 'Turned and cropped']] }]
   },
   {
     title: 'Tables',

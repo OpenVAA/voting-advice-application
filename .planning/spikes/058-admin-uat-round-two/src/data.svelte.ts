@@ -122,8 +122,10 @@ export type Contestant = {
   nominationConfirmed: boolean;
   /** The colour of the drawn portrait, or none. */
   portrait?: string;
+  /** The address of the chosen picture. */
+  picture?: string;
 };
-export type Party = { id: string; name: string; short: string; color: string; candidates: number; answered: number; account: Contestant['account']; confirmed: boolean };
+export type Party = { id: string; name: string; short: string; color: string; candidates: number; answered: number; account: Contestant['account']; confirmed: boolean; /** The address of the logo. */ picture?: string };
 const COLORS = ['#2f6f8f', '#8a5a2b', '#a33b4f', '#5b5f97', '#3c7a4e', '#6b6b6b'];
 const parties = (): Array<Party> =>
   PARTIES.map((name, i) => ({ id: `p${i}`, name, short: name.split(' ').map((w) => w[0]).join(''), color: COLORS[i], candidates: 14, answered: (i * 7) % 27, account: i % 3 === 2 ? 'invited' : 'in', confirmed: i !== 4 }));

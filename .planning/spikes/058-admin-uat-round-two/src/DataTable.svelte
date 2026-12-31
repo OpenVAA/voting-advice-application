@@ -14,7 +14,7 @@ One table for every list: search, sorting and filters from the column headers, s
   import type { Bulk, Column, Group, Item } from './types';
 
   let {
-    label, noun, rows, rowId, rowName, columns: all, actions, bulk = [], plain = false, groups, groupOf, groupHead, groupActions, onDrop, empty, groupEdit, pageSize = 25
+    label, noun, rows, rowId, rowName, columns: all, actions, bulk = [], plain = false, groups, groupOf, groupHead, groupActions, onDrop, allows, parentOf, empty, groupEdit, pageSize = 25
   }: {
     label: string;
     noun: [one: string, many: string];
@@ -31,6 +31,10 @@ One table for every list: search, sorting and filters from the column headers, s
     groupHead?: Snippet<[Group, number]>;
     groupActions?: (group: Group) => Array<Item>;
     onDrop?: (id: string, gap: number, entries: Array<string>) => void;
+    /** Whether the row or heading may be dropped before the entry at `gap`. @default anywhere */
+    allows?: (id: string, gap: number, entries: Array<string>) => boolean;
+    /** The row that a row lies inside. Such a row is indented under it, and sorting orders only the outer ones. Only with `groups`. */
+    parentOf?: (row: T) => string | undefined;
     /** Said in the only row of a table that holds nothing. */
     empty?: Snippet;
     /** Opens the editing of a group, from its heading row. */
@@ -102,8 +106,8 @@ One table for every list: search, sorting and filters from the column headers, s
       return column.filter === 'text' ? values.some((v) => v.toLowerCase().includes(picked[0].toLowerCase())) : values.some((v) => picked.includes(v));
     });
   }
-  const shown = $derived.by(() => {
-    const list = rows.filter((row) => passes(row));
+  const shown = $derived(sorted(rows.filter((row) => passes(row))));
+  function sorted(list: Array<T>): Array<T> {
     const column = sort && columnById.get(sort.id);
     if (!column) return list;
     const by = sort!.direction === 'ascending' ? 1 : -1;
@@ -111,7 +115,7 @@ One table for every list: search, sorting and filters from the column headers, s
       const [x, y] = [column.value(a), column.value(b)];
       return by * (typeof x === 'number' && typeof y === 'number' ? x - y : textOf(column, a).localeCompare(textOf(column, b)));
     });
-  });
+  }
   const chips = $derived(
     Object.entries(filters).flatMap(([id, picked]) => {
       const column = columnById.get(id);
@@ -122,15 +126,27 @@ One table for every list: search, sorting and filters from the column headers, s
   const pages = $derived(groups ? 1 : Math.max(1, Math.ceil(shown.length / pageSize)));
   const at = $derived(Math.min(page, pages));
 
-  type Entry = { key: string; group?: Group; count?: number; row?: T };
-  const entries = $derived.by((): Array<Entry> => {
+  type Entry = { key: string; group?: Group; count?: number; row?: T; /** It lies inside another. */ inner?: boolean; /** How many lie inside it. */ holds?: number };
+  const entries = $derived(listed(true));
+  /** The rows with their headings; without `folds` also those under a folded one. */
+  function listed(folds: boolean): Array<Entry> {
     if (!groups || !groupOf) return shown.slice((at - 1) * pageSize, at * pageSize).map((row) => ({ key: rowId(row), row }));
     return groups.flatMap((group) => {
       const own = shown.filter((row) => groupOf(row) === group.id);
       if (narrowed && !own.length) return [];
-      return [{ key: `cat:${group.id}`, group, count: own.length }, ...(folded.has(group.id) ? [] : own.map((row) => ({ key: rowId(row), row })))];
+      return [{ key: `cat:${group.id}`, group, count: own.length }, ...(folds && folded.has(group.id) ? [] : parentOf ? nested(group, folds) : own.map((row) => ({ key: rowId(row), row })))];
     });
-  });
+  }
+  /** The outer rows of a group in the chosen order, each with those inside it in their own. An outer one also stands for a match inside it. */
+  function nested(group: Group, folds: boolean): Array<Entry> {
+    const own = rows.filter((row) => groupOf?.(row) === group.id);
+    const inside = Map.groupBy(own.filter((row) => parentOf!(row) && passes(row)), (row) => parentOf!(row));
+    return sorted(own.filter((row) => !parentOf!(row) && (passes(row) || inside.has(rowId(row))))).flatMap((row) => {
+      const key = rowId(row);
+      const inner = inside.get(key) ?? [];
+      return [{ key, row, holds: inner.length }, ...(folds && folded.has(key) ? [] : inner.map((r) => ({ key: rowId(r), row: r, inner: true })))];
+    });
+  }
   const onPage = $derived(entries.flatMap((e) => (e.row ? [e.key] : [])));
   const chosen = $derived(shown.map(rowId).filter((id) => selected.has(id)));
   const allChosen = $derived(onPage.length > 0 && onPage.every((id) => selected.has(id)));
@@ -172,12 +188,17 @@ One table for every list: search, sorting and filters from the column headers, s
     items: (zone) => [...zone.querySelectorAll<HTMLElement>('tr[data-entry]')],
     sourceSelector: '.drag-source',
     ghostStripped: ['data-drag-id', 'data-entry'],
-    onDrop: (id, gap) => {
-      // Rows of a folded category are not on screen, and stay with its heading.
-      const all = keys.flatMap((k) => (k.startsWith('cat:') && folded.has(k.slice(4)) ? [k, ...rows.filter((r) => groupOf?.(r) === k.slice(4)).map(rowId)] : [k]));
-      onDrop?.(id, gap === keys.length ? all.length : all.indexOf(keys[gap]), all);
-    }
+    allows: (id, gap) => !allows || allows(id, ...unfolded(gap)),
+    onDrop: (id, gap) => onDrop?.(id, ...unfolded(gap))
   });
+  /** A gap among all entries. Rows under a folded one are not on screen, and stay with it. */
+  function unfolded(gap: number): [gap: number, entries: Array<string>] {
+    const all = listed(false).map((e) => e.key);
+    return [gap === keys.length ? all.length : all.indexOf(keys[gap]), all];
+  }
+  function fold(id: string) {
+    if (!folded.delete(id)) folded.add(id);
+  }
   const totalColumns = $derived(columns.length + (plain ? 0 : 2));
 </script>
 
@@ -252,10 +273,10 @@ One table for every list: search, sorting and filters from the column headers, s
               <th scope="rowgroup" colspan={totalColumns - 2}>
                 <span class="drag-source">
                   {@render handle(entry.key, group.name)}
-                  <button class="fold" aria-expanded={!folded.has(group.id)} onclick={() => (folded.has(group.id) ? folded.delete(group.id) : folded.add(group.id))}>
+                  <button class="fold" aria-expanded={!folded.has(group.id)} onclick={() => fold(group.id)}>
                     <Icon name={folded.has(group.id) ? 'expand' : 'collapse'} size="sm" />{group.name}
                   </button>
-                  {#if groupEdit}<button class="more" aria-label="Edit {group.name}" title="Edit the category" onclick={() => groupEdit(group)}><Icon name="create" size="sm" /></button>{/if}
+                  {#if groupEdit}<button class="more" aria-label="Edit {group.name}" title="Edit {group.name}" onclick={() => groupEdit(group)}><Icon name="create" size="sm" /></button>{/if}
                   {@render groupHead?.(group, entry.count ?? 0)}
                 </span>
               </th>
@@ -267,7 +288,7 @@ One table for every list: search, sorting and filters from the column headers, s
               {#if !plain}<td class="box"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" aria-label="Select {rowName(row)}" checked={selected.has(entry.key)} onclick={(e) => pick(entry.key, e)} /></td>{/if}
               {#each columns as column (column.id)}
                 {#if column.main}
-                  <th scope="row"><span class="drag-source">{@render handle(entry.key, rowName(row))}{@render column.cell(row)}</span></th>
+                  <th scope="row"><span class="drag-source" class:inner={entry.inner}>{@render handle(entry.key, rowName(row))}{#if entry.holds}<button class="fold-row" aria-expanded={!folded.has(entry.key)} aria-label="Those in {rowName(row)}" onclick={() => fold(entry.key)}><Icon name={folded.has(entry.key) ? 'expand' : 'collapse'} size="sm" /></button>{/if}{@render column.cell(row)}{#if entry.holds}<small class="holds">{entry.holds}</small>{/if}</span></th>
                 {:else}
                   <td class:bare={column.bare} class:end={column.end}>{@render column.cell(row)}</td>
                 {/if}

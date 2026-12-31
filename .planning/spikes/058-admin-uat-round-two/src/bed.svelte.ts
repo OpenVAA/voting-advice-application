@@ -3,7 +3,7 @@ import { KNOBS } from './knobs';
 const STORE = 'openvaa-admin-test-bed-2';
 const ALL = KNOBS.flatMap((g) => g.knobs);
 const defaults = Object.fromEntries(ALL.map((k) => [k.id, k.options[0][0]]));
-const LOCALES = [
+export const LOCALES = [
   { code: 'en', name: 'English' },
   { code: 'fi', name: 'Finnish' },
   { code: 'sv', name: 'Swedish' },

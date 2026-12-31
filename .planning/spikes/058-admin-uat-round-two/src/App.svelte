@@ -1,21 +1,26 @@
 <script lang="ts">
   import { ConfirmDialog, AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import AppMenu from './AppMenu.svelte';
   import AlliancesView from './AlliancesView.svelte';
   import { bed } from './bed.svelte';
   import CategoryView from './CategoryView.svelte';
   import ContestantsView from './ContestantsView.svelte';
   import ContestantView from './ContestantView.svelte';
   import { data } from './data.svelte';
+  import { districts } from './districts.svelte';
+  import DistrictsView from './DistrictsView.svelte';
   import { guard } from './guard.svelte';
   import HomeView from './HomeView.svelte';
   import { KNOBS } from './knobs';
+  import PartyView from './PartyView.svelte';
   import QuestionsView from './QuestionsView.svelte';
   import QuestionView from './QuestionView.svelte';
+  import { setup } from './setup.svelte';
   import StartView from './StartView.svelte';
   import type { View } from './knobs';
 
-  const VIEWS: Array<[View, string, string?]> = [['home', 'Home'], ['start', 'Getting started'], ['questions', 'Questions'], ['question', 'A question', 'q1'], ['contestants', 'Candidates'], ['contestant', 'A candidate', 'c7'], ['alliances', 'Alliances']];
+  const VIEWS: Array<[View, string, string?]> = [['home', 'Home'], ['start', 'Getting started'], ['districts', 'Constituencies'], ['questions', 'Questions'], ['question', 'A question', 'q1'], ['contestants', 'Candidates'], ['contestant', 'A candidate', 'c7'], ['party', 'A party', 'p0'], ['alliances', 'Alliances']];
   let view = $state<View>('home');
   let id = $state('');
   let options = $state(false);
@@ -60,6 +65,7 @@
 </script>
 
 <header>
+  <AppMenu {go} />
   <nav aria-label="Views">
     {#each VIEWS as [v, label, its] (v)}<button aria-current={view === v ? 'page' : undefined} onclick={() => go(v, its)}>{label}</button>{/each}
   </nav>
@@ -74,11 +80,13 @@
 <main>
   {#if view === 'home'}<HomeView {go} />
   {:else if view === 'start'}<StartView {go} />
+  {:else if view === 'districts'}<DistrictsView {go} />
   {:else if view === 'questions'}<QuestionsView {go} />
   {:else if view === 'question'}{#key id}<QuestionView {id} {go} />{/key}
   {:else if view === 'category'}{#key id}<CategoryView {id} {go} />{/key}
-  {:else if view === 'contestants'}<ContestantsView {go} />
+  {:else if view === 'contestants'}{#key id}<ContestantsView {go} kind={id || 'candidates'} />{/key}
   {:else if view === 'contestant'}{#key id}<ContestantView {id} {go} />{/key}
+  {:else if view === 'party'}{#key id}<PartyView {id} {go} />{/key}
   {:else}<AlliancesView {go} />{/if}
 </main>
 
@@ -111,7 +119,7 @@
       {/each}
       <div class="foot">
         <button class="btn btn-primary" onclick={copy}>Copy my choices</button>
-        <button class="btn btn-ghost" onclick={() => { bed.reset(); data.reset(); }}>Start over</button>
+        <button class="btn btn-ghost" onclick={() => { bed.reset(); data.reset(); districts.reset(); setup.reset(); }}>Start over</button>
         <span role="status">{copied}</span>
         {#if copied.startsWith('Select')}<pre>{bed.summary}</pre>{/if}
         <p>The copy holds the options of every view. The questions, candidates and parties are invented, and nothing is saved anywhere.</p>

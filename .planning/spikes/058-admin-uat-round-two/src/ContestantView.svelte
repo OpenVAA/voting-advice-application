@@ -6,7 +6,9 @@
   import { data } from './data.svelte';
   import { Form } from './guard.svelte';
   import Page from './Page.svelte';
-  import Portrait from './Portrait.svelte';
+  import { bed } from './bed.svelte';
+  import PictureField from './PictureField.svelte';
+  import { samplePortrait } from './picture';
   import SaveBar from './SaveBar.svelte';
   import SectionTabs from './SectionTabs.svelte';
   import Toggle from './Toggle.svelte';
@@ -16,9 +18,10 @@
   const c = untrack(() => data.contestants.find((x) => x.id === id) ?? data.contestants[0]);
   const [last, first] = c.name.split(', ');
   const full = `${first} ${last}`;
+  c.picture ??= samplePortrait(c.portrait ?? '#5b5f97');
   const form = new Form(
-    { first, last, profession: 'Teacher', confirmed: c.confirmed, symbol: c.symbol, nominationConfirmed: c.nominationConfirmed },
-    (d) => Object.assign(c, { name: `${d.last}, ${d.first}`, confirmed: d.confirmed, symbol: d.symbol, nominationConfirmed: d.nominationConfirmed }),
+    { picture: c.picture, first, last, profession: 'Teacher', confirmed: c.confirmed, symbol: c.symbol, nominationConfirmed: c.nominationConfirmed },
+    (d) => Object.assign(c, { picture: d.picture, name: `${d.last}, ${d.first}`, confirmed: d.confirmed, symbol: d.symbol, nominationConfirmed: d.nominationConfirmed }),
     (d) => (d.last.trim() ? [] : [{ fieldId: 'person-last', message: 'Write the last name', tab: 'details' }])
   );
   let tab = $state('details');
@@ -29,7 +32,7 @@
 </script>
 
 {#snippet details()}
-  <div class="person"><Portrait name={c.name} color={c.portrait} /><Button text={c.portrait ? 'Change the portrait' : 'Add a portrait'} icon="photo" iconPos="left" class="w-auto" onclick={() => say('The file dialog would open here.')} /></div>
+  <PictureField id="person-portrait" label="Portrait" tools={bed.knobs.portrait === 'crop' ? ['rotate', 'crop'] : ['rotate']} bind:value={form.draft.picture} />
   <FormField type="text" id="person-first" label="First name" bind:value={form.draft.first} />
   <FormField type="text" id="person-last" label="Last name" required bind:value={form.draft.last} error={form.problems[0]?.message} />
   <FormField type="text" id="person-profession" label="Profession" bind:value={form.draft.profession} />
@@ -72,7 +75,7 @@
   <SectionTabs
     bind:this={parts}
     tabs={[
-      { id: 'details', label: 'Details', content: details, mark: form.problems.length ? 'problem' : form.changed('first', 'last', 'profession', 'confirmed') ? 'changed' : undefined },
+      { id: 'details', label: 'Details', content: details, mark: form.problems.length ? 'problem' : form.changed('picture', 'first', 'last', 'profession', 'confirmed') ? 'changed' : undefined },
       { id: 'nominations', label: 'Nominations', content: nominations, mark: form.changed('symbol', 'nominationConfirmed') ? 'changed' : undefined },
       { id: 'account', label: 'Account', content: account },
       { id: 'history', label: 'History', content: history }
