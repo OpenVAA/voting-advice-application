@@ -17,6 +17,10 @@
  *  - giveEmail(address)           — type an address and the same confirmation into the address fields.
  *  - saveEmail()                  — press the save button. The caller asserts what follows.
  *  - expectEmailInUse()           — the address field says the address belongs to another account, and has focus.
+ *  - changePassword({ current, next }) — type the current password and the new one twice, and press the button that saves it. The caller asserts what follows.
+ *  - expectCurrentPasswordRefused() — the current password's field says that it is wrong, and has focus.
+ *  - expectPasswordChanged()      — the status region says that the password was changed.
+ *  - deleteAccount()              — ask to delete the account and confirm. The caller asserts what follows.
  *  - returnHome()                 — press the page's Return, and assert that the home of the user's one entity follows: Return leads to the app's root, which sends a user who edits one entity to its home.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
@@ -37,12 +41,15 @@ import type { Page } from '@playwright/test';
 /** The page's sentences that a step asserts, read from the message source rather than copied. */
 const MESSAGES = Object.freeze({
   pendingInfo: messageOf('contestantApp.settings', 'emailPendingInfo'),
+  currentWrong: messageOf('contestantApp.settings', 'password.currentWrong'),
+  passwordUpdated: messageOf('contestantApp.settings', 'password.updated'),
   emailInUse: messageOf('contestantApp.identityProvider', 'emailInUse'),
   requested: messageOf('common', 'account.emailSent.resendRequested')
 });
 
 export function createContestantSettingsPage(page: Page) {
   const ids = testIds.contestant.settings;
+  const setterIds = testIds.shared.account.passwordSetter;
   const entryIds = testIds.shared.account.emailEntry;
   const addressControl = page.getByTestId(ids.email);
 
@@ -154,6 +161,48 @@ export function createContestantSettingsPage(page: Page) {
       await expect(error).toContainText(MESSAGES.emailInUse);
       await expect(page.getByTestId(entryIds.email)).toBeFocused();
       await expect(page.getByTestId(ids.emailError)).toHaveCount(0);
+    },
+
+    /**
+     * Type the current password and the new one twice, and press the button that saves it. The caller asserts what follows.
+     *
+     * @param passwords - The password said to be the current one, and the new one.
+     */
+    async changePassword({ current, next }: { current: string; next: string }): Promise<void> {
+      await page.getByTestId(ids.currentPassword).fill(current);
+      for (const block of [setterIds.password, setterIds.confirm]) {
+        await page.getByTestId(block).getByTestId(testIds.shared.account.password.field).fill(next);
+      }
+      await page.getByTestId(ids.updateButton).click();
+    },
+
+    /**
+     * Assert that the current password's field says that it is wrong and has focus.
+     */
+    async expectCurrentPasswordRefused(): Promise<void> {
+      await expect(page.getByTestId(ids.currentPasswordError)).toContainText(MESSAGES.currentWrong, {
+        timeout: TIMEOUTS.slowPage
+      });
+      await expect(page.getByTestId(ids.currentPassword)).toBeFocused();
+    },
+
+    /**
+     * Assert that the status region says that the password was changed.
+     */
+    async expectPasswordChanged(): Promise<void> {
+      await expect(page.getByTestId(ids.passwordUpdated)).toContainText(MESSAGES.passwordUpdated, {
+        timeout: TIMEOUTS.slowPage
+      });
+    },
+
+    /**
+     * Ask to delete the account and confirm it. The caller asserts what follows.
+     */
+    async deleteAccount(): Promise<void> {
+      await page.getByTestId(ids.deleteAccountStart).click();
+      const confirm = page.getByTestId(ids.deleteAccountConfirm);
+      await expect(confirm).toBeFocused();
+      await confirm.click();
     },
 
     /**

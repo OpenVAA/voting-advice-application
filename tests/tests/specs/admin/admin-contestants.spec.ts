@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { createAdminCollectionEditor, openAdminPage } from '../../fixtures/admin/adminCollection.fixture';
 import {
   accessTokenOf,
   commandPost,
@@ -626,6 +627,28 @@ test.describe('the contestant page', () => {
     const organization = await adminContestants.readEntity(ORGANIZATION.externalId);
     expect(organization?.short_name).toEqual({ en: ORGANIZATION.shortName, fi: 'ACP-fi' });
     expect(organization?.name).toEqual({ en: ORGANIZATION.name });
+  });
+
+  test('answers: an admin answers an information question for the contestant on the edit page', async ({
+    page,
+    adminContestants
+  }) => {
+    await signInToAdminApp(page, personas.admin);
+    await openAdminPage(page, 'AdminAppContestantEdit', {
+      entityType: 'candidate',
+      entityId: await entityIdOf(CANDIDATE_FIX.externalId)
+    });
+    const editor = createAdminCollectionEditor(page, 'admin-candidates');
+    const answer = page.getByRole('textbox', { name: ACT_AS_INFO_QUESTION.label });
+    await answer.fill('Answered by the office');
+    // The form takes a text over when its field is left.
+    await answer.blur();
+    await editor.save();
+    await page.reload();
+    await expect(answer).toHaveValue('Answered by the office');
+    expect(await storedAnswerOf(adminContestants, CANDIDATE_FIX.externalId, ACT_AS_INFO_QUESTION.externalId)).toContain(
+      'Answered by the office'
+    );
   });
 
   test("contestant page: the fields' Save stays in view while the form is on screen, and its saved message above Save can be dismissed", async ({

@@ -7,16 +7,19 @@
  *   1. POPUP mode (shipped default `interactiveInfo.enabled=true`): on qu-popup the info affordance opens a MODAL dialog (dismissable, NOT inline), and its customData.infoSections render (title + html). Per-type arguments render for the Likert / Boolean / Categorical carriers separately (categorical grouped by choiceId).
  *   2. AXE SCANS of the open drawer in popup mode, in the light and the dark theme (`voter-question-info-drawer`): on qu-popup, with the first info section and the terms list expanded.
  *   3. EXPANDER mode (re-seeded `interactiveInfo.enabled=false`): on qu-default the info affordance reveals the body INLINE (no modal), collapsible. Both modes coexist per the SAME seed (the flag is app-level; the spec re-seeds the singleton per mode and restores it in afterAll).
+ *   4. THE CONTESTANT APP (popup mode): the question page opens the same info in its own drawer, and Escape returns to the question.
  *
  * The seed (`perm-interactive-info.ts`) ships ONE category (qc-opin) with five opinion questions in sort order: qu-popup (0, popup carrier + infoSections + terms), qu-default (1, expander carrier), qu-likert (2), qu-boolean (3), qu-categorical (4). With MINIMAL_BASE_APP_SETTINGS both questionsIntro.show and categoryIntros.show are false, so walkUntilQuestionsIntro lands straight on the first question (qu-popup); intra-category advances use `question-next`.
  *
  * Rigidity contract: HARD assertions only (no expect.soft / try-catch / .catch); testid-only via `testIds` (getByRole permitted for the modal dialog body).
  */
 
+import { createContestantEntityPages } from '../../fixtures/contestant/contestantEntityPages.fixture';
 import { createQuestionInfo } from '../../fixtures/voter/questionInfo.fixture';
 import { expect, test } from '../../fixtures/voter/views';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { expandDisclosure } from '../../utils/disclosure';
+import { INFO_QUESTION_EXTERNAL_ID, INTERACTIVE_INFO_EDITOR } from '../../utils/permInteractiveInfoData';
 import { COMMON_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
@@ -148,6 +151,25 @@ test.describe('perm-interactive-info (EPERM-07)', () => {
     },
     test
   );
+
+  test.describe('the Contestant App', () => {
+    test.use({ storageState: INTERACTIVE_INFO_EDITOR.storageStatePath });
+
+    test('popup mode: the info of a question opens in the drawer and closes back to the question', async ({
+      page,
+      questionInfo
+    }) => {
+      const question = { externalId: INFO_QUESTION_EXTERNAL_ID };
+      const pages = createContestantEntityPages(page, new SupabaseAdminClient());
+      await pages.openQuestion(INTERACTIVE_INFO_EDITOR.grant, question);
+      await questionInfo.expectInfoMode(undefined, 'popup');
+      await questionInfo.expectInfoSections([0, 1]);
+      await expect(openDialogs(page)).toHaveCount(1);
+      await dismissInfoModal(page);
+      await expect(openDialogs(page)).toHaveCount(0);
+      await pages.expectOnQuestion(INTERACTIVE_INFO_EDITOR.grant, question);
+    });
+  });
 
   test.describe('expander mode (interactiveInfo.enabled=false re-seed)', () => {
     let client: SupabaseAdminClient;

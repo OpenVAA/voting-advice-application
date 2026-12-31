@@ -38,9 +38,6 @@ import type { Page } from '@playwright/test';
 /** A six-digit hex colour, the one form an avatar's colour property holds. */
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
-/** The text of the marker the detail puts beside the choice an entity selected. It is read by a screen reader as part of that choice's name. */
-const ENTITY_SELECTED_MARKER = 'entity-selected';
-
 /**
  * Create the fixture for an organization as an anonymous voter finds it in the results.
  *
@@ -151,9 +148,11 @@ export function createOrganizationDetail(page: Page) {
       await expect(question).toHaveCount(1);
       await expect(question.getByTestId(testIds.voter.entityDetail.entitySelectedAnswer)).toHaveCount(1);
       if (opts.choice !== undefined) {
-        // The marker and the choice's label are both inside the choice's own label element, so the marked choice is the one whose name holds both.
-        const marked = new RegExp(`${ENTITY_SELECTED_MARKER}\\s*${escapeRegExp(opts.choice)}`);
-        await expect(question.getByRole('radio', { name: marked })).toHaveCount(1);
+        // A choice is described by the names of those who picked it.
+        const name = (await detail.getByTestId(testIds.voter.results.cardTitle).first().innerText()).trim();
+        await expect(question.getByRole('radio', { name: opts.choice, exact: true })).toHaveAccessibleDescription(
+          new RegExp(escapeRegExp(name))
+        );
       }
       if (opts.comment !== undefined) {
         await expect(question.getByTestId(testIds.voter.entityDetail.opinionOpenAnswer)).toHaveText(opts.comment);

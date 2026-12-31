@@ -6,8 +6,9 @@
  * - voter, with no session: the question walk visits exactly the two published opinion questions; on the results page the candidate's drawer lists those two among its opinions and the published info question, with no draft, although the candidate answered every question.
  * - candidate, under its editor's session: the questions overview lists exactly the two published opinion questions, and the profile asks the published info question and not the draft one.
  * - admin, under a project admin's session: the voter app shows the admin the same two questions it shows a voter. Publishing the draft question, and then the draft category, in the Admin App's question list makes each appear to a fresh anonymous voter, and unpublishing it hides it again.
+ * - admin: a draft text of a language model on a published question is not shown to a voter before the admin approves it, and is then shown with the notice that a language model wrote it.
  *
- * What it writes: the two publish tests change `draft` on `qu-draft-1` and on `qc-draft` through the Admin App, and each restores the seeded draft state in a `finally` with the service role and asserts it. The other tests write nothing. They run in order in one worker, the two writing tests last.
+ * What it writes: the AI draft test writes the question's `custom_data` and `questions.interactiveInfo` and restores both. The two publish tests change `draft` on `qu-draft-1` and on `qc-draft` through the Admin App, and each restores the seeded draft state in a `finally` with the service role and asserts it. The other tests write nothing. They run in order in one worker, the three writing tests last.
  *
  * Rigidity contract: hard assertions only; no soft assertion and no catch around an expectation.
  */
@@ -19,6 +20,8 @@ import { createContestantQuestionsOverviewPage } from '../../fixtures/contestant
 import { answerAndAdvanceToResults } from '../../fixtures/voter/voter-journey.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { LIST_TEST_IDS } from '../../utils/adminQuestionsData';
+import { createAdminQuestions } from '../../utils/adminQuestionsRows';
+import { expandDisclosure } from '../../utils/disclosure';
 import { fillMessage, messageOf, selectedMessageOf } from '../../utils/messages';
 import {
   CANDIDATE_EDITOR,
@@ -85,6 +88,13 @@ async function walkAsFreshVoter(browser: Browser, baseURL: string | undefined): 
     await context.close();
   }
 }
+
+/** A draft of a language model, as the generation stores it. */
+const AI_SECTION = {
+  title: 'What the ferry costs',
+  content: 'The ferry costs the city two million a year.',
+  ai: { model: 'e2e', generatedAt: '2026-01-01T00:00:00.000Z' }
+};
 
 /** Restore the seeded draft state with the service role and assert it. */
 async function restoreSeededDrafts(): Promise<void> {
@@ -236,6 +246,44 @@ test.describe('perm-question-drafts (admin)', () => {
       expect(shown).toEqual(PUBLISHED_WALK);
     } finally {
       await restoreSeededDrafts();
+    }
+  });
+
+  test('AI draft: a text of a language model reaches a voter once it is approved, marked as such', async ({
+    page,
+    browser
+  }) => {
+    const client = new SupabaseAdminClient();
+    const id = await client.idByExternalId('questions', DRAFTS_QUESTIONS.pub1.externalId);
+    const customData = (await client.rowsOf('questions')).find((row) => row.id === id)?.custom_data;
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const voter = await context.newPage();
+    const { popupInfoButton, popupInfoModal } = testIds.voter.questions;
+    try {
+      await client.updateAppSettings({ questions: { interactiveInfo: { enabled: true } } });
+      await createAdminQuestions().saveAiDrafts(DRAFTS_ADMIN, id, 'en', { infoSections: [AI_SECTION] });
+      await navigateToFirstQuestion(voter);
+      await expect(voter.getByTestId(testIds.voter.questions.heading)).toContainText(`[${PUB_1}]`);
+      await expect(voter.getByTestId(popupInfoButton)).toHaveCount(0);
+
+      const list = createAdminQuestionsList(page);
+      await list.goto();
+      await list.expectLoaded();
+      const draft = page.getByTestId(LIST_TEST_IDS.aiDraft);
+      await expect(draft).toContainText(AI_SECTION.content);
+      await draft.getByTestId(LIST_TEST_IDS.aiDraftApprove).click();
+      await expect(draft).toHaveCount(0, { timeout: TIMEOUTS.page });
+
+      await voter.reload();
+      await voter.getByTestId(popupInfoButton).click();
+      const section = voter.getByTestId(popupInfoModal).getByTestId(`${testIds.voter.questions.infoSection}-0`);
+      await expandDisclosure(section);
+      await expect(section).toContainText(AI_SECTION.content);
+      await expect(section).toContainText(messageOf('questions', 'aiGenerated'));
+    } finally {
+      await context.close();
+      await client.update('questions', id, { custom_data: customData });
+      await client.updateAppSettings({ questions: { interactiveInfo: { enabled: false } } });
     }
   });
 });

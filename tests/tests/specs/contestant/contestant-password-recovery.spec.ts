@@ -1,7 +1,10 @@
 import { createRegistrationTest, expect } from '../../fixtures/contestant/contestant-registration';
+import { createContestantSettingsPage } from '../../fixtures/contestant/contestantSettingsPage.fixture';
 import { createHeaderLogout } from '../../fixtures/shared/headerLogout.fixture';
+import { SIGN_IN_REDIRECT_TIMEOUT } from '../../helpers';
 import { PASSWORD_RECOVERY_ADDRESS_PREFIX, RECOVERY_CANDIDATE_EXTERNAL_ID } from '../../utils/invitationConstants';
 import { openMailedLink } from '../../utils/mailedLink';
+import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
 
 /**
@@ -19,6 +22,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  * - The password-reset page opened by its address with no session ends on the login screen, which says nothing about why the visitor is there.
  * - A signed-in user is sent home from the screen that says an email was sent when they asked for nothing in this tab, sees it with the mail sent when they ask for a link on the forgot-password page, and a sign-out that fails there says so.
  * - After a sign-out that failed with the cookies gone, Back to that screen still shows the message, the next entry route withdraws it, and signing in again shows none.
+ * - In the settings a wrong current password is refused at its field and the right one changes the password. A user who deletes their account there is signed out and signs in no more, and the candidate they edited stays.
  *
  * ## What it writes
  *
@@ -26,7 +30,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  *
  * ## How much it asks of the auth service
  *
- * Two mailed links are opened. One password sign-in is refused and four are accepted. The auth service admits thirty link verifications and thirty password sign-ins in five minutes from one address of origin.
+ * Two mailed links are opened. Two password sign-ins are refused and six are accepted. The auth service admits thirty link verifications and thirty password sign-ins in five minutes from one address of origin.
  *
  * Each test makes its own users and invitations, so the tests do not depend on each other. They run in the order written, in one worker, because they write on the one reserved candidate.
  *
@@ -292,5 +296,45 @@ test.describe('recovering a password through a mailed link', () => {
       await headerLogout.expectNoFailureMessage();
       await headerLogout.expectStillSignedIn();
     });
+  });
+});
+
+test.describe('changing a password and deleting the account in the settings', () => {
+  test('settings: a new password needs the current one, and a deleted account signs in no more while its candidate stays', async ({
+    page,
+    invitationFlow,
+    contestantLoginPage,
+    freshVisitor
+  }) => {
+    const user = await invitationFlow.createUserWithPassword({ editorOf: 'candidate', acceptTermsOfUse: true });
+    const settings = createContestantSettingsPage(page);
+    await contestantLoginPage.openSignIn();
+    await contestantLoginPage.signInScriptLoaded();
+    await contestantLoginPage.login(user.email, user.password);
+    await expect(page).not.toHaveURL(/login/, { timeout: SIGN_IN_REDIRECT_TIMEOUT });
+
+    await settings.open();
+    await settings.changePassword({ current: `${user.password}x`, next: NEW_PASSWORD });
+    await settings.expectCurrentPasswordRefused();
+    await settings.changePassword({ current: user.password, next: NEW_PASSWORD });
+    await settings.expectPasswordChanged();
+
+    const returning = await freshVisitor();
+    await returning.contestantLoginPage.openSignIn();
+    await returning.contestantLoginPage.signInScriptLoaded();
+    await returning.contestantLoginPage.login(user.email, NEW_PASSWORD);
+    await returning.contestantEntityHomePage.expectLanded(RECOVERED_CANDIDATE);
+
+    await settings.deleteAccount();
+    await expect(page).toHaveURL(/login/, { timeout: SIGN_IN_REDIRECT_TIMEOUT });
+    const dataset = new SupabaseAdminClient();
+    expect(await dataset.getAuthUserByEmail(user.email), 'the deleted account').toBeFalsy();
+    expect(await dataset.idByExternalId('candidates', RECOVERY_CANDIDATE_EXTERNAL_ID)).toBeTruthy();
+
+    const later = await freshVisitor();
+    await later.contestantLoginPage.openSignIn();
+    await later.contestantLoginPage.signInScriptLoaded();
+    await later.contestantLoginPage.login(user.email, NEW_PASSWORD);
+    await later.contestantLoginPage.expectWrongCredentials();
   });
 });

@@ -8,6 +8,8 @@
  *   1. access.contestantApp = false    — contestant-app route (`/contestant`) renders the MaintenancePage (the login screen is not rendered); the voter-app routes stay available.
  *   2. access.underMaintenance = true — global slice: BOTH the voter (`/`, `/elections`) AND candidate (`/contestant`) routes render the MaintenancePage simultaneously; the confirm page of mailed links stays open.
  *
+ * Under maintenance the Admin App stays open to an administrator, who ends the maintenance in its settings.
+ *
  * The Voter App's own maintenance page follows the project's `open_for_voters`, not a setting; `perm-closed-project.spec.ts` covers it.
  *
  * The afterAll restores the seed's shipped base posture (contestantApp:true, underMaintenance:false) so the singleton is not left mutated for any downstream perm node.
@@ -16,22 +18,30 @@
  */
 
 import { expect, test } from '@playwright/test';
+import { signInToAdminApp } from '../../fixtures/admin/adminContestants.fixture';
+import { createAdminSettings } from '../../fixtures/admin/adminSettings.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { TEST_PASSWORD } from '../../utils/testCredentials';
 import { testIds } from '../../utils/testIds';
+
+const ADMIN = { email: 'e2e-perm-access-admin@test.openvaa.local', password: TEST_PASSWORD };
 
 test.describe('perm-access-disable (EPERM-11)', () => {
   test.describe.configure({ mode: 'serial' });
 
   let client: SupabaseAdminClient;
 
-  test.beforeAll(() => {
+  test.beforeAll(async () => {
     client = new SupabaseAdminClient();
+    await client.unregisterUser(ADMIN.email);
+    await client.forceRegisterAdmin(ADMIN.email, ADMIN.password);
   });
 
   test.afterAll(async () => {
     // Restore the seed's shipped base posture so the singleton is clean for any downstream perm node (the per-app-notifications node re-points here).
     if (client) {
+      await client.unregisterUser(ADMIN.email);
       await client.updateAppSettings({
         access: { contestantApp: true, underMaintenance: false }
       });
@@ -84,5 +94,21 @@ test.describe('perm-access-disable (EPERM-11)', () => {
     // The confirm page of a mailed link stays open, since administrators sign in through it. Opening it verifies nothing, so any token shows it.
     await page.goto('/auth/confirm?token_hash=perm-access-disable&type=recovery');
     await expect(page.getByTestId(testIds.auth.confirm.continue)).toBeVisible();
+  });
+
+  test('underMaintenance: the Admin App stays open, and ending the maintenance there opens the voter app', async ({
+    page
+  }) => {
+    await client.updateAppSettings({ access: { contestantApp: true, underMaintenance: true } });
+    await page.goto('/en');
+    await expect(page.getByTestId(testIds.shared.maintenancePage)).toBeVisible();
+
+    await signInToAdminApp(page, ADMIN);
+    const settings = createAdminSettings(page);
+    await settings.openGroup('access');
+    await settings.setting('access.underMaintenance').uncheck();
+    await settings.save();
+    await page.goto('/en');
+    await expect(page.getByTestId(testIds.voter.home.startButton)).toBeVisible();
   });
 });

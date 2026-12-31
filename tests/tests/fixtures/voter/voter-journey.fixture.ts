@@ -168,7 +168,7 @@ async function answerAndAdvanceToResults(
     }
     // SETTLE-BEFORE-COUNT. On a Q→Q param-only nav SvelteKit REUSES questions/[questionId]/+page.svelte (the page derives `question` via `$derived` rather than remounting), so the OUTGOING question's `[data-testid=question-choice]` options stay mounted until the PREVIOUS click's deferred `goto` resolves and the incoming options swap in. A bare `answerOption.count()` therefore captures the OUTGOING question's option count, and `.nth(count-1)` points at a stale index that the INCOMING question (fewer options — e.g. Likert4 after Likert5) never has, so the click waits until the test times out.
     //
-    // Anchor to the CURRENT question deterministically: each choice's `name` is `questionChoices-<questionId>` and the questionId is the last `/questions/` path segment. Scope the option locator to that questionId so the count + `.nth()` only ever see the INCOMING question's options. Mirrors the voter-journey spec's SETTLE-BEFORE-COUNT rationale (specs/voter/voter-journey.spec.ts) — a deterministic settle, NOT a View-Transition workaround (reduced-motion does not fix this and the Playwright option does not reach the app's matchMedia anyway).
+    // Anchor to the CURRENT question deterministically: each choice's `name` ends in `questionChoices-<questionId>` and the questionId is the last `/questions/` path segment. Scope the option locator to that questionId so the count + `.nth()` only ever see the INCOMING question's options. Mirrors the voter-journey spec's SETTLE-BEFORE-COUNT rationale (specs/voter/voter-journey.spec.ts) — a deterministic settle, NOT a View-Transition workaround (reduced-motion does not fix this and the Playwright option does not reach the app's matchMedia anyway).
     let questionId = new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? '';
     // The first-question alias (`/questions/__first__`) renders the first question under a placeholder id, so the choices carry the real id. No question precedes it, so nothing stale can be mounted: resolve its surface and read the real id off a rendered choice. A number or ranking question has no choice to read and keeps the alias, which the slider branch below handles.
     if (questionId === FIRST_QUESTION_ID) {
@@ -177,11 +177,11 @@ async function answerAndAdvanceToResults(
         timeout: STAGE_BUDGET
       });
       const name = await anyChoice.getAttribute('name', { timeout: TIMEOUTS.element }).catch(() => null);
-      if (name?.startsWith('questionChoices-')) questionId = name.slice('questionChoices-'.length);
+      questionId = name?.split('questionChoices-')[1] ?? questionId;
     }
     // reason: locale-stable composite selector — the `question-choice` testid is ambiguous across the outgoing+incoming questions mounted simultaneously during a param-only Q→Q nav; scoping by the `questionChoices-<id>` name attribute disambiguates to the CURRENT question. No getByTestId/getByRole form expresses a testid+attribute conjunction.
     // eslint-disable-next-line playwright/no-restricted-locators
-    const currentChoices = page.locator(`[data-testid="question-choice"][name="questionChoices-${questionId}"]`);
+    const currentChoices = page.locator(`[data-testid="question-choice"][name$="questionChoices-${questionId}"]`);
     // Wait until the incoming question's own ANSWER SURFACE is present (not the stale outgoing one), then read a stable choice count. The surface is the scoped choices, or the number slider on a NUMBER-scale question or the ranking list on a ranking question, which render no choices.
     //
     // The slider carries no question-id-scoped attribute, so on the iteration right after a slider question an unscoped slider match could be the OUTGOING question's, still mounted during the page-reuse DOM lag; reading `choiceCount === 0` off it would re-answer the previous question. Two adjacent number questions even share one slider element, because the input remounts only at a question-type boundary. So after a slider question the wait first requires the question heading to differ from the answered question's, which it does once the layout renders the incoming question, and then its surface. Otherwise a visible slider can only be this question's. Both waits end when the surface renders, however late.

@@ -112,7 +112,7 @@ async function gateOnQuestionAndAnswerLastOption(
   // reason: a testid+name conjunction is not expressible via getByTestId/getByRole; mirrors the identical scoped locator at voter-journey.spec.ts:267.
   // eslint-disable-next-line playwright/no-restricted-locators
   const answerOptions = page.locator(
-    `[data-testid="${testIds.voter.questions.answerOption}"][name="questionChoices-${questionId}"]`
+    `[data-testid="${testIds.voter.questions.answerOption}"][name$="questionChoices-${questionId}"]`
   );
   await expect(answerOptions.first()).toBeVisible({ timeout: TIMEOUTS.element });
 

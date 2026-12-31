@@ -42,6 +42,7 @@
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions. Every step throws on a failed read or write; none answers a failure as "nothing there".
  */
 
+import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test as base } from '@playwright/test';
 import { kitDismissButton, kitSaveRow } from './adminKit.fixture';
@@ -567,6 +568,18 @@ export function createAdminContestantsList(page: Page) {
     /** Press the selection bar's button that starts a mail to the selected contestants. */
     async writeMail(): Promise<void> {
       await page.getByTestId(LIST_TEST_IDS.bulkMail).click();
+    },
+
+    /** Make registration codes for the selected contestants, and answer the spreadsheet of them that is downloaded. `existing` says what becomes of a contestant's open code. */
+    async makeCodes({ existing }: { existing: 'skip' | 'replace' }): Promise<Buffer> {
+      await page.getByTestId(LIST_TEST_IDS.bulkCodes).click();
+      await page.getByTestId(LIST_TEST_IDS.codesExisting).selectOption(existing);
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: TIMEOUTS.slowPage }),
+        page.getByTestId(LIST_TEST_IDS.codesConfirm).click()
+      ]);
+      expect(download.suggestedFilename()).toMatch(/registration-codes.*\.xlsx$/);
+      return readFile(await download.path());
     },
 
     /** Announce their invitations to the selected contestants, through the dialog that says to how many addresses, and wait until the list says that the sending has started. */

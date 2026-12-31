@@ -12,7 +12,7 @@
  * `viewTransition.ts` adds the name-stripping class to the document element BEFORE calling the browser's transition entry point:
  *
  * ```ts
- * const stripNames = !!document.querySelector('dialog[open]');
+ * const stripNames = !!document.querySelector('dialog:modal');
  * if (stripNames) root.classList.add(VT_NO_NAMES_CLASS);
  * const transition = document.startViewTransition(updateCallback);
  * ```
@@ -91,7 +91,7 @@ export async function createViewTransitionLog(page: Page): Promise<ViewTransitio
           }
           (window.__vtCalls ||= []).push({
             url: location.pathname,
-            dialogOpen: !!document.querySelector('dialog[open]'),
+            dialogOpen: !!document.querySelector('dialog:modal'),
             noNames: document.documentElement.classList.contains('vt-no-names'),
             names
           });

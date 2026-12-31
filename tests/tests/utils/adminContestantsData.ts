@@ -198,6 +198,9 @@ export const LIST_TEST_IDS = Object.freeze({
   bulkCount: 'admin-contestants-bulk-count',
   bulkMail: 'admin-contestants-bulk-mail',
   bulkAnnounce: 'admin-contestants-bulk-announce',
+  bulkCodes: 'admin-contestants-bulk-codes',
+  codesExisting: 'admin-codes-existing',
+  codesConfirm: 'admin-codes-confirm',
   announceAudience: 'admin-announce-audience',
   announceConfirm: 'admin-announce-confirm'
 });
