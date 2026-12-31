@@ -356,7 +356,8 @@ Drawing the questions and the results on the server is now possible but not done
 
 ### Open after step 6
 
-- The spike's base, PR 1041, was merged into `akita-ship-wip` after a rewrite. The spike's own commits must be moved onto `akita-ship-wip` before anything else is built on it.
+- Moved onto `akita-ship-wip` (d19f3ddf8, with PR 1041 merged) on 2026-12-31 as one commit; the 22 commits of the steps stay at a5b580f0f. Ten files conflicted, none where the two sides wanted different behaviour. The question state now uses the base's `inputEpoch` helper to mount the input anew. On the new base `voter-journey` passes 5 of 5 and `voter-results-redraw` 7 of 7.
+- A decision the base makes outside the controller: the Voter App's layout shows the saved-answers popup unless the route is under `(located)`. It could ask the controller instead.
 - Short ids: read them with each row instead of all at once, key them by host, shorten `nominationId`, and give the tests another source for ids than the address.
 - The dialog's texts need a native reader.
 - The 33 unit tests need a stub of the flow.
