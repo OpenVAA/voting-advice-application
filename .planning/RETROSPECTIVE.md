@@ -856,6 +856,7 @@ One deployment that serves many projects on their own subdomains, with settings,
 | v2.18     | ~1460   | 16     | 124   | —        | Workstream milestone in five parallel waves; targeted E2E per plan, one full run per phase; operator sittings as checked scripts |
 | v2.19     | 178     | 6      | 17    | ~85min   | Workstream milestone — one new question type through every layer in four waves; spikes and research settled UI and math before planning |
 | v2.23     | 611     | 17     | 131   | —        | Workstream milestone in four waves, plus a phase that closed the audit's gaps; the closing full run made in CI |
+| v2.27     | 14      | 10     | 12    | —        | Workstream milestone led by a test bed: twelve design rounds before planning, then the operator's findings as phases; commits squashed for the pull request |
 
 ### Cumulative Quality
 
@@ -873,6 +874,7 @@ One deployment that serves many projects on their own subdomains, with settings,
 | v2.18     | 39/41       | 95%      | 124   | 2 waived (I18N-10, A11Y-13) + A11Y-08 C.16-C.19 to v2.19; 285 artifacts acknowledged |
 | v2.19     | 24/25       | 96%      | 17    | 1 (INPUT-05 VoiceOver/touch walk, operator-deferred to an automation todo) |
 | v2.23     | 54/59       | 92%      | 131   | 5 (STATIC-04/05, INFRA-01 to 03) |
+| v2.27     | 29/29       | 100%     | 12    | 0 |
 
 ### Top Lessons (Verified Across Milestones)
 
