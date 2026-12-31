@@ -23,7 +23,7 @@
   <p>Set up the election, look after its people and content, and follow how it goes.</p>
   <button class="access {access.tone}" title="Who can use the application. Changed in the settings."><Icon name={access.icon} size="sm" />{access.text}</button>
   <Button variant="main" class="w-auto" text={fresh ? 'Set up the project' : 'Getting started'} onclick={() => go('start')} />
-  {#if fresh}<p class="small-info">The other pages open once the project has been set up.</p>{/if}
+  {#if fresh}<p class="small-info">The other pages open once the languages, the elections and the kind of constituencies are set.</p>{/if}
   <div class="home-lists">
     {#each GROUPS as { title, pages } (title)}
       <section aria-labelledby="home-{title}">

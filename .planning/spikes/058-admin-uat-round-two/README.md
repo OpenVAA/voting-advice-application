@@ -37,13 +37,14 @@ Built on spike 050's page: the app's own components and styles, invented data. `
 | Home and the menu in five groups: Contestant support, Contestants, Configuration, Content, Tools (2026-12-31, third ask); factions hidden | `pages.ts`, `HomeView.svelte`, `AppMenu.svelte` | `ADMIN_PAGE_GROUPS` and `ADMIN_FEATURE_PAGES` in `lib/admin/features.ts`, read by both Home and `AdminNav`. The AI tools go under Tools. Factions: todo `2026-12-31-enable-election-types-with-factions` |
 | Who the project is open to, as a badge above the main button | `HomeView.svelte` | From the access settings and the project's suspension |
 | Constituencies as one table by group, "Regions & Municipalities" when nested, the smaller ones indented, dragged to another larger one; sorting only the larger ones | `DistrictsView.svelte`, `districts.svelte.ts`, `DataTable.svelte` (`parentOf`, `allows`) | Groups are many-to-many and `constituencies.parent_id` is on the constituency, so two groups are drawn as one when the members of one have their parents in the other. One page in place of Constituencies and Constituency groups. Moving needs a command that sets `parent_id` of several |
-| The setup wizard as the first step of Getting started; Home's items disabled until it has run | `SetupForm.svelte`, `setup.svelte.ts`, `StartView.svelte` | `lib/admin/setup/` and `(protected)/setup`. The list of steps must be upstream for this |
-| A whole project imported at the start | `SetupForm.svelte` (path `file`) | `PROJECT_TRANSFER`. The languages need not be set first: the file names them. The import now drops text in a language the project does not offer, so the setup must set the languages before it imports |
+| The setup's questions as steps of the Getting started list: languages, elections (with who is nominated), arrangement of the constituencies (2026-12-31, fifth ask); Home's other items disabled until all three are saved | `SetupForm.svelte`, `setup.svelte.ts`, `StartView.svelte` | Each step is saved on its own, so `lib/admin/setup/` changes from one write at the end to three commands, and the page `(protected)/setup` goes. A step waits for those before it. They can be changed here until the project has content, then on their own pages. Who answers and who is responsible for the data are no longer asked: steps 7 and 8 send to the settings. The list must be upstream for this |
+| A whole project imported at the start, from a button below the introduction | `ImportDialog.svelte` | `PROJECT_TRANSFER`. The button is there until the project has content. The languages need not be set first: the file names them. The import now drops text in a language the project does not offer, so the languages must be set before it imports |
+| Languages chosen listed below the picker, one a line, with Default on each when there are several | `LanguagesField.svelte` | Also in the settings. Radio buttons that look like checkboxes, since one is always the default. The picker needs a way to leave its chips out |
 | Pictures turned (contestants), cropped and freed of their background, with smooth edges (administrators and party editors) (2026-12-31, fourth ask) | `PictureField.svelte`, `PictureEditor.svelte`, `picture.ts` | `ImagePart`, which both apps share, with a `tools` prop. All in the browser, no library: the result is an ordinary new file, so uploading and its limits stay as they are. WebP or PNG when transparent. The original is not kept once saved. Icons (comment 2026-12-31): `screen_rotation_up` for turning, a quarter turn counter-clockwise as the icon shows, `upload` in place of `sync` for choosing another; the first is new in `icons.ts` |
 
 ## Options left to the operator
 
-A tab shows its part only, or scrolls to it; the warning has "Save and leave" or not; page numbers or arrows; old rows faded under the spinner or the spinner alone. The first of each is the default. Also: the setup inside the first card or as a page of its own before the steps; a portrait only turned, or cropped too.
+A tab shows its part only, or scrolls to it; the warning has "Save and leave" or not; page numbers or arrows; old rows faded under the spinner or the spinner alone. The first of each is the default. Also: a portrait only turned, or cropped too.
 
 ## Choices made without asking
 
@@ -52,7 +53,7 @@ A tab shows its part only, or scrolls to it; the warning has "Save and leave" or
 - The old name "Scope" reads "Filters" in the tab.
 - "Compare with the official list" is a tool on Candidates, since it was not in the list of groups.
 - Before the setup has run, Settings, Look, Support requests and Jobs stay open.
-- The answers of the setup are kept while the person visits other pages; nothing is stored before its last step.
+- What is typed in a setup step but not saved is kept while the person visits other pages.
 - A larger constituency folds the smaller ones; a search that finds a smaller one shows its larger one too.
 - Importing into a project that already has content stays on the Export project page.
 - A picture is always drawn from the chosen file, so editing again loses nothing until it is saved. The background's colour is the commonest along the edges, or picked from the picture; white inside the logo stays unless asked.

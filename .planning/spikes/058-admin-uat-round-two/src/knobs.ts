@@ -6,7 +6,6 @@ export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob
     title: 'Setup and getting started',
     views: ['home', 'start'],
     knobs: [
-      { id: 'setup', name: 'The setup is', options: [['card', 'Inside the first step'], ['page', 'A page of its own before the steps']] },
       { id: 'stage', name: 'To try: the project is', options: [['running', 'Under way'], ['new', 'Not set up yet'], ['set', 'Just set up'], ['imported', 'Set up from a file']] },
       { id: 'access', name: 'To try: the project is open to', options: [['candidates', 'Candidates'], ['both', 'Candidates and voters'], ['voters', 'Voters'], ['closed', 'Nobody yet'], ['suspended', 'Nobody, suspended']] }
     ]
