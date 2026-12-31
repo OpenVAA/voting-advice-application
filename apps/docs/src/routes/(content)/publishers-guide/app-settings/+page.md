@@ -60,6 +60,7 @@ Settings related to the entity details view, i.e. the pages for individual candi
     - `children`: The party's candidates.
     - Default: `info`, `children` and `opinions`.
   - `alliance`: The content tabs to show for alliances. The same values as for parties; the `children` of an alliance are its member parties. Alliances have no answers of their own, so `opinions` is usually left out. Default: `info` and `children`.
+  - The comparison of bookmarks shows the basic information and the opinions of a type only when they are listed here for it. When neither is, it shows both.
 - `showMissingElectionSymbol`: Whether to show a marker for a missing election symbol in entity details, e.g. 'Election Symbol: --', or hide missing items completely. Set separately for each entity type. The marker, if shown, is defined in the translations. Default: shown for candidates, hidden for parties.
 - `showMissingAnswers`: Whether to show a marker for missing answers in entity details as, e.g. 'Age: --', or hide missing items completely. Set separately for each entity type. The marker, if shown, is defined in the translations. This only applies to non-opinion questions. Default: shown for candidates and parties.
 
@@ -124,11 +125,27 @@ Settings controlling which entities are shown in the app.
   - `organization`: Whether to hide parties that have not answered every opinion question posed to parties. Default: `false`.
 - `showAllNominations`: Whether to show the `/nominations` route on which all nominations in the app are shown. Default: `true`.
 
+### `answerEditing`
+
+Settings for where the voter can change their answers, and how much each question matters to them, after the question pages. The matches are recalculated at once.
+
+- `inResults`: Whether the voter can change them on the results page, with a button at the top that opens all their answers over the list, or beside it on a wide screen. On a phone the voter can drag them down to one question, so that the list shows behind it. Default: `true`.
+- `showResultsPreview`: Whether the five best matches stand above the answers opened from the results page and follow each change. They show only where the answers cover the list, not beside it on a wide screen. Used when `inResults` is on. Default: `true`.
+- `inEntityDetails`: Whether the voter can change them on the page of a candidate, party or alliance, by tapping a question among the opinions. Default: `true`.
+- `inComparison`: Whether the voter can change them in the comparison of bookmarks, by tapping a question. Used when `bookmarks.comparison` is on. Default: `true`.
+
+### `bookmarks`
+
+Settings for the candidates, parties and alliances the voter bookmarks. The bookmarks are kept where the voter's answers are, and never leave the voter's device unless the voter takes the list along.
+
+- `enabled`: Whether the voter can bookmark them in the results and on their pages, and see the bookmarks on a page of their own, from which the list can be copied or emailed as text. Default: `true`.
+- `comparison`: Whether the voter can compare the bookmarked candidates, parties or alliances of the same election side by side: their match scores, their basic information and their answers to each question, with the voter's own. Used when `enabled` is on. Default: `true`.
+
 ### `answerSaving`
 
 Settings related to where the voter's answers are kept. Saved on the device, they are there when the voter comes back later, for anyone who uses the same browser. Otherwise they are kept only until the voter closes the tab. The menu always lets the voter switch between the two.
 
-- `prompt`: How the voter is asked whether to save their answers. A voter who has chosen is not asked again, but a choice not to save lasts only as long as the tab, so that the next person on a shared computer is asked. The options are:
+- `prompt`: How the voter is asked whether to save their answers. A voter who has chosen is not asked again in the same browser, also after clearing their answers or, when they chose not to save, in a new tab. On a shared computer the next person can change the choice in the menu. The options are:
   - `beforeQuestions`: on a page of its own before the questions. This is the default.
   - `popup`: in a popup over the question pages, which points at the menu and leaves the page usable.
   - `never`: not at all.
@@ -165,6 +182,7 @@ Settings related to the matching algorithm.
 
 Settings related to the question view.
 
+- `allowPinning`: Whether the voter can pin questions. The pinned questions come first in the opinions on the page of a candidate, party or alliance, in the answers opened from the results and in the comparison of bookmarks. They are the same everywhere, and they are kept as long as the voter's answers. Default: `true`.
 - `autoAdvance`: Whether answering a single-choice or yes/no question moves on to the next question by itself. When it is not set, it is on while `matching.questionWeights` is `none` and off while weights are on, so that the voter can set the importance after answering; the voter then moves on with the Next button. Choosing an answer with the arrow keys never moves on: pressing Enter or Space, or clicking or tapping an answer, does. Default: not set.
 - `categoryIntros`: Settings related to the optional category intro pages.
   - `allowSkip`: Whether to allow the user to skip the whole category. Default: `true`.
@@ -363,7 +381,7 @@ For example, to show group `B` the results preview and group `C` only candidates
 
 - **Names.** A name has 1 to 64 letters, digits, underscores or hyphens, such as `B` or `short_intro`. A name that breaks this rule, or a `testConditions` that is not a map, makes the app ignore all the conditions; the project's other settings are still read.
 - **Variants.** A variant may change any setting on this page except `testConditions` itself and the few named under _Analytics and access_ below. It is merged like the stored settings: it changes only the values it names, and a list, such as `results.sections`, replaces the list whole. So does `contestantApp.servedEntityTypes`: name every type the app serves, because a type the variant leaves out is not served. A variant with an invalid value is ignored on its own, and the other conditions still apply. A variant is checked like the stored settings, so one that sets `survey` must include `linkTemplate`, or the condition is ignored.
-- **Where it applies.** The variant changes what the pages show. The election and constituency selection and the check whether the all-nominations page is open follow the project's own settings, so a variant that changes `elections` or `entities.showAllNominations` does not change them.
+- **Where it applies.** The variant changes what the pages show. The election and constituency selection and the check whether the all-nominations page is open follow the project's own settings, so a variant that changes `elections` or `entities.showAllNominations` does not change them. The bookmarks page and the comparison also open by the project's own `bookmarks.enabled` and `bookmarks.comparison`: a variant can hide their buttons but cannot open the pages. To test these tools, turn them on in the project and off in the variant.
 - **On a reload.** When a voter reloads a page whose address no longer carries `testCondition`, the page shows the project's own settings for a moment before the condition's settings apply. A link that carries the parameter shows the condition's settings from the start.
 - **Analytics and access.** `analytics.enabled`, `analytics.consentMode` and `analytics.visitIdMode` are always the project's own, so every group is asked for consent in the same way, and a variant cannot reopen editing that the project has locked. A variant can change the other settings, including those that are not about what the group sees: `analytics.trackEvents: false` in a variant means no usage events are collected from that group at all, and `access.underMaintenance: true` closes the app for that group. Check each variant before you send its links.
 - **Closed projects.** While the project is closed for voters, the app reads no conditions for them.

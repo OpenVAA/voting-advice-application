@@ -4,7 +4,7 @@
 
 A disclosure on the question pages showing the voter's top matches so far: one chip per match with its rank, avatar and name, and the match score when the setting asks for it. A chip opens the entity's details through `onOpenEntity`.
 
-The preview is off unless the project enables it. Below the minimum number of answers an opened preview says how many more answers are needed. It opens by itself only when `initiallyOpen` is set and the threshold was already met when the current question appeared, so it never opens under the voter's pointer while they answer. The voter's own open or closed choice lasts for the session and wins over the setting. The matches are read only while the preview is open.
+The preview is off unless the project enables it. Below the minimum number of answers an opened preview says how many more answers are needed. It opens by itself only when `initiallyOpen` is set and the threshold was already met when the current question appeared, so it never opens under the voter's pointer while they answer. The voter's own open or closed choice lasts for the session and wins over the setting. The matches are read only while the preview is open. `TopMatches` draws them, and animates a change in the ranking.
 
 ### Properties
 

@@ -6,6 +6,8 @@ This is an automatically generated map of the route directories under `apps/fron
 └── routes/
     ├── (voters)/
     │   ├── (located)/
+    │   │   ├── bookmarks/
+    │   │   │   └── compare/
     │   │   ├── questions/
     │   │   │   ├── category/
     │   │   │   │   └── [categoryId]/

@@ -1,27 +1,28 @@
 # RankingCompare
 
-Another side's ranking, such as an entity's, beside the voter's, as a table: a row per rank, the other side's choice on the left and the voter's on the right, under the headings `QuestionChoices` uses in display mode, `otherLabel` and `questions.answers.yourAnswer`. The rank numbers are on the left only, in a column as wide as the largest rank.
+Rankings beside each other, such as the voter's and those of entities, as a table: a column for each ranking and a row for each rank, with the rank numbers on the left.
 
-- A rank both sides gave the same choice is one cell spanning both sides.
-- A side with fewer ranks leaves its cells empty below its last one.
-- When either side leaves a choice unranked, a last row lists each side's unranked choices.
+- Neighbouring rankings with the same choice at a rank share one cell.
+- A ranking with fewer ranks leaves its cells empty below its last one.
+- A ranking of nothing has the mark of a missing answer at the first rank.
 - The range labels, when given and not blank, are one-cell rows over all columns: the top one first, the bottom one after the last rank.
-- The layout is fixed with both sides one width; the choices wrap and align to the top of their cells.
+- The columns are of one width; the choices wrap and align to the top of their cells.
+- With one ranking besides the voter's, the columns are headed by `questions.answers.yourAnswer` and the answerer's short name. With several, the answerers are headed by their markers, the choices in the voter's place have the primary colour, and the table scrolls sideways when the columns do not fit, with the rank numbers kept in view.
 
 ### Properties
 
-- `options`: The choices of the ranking question, in the order each side's unranked ones are listed. Their number sets the width of the rank column.
-- `ranked`: The voter's ranked choices, best first.
-- `otherRanked`: The other side's ranked choices, best first.
-- `otherLabel`: The heading of the other side's column.
+- `options`: The choices of the ranking question, whose number sets the width of the rank column.
+- `rankings`: The rankings in the order to show them, each as `{ answerer, ranked }`. The voter's own has no `answerer`.
 - `caption`: The table's name, read by screen readers only.
 - `rangeLabels`: The labels of the two ends of the ranking.
+- `hideHeadings`: Whether only assistive technology gets the columns' headings, for a table under columns headed already.
+- `onShadedBg`: Whether the ranking is on a shaded background.
 - Any valid attributes of a `<table>` element.
 
 ### Accessibility
 
-- The table is named by its visually hidden caption. Each rank is a row header and each side a column header, so a screen reader names every cell by its rank and side.
-- A screen reader names a spanned cell by its first column header only, so a shared cell lists the rank's and both sides' headers in `headers` and starts with visually hidden text naming both sides, with the message `QuestionChoices` uses, `questions.answers.yourAndOtherAnswer`.
+- The table is named by its visually hidden caption. Each rank is a row header and each ranking a column header, so a screen reader names every cell by its rank and side.
+- A screen reader names a spanned cell by its first column header only, so a shared cell lists the rank's and all its sides' headers in `headers` and starts with visually hidden text naming the sides.
 - Each rank number is hidden from assistive technology and its row header states the rank in visually hidden text, so the number is read once.
 - The element ids come from `$props.id()`, so two tables on one page share none.
 
@@ -30,9 +31,10 @@ Another side's ranking, such as an entity's, beside the voter's, as a table: a r
 ```tsx
 <RankingCompare
   options={question.choices}
-  ranked={question.getChoices(voterAnswer)}
-  otherRanked={question.getChoices(entityAnswer)}
-  otherLabel={entity.shortName}
+  rankings={[
+    { answerer: { entity }, ranked: question.getChoices(entityAnswer) },
+    { ranked: question.getChoices(voterAnswer) }
+  ]}
   caption={question.text}
 />
 ```

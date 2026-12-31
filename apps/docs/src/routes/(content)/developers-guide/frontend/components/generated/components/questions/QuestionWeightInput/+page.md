@@ -2,7 +2,7 @@
 
 The voter's control for how much a question matters to them, or a line showing the weight they chose.
 
-In answer mode the options are a row of segments, one native radio each, under the visible legend "Importance". Picking an option calls `onChange` at once with its weight; the control does not store anything itself and shows as chosen the option whose weight is `selected`.
+In answer mode the options are the joined segments of one control, one native radio each, under the visible legend "Importance". A segment is as tall as the ring of a selected answer and takes presses over a full touch target's height. Picking an option calls `onChange` at once with its weight; the control does not store anything itself and shows as chosen the option whose weight is `selected`.
 
 In display mode the chosen weight is one line, "Your importance: 2×", with the same explanation.
 
@@ -13,6 +13,7 @@ Each option's label is its configured `label` or the weight formatted for the lo
 - `options`: The weight options, one of which has the default weight 1.
 - `selected`: The weight currently chosen.
 - `mode`: `'answer'` to pick a weight, `'display'` to show the chosen one. Default: `'answer'`
+- `onShadedBg`: Set to `true` on a dark (`base-300`) background, where the segments are filled with `base-100`. @default `false`
 - Any valid attributes of the root element, a `<fieldset>` in answer mode and a `<div>` in display mode.
 
 ### Callbacks

@@ -15,16 +15,21 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 ### Properties
 
 - `action`: Custom action to take when the card is clicked, defaults to a link to the entity's `ResultEntity` route. If the card has subentities, the action will only be triggered by clicking the content above them.
+- `actionHint`: What the `action` does when it is not to open the entity: an icon at the end of the card, and the action's name for assistive technology.
+- `current`: Whether the entity is the one open beside the list, which marks the card's action with `aria-current`. Default: `false`
 - `entity`: A possibly ranked entity, e.g. candidate or a party.
 - `variant`: The context-dependent layout variant. Usually set automatically. Default: `'list'`
   - `'list'`: In a list of entities.
   - `'details'`: As part of the header of `EntityDetails`.
   - `'subcard'`: In a list of nested entity cards, e.g., the candidates for a party.
+  - `'compact'`: In a list of many entities to pick from. The header only, without a background of its own.
 - `maxSubcards`: The maximum number of sub-entities to show. If there are more a button will be shown for displaying the remaining ones. Default: `3`
 - `showElection`: Whether to show the possible nomination's election and constituency. Default: `false`
 - `headerOnly`: Whether to render the card header only: avatar, title and subtitle. Featured questions, sub-matches and sub-cards are neither rendered nor looked up, so the card needs no question data. Default: `false`
 - `showType`: Whether to show the entity's type, e.g. "candidate" or "party", in the subtitle. Not shown in the `'subcard'` variant. Default: `false`
 - `keepScroll`: Whether a link action keeps the scroll position. Set to `false` when the action navigates to another page rather than opening an overlay over the list. Default: `true`
+- `bookmarkable`: Whether the voter can bookmark the entity on the card, when the project's settings allow bookmarks. Never offered in the `'subcard'` and `'compact'` variants or on a header-only card. Default: `true`
+- `shaded`: Whether the card is shaded, to stand on a `base-100` background. Default: `false`
 - Any valid attributes of an `<article>` element.
 
 ### Tracking events

@@ -118,7 +118,7 @@ Two dynamic components show the served project, not the deployment:
      `ranking` kind, and so `QuestionInput`, and through `OpinionQuestionInput`, whose ranking branch
      sets the bound `valid` synchronously from the class's `isAnswered` before bubbling `onChange`.
      A ranking is shown read-only by `RankingDisplay` (an ordered list and the unranked choices) and
-     compared by `RankingCompare` (the entity's and the voter's rankings as a captioned table), both
+     compared by `RankingCompare` (the voter's and any number of others' rankings as a captioned table), both
      base components over `options` and `Array<Id>`, with their accessibility checked in jsdom through
      `apps/frontend/src/lib/testing/axe.ts`.
    - **A label that holds text of any length wraps.** DaisyUI's `label` class forbids a line break,

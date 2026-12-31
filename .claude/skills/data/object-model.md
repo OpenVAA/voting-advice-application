@@ -142,6 +142,7 @@ The model types `entityType` as a `FilterValue`, one entity type or a list of th
 - **Constituency -> parentConstituency:** Optional nesting for multi-level elections (e.g., regional + municipal).
 - **Child constituency implies its parent -- selection semantics, not a model invariant:** The `parentConstituency` nesting lets the voter select only the child constituency; the parent is implied from it, so a selector need not ask for both.
 - **Nomination links Entity + Election + Constituency:** A Nomination represents an entity nominated in a specific election-constituency pair.
+- **Colour of a nominee:** `Nomination.nearestColor` is the entity's `color`, or else that of the nearest parent nomination that has one; use it instead of walking `parentNomination`.
 - **CandidateNomination -> Candidate:** Links to the nominated person.
 - **OrganizationNomination -> Organization:** Links to the nominated Organization, most often a party; may contain CandidateNominations and FactionNominations as children.
 - **Party list -- an OrganizationNomination with CandidateNomination children:** The common case of the relationship above, and the name the code itself uses; CandidateNomination.list returns the parent OrganizationNomination -- `null` when the candidate is not nominated on a list -- and OrganizationNomination.candidateNominations returns its members.

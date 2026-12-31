@@ -35,7 +35,7 @@ Show a non-modal alert or dialog that appears at the bottom of the screen.
   onClose={() => console.info('Alert closed')}>
   Please tell us whether we can help you?
   {#snippet actions()}
-    <div class="flex flex-col w-full max-w-md mx-auto">
+    <div class="flex flex-col items-center w-full max-w-md mx-auto">
       <Button onclick={() => {console.info('Yes'); alertRef.closeAlert();}} text="Yes" variant="main"/>
       <Button onclick={() => alertRef.closeAlert()} text="No"/>
     </div>
