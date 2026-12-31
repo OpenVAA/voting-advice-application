@@ -1,0 +1,43 @@
+/** Every option of the test bed. The first value of each is the one it starts with. */
+export type View = 'home' | 'start' | 'questions' | 'question' | 'category' | 'contestants' | 'contestant' | 'alliances';
+export type Knob = { id: string; name: string; options: Array<[value: string, label: string]> };
+export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob> }> = [
+  {
+    title: 'Tabs of a page',
+    views: ['question', 'category', 'contestant'],
+    knobs: [
+      { id: 'sections', name: 'A tab', options: [['one', 'Shows its own part only'], ['scroll', 'Scrolls to its part of the page']] }
+    ]
+  },
+  {
+    title: 'Unsaved changes',
+    views: ['question', 'category', 'contestant'],
+    knobs: [
+      { id: 'leaving', name: 'The warning offers', options: [['3', 'Save and leave, leave, stay'], ['2', 'Leave or stay']] },
+      { id: 'result', name: 'To try: what saving leads to', options: [['ok', 'Saved'], ['conflict', 'Somebody else saved first'], ['fail', 'No connection']] }
+    ]
+  },
+  {
+    title: 'Tables',
+    views: ['contestants'],
+    knobs: [
+      { id: 'pager', name: 'Pages', options: [['numbers', 'Page numbers'], ['arrows', 'Arrows only']] },
+      { id: 'sticky', name: 'The row of pages', options: [['yes', 'Always at the bottom of the window'], ['no', 'Below the table']] },
+      { id: 'waiting', name: 'While data loads', options: [['old', 'The old rows fade under the spinner'], ['empty', 'The spinner alone']] },
+      { id: 'speed', name: 'To try: loading takes', options: [['1500', '1.5 s'], ['200', '0.2 s, so no spinner'], ['5000', '5 s']] }
+    ]
+  },
+  {
+    title: 'Home',
+    views: ['home'],
+    knobs: [{ id: 'lists', name: 'The lists', options: [['plain', 'Plain'], ['cards', 'In cards']] }]
+  },
+  {
+    title: 'The project',
+    views: ['questions', 'question', 'category'],
+    knobs: [
+      { id: 'languages', name: 'Languages', options: [['3', '3'], ['2', '2'], ['5', '5']] },
+      { id: 'elections', name: 'Elections', options: [['1', '1'], ['2', '2']] }
+    ]
+  }
+];
