@@ -528,3 +528,4 @@ span.access { cursor: default; text-decoration: none; }
   /* Many pages do not fit beside the range: the arrows lead through them. */
   .pager.many :is(.page-number:not([aria-current]), .page-gap) { display: none; }
 }
+.try-part .btn { text-align: start; justify-content: start; }

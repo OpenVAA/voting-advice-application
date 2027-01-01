@@ -7,6 +7,7 @@ export const ACCESS: Record<string, { text: string; icon: IconName; tone: string
   both: { text: 'Open to candidates and voters', icon: 'show', tone: 'open' },
   voters: { text: 'Open to voters', icon: 'show', tone: 'open' },
   suspended: { text: 'Suspended', icon: 'warning', tone: 'stopped' },
+  maintenance: { text: 'Under maintenance', icon: 'warning', tone: 'stopped' },
   over: { text: 'Closed', icon: 'locked', tone: 'plain' }
 };
 export const STATUS: Record<string, { text: string; icon: IconName }> = {

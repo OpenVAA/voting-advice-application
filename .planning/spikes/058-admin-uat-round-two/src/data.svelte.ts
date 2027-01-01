@@ -156,6 +156,10 @@ function contestants(): Array<Contestant> {
 const some = (n: number, one: string, many: string) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
 export const testWords = (parties: number, candidates: number) => [...some(parties, 'test party', 'test parties'), ...some(candidates, 'test candidate', 'test candidates')].join(' and ');
 
+/** How far a test candidate or party is filled in: each holds what those before it do. */
+export const FILLED = ['nothing', 'basic', 'nominations', 'most', 'all'] as const;
+export type Filled = (typeof FILLED)[number];
+
 class Data {
   categories = $state<Array<Category>>(categories());
   questions = $state<Array<Question>>(questions());
@@ -164,20 +168,35 @@ class Data {
   tests = $derived([...this.parties, ...this.contestants].filter((c) => c.test));
   /** What there is for trying the apps, in words. */
   testText = $derived(testWords(this.parties.filter((p) => p.test).length, this.contestants.filter((c) => c.test).length));
-  /** Make parties and, in each constituency, candidates for trying the apps, in place of any there are. */
+  #made = 0;
+  #testParty(answered: number, filled = true): Party {
+    const n = ++this.#made;
+    return { id: `tp${n}`, name: `Test Party ${this.parties.filter((p) => p.test).length + 1}`, short: `T${n}`, color: filled ? COLORS[(n + 2) % COLORS.length] : COLORS[5], candidates: 0, answered, account: 'none', confirmed: true, test: true };
+  }
+  #testCandidate(answered: number, filled = true, nominated?: { party: Party; district: string }): Contestant {
+    const n = ++this.#made;
+    if (nominated?.party.test) nominated.party.candidates++;
+    return { id: `tc${n}`, name: `${LAST[(n * 3 + 1) % LAST.length]}, ${FIRST[(n * 3) % FIRST.length]}`, party: nominated?.party.name ?? '', district: nominated?.district ?? '', number: 900 + n, account: 'none', confirmed: true, answered, symbol: String(900 + n), nominationConfirmed: !!nominated, portrait: filled ? COLORS[n % COLORS.length] : undefined, email: '', test: true };
+  }
+  /** Add parties and, in each constituency, candidates for trying the apps. */
   addTests(parties: number, each: number, answers: 'some' | 'all' | 'none') {
-    this.removeTests();
     const answered = (i: number) => (answers === 'all' ? 26 : answers === 'none' ? 0 : i % 3 === 2 ? 9 : 26);
-    const made = Array.from({ length: parties }, (_, i): Party => ({ id: `tp${i}`, name: `Test Party ${i + 1}`, short: `T${i + 1}`, color: COLORS[(i + 3) % COLORS.length], candidates: 0, answered: answered(i), account: 'none', confirmed: true, test: true }));
-    const from = made.length ? made : this.parties;
-    const people = Array.from({ length: each * DISTRICTS.length }, (_, i): Contestant => {
-      const party = from[(i + Math.floor(i / each)) % from.length];
-      if (party.test) party.candidates++;
-      const number = String(900 + i);
-      return { id: `tc${i}`, name: `${LAST[(i * 3 + 1) % LAST.length]}, ${FIRST[(i * 3) % FIRST.length]}`, party: party.name, district: DISTRICTS[Math.floor(i / each)], number: 900 + i, account: 'none', confirmed: true, answered: answered(i), symbol: number, nominationConfirmed: true, portrait: COLORS[i % COLORS.length], email: '', test: true };
-    });
-    this.parties = [...made, ...this.parties];
+    for (let i = 0; i < parties; i++) this.parties.unshift(this.#testParty(answered(i)));
+    const from = parties ? this.parties.slice(0, parties) : this.parties.filter((p) => !p.test);
+    const people = Array.from({ length: each * DISTRICTS.length }, (_, i) => this.#testCandidate(answered(i), true, { party: from[(i + Math.floor(i / each)) % from.length], district: DISTRICTS[Math.floor(i / each)] }));
     this.contestants = [...people, ...this.contestants];
+  }
+  /** Add one candidate or party for trying the Candidate App, filled in up to `filled`. */
+  addTest(kind: 'candidate' | 'party', filled: Filled): Contestant | Party {
+    const upTo = FILLED.indexOf(filled);
+    const answered = [0, 0, 0, 20, 26][upTo];
+    if (kind === 'party') {
+      this.parties.unshift(this.#testParty(answered, upTo > 0));
+      return this.parties[0];
+    }
+    const party = this.parties.find((p) => p.test) ?? this.parties[0];
+    this.contestants.unshift(this.#testCandidate(answered, upTo > 0, upTo > 1 ? { party, district: DISTRICTS[0] } : undefined));
+    return this.contestants[0];
   }
   removeTests() {
     this.parties = this.parties.filter((p) => !p.test);

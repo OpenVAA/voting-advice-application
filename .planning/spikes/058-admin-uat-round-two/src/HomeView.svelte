@@ -11,7 +11,7 @@
 
   let { go }: { go: Go } = $props();
   const fresh = $derived(bed.knobs.stage === 'new');
-  const access = $derived(ACCESS[fresh && bed.knobs.access !== 'suspended' ? 'closed' : bed.knobs.access]);
+  const access = $derived(ACCESS[fresh && !['suspended', 'maintenance'].includes(bed.knobs.access) ? 'closed' : bed.knobs.access]);
 </script>
 
 <div class="home">

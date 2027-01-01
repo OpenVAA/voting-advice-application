@@ -71,7 +71,7 @@ Comments of 2027-01-01: a switch has the boolean `Input`'s own `info`; a group's
 | --- | --- | --- |
 | Not open to voters, suspended, archived, or its time used up | The whole app. `authenticated_select_app_settings` and the other read rules let in whoever holds `project.read_structure`; the answer then has no `projectClosed`. Such a visit is not counted (`countVoterSession`) | Not affected |
 | `access.contestantApp` off | Not affected | Only as one candidate or party, from its Admin page ("Open in the Candidate App"). Any other page sends to the Admin App |
-| Under maintenance | Closed to them too | Closed to them too, also as a candidate |
+| Under maintenance | Closed to them too. **To change** (operator, 2027-01-01): they get in, as when it is not open | Closed to them too, also as a candidate. **To change** likewise; test candidates get in as well |
 
 - Candidates and parties need a confirmed nomination to show, for an administrator as for a voter.
 - Who owes a second factor is not read as an administrator, and meets the closed page.
@@ -81,18 +81,26 @@ Comments of 2027-01-01: a switch has the boolean `Input`'s own `info`; a group's
 
 ## Test candidates and parties (asked 2027-01-01)
 
-`TryView.svelte`, `addTests` in `data.svelte.ts`. One page, Try the apps, under Tools, a step of Getting started and a tool of the Candidates and Parties lists. It opens both apps and makes invented parties and candidates, confirmed, with portraits, answers and nominations in every constituency; each can be signed in as.
+`TryView.svelte`, `addTests` and `addTest` in `data.svelte.ts`. One page, Try the apps, under Tools, a step of Getting started and a tool of the Candidates and Parties lists. It opens both apps and makes invented parties and candidates, confirmed, with portraits, answers and nominations in every constituency; each can be signed in as.
 
 For the build:
 
 - A column `is_test` on `candidates`, `organizations` and `nominations` (the last must equal its entity's). Set only by the command that makes them, never changed after.
 - The public term of the read rules, `nomination_entities_confirmed` and `storage_path_is_public` get `AND NOT is_test`, so that no voter ever reads one, whatever the project's state. `get_nominations` leaves them out for everybody once `project_open_for_voters`, so an administrator then sees what voters see.
 - Left out of `contestants_held`, statistics, the official list, mailings, pending tasks and exports. In place of the plan's limit, a cap of its own.
-- Making them: one command, all or none, replacing those there are. Names, portraits and the answer model come from `@openvaa/dev-seed`, whose generators need a build for the server. Confirming is an administrator's right (`nomination.confirm`), so the command lets an editor make confirmed test nominations and nothing else confirmed.
+- Making them: one command, all or none, added to those there are. Names, portraits and the answer model come from `@openvaa/dev-seed`, whose generators need a build for the server. Confirming is an administrator's right (`nomination.confirm`), so the command lets an editor make confirmed test nominations and nothing else confirmed.
 - Signing in: an account at an address in `.invalid`, made when the link is first asked for, and the link of `copy-link`. No mail may go to such an address. The account goes with the entity.
 - The closed Candidate App must let in the account of a test candidate; today it shows every candidate the closed page.
 - Hosts of their own: "Open the Voter App" has to sign the administrator in there. Least work: let the sign-in on the project's host through for the Voter App as for a candidate's page, with the second factor asked there. Better: a code used once, made by the Admin App and exchanged on the project's host, keeping the second factor.
-- Under maintenance the links say that it must be ended first, or administrators are let through: to be decided.
+- Maintenance lets in administrators and editors (operator, 2027-01-01). `+layout.svelte` decides it from the settings alone, so the root server load has to answer whether the caller holds an Admin grant in the project, and the setting's hint has to say so.
+- **Kept from real contestants.** `get_nomination_parent_options` and the matching of names run as `SECURITY DEFINER`, past the read rules, so the filter there does not reach them. Without a change a confirmed test party would be suggested to every real candidate. Needed:
+  - `get_nomination_parent_options` lists test parties and alliances only to a test candidate or party.
+  - `validate_nomination` refuses a real nomination under a test one, whatever wrote it, an import or an administrator included.
+  - A test candidate may name a real party only in a contest where that party is nominated already, so that it never creates a real party's nomination (`parent_nomination_resolved`).
+  - Accepting a requested party matches a name against real parties only (`admin_nomination_actions`, `pending_tasks_page`).
+  - Admin's own party choosers leave test parties out for a real candidate.
+  - A pgTAP test for each, and one that reads the list as a real candidate beside a test party.
+- Adding: many at a time from the Voter App's box, a single one from the Candidate App's (comments 2027-01-01). A single one is filled in up to: a name, basic information, nominations, most answers, all answers. Each step holds those before it.
 
 ## Your settings: what is new compared with today
 
