@@ -390,7 +390,10 @@ The form of every group of settings the user may edit, with one save: an `Editor
         {/if}
         <button
           type="button"
-          class={['btn btn-sm', changedOnly ? 'btn-primary' : 'btn-outline']}
+          class={[
+            'px-md cursor-pointer rounded-full border py-4 text-sm font-bold',
+            changedOnly ? 'bg-primary text-primary-content border-primary' : 'border-neutral'
+          ]}
           aria-pressed={!!changedOnly}
           title={t('adminApp.settings.list.changedOnlyHint')}
           onclick={toggleChanged}
