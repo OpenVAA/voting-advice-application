@@ -8,7 +8,7 @@
   --read: 36rem;
   --edge: 1.25rem;
   display: grid;
-  grid-template-columns: [wide-start] 0 [text-start] minmax(0, var(--read)) [text-end] minmax(0, 1fr) [wide-end];
+  grid-template-columns: [wide-start] minmax(0, 1fr) [text-start] minmax(0, var(--read)) [text-end] minmax(0, 1fr) [wide-end];
   align-content: start;
   row-gap: 1.25rem;
   padding: 1.25rem var(--edge) 5rem;
@@ -20,17 +20,19 @@
 .in-columns > .wide { grid-column: wide; }
 .page h1, .page h2, .page h3 { text-align: start; }
 .page h2 { margin-top: 1.25rem; }
-.page-head { display: flex; flex-wrap: wrap; align-items: start; gap: 0.625rem 1.25rem; }
-.page-title { flex: 1 1 16rem; min-width: 0; }
-.page-title h1 { margin: 0; }
-.page-title p { max-width: var(--read); margin-top: 0.25rem; color: var(--color-secondary); }
-.page-actions { display: flex; align-items: center; gap: 0.5rem; container-type: normal; flex: none; max-width: 100%; }
+.page-head { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; }
+.page-head > .back { align-self: flex-start; margin-bottom: -0.75rem; }
+.page-head h1 { margin: 0; text-align: center; }
+.page-head > p { max-width: var(--read); margin: 0; color: var(--color-secondary); text-wrap: balance; }
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; max-width: 100%; }
+/* A menu alone stands in the corner. */
+.page-head:not(:has(.btn, .tools)) > .page-actions { position: absolute; top: 0; inset-inline-end: 0; }
 .tools { display: flex; }
 .tools-menu { display: none; }
 @media (max-width: 30rem) {
-  .page-actions { width: 100%; }
   .tools { display: none; }
-  .tools-menu { display: block; margin-inline-start: auto; }
+  .tools-menu { display: block; }
+  .page-head:not(:has(.btn)) > .page-actions { position: absolute; top: 0; inset-inline-end: 0; }
 }
 .flow { display: flex; flex-direction: column; gap: 0.625rem; }
 .row, .pair { display: flex; flex-wrap: wrap; gap: 0.625rem; }
@@ -364,11 +366,6 @@ html { scroll-padding: 7.5rem 0 6rem; }
 @media (max-width: 30rem) { .stage-body { padding-inline-start: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .waits-content { transition: none; } }
 .unsaid { margin-bottom: -1.25rem; }
-/* A menu alone stands beside the title on a phone too. */
-@media (max-width: 30rem) {
-  .page-head:not(:has(.page-actions .btn)) > .page-title { flex: 1 1 0; }
-  .page-head:not(:has(.page-actions .btn)) > .page-actions { width: auto; }
-}
 
 .access { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2rem; padding: 0 0.75rem; border-radius: 999px; font-size: 0.875rem; font-weight: 600; cursor: pointer; background: var(--color-base-300); }
 .access:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -445,3 +442,11 @@ img.portrait { object-fit: cover; }
 .languages > ul > li { display: flex; align-items: center; gap: 1rem; min-height: 2.75rem; margin: 0; padding-inline: 1rem 0; border-top: 1px solid var(--color-base-300); }
 .languages > ul > li > span { flex: 1; min-width: 0; }
 .languages label:has(input[type='radio']) { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; cursor: pointer; }
+
+/* What is saved stands below the fields it is about. */
+.save-bar > * { width: 100%; max-width: 36rem; margin-inline: auto; }
+
+/* The choices grow past the column to both sides. */
+.choices-block > :not(.adapts) { max-width: 36rem; margin-inline: auto; }
+.choices-block > .adapts { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.choices { min-width: min(100%, 36rem); }

@@ -360,6 +360,11 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
   const others = async () => {
     const p = await page(DESKTOP);
     await view(p, 'Getting started');
+    for (const v of ['Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'A party', 'Alliances', 'Getting started']) {
+      await view(p, v);
+      const off = await p.evaluate(() => [...document.querySelectorAll('main h1, main h1 ~ p, main h1 ~ div .btn-primary, .page-actions:has(.btn)')].filter((e) => e.checkVisibility()).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = (e.matches('h1, p') ? r : e.closest('.page-actions') ?? e).getBoundingClientRect(); return Math.round(Math.abs(b.left + b.right - document.documentElement.clientWidth) / 2); }));
+      ok(`centred: ${v}`, off.every((d) => d <= 1), off.join());
+    }
     ok('only the first step not done is open', (await p.locator('.stage [aria-expanded=true]').count()) === 1 && (await p.locator('#step-people').getAttribute('aria-expanded')) === 'true');
     await p.locator('#step-look').click();
     await p.getByLabel('Mark as completed').check();

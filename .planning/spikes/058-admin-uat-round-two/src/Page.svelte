@@ -1,4 +1,4 @@
-<!--@component The frame of every page. The page takes the whole width; its content stands in a column of the reading width, except what is marked `wide`, such as a table. `tools` are icon buttons after the page's `actions`, or buttons with their text where `worded`; on a narrow screen they are in a “…” menu. -->
+<!--@component The frame of every page. The page takes the whole width; its title, introduction and buttons are centred below each other, and its content stands in a centred column of the reading width, except what is marked `wide`, such as a table. `tools` are icon buttons after the page's `actions`, or buttons with their text where `worded`; on a narrow screen they are in a “…” menu. -->
 <script lang="ts">
   import { Icon } from '#lib/components/icon/index.ts';
   import Adaptive from './Adaptive.svelte';
@@ -12,7 +12,7 @@
 <div class="frame">
   <div class="page">
     <div class="page-head wide">
-      <div class="page-title">{#if back}<button class="back" onclick={back.run}><Icon name="previous" size="sm" />{back.label}</button>{/if}<h1 tabindex="-1">{title}</h1>{#if intro}<p>{intro}</p>{/if}</div>
+      {#if back}<button class="back" onclick={back.run}><Icon name="previous" size="sm" />{back.label}</button>{/if}<h1 tabindex="-1">{title}</h1>{#if intro}<p>{intro}</p>{/if}
       {#if actions}<div class="page-actions adapts">{@render actions()}
         {#if tools}
           <span class="tools">{#each tools as tool (tool.label)}
