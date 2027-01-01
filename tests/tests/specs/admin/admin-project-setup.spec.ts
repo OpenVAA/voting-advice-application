@@ -226,7 +226,10 @@ test('the electoral structure is built, one part of it with the keyboard alone',
   await page.keyboard.press('Escape');
   await tabTo(page, 'admin-constituency-groups-save');
   await page.keyboard.press('Enter');
-  await groups.expectListed(GROUP);
+  await expect(page.getByTestId('admin-constituencies-row-group').filter({ hasText: GROUP })).toBeVisible({
+    timeout: TIMEOUTS.slowPage
+  });
+  for (const name of DISTRICTS) await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
 
   const elections = createAdminCollectionEditor(page, ADMIN_COLLECTIONS.elections.testId);
   await openAdminPage(page, ADMIN_COLLECTIONS.elections.create);

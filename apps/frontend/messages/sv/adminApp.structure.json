@@ -151,6 +151,49 @@
       "exportScope": "Filen innehåller projektets alla val, valkretsgrupper och valkretsar, oavsett vad filtren visar.",
       "cycle": "Inget importerades: en valkrets skulle bli en del av sig själv. Kontrollera kolumnen för den större valkretsen.",
       "nominations": "Inget importerades: sparade nomineringar strider mot en ändring av ett val eller en valkretsgrupp."
+    },
+    "tree": {
+      "intro": "Var valen hålls, per valkretsgrupp. När valkretsarna i en grupp ligger inom valkretsarna i en annan visas de mindre under de större.",
+      "addGroup": "Lägg till grupp",
+      "search": "Sök valkretsar",
+      "joined": "{larger} och {smaller}",
+      "ungrouped": "Inte i någon grupp",
+      "held": "Val: {elections}",
+      "notHeld": "Inget val hålls här",
+      "counts": {
+        "one": "Valkretsar: {count}",
+        "nested": "Större: {larger}, mindre: {smaller}"
+      },
+      "smaller": {
+        "show": "Visa de {count} inom {name}",
+        "hide": "Dölj de {count} inom {name}"
+      },
+      "actions": {
+        "edit": "Redigera",
+        "move": "Flytta till en annan…",
+        "editGroup": "Redigera gruppen: {name}"
+      },
+      "move": {
+        "title": "Flytta {name} till",
+        "titleMany": "Flytta de valda valkretsarna till",
+        "target": "Större valkrets",
+        "confirm": "Flytta",
+        "done": "Valkretsar flyttade till {parent}: {count}.",
+        "changed": "Någon annan ändrade en valkrets under tiden. Listan visar nu det aktuella läget: gör flytten på nytt.",
+        "cycle": "En valkrets kan inte ligga inom sig själv eller inom en som ligger inom den.",
+        "nominations": "Sparade nomineringar strider mot flytten, så den gjordes inte.",
+        "failed": "Flytten kunde inte göras. Försök igen.",
+        "partly": "Flyttade före det: {moved}."
+      },
+      "selection": {
+        "label": "Åtgärder för de valda valkretsarna",
+        "count": "Valda: {count}",
+        "onlySmaller": "Endast valkretsar som ligger inom en annan i samma grupp kan flyttas tillsammans.",
+        "all": "Välj alla valkretsar som ligger inom en annan"
+      },
+      "empty": "Det finns inga valkretsar ännu.",
+      "noResults": "Ingen valkrets motsvarar sökningen.",
+      "loadFailed": "Valkretsarna kunde inte läsas. Försök igen."
     }
   }
 }

@@ -151,6 +151,49 @@
       "exportScope": "Filen indeholder alle projektets valg, valgkredsgrupper og valgkredse, uanset hvad filtrene viser.",
       "cycle": "Intet blev importeret: en valgkreds ville blive en del af sig selv. Kontrollér kolonnen med den større valgkreds.",
       "nominations": "Intet blev importeret: gemte opstillinger strider mod en ændring af et valg eller en valgkredsgruppe."
+    },
+    "tree": {
+      "intro": "Hvor valgene holdes, efter valgkredsgruppe. Når valgkredsene i én gruppe ligger inden for valgkredsene i en anden, vises de mindre under de større.",
+      "addGroup": "Tilføj gruppe",
+      "search": "Søg i valgkredse",
+      "joined": "{larger} og {smaller}",
+      "ungrouped": "Ikke i nogen gruppe",
+      "held": "Valg: {elections}",
+      "notHeld": "Der holdes intet valg her",
+      "counts": {
+        "one": "Valgkredse: {count}",
+        "nested": "Større: {larger}, mindre: {smaller}"
+      },
+      "smaller": {
+        "show": "Vis de {count} inden for {name}",
+        "hide": "Skjul de {count} inden for {name}"
+      },
+      "actions": {
+        "edit": "Rediger",
+        "move": "Flyt til en anden…",
+        "editGroup": "Rediger gruppen: {name}"
+      },
+      "move": {
+        "title": "Flyt {name} til",
+        "titleMany": "Flyt de valgte valgkredse til",
+        "target": "Større valgkreds",
+        "confirm": "Flyt",
+        "done": "Valgkredse flyttet til {parent}: {count}.",
+        "changed": "En anden ændrede en valgkreds i mellemtiden. Listen viser nu den aktuelle tilstand: foretag flytningen igen.",
+        "cycle": "En valgkreds kan ikke ligge inden for sig selv eller inden for en, der ligger inden for den.",
+        "nominations": "Gemte nomineringer strider mod flytningen, så den blev ikke foretaget.",
+        "failed": "Flytningen kunne ikke foretages. Prøv igen.",
+        "partly": "Flyttet før det: {moved}."
+      },
+      "selection": {
+        "label": "Handlinger for de valgte valgkredse",
+        "count": "Valgt: {count}",
+        "onlySmaller": "Kun valgkredse, der ligger inden for en anden i samme gruppe, kan flyttes sammen.",
+        "all": "Vælg alle valgkredse, der ligger inden for en anden"
+      },
+      "empty": "Der er endnu ingen valgkredse.",
+      "noResults": "Ingen valgkreds matcher søgningen.",
+      "loadFailed": "Valgkredsene kunne ikke læses. Prøv igen."
     }
   }
 }

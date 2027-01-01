@@ -31,7 +31,7 @@ export const ADMIN_COLLECTIONS = Object.freeze({
   },
   constituencyGroups: {
     testId: 'admin-constituency-groups',
-    list: 'AdminAppConstituencyGroups',
+    list: 'AdminAppConstituencies',
     create: 'AdminAppConstituencyGroupNew',
     edit: 'AdminAppConstituencyGroup'
   },

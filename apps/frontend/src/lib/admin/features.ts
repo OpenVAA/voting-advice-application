@@ -148,7 +148,8 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
     titleKey: 'adminApp.structure.constituencyGroups.title',
     icon: 'constituency',
     group: 'configuration',
-    permission: 'project.edit_structure'
+    permission: 'project.edit_structure',
+    unlisted: true
   },
   {
     route: 'AdminAppConstituencies',

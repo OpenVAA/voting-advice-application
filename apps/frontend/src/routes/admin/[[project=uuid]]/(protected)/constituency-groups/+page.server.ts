@@ -1,5 +1,12 @@
-import { CONSTITUENCY_GROUPS } from '#lib/admin/structure/structure.ts';
-import { collectionListLoad } from '#lib/server/admin/collectionRoutes.ts';
+/** The address the constituency groups had as a list of their own: sends to Constituencies, which lists them with their constituencies. */
 
-/** The constituency groups of the project. */
-export const load = collectionListLoad(CONSTITUENCY_GROUPS);
+import { redirect } from '@sveltejs/kit';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
+
+export function load({ params, url }) {
+  redirect(
+    307,
+    buildRoute({ route: 'AdminAppConstituencies', project: params.project, locale: getLocale() }) + url.search
+  );
+}

@@ -83,7 +83,6 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
                   <p>{t('adminApp.setup.done.nested')}</p>
                 {/if}
                 {@render link('AdminAppConstituencies', 'adminApp.structure.constituencies.title')}
-                {@render link('AdminAppConstituencyGroups', 'adminApp.structure.constituencyGroups.title')}
               </div>
             </li>
           {/if}

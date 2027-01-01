@@ -151,6 +151,49 @@
       "exportScope": "Le fichier contient toutes les élections, tous les groupes de circonscriptions et toutes les circonscriptions du projet, quels que soient les filtres.",
       "cycle": "Rien n’a été importé : une circonscription ferait partie d’elle-même. Vérifiez la colonne de la circonscription plus grande.",
       "nominations": "Rien n’a été importé : des candidatures enregistrées contredisent une modification d’une élection ou d’un groupe de circonscriptions."
+    },
+    "tree": {
+      "intro": "Où se tiennent les élections, par groupe de circonscriptions. Lorsque les circonscriptions d’un groupe se trouvent à l’intérieur de celles d’un autre, les plus petites sont listées sous les plus grandes.",
+      "addGroup": "Ajouter un groupe",
+      "search": "Rechercher des circonscriptions",
+      "joined": "{larger} et {smaller}",
+      "ungrouped": "Dans aucun groupe",
+      "held": "Élections : {elections}",
+      "notHeld": "Aucune élection ne se tient ici",
+      "counts": {
+        "one": "Circonscriptions : {count}",
+        "nested": "Grandes : {larger}, petites : {smaller}"
+      },
+      "smaller": {
+        "show": "Afficher les {count} à l’intérieur de {name}",
+        "hide": "Masquer les {count} à l’intérieur de {name}"
+      },
+      "actions": {
+        "edit": "Modifier",
+        "move": "Déplacer vers une autre…",
+        "editGroup": "Modifier le groupe : {name}"
+      },
+      "move": {
+        "title": "Déplacer {name} vers",
+        "titleMany": "Déplacer les circonscriptions sélectionnées vers",
+        "target": "Circonscription plus grande",
+        "confirm": "Déplacer",
+        "done": "Circonscriptions déplacées vers {parent} : {count}.",
+        "changed": "Quelqu’un d’autre a modifié une circonscription entre-temps. La liste montre maintenant l’état actuel : refaites le déplacement.",
+        "cycle": "Une circonscription ne peut pas se trouver à l’intérieur d’elle-même ni d’une circonscription qu’elle contient.",
+        "nominations": "Des candidatures enregistrées contredisent le déplacement, il n’a donc pas été effectué.",
+        "failed": "Le déplacement n’a pas pu être effectué. Veuillez réessayer.",
+        "partly": "Déplacées avant cela : {moved}."
+      },
+      "selection": {
+        "label": "Actions sur les circonscriptions sélectionnées",
+        "count": "Sélectionnées : {count}",
+        "onlySmaller": "Seules les circonscriptions situées à l’intérieur d’une autre du même groupe peuvent être déplacées ensemble.",
+        "all": "Sélectionner toutes les circonscriptions situées à l’intérieur d’une autre"
+      },
+      "empty": "Il n’y a pas encore de circonscriptions.",
+      "noResults": "Aucune circonscription ne correspond à la recherche.",
+      "loadFailed": "Les circonscriptions n’ont pas pu être lues. Veuillez réessayer."
     }
   }
 }

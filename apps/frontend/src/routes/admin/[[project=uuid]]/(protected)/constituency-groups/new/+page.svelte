@@ -14,12 +14,13 @@ The form a constituency group is created with. A saved one is added to the list,
 
   let { data, form }: { data: PageData; form: CollectionEditorReply } = $props();
 
-  // `getRoute` is a stable reference.
-  const { getRoute } = getAdminContext();
+  // `t` and `getRoute` are stable references.
+  const { t, getRoute } = getAdminContext();
 </script>
 
 <CollectionEditor
   collection={CONSTITUENCY_GROUPS}
   {data}
   {form}
-  listHref={getRoute.current('AdminAppConstituencyGroups')} />
+  listHref={getRoute.current('AdminAppConstituencies')}
+  back={{ href: getRoute.current('AdminAppConstituencies'), label: t('adminApp.structure.constituencies.title') }} />

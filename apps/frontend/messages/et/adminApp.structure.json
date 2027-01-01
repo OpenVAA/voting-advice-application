@@ -151,6 +151,49 @@
       "exportScope": "Failis on projekti kõik valimised, valimisringkonnarühmad ja valimisringkonnad, olenemata sellest, mida filtrid näitavad.",
       "cycle": "Midagi ei imporditud: valimisringkond muutuks iseenda osaks. Kontrolli suurema valimisringkonna veergu.",
       "nominations": "Midagi ei imporditud: salvestatud kandideerimised on vastuolus valimiste või valimisringkonnarühma muudatusega."
+    },
+    "tree": {
+      "intro": "Kus valimised toimuvad, ringkonnarühmade kaupa. Kui ühe rühma ringkonnad asuvad teise rühma ringkondade sees, näidatakse väiksemaid suuremate all.",
+      "addGroup": "Lisa rühm",
+      "search": "Otsi ringkondi",
+      "joined": "{larger} ja {smaller}",
+      "ungrouped": "Üheski rühmas",
+      "held": "Valimised: {elections}",
+      "notHeld": "Siin valimisi ei toimu",
+      "counts": {
+        "one": "Ringkondi: {count}",
+        "nested": "Suuremaid: {larger}, väiksemaid: {smaller}"
+      },
+      "smaller": {
+        "show": "Näita {count} ringkonda piirkonnas {name}",
+        "hide": "Peida {count} ringkonda piirkonnas {name}"
+      },
+      "actions": {
+        "edit": "Muuda",
+        "move": "Teisalda teise…",
+        "editGroup": "Muuda rühma: {name}"
+      },
+      "move": {
+        "title": "Teisalda {name} ringkonda",
+        "titleMany": "Teisalda valitud ringkonnad ringkonda",
+        "target": "Suurem ringkond",
+        "confirm": "Teisalda",
+        "done": "Ringkonda {parent} teisaldatud ringkondi: {count}.",
+        "changed": "Keegi teine muutis vahepeal ringkonda. Loend näitab nüüd praegust seisu: tee teisaldus uuesti.",
+        "cycle": "Ringkond ei saa asuda iseenda ega enda sees asuva ringkonna sees.",
+        "nominations": "Salvestatud kandidaatide esitamised on teisaldusega vastuolus, seega seda ei tehtud.",
+        "failed": "Teisaldust ei saanud teha. Proovi uuesti.",
+        "partly": "Enne seda teisaldatud: {moved}."
+      },
+      "selection": {
+        "label": "Valitud ringkondade toimingud",
+        "count": "Valitud: {count}",
+        "onlySmaller": "Koos saab teisaldada ainult ringkondi, mis asuvad sama rühma teise ringkonna sees.",
+        "all": "Vali kõik teise sees asuvad ringkonnad"
+      },
+      "empty": "Ringkondi veel ei ole.",
+      "noResults": "Ükski ringkond ei vasta otsingule.",
+      "loadFailed": "Ringkondi ei saanud lugeda. Proovi uuesti."
     }
   }
 }

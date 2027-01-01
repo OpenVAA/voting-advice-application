@@ -271,10 +271,11 @@ interface CollectionPage {
 /** The list and the new page of a collection and, with the table of the row to edit, its editor. */
 function pagesOf(
   { testId, list, create, edit }: AdminCollectionPages,
-  table?: keyof typeof EDITED_ROWS
+  table?: keyof typeof EDITED_ROWS,
+  listContent = 'total'
 ): Array<CollectionPage> {
   const pages: Array<CollectionPage> = [
-    { label: `${testId}-list`, route: list, contentTestId: `${testId}-total` },
+    { label: `${testId}-list`, route: list, contentTestId: `${testId}-${listContent}` },
     { label: `${testId}-new`, route: create, contentTestId: `${testId}-form` }
   ];
   if (table)
@@ -290,8 +291,8 @@ function pagesOf(
 const COLLECTION_PAGES: Readonly<Record<string, ReadonlyArray<CollectionPage>>> = {
   structure: [
     ...pagesOf(ADMIN_COLLECTIONS.elections, 'elections'),
-    ...pagesOf(ADMIN_COLLECTIONS.constituencyGroups, 'constituency_groups'),
-    ...pagesOf(ADMIN_COLLECTIONS.constituencies, 'constituencies')
+    ...pagesOf(ADMIN_COLLECTIONS.constituencyGroups, 'constituency_groups').slice(1),
+    ...pagesOf(ADMIN_COLLECTIONS.constituencies, 'constituencies', 'table')
   ],
   entities: [
     ...pagesOf(ADMIN_COLLECTIONS.alliances, 'alliances'),
