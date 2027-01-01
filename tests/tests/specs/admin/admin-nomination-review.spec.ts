@@ -560,7 +560,8 @@ test.describe("the Admin App's Pending tasks queue", () => {
       proveReach: async (page) => {
         const queue = createAdminPendingTasksQueue(page);
         await expect(queue.noResult()).toBeVisible({ timeout: TIMEOUTS.slowPage });
-        await expect(queue.table()).toHaveCount(0);
+        // An empty list keeps its table, with the one line that says so.
+        await expect(queue.table()).toBeVisible();
       }
     },
     test
