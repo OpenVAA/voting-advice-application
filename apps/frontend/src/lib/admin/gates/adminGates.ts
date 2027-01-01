@@ -1,6 +1,6 @@
-import { SET_PASSWORD_GATE } from '#lib/auth/gates/index.ts';
+import { SECOND_FACTOR_BEFORE_PASSWORD_GATE, SET_PASSWORD_GATE } from '#lib/auth/gates/index.ts';
 import type { SecondFactorState } from '#lib/api/base/dataWriter.type.ts';
-import type { Gate, UserGateFacts } from '#lib/auth/gates/index.ts';
+import type { Gate, PasswordGateFacts } from '#lib/auth/gates/index.ts';
 
 /**
  * The id of a gate of the Admin App. Every member has a view in `ADMIN_GATE_VIEWS`.
@@ -8,9 +8,9 @@ import type { Gate, UserGateFacts } from '#lib/auth/gates/index.ts';
 export type AdminGateId = 'setPassword' | 'secondFactor';
 
 /**
- * What the Admin App's gates are decided on: the user-level data and the state of the account's second factor.
+ * What the Admin App's gates are decided on: the facts of the password gates both apps share and the state of the account's second factor.
  */
-export type AdminGateFacts = UserGateFacts & {
+export type AdminGateFacts = PasswordGateFacts & {
   /** Whether the account has a second factor and whether this session owes one. */
   readonly secondFactor: SecondFactorState;
 };
@@ -21,15 +21,6 @@ export type AdminGateFacts = UserGateFacts & {
 export const SECOND_FACTOR_GATE: Gate<'secondFactor', AdminGateFacts> = Object.freeze({
   id: 'secondFactor',
   isNeeded: ({ secondFactor }: AdminGateFacts) => secondFactor.owed
-});
-
-/**
- * The second factor, asked before the password of an account that has a factor and no password: the auth service refuses the password until the factor is given.
- */
-export const SECOND_FACTOR_BEFORE_PASSWORD_GATE: Gate<'secondFactor', AdminGateFacts> = Object.freeze({
-  id: 'secondFactor',
-  isNeeded: (facts: AdminGateFacts) =>
-    facts.secondFactor.enrolled && facts.secondFactor.owed && SET_PASSWORD_GATE.isNeeded(facts)
 });
 
 /**

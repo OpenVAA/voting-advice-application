@@ -97,11 +97,12 @@ What the entry screens share is held by the contestant context in a private fiel
 
 ## The set-password gate
 
-A user who signed in by a mailed link, and a user an identity provider registered, has no password. The protected layout's server load reads the user-level data with `getBasicUserData` and passes it, with the identity provider's arrival cookie and whether answers are locked, to the gate list in [`gates.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/gates/gates.ts). The gates are asked in order, and the first needed one is shown:
+A user who signed in by a mailed link, and a user an identity provider registered, has no password. The protected layout's server load reads the user-level data with `getBasicUserData` and passes it, with whether a new password needs the account's second factor first, the identity provider's arrival cookie and whether answers are locked, to the gate list in [`gates.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/gates/gates.ts). The gates are asked in order, and the first needed one is shown:
 
-1. `setPassword`, needed when `passwordSet` is `false` and the account's address is proved (the `state` of `address` is `proved`);
-2. `identityProvider`, the identity provider's success view, needed while an identity-provider account has no address or its own party has no name, and once after the provider found an existing account (see [The success view](/developers-guide/contestant-app/bank-authentication#the-success-view));
-3. `termsOfUse`, needed until the terms of use are accepted.
+1. `secondFactor`, needed when the account needs a password as below and has a [second factor](/developers-guide/admin-app#second-factor) the session has not given, because the auth service refuses the password until then;
+2. `setPassword`, needed when `passwordSet` is `false` and the account's address is proved (the `state` of `address` is `proved`);
+3. `identityProvider`, the identity provider's success view, needed while an identity-provider account has no address or its own party has no name, and once after the provider found an existing account (see [The success view](/developers-guide/contestant-app/bank-authentication#the-success-view));
+4. `termsOfUse`, needed until the terms of use are accepted.
 
 `passwordSet` is read on every call from the `password_set` key of `get_caller_account_state`. `address` is told from the verified user. Its `state` is `proved` for every account an identity provider did not make, and for an identity-provider account only once the address it gave has been confirmed; until then it is `pending`, with the pending `email`, or `none`, with `pendingTaken`. So an identity-provider account is asked for an address before it is asked for a password, and only an address of its own leads to the password. When a gate is needed, the load returns the gate and the user-level data only, and the layout renders the gate's view in place of the page.
 

@@ -588,6 +588,19 @@ describe('routes/contestant/(protected)/+layout.server.ts — a user who must pa
 });
 
 describe('routes/contestant/(protected)/+layout.server.ts — a user past the gates', () => {
+  it('asks a user with no password for a factor the account has before the password, on a session that has not given it', async () => {
+    const user = userWith(ACCEPTED_AT, 'contestant', false);
+    getBasicUserData.mockResolvedValue(user);
+    const event = makeEvent();
+    const { session } = await event.locals.safeGetSession();
+    event.locals.safeGetSession = async () => ({
+      session,
+      user: { id: 'user-1', factors: [{ status: 'verified' }] }
+    });
+
+    expect(await runLoad(event)).toEqual({ gate: 'secondFactor', user, arrival: null });
+  });
+
   it('returns no gate, the user and the served entities, and nothing of an entity, its questions or the session', async () => {
     const user = userWith(ACCEPTED_AT);
     getBasicUserData.mockResolvedValue(user);

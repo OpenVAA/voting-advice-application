@@ -52,11 +52,27 @@ export function firstNeededGate<TId extends string, TFacts extends UserGateFacts
 }
 
 /**
- * The gate that asks a user whose account has no password to choose one. Both apps ask it first.
+ * The gate that asks a user whose account has no password to choose one. Both apps ask it, after {@link SECOND_FACTOR_BEFORE_PASSWORD_GATE}.
  */
 export const SET_PASSWORD_GATE: Gate<'setPassword', UserGateFacts> = Object.freeze({
   id: 'setPassword',
   // Exactly `false`: the gate is for an account the user-level data says has no password, and for no other answer.
   // And only on a proved address: an account an identity provider made has no password, and until its holder proves an address of their own it is asked for that address first.
   isNeeded: ({ user }: UserGateFacts) => user.passwordSet === false && user.address.state === 'proved'
+});
+
+/**
+ * What the second factor asked before a password is decided on.
+ */
+export type PasswordGateFacts = UserGateFacts & {
+  /** Whether the auth service refuses this session a new password until the account's second factor is given, as `passwordNeedsSecondFactor` of `#lib/auth/passwordSecondFactor.ts` answers it. */
+  readonly passwordNeedsSecondFactor: boolean;
+};
+
+/**
+ * The second factor of an account that has one and has no password: the auth service refuses the password until the factor is given. Both apps ask it first.
+ */
+export const SECOND_FACTOR_BEFORE_PASSWORD_GATE: Gate<'secondFactor', PasswordGateFacts> = Object.freeze({
+  id: 'secondFactor',
+  isNeeded: (facts: PasswordGateFacts) => facts.passwordNeedsSecondFactor && SET_PASSWORD_GATE.isNeeded(facts)
 });

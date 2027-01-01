@@ -11,6 +11,7 @@
  * 4. **No address** — no address anywhere.
  * 5. **The way back** — Return leads to the app's root, which names no entity: the page is the user's own and is reached from every state, with no entity, one or several.
  * 6. **A password change** — its failure is put into an alert region, and its success into a status region, each rendered before the press, so that the message is announced.
+ * 7. **The second factor before a password change** — while the page's data says it is needed, the code is asked for in place of the password fields; a right code reruns the loads, shows the fields and moves focus to the first.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -18,8 +19,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { BasicUserData, DataWriter } from '#lib/api/base/dataWriter.type.ts';
+import type { PageData } from './$types';
 
-const { refreshAll, register } = vi.hoisted(() => ({
+const { refreshAll, register, verifySecondFactor } = vi.hoisted(() => ({
+  verifySecondFactor: vi.fn(),
   refreshAll: vi.fn(),
   register: vi.fn<DataWriter['registerIdentityProviderAccount']>()
 }));
@@ -54,6 +57,10 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
     translate: (value: unknown) => (typeof value === 'string' ? value : ''),
     darkMode: false
   })
+}));
+
+vi.mock('#lib/contexts/auth/index.ts', () => ({
+  getAuthContext: () => ({ enrollSecondFactor: vi.fn(), verifySecondFactor })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
@@ -152,16 +159,27 @@ beforeEach(() => {
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  pageData.secondFactorNeeded = false;
   vi.useRealTimers();
   vi.resetAllMocks();
 });
+
+/** The page's data, changed by a rerun load. */
+const pageData = $state({ secondFactorNeeded: false });
 
 /** Mount the page for a user. */
 function render(user: BasicUserData | undefined): HTMLElement {
   box.set({ user });
   const target = document.createElement('div');
   document.body.appendChild(target);
-  const component = mount(Page, { target, props: {} });
+  const component = mount(Page, {
+    target,
+    props: {
+      get data() {
+        return pageData as PageData;
+      }
+    }
+  });
   flushSync();
   teardown.push(() => {
     unmount(component);
@@ -535,6 +553,43 @@ describe('the settings page — a password change', () => {
     expect(one(target, '[data-testid="settings-current-password-error"]').textContent).toContain(message);
     expect(document.activeElement).toBe(current);
     expect(error.textContent?.trim()).toBe('');
+  });
+});
+
+describe('the settings page — the second factor before a password change', () => {
+  const CODE = 'input[autocomplete="one-time-code"]';
+  const FIELDS = '[data-testid="settings-new-password"]';
+  const SUBMIT = '[data-testid="second-factor-submit"]';
+
+  it('asks for the code in place of the password fields, and shows them with focus on the first once it is given', async () => {
+    pageData.secondFactorNeeded = true;
+    verifySecondFactor.mockResolvedValue({ type: 'success' });
+    refreshAll.mockImplementation(async () => {
+      pageData.secondFactorNeeded = false;
+    });
+    const target = render(PROVED_USER);
+    expect(target.querySelector(FIELDS)).toBeNull();
+
+    type(one<HTMLInputElement>(target, CODE), '123456');
+    await press(target, SUBMIT);
+
+    expect(verifySecondFactor).toHaveBeenCalledWith({ code: '123456', factorId: undefined });
+    expect(target.querySelector(CODE)).toBeNull();
+    one(target, FIELDS);
+    expect(document.activeElement).toBe(one(target, 'input[autocomplete="current-password"]'));
+  });
+
+  it('keeps asking, and reruns nothing, after a wrong code', async () => {
+    pageData.secondFactorNeeded = true;
+    verifySecondFactor.mockResolvedValue({ type: 'failure', reason: 'wrong' });
+    const target = render(PROVED_USER);
+
+    type(one<HTMLInputElement>(target, CODE), '123456');
+    await press(target, SUBMIT);
+
+    expect(refreshAll).not.toHaveBeenCalled();
+    expect(target.textContent).toContain('adminApp.secondFactor.form.wrongCode');
+    expect(target.querySelector(FIELDS)).toBeNull();
   });
 });
 

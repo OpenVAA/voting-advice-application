@@ -6,7 +6,7 @@
  *    - **Acting as an entity.** When the route names an entity and `isActAs` says the user acts as it (an admin grant reaches the project and no editor grant names that entity), the load serves the admin, not the entity's own users. The user-level data is read as below, and a failed read signs the user out as below. The admin's own gates, `ADMIN_GATES`, are decided on it, and a needed one redirects to the entity's page in the Admin App, as does an entity type the project does not serve. Otherwise the load returns `{ gate: null, user, entities: [], actAs }`, where `actAs` names the entity and the lock that holds for its own users. The contestant's gates are never asked and the preferred locale is not stored: both belong to the entity's own users, not to the admin. Nothing of this is stored between requests: every request decides it again from its route and the grants.
  *    - **Admin-only, no entity.** A session whose grants open the Admin App and not this one, as `isAdminOnly` reads them, on a page that names no entity, is redirected to the Admin App's contestant list, so such a user never meets this app's gates or its empty entity list. A user who also edits a candidate or an organization here stays, on their own entities and on the app's root alike.
  * 3. **User-level data.** `getBasicUserData()`, which carries whether the user's account has a password, the state of its address, whether the identity's own party still has no name, and the user's terms-of-use acceptance for this project. When it cannot be read, or does not say as a boolean whether the account has a password, the user is signed out and redirected to the login page with `loginFailed`: a fact that was not read is neither "set" nor "not set". When the request's locale is one of the supported locales and differs from the preferred locale stored with the account, it is stored as the account's preferred locale, the locale the account's mail is sent in, before the gates so that a gated user is covered too; nothing is stored while the project's locales are not known, because the request's locale is then a guess; a failed store is logged and changes nothing else. The application settings are read next, once: a failed read is logged and answered with empty settings, which read as the shipped defaults.
- * 4. **Gates.** `firstNeededGate` over `CONTESTANT_GATES` decides, on the user-level data and two facts of the request, whether the user must pass a gate. The two facts are the identity provider's arrival marker, read from its cookie, and whether answers are locked, read from the settings. When a gate applies the load returns `{ gate, user, arrival }` and nothing below runs, so neither the entity list nor an entity is read for a gated user.
+ * 4. **Gates.** `firstNeededGate` over `CONTESTANT_GATES` decides, on the user-level data and three facts of the request, whether the user must pass a gate. The three facts are whether the auth service refuses this session a new password until the account's second factor is given, read from the session and its verified user, the identity provider's arrival marker, read from its cookie, and whether answers are locked, read from the settings. When a gate applies the load returns `{ gate, user, arrival }` and nothing below runs, so neither the entity list nor an entity is read for a gated user.
  * 5. **The entity list.** The entities the user edits are read and filtered once to the entity types the settings say the project serves. This is the one place an entity of a type the project does not serve is dropped. A failed list read, whether on a schema mismatch, a network error or a server error, is logged and answered with `entities: null`: nobody is signed out, the root page shows the read-failure view, and a request for an entity is sent to the root as one for an entity the list does not hold is. Whether the user has something to edit is decided by that list alone, never by the user's coarse role: the role summarises the grant shapes in the token for the app-entry gates, and the list is read from the database through the caller's own rights.
  *
  * The load returns one of three shapes: `{ gate, user, arrival }` for a gated user, `{ gate: null, user, entities }` for a user past the gates, where `entities` is the list of the user's entities of the served types, or `null` when that list could not be read, and `{ gate: null, user, entities: [], actAs }` for an admin acting as an entity. None holds any part of the session. Which entity the user edits is read one level down, by the entity-level load, which awaits this one.
@@ -26,6 +26,7 @@ import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { firstNeededGate } from '#lib/auth/gates/index.ts';
 import { contestantLockOf, isActAs, isAdminOnly, readAdminProjectGrants } from '#lib/auth/index.ts';
+import { passwordNeedsSecondFactor as needsSecondFactor } from '#lib/auth/passwordSecondFactor.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
@@ -50,7 +51,7 @@ export async function load(event) {
   const dataWriter = createDataWriter({ fetch, locals });
 
   // Stage 1: the session.
-  const { session } = await locals.safeGetSession();
+  const { session, user: account } = await locals.safeGetSession();
   if (!session)
     return redirect(
       307,
@@ -59,6 +60,8 @@ export async function load(event) {
         locale: lang
       })
     );
+
+  const passwordNeedsSecondFactor = needsSecondFactor({ session, user: account });
 
   // Stage 2: the grants that reach this project, read only for a token that holds an admin grant somewhere, because the token lists the user's grants in every project.
   const projectGrants = await readAdminProjectGrants(
@@ -71,7 +74,7 @@ export async function load(event) {
   if (projectGrants && isAdminOnly(projectGrants))
     return redirectToAdminApp(303, adminAppHost(event), { route: 'AdminAppContestants', locale: lang });
 
-  // Stage 3: the user-level data, which the gates are decided on with two facts of the request.
+  // Stage 3: the user-level data, which the gates are decided on with three facts of the request.
   const user = await readUser();
   if (!user) return await signOutToLogin(event, lang, 'loginFailed');
 
@@ -84,7 +87,7 @@ export async function load(event) {
   // Stage 4: a gated user gets the gate, the user-level data and the arrival marker only.
   const arrival = arrivalOf(cookies);
   const answersLocked = getContestantEditing(appSettings) === CONTESTANT_EDITING.Locked;
-  const gate = firstNeededGate({ user, arrival, answersLocked }, CONTESTANT_GATES);
+  const gate = firstNeededGate({ user, passwordNeedsSecondFactor, arrival, answersLocked }, CONTESTANT_GATES);
   if (gate !== null) return { gate, user, arrival };
 
   // Stage 5: the entity list, filtered to the served types.
@@ -149,7 +152,10 @@ export async function load(event) {
       return undefined;
     });
     // The Admin App's load answers a second factor that could not be read.
-    if (!secondFactor || firstNeededGate({ user: admin, secondFactor }, ADMIN_GATES) !== null)
+    if (
+      !secondFactor ||
+      firstNeededGate({ user: admin, passwordNeedsSecondFactor, secondFactor }, ADMIN_GATES) !== null
+    )
       return redirectToAdminApp(303, adminApp, adminContestantPage);
     const appSettings = await readAppSettings();
     if (!getServedEntityTypes(appSettings).includes(type as ServedEntityType))
