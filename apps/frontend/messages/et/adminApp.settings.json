@@ -472,6 +472,23 @@
         "connected_programs": "Ühendatud programmid",
         "llm": "Keelemudeli funktsioonid"
       }
+    },
+    "list": {
+      "search": "Otsi seadeid",
+      "found": "{count} seadet {total}-st",
+      "total": "{total} seadet",
+      "showAll": "Näita kõiki",
+      "changedOnly": "Muudetud",
+      "changedOnlyHint": "Ainult seaded, mille väärtus erineb vaikeväärtusest",
+      "expandAll": "Ava kõik",
+      "collapseAll": "Sulge kõik",
+      "none": "Ühelgi seadel pole teksti „{search}“.",
+      "noneChanged": "Ühtegi seadet pole muudetud.",
+      "groupChanged": "Muudetud: {count}",
+      "groupToCheck": "Kontrollida: {count}",
+      "foundByChoice": "Valikuna „{choice}“",
+      "edited": "Salvestamata: {settings}",
+      "editedMore": "Salvestamata: {settings} ja veel {count}"
     }
   }
 }

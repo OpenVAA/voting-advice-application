@@ -472,6 +472,23 @@
         "connected_programs": "Verbonne Programmer",
         "llm": "Sproochmodell-Funktiounen"
       }
+    },
+    "list": {
+      "search": "Astellunge sichen",
+      "found": "{count} vu(n) {total} Astellungen",
+      "total": "{total} Astellungen",
+      "showAll": "All weisen",
+      "changedOnly": "Geännert",
+      "changedOnlyHint": "Nëmmen d’Astellungen, déi en anere Wäert wéi de Standardwäert hunn",
+      "expandAll": "All opmaachen",
+      "collapseAll": "All zoumaachen",
+      "none": "Keng Astellung huet „{search}“.",
+      "noneChanged": "Et gouf keng Astellung geännert.",
+      "groupChanged": "Geännert: {count}",
+      "groupToCheck": "Ze iwwerpréiwen: {count}",
+      "foundByChoice": "Huet d’Optioun „{choice}“",
+      "edited": "Net gespäichert: {settings}",
+      "editedMore": "Net gespäichert: {settings} an nach {count}"
     }
   }
 }

@@ -1,12 +1,11 @@
 /**
- * What the settings pages do on the server: read the groups and one group's form, and save it. Each function takes the admin writer of the request, whose project is the adapter's.
+ * What the settings page does on the server: read every group and save one or several. Each function takes the admin writer of the request, whose project is the adapter's.
  *
  * `saveSettings` answers `{ type: 'saved' }`, with the languages a save of them left the project with in `routing`, `fail(422, { type: 'invalid', errors })`, `fail(409, { type: 'changed', version })` when a setting of the group was saved by somebody else since the form was loaded, `fail(422, { type: 'contestant-limit' })` when the save would make more contestants count than the project may have, 400 for a form of another shape, 403 or 500.
  */
 
 import { getPath, supportedLocaleCodes } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
-import { settingWarnings } from '#lib/admin/settings/settingsAdvice.ts';
 import { APP_SETTING_FIELDS, groupOf, keyOf, SETTINGS_GROUPS } from '#lib/admin/settings/settingsFields.ts';
 import {
   effectiveValue,
@@ -19,7 +18,7 @@ import { t } from '#lib/i18n/index.ts';
 import { adminRpcFailure, badInput, internalError } from './actionFailures';
 import { storedLocalesOf } from './storedLocales';
 import type { LocalizedString } from '@openvaa/app-shared';
-import type { SettingsFacts, SettingWarning } from '#lib/admin/settings/settingsAdvice.ts';
+import type { SettingsFacts } from '#lib/admin/settings/settingsAdvice.ts';
 import type { SettingsGroup } from '#lib/admin/settings/settingsFields.ts';
 import type { SettingsFormOptions, SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
 import type { createAdminWriter, ProjectSettings } from '#lib/api/adminWriter.ts';
@@ -43,9 +42,6 @@ export type SettingsWriter = Pick<
   | 'projectId'
 >;
 
-/** One group in the list of settings: how many of its settings the project has changed, and what contradicts there. */
-export type SettingsGroupSummary = { id: string; changed: number; warnings: Array<SettingWarning> };
-
 /** What only an administrator of the project's account changes. A null is a value that could not be read. */
 export type AccountSettings = {
   status: ProjectSettings['status'];
@@ -61,21 +57,6 @@ export type SettingReferences = {
   constituencyGroups: Record<string, LocalizedString | null>;
   elections: Record<string, LocalizedString | null>;
   questions: Record<string, LocalizedString | null>;
-};
-
-/** What a group's page is given. */
-export type SettingsGroupData = {
-  id: string;
-  /** The stored members the form is filled from, as JSON, which a save carries back. */
-  version: string;
-  /** The effective values of every app setting, for the contradictions with other pages' settings. */
-  values: SettingValues;
-  facts: SettingsFacts & SettingReferences;
-  /** The stored values that the app does not take, by key. */
-  unusable: Array<string>;
-  account: AccountSettings | null;
-  /** Read for the groups that open and close the apps; neither for the others. */
-  timeOver: TimeOver;
 };
 
 /** What the page of all settings is given. */
@@ -99,72 +80,7 @@ const LOG_PREFIX = '[Admin App settings]';
 const POOL = supportedLocaleCodes();
 
 /**
- * Load the list of groups the user may edit.
- * @param writer - The admin's writer.
- * @param access - See {@link PageAccess}.
- * @returns The groups, or null when nothing was read.
- * @throws A 403 for a user who may edit none, a 500 for a failed read.
- */
-export async function loadSettings(
-  writer: SettingsWriter,
-  access: PageAccess
-): Promise<Array<SettingsGroupSummary> | null> {
-  if (!access.admitted) return null;
-  const groups = SETTINGS_GROUPS.filter((group) => mayEdit(group, access));
-  if (groups.length === 0) error(403, t('error.403'));
-  const { settings, values, facts } = (await readAppSettings(writer)) ?? error(500, t('error.500'));
-  const warnings = settingWarnings(values, facts);
-  return groups.map((group) => {
-    const { stored, unusable } = group.store === 'app' ? storedGroup(group, settings) : { stored: {}, unusable: [] };
-    const keys = group.fields.map(keyOf);
-    return {
-      id: group.id,
-      changed: Object.values(stored).filter((value) => value !== undefined).length,
-      warnings: [
-        ...unusable.map((field): SettingWarning => ({ field, message: 'adminApp.settings.warnings.unusable' })),
-        ...warnings.filter(({ field }) => keys.includes(field))
-      ]
-    };
-  });
-}
-
-/**
- * Load one group's form.
- * @param writer - The admin's writer.
- * @param access - See {@link PageAccess}.
- * @param id - The group the address names.
- * @returns The form's data, or null when nothing was read.
- * @throws A 404 for a group that does not exist, a 403 without its permission, a 500 for a failed read.
- */
-export async function loadSettingsGroup(
-  writer: SettingsWriter,
-  access: PageAccess,
-  id: string
-): Promise<SettingsGroupData | null> {
-  const group = groupOf(id);
-  if (!group) error(404, t('error.404'));
-  if (!access.admitted) return null;
-  if (!mayEdit(group, access)) error(403, t('error.403'));
-  const [app, project, timeOver] = await Promise.all([
-    readAppSettings(writer),
-    group.store === 'project' ? readProjectSettings(writer) : undefined,
-    group.id === 'project' || group.id === 'access' ? readTimeOver(writer) : NO_TIME_OVER
-  ]);
-  if (!app || project === null) error(500, t('error.500'));
-  const { version, unusable } = storedGroup(group, project ?? app.settings);
-  return {
-    id,
-    version,
-    values: app.values,
-    facts: app.facts,
-    unusable,
-    account: project && group.id === 'project' ? await readAccountSettings(writer, project) : null,
-    timeOver
-  };
-}
-
-/**
- * Load every group the user may edit, for the page that shows them together.
+ * Load every group the user may edit.
  * @param writer - The admin's writer.
  * @param access - See {@link PageAccess}.
  * @returns The page's data, or null when nothing was read.

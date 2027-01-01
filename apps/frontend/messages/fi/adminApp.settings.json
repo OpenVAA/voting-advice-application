@@ -472,6 +472,23 @@
         "connected_programs": "Yhdistetyt ohjelmat",
         "llm": "Kielimallitoiminnot"
       }
+    },
+    "list": {
+      "search": "Hae asetuksia",
+      "found": "{count} / {total} asetusta",
+      "total": "{total} asetusta",
+      "showAll": "Näytä kaikki",
+      "changedOnly": "Muutetut",
+      "changedOnlyHint": "Vain asetukset, joiden arvo on muu kuin oletus",
+      "expandAll": "Avaa kaikki",
+      "collapseAll": "Sulje kaikki",
+      "none": "Yhdessäkään asetuksessa ei ole tekstiä ”{search}”.",
+      "noneChanged": "Yhtään asetusta ei ole muutettu.",
+      "groupChanged": "Muutettu: {count}",
+      "groupToCheck": "Tarkistettavaa: {count}",
+      "foundByChoice": "Vaihtoehtona ”{choice}”",
+      "edited": "Tallentamatta: {settings}",
+      "editedMore": "Tallentamatta: {settings} ja {count} muuta"
     }
   }
 }

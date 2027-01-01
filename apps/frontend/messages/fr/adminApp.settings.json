@@ -472,6 +472,23 @@
         "connected_programs": "Programmes connectés",
         "llm": "Fonctions de modèle de langage"
       }
+    },
+    "list": {
+      "search": "Rechercher des paramètres",
+      "found": "{count} paramètres sur {total}",
+      "total": "{total} paramètres",
+      "showAll": "Tout afficher",
+      "changedOnly": "Modifiés",
+      "changedOnlyHint": "Uniquement les paramètres dont la valeur diffère de la valeur par défaut",
+      "expandAll": "Tout ouvrir",
+      "collapseAll": "Tout fermer",
+      "none": "Aucun paramètre ne contient « {search} ».",
+      "noneChanged": "Aucun paramètre n’a été modifié.",
+      "groupChanged": "Modifiés : {count}",
+      "groupToCheck": "À vérifier : {count}",
+      "foundByChoice": "A le choix « {choice} »",
+      "edited": "Non enregistré : {settings}",
+      "editedMore": "Non enregistré : {settings} et {count} de plus"
     }
   }
 }

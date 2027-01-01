@@ -1,20 +1,15 @@
 import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
 import type { CommandReply } from '#lib/commands/index.ts';
-import type { SettingsGroupData } from '#lib/server/admin/settingsPages.ts';
-import type { SettingsGroup } from '../settingsFields';
+import type { SettingsPageData } from '#lib/server/admin/settingsPages.ts';
 
-/** What the last save of a group answered. */
-export type SettingsReply = CommandReply<AdminCommands['saveSettings']>;
+/** What the last save answered. */
+export type SettingsReply = CommandReply<AdminCommands['saveSettingsGroups']>;
 
 export type SettingsFormProps = {
   /**
-   * The group of settings.
-   */
-  group: SettingsGroup;
-  /**
    * What the page's load answered.
    */
-  data: SettingsGroupData;
+  data: SettingsPageData;
   /**
    * What the last save answered.
    */
@@ -23,4 +18,12 @@ export type SettingsFormProps = {
    * Where Cancel goes.
    */
   cancelHref: string;
+  /**
+   * The text searched for. Bindable. @default ''
+   */
+  search?: string;
+  /**
+   * The groups opened (`true`) or folded (`false`) by hand, by id. Bindable. @default {}
+   */
+  turned?: Record<string, boolean>;
 };

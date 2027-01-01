@@ -92,6 +92,10 @@ export type EditorFormProps = Omit<
    */
   status?: FormStatus;
   /**
+   * What else to know before saving, shown below the state.
+   */
+  note?: Snippet;
+  /**
    * The editor's own check of a save, before it is sent.
    */
   check?: EditorSubmitCheck;

@@ -472,6 +472,23 @@
         "connected_programs": "Tilsluttede programmer",
         "llm": "Sprogmodelfunktioner"
       }
+    },
+    "list": {
+      "search": "Søg i indstillinger",
+      "found": "{count} af {total} indstillinger",
+      "total": "{total} indstillinger",
+      "showAll": "Vis alle",
+      "changedOnly": "Ændrede",
+      "changedOnlyHint": "Kun de indstillinger, der har en anden værdi end standardværdien",
+      "expandAll": "Åbn alle",
+      "collapseAll": "Luk alle",
+      "none": "Ingen indstilling har “{search}”.",
+      "noneChanged": "Ingen indstilling er ændret.",
+      "groupChanged": "Ændret: {count}",
+      "groupToCheck": "Skal kontrolleres: {count}",
+      "foundByChoice": "Har valgmuligheden “{choice}”",
+      "edited": "Ikke gemt: {settings}",
+      "editedMore": "Ikke gemt: {settings} og {count} mere"
     }
   }
 }

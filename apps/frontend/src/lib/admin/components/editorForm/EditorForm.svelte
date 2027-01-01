@@ -20,6 +20,7 @@ The form in which one row of a collection is created or edited in the Admin App,
 - `edits`: what the editor holds outside the form's fields, as JSON-serializable state, so that a change of it is an unsaved change as well.
 - `resubmittable`, `saved`: whether the form is mounted with refused values, and whether after a save.
 - `errors`, `refusal`, `refusalAction`, `reply`, `status`, `check`: the outcome of the last save, and the check before the next.
+- `note`: what else to know before saving, shown below the state.
 - `element`: the `<form>`, bindable.
 - `children`: the fields.
 - Any valid attributes of a `<form>` element. An `oninput` or `onchange` runs before the form compares its fields.
@@ -77,6 +78,7 @@ The form in which one row of a collection is created or edited in the Admin App,
     refusalAction,
     reply,
     status,
+    note,
     check,
     element = $bindable(),
     oninput,
@@ -230,6 +232,7 @@ The form in which one row of a collection is created or edited in the Admin App,
     errorsKey={answered}
     onCancel={() => leave(cancelHref)}
     {status}
+    {note}
     statusLive={false}
     submitTestId="{testIdPrefix}-save"
     cancelTestId="{testIdPrefix}-cancel"

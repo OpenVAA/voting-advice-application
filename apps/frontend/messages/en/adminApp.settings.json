@@ -472,6 +472,23 @@
         "connected_programs": "Connected programs",
         "llm": "Language model features"
       }
+    },
+    "list": {
+      "search": "Search settings",
+      "found": "{count} of {total} settings",
+      "total": "{total} settings",
+      "showAll": "Show all",
+      "changedOnly": "Changed",
+      "changedOnlyHint": "Only the settings that have another value than the default",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "none": "No setting has “{search}”.",
+      "noneChanged": "No setting has been changed.",
+      "groupChanged": "Changed: {count}",
+      "groupToCheck": "To check: {count}",
+      "foundByChoice": "Has the choice “{choice}”",
+      "edited": "Unsaved: {settings}",
+      "editedMore": "Unsaved: {settings} and {count} more"
     }
   }
 }

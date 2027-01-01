@@ -472,6 +472,23 @@
         "connected_programs": "Anslutna program",
         "llm": "Språkmodellsfunktioner"
       }
+    },
+    "list": {
+      "search": "Sök inställningar",
+      "found": "{count} av {total} inställningar",
+      "total": "{total} inställningar",
+      "showAll": "Visa alla",
+      "changedOnly": "Ändrade",
+      "changedOnlyHint": "Bara de inställningar som har ett annat värde än standardvärdet",
+      "expandAll": "Öppna alla",
+      "collapseAll": "Stäng alla",
+      "none": "Ingen inställning har ”{search}”.",
+      "noneChanged": "Ingen inställning har ändrats.",
+      "groupChanged": "Ändrade: {count}",
+      "groupToCheck": "Att kontrollera: {count}",
+      "foundByChoice": "Har alternativet ”{choice}”",
+      "edited": "Osparat: {settings}",
+      "editedMore": "Osparat: {settings} och {count} till"
     }
   }
 }

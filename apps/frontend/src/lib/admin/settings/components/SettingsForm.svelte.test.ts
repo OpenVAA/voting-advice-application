@@ -23,7 +23,9 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false, locale: 'en', locales: ['en'] })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
-vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/settings'), state: {} } }));
+vi.mock('$app/state', () => ({
+  page: { url: new URL('http://localhost/admin/settings'), state: {}, data: {} }
+}));
 vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn(), refreshAll: vi.fn() }));
 
 const { SettingsForm } = await import('./index');
@@ -43,22 +45,30 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+/** The stored members of a group, as JSON. */
+function versionOf(id: string, stored: unknown, project: Record<string, unknown>): string {
+  const group = groupOf(id)!;
+  return JSON.stringify(storedMembersOf(group, group.store === 'project' ? project : stored));
+}
+
+/** Mount the form of all groups, with one group opened. */
 async function render(
-  id: string,
+  id: string | undefined,
   stored: unknown = {},
   form: SettingsReply | null = null,
   project: Record<string, unknown> = PROJECT
 ): Promise<void> {
-  const group = groupOf(id)!;
   component = mount(SettingsForm, {
     target: document.body,
     props: {
-      group,
       form,
-      cancelHref: '/admin/settings',
+      cancelHref: '/admin',
       data: {
-        id,
-        version: JSON.stringify(storedMembersOf(group, group.store === 'project' ? project : stored)),
+        groups: SETTINGS_GROUPS.map((group) => ({
+          id: group.id,
+          version: versionOf(group.id, stored, project),
+          unusable: []
+        })),
         values: Object.fromEntries(
           APP_SETTING_FIELDS.map((field) => [keyOf(field), effectiveValue({ store: 'app' }, field, undefined)])
         ),
@@ -69,7 +79,6 @@ async function render(
           elections: { 'election-1': { en: 'Council' } },
           questions: { 'question-1': { en: 'Age' } }
         },
-        unusable: [],
         account: null,
         timeOver: { voters: false, contestants: false }
       }
@@ -77,6 +86,8 @@ async function render(
   });
   flushSync();
   await tick();
+  if (id && byTestId(`admin-settings-group-${id}-toggle`)?.getAttribute('aria-expanded') === 'false')
+    await toggle(`admin-settings-group-${id}-toggle`);
 }
 
 function byTestId<TElement extends HTMLElement = HTMLElement>(testId: string): TElement | null {
@@ -96,9 +107,22 @@ async function save(): Promise<Record<string, unknown> | undefined> {
   return runCommand.mock.calls[0]?.[1] as Record<string, unknown> | undefined;
 }
 
-/** The values a save sends. */
+type SentGroup = { group: string; values: unknown; expectedVersion: string };
+
+/** The groups a save sends. */
+async function sentGroups(): Promise<Array<SentGroup>> {
+  return ((await save())?.groups ?? []) as Array<SentGroup>;
+}
+
+/** The values a save sends of its first group. */
 async function sent(): Promise<unknown> {
-  return (await save())?.values;
+  return (await sentGroups())[0]?.values;
+}
+
+function openGroups(): Array<string> {
+  return SETTINGS_GROUPS.map(({ id }) => id).filter(
+    (id) => byTestId(`admin-settings-group-${id}-toggle`)?.getAttribute('aria-expanded') === 'true'
+  );
 }
 
 async function toggle(testId: string): Promise<void> {
@@ -146,7 +170,7 @@ describe('SettingsForm', () => {
     flushSync();
     await tick();
     await tick();
-    expect(await sent()).toEqual({});
+    expect((await sentGroups()).filter(({ values }) => Object.keys(values as object).length > 0)).toEqual([]);
     expect(byTestId('admin-setting-matching.minimumAnswers-default')).toBeNull();
     expect(document.activeElement).toBe(byTestId('admin-setting-matching.minimumAnswers'));
   });
@@ -171,14 +195,15 @@ describe('SettingsForm', () => {
 
   it('says that somebody else saved the group, and saves over the newer values next', async () => {
     const newer = JSON.stringify([{ path: ['matching', 'minimumAnswers'], value: 6 }]);
-    await render('matching', {}, { type: 'changed', version: newer });
+    await render('matching', {}, { type: 'changed', versions: { matching: newer } });
     expect(byTestId('admin-settings-conflict')?.textContent).toContain('editorForm.conflictEditsOnly');
-    expect(await save()).toMatchObject({ expectedVersion: newer });
+    await type('admin-setting-matching.minimumAnswers', '8');
+    expect(await sentGroups()).toMatchObject([{ group: 'matching', expectedVersion: newer }]);
   });
 
   describe('over a newer version', () => {
     function changedTo(project: Record<string, unknown>): SettingsReply {
-      return { type: 'changed', version: JSON.stringify(storedMembersOf(groupOf('project')!, project)) };
+      return { type: 'changed', versions: { project: versionOf('project', {}, project) } };
     }
 
     it('posts only what the admin edited, so that another setting stays as somebody else left it', async () => {
@@ -201,7 +226,12 @@ describe('SettingsForm', () => {
         { path: ['locales'], value: ['en'] },
         { path: ['default_locale'], value: 'en' }
       ]);
-      await render('languages', {}, { type: 'changed', version }, { locales: ['en', 'fi'], default_locale: 'en' });
+      await render(
+        'languages',
+        {},
+        { type: 'changed', versions: { languages: version } },
+        { ...PROJECT, locales: ['en', 'fi'], default_locale: 'en' }
+      );
       await toggle('admin-setting-locales-sv');
       const effects = byTestId('admin-settings-effects')!.textContent;
       expect(effects!.match(/localeAdded/g)).toHaveLength(2);
@@ -227,8 +257,61 @@ describe('SettingsForm', () => {
     await expectNoAxeViolations(document.body);
   });
 
-  it('says what is wrong at the setting', async () => {
-    await render('contact', {}, { type: 'invalid', errors: [{ field: 'admin.email', code: 'invalid' }] });
+  it('says what is wrong at the setting, whose group it opens', async () => {
+    await render(undefined, {}, { type: 'invalid', errors: [{ field: 'admin.email', code: 'invalid' }] });
+    expect(openGroups()).toEqual(['contact']);
     expect(document.body.textContent).toContain('adminApp.settings.errors.email');
+  });
+
+  it('folds every group until it is opened, and opens or folds all together', async () => {
+    await render(undefined);
+    expect(openGroups()).toEqual([]);
+    expect(byTestId('admin-setting-matching.minimumAnswers')).toBeNull();
+    await toggle('admin-settings-fold-all');
+    expect(openGroups()).toEqual(SETTINGS_GROUPS.map(({ id }) => id));
+    await toggle('admin-settings-fold-all');
+    expect(openGroups()).toEqual([]);
+  });
+
+  it('saves the edits of several groups together, each against its own version', async () => {
+    await render('matching');
+    await type('admin-setting-matching.minimumAnswers', '8');
+    await toggle('admin-settings-group-project-toggle');
+    await type('admin-setting-name', 'Vote 2027');
+    // The edit of a folded group is kept.
+    await toggle('admin-settings-group-matching-toggle');
+    expect(byTestId('admin-settings-edited')?.textContent).toContain('adminApp.settings.list.edited');
+    expect(await sentGroups()).toEqual([
+      { group: 'project', values: { name: 'Vote 2027' }, expectedVersion: versionOf('project', {}, PROJECT) },
+      {
+        group: 'matching',
+        values: { 'matching.minimumAnswers': 8 },
+        expectedVersion: versionOf('matching', {}, PROJECT)
+      }
+    ]);
+  });
+
+  it('leaves the settings a search finds, open under their group, and keeps an edit it hides', async () => {
+    await render('matching');
+    await type('admin-setting-matching.minimumAnswers', '8');
+    await type('admin-settings-search', 'adminApp.settings.fields.project.name');
+    expect(openGroups()).toEqual(['project']);
+    expect(byTestId('admin-setting-name')).not.toBeNull();
+    expect(byTestId('admin-settings-found')?.textContent).toContain('"count":1');
+    expect(await sent()).toEqual({ 'matching.minimumAnswers': 8 });
+
+    await type('admin-settings-search', 'no such setting');
+    expect(byTestId('admin-settings-none')).not.toBeNull();
+    await toggle('admin-settings-show-all');
+    expect(byTestId('admin-settings-none')).toBeNull();
+  });
+
+  it('leaves the settings that have another value than the default', async () => {
+    await render(undefined, { matching: { minimumAnswers: 3 } });
+    await toggle('admin-settings-changed-only');
+    expect(byTestId('admin-settings-changed-only')?.getAttribute('aria-pressed')).toBe('true');
+    expect(openGroups()).toEqual(['matching']);
+    expect(byTestId('admin-setting-matching.minimumAnswers')).not.toBeNull();
+    expect(byTestId('admin-setting-matching.organizationMatching')).toBeNull();
   });
 });

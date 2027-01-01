@@ -1,8 +1,13 @@
-/** One group of settings. */
+/** The address a group of settings had as a page of its own: sends to Settings with the group open. */
 
-import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { loadSettingsGroup } from '#lib/server/admin/settingsPages.ts';
+import { error, redirect } from '@sveltejs/kit';
+import { groupOf } from '#lib/admin/settings/settingsFields.ts';
+import { t } from '#lib/i18n/index.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
 
-export async function load({ fetch, locals, params, parent }) {
-  return { settings: await loadSettingsGroup(createAdminWriter({ fetch, locals }), await parent(), params.group) };
+export function load({ params }) {
+  if (!groupOf(params.group)) error(404, t('error.404'));
+  const settings = buildRoute({ route: 'AdminAppSettings', project: params.project, locale: getLocale() });
+  redirect(307, `${settings}?group=${params.group}`);
 }

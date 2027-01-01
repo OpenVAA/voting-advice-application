@@ -317,7 +317,7 @@ const COLLECTION_PAGES: Readonly<Record<string, ReadonlyArray<CollectionPage>>> 
     }
   ],
   settings: [
-    { label: 'admin-settings', route: 'AdminAppSettings', contentTestId: 'admin-settings-groups' },
+    { label: 'admin-settings', route: 'AdminAppSettings', contentTestId: 'admin-settings-form' },
     ...SETTINGS_GROUPS.map(({ id }) => ({
       label: `admin-settings-${id}`,
       route: 'AdminAppSettingsGroup' as const,
