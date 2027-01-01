@@ -222,10 +222,8 @@ describe('with nothing held', () => {
     expect(goto).not.toHaveBeenCalled();
   });
 
-  it('leads to the login screen in place of this history entry, and still renders nothing', () => {
+  it('renders nothing without a held request', () => {
     const target = render();
-    expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto).toHaveBeenCalledWith(routeOf('ContestantAppLogin'), { replace: true });
     expect(target.querySelector(FRAME)).toBeNull();
     expect(target.querySelector('h1')).toBeNull();
     expect(target.querySelector(RESEND)).toBeNull();
@@ -237,18 +235,15 @@ describe('with nothing held', () => {
     const target = renderOver({ code: { code: 'a-code', status: 'valid' } });
     flushSync();
     expect(target.querySelector(FRAME)).toBeNull();
-    expect(goto).toHaveBeenCalledWith(routeOf('ContestantAppLogin'), { replace: true });
   });
 
-  it('leaves the screen when the held request goes while it is shown', () => {
+  it('renders nothing once the held request goes while it is shown', () => {
     const target = render(requestWith());
     expect(target.querySelector(FRAME)).not.toBeNull();
     expect(goto).not.toHaveBeenCalled();
     box.set({ entryFlow: undefined });
     flushSync();
     expect(target.querySelector(FRAME)).toBeNull();
-    expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto).toHaveBeenCalledWith(routeOf('ContestantAppLogin'), { replace: true });
   });
 });
 

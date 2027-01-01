@@ -265,25 +265,19 @@ describe('without a used code held', () => {
     ['nothing', undefined],
     ['a valid code', flowWith('valid')],
     ['a link request and no code', { request: HELD_REQUEST }]
-  ])(
-    'leads to the registration page in place of this history entry over %s, and still renders nothing',
-    (_name, held) => {
-      const target = renderUnmounted(held);
-      flushSync();
-      expect(goto).toHaveBeenCalledTimes(1);
-      expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replace: true });
-      expect(target.querySelector(FRAME)).toBeNull();
-      expect(target.textContent?.trim()).toBe('');
-      expect(sendEntryLink).not.toHaveBeenCalled();
-      expect(posts.length).toBe(0);
-    }
-  );
+  ])('renders nothing over %s', (_name, held) => {
+    const target = renderUnmounted(held);
+    flushSync();
+    expect(target.querySelector(FRAME)).toBeNull();
+    expect(target.textContent?.trim()).toBe('');
+    expect(sendEntryLink).not.toHaveBeenCalled();
+    expect(posts.length).toBe(0);
+  });
 
   it('renders nothing of a refusal either, when the page is rendered after a post with nothing held', () => {
     const target = renderUnmounted(undefined, { form: { status: 400 } });
     flushSync();
     expect(target.textContent?.trim()).toBe('');
-    expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replace: true });
   });
 
   it('stays where it is over a used code', () => {
@@ -292,13 +286,11 @@ describe('without a used code held', () => {
     expect(goto).not.toHaveBeenCalled();
   });
 
-  it('leaves the screen when the held code goes while it is shown', () => {
+  it('renders nothing once the held code goes while it is shown', () => {
     const target = render();
     box.set({ entryFlow: undefined });
     flushSync();
     expect(target.querySelector(FRAME)).toBeNull();
-    expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replace: true });
   });
 });
 

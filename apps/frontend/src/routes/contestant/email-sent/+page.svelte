@@ -16,7 +16,6 @@ Shown after a link was asked for by email, whichever screen asked: the sign-in s
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { EmailSentScreen } from '#lib/dynamic-components/accountScreens/index.ts';
-  import { goto } from '$app/navigation';
 
   // Stable references are destructured. `entryFlow` and `appSettings` are reactive accessors, read as `contestantCtx.X` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();
@@ -30,10 +29,6 @@ Shown after a link was asked for by email, whichever screen asked: the sign-in s
     register: getRoute.current('ContestantAppRegister'),
     registerEmail: getRoute.current('ContestantAppRegisterCodeEmail'),
     forgotPassword: getRoute.current('ContestantAppForgotPassword')
-  });
-
-  $effect(() => {
-    if (!contestantCtx.entryFlow?.request) void goto(getRoute.current('ContestantAppLogin'), { replace: true });
   });
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });

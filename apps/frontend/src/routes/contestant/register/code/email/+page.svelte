@@ -48,10 +48,6 @@ Takes the email address that a holder of a registration code nobody has claimed 
     return held?.status === 'valid' ? held.code : undefined;
   });
 
-  $effect(() => {
-    if (!validCode) void goto(getRoute.current('ContestantAppRegister'), { replace: true });
-  });
-
   ////////////////////////////////////////////////////////////////////
   // The form
   ////////////////////////////////////////////////////////////////////

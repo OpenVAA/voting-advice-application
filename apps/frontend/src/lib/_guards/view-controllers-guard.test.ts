@@ -30,13 +30,6 @@ const LOADS_THAT_REDIRECT = [
   'routes/(voters)/constituencies/+page.ts',
   'routes/(voters)/elections/+page.ts',
   'routes/(voters)/nominations/+layout.ts',
-  'routes/contestant/(protected)/+layout.server.ts',
-  'routes/contestant/(protected)/+page.server.ts',
-  'routes/contestant/(protected)/[...page=contestantEntityPage]/+page.server.ts',
-  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/+layout.server.ts',
-  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/preview/+page.server.ts',
-  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/+layout.server.ts',
-  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/+layout.ts',
   'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/constituencies/+page.ts',
   'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/details/+page.ts',
   'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/elections/+page.ts',
@@ -60,11 +53,9 @@ const PAGES_THAT_MOVE = [
   'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/constituencies/+page.svelte',
   'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/details/+page.svelte',
   'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/elections/+page.svelte',
-  'routes/contestant/email-sent/+page.svelte',
   'routes/contestant/login/+page.svelte',
   'routes/contestant/register/+page.svelte',
-  'routes/contestant/register/code/email/+page.svelte',
-  'routes/contestant/register/code/sign-in/+page.svelte'
+  'routes/contestant/register/code/email/+page.svelte'
 ];
 
 describe('the routes of the Voter App and the Contestant App', () => {

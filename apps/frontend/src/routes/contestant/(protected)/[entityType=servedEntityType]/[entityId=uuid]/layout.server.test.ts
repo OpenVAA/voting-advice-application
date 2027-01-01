@@ -249,14 +249,23 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.server.t
     }
   );
 
-  it('redirects to the app root for a listed entity the read does not find, and signs nobody out', async () => {
+  it('redirects to the app root for one of several listed entities the read does not find, and signs nobody out', async () => {
     getEntityUserData.mockResolvedValue(undefined);
 
-    const redirected = await redirectOf(runLoad(makeEvent(paramsOf(CANDIDATE), parentWith([CANDIDATE]))));
+    const redirected = await redirectOf(runLoad(makeEvent(paramsOf(CANDIDATE), parentWith([CANDIDATE, ORGANIZATION]))));
 
     expect(redirected).toMatchObject({ status: 307, location: APP_ROOT });
     expect(getEntityUserData).toHaveBeenCalledTimes(1);
     expect(getQuestionData).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("shows the read failure for the user's only entity when the read does not find it, since the app root leads back here", async () => {
+    getEntityUserData.mockResolvedValue(undefined);
+
+    await expect(runLoad(makeEvent(paramsOf(CANDIDATE), parentWith([CANDIDATE])))).resolves.toEqual({
+      entityReadFailed: true
+    });
     expect(signOut).not.toHaveBeenCalled();
   });
 
@@ -266,7 +275,7 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.server.t
     const refusals = new Array<{ status: number; location: string } | undefined>();
     for (const [, params, entities] of NOT_LISTED)
       refusals.push(await redirectOf(runLoad(makeEvent(params, parentWith([...entities])))));
-    refusals.push(await redirectOf(runLoad(makeEvent(paramsOf(CANDIDATE), parentWith([CANDIDATE])))));
+    refusals.push(await redirectOf(runLoad(makeEvent(paramsOf(CANDIDATE), parentWith([CANDIDATE, ORGANIZATION])))));
 
     expect(refusals).toHaveLength(5);
     expect(new Set(refusals.map((refusal) => JSON.stringify([refusal?.status, refusal?.location])))).toEqual(

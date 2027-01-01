@@ -29,7 +29,6 @@ Signs in a user who entered a registration code that somebody has claimed, with 
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { applyAction, enhance } from '$app/forms';
-  import { goto } from '$app/navigation';
   import type { SubmitFunction } from '$app/forms';
   import type { ActionData } from './$types';
 
@@ -54,10 +53,6 @@ Signs in a user who entered a registration code that somebody has claimed, with 
   const usedCode = $derived.by(() => {
     const held = contestantCtx.entryFlow?.code;
     return held?.status === 'used' ? held.code : undefined;
-  });
-
-  $effect(() => {
-    if (!usedCode) void goto(getRoute.current('ContestantAppRegister'), { replace: true });
   });
 
   ////////////////////////////////////////////////////////////////////
