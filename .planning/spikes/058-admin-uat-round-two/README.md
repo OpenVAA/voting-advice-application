@@ -102,6 +102,28 @@ For the build:
   - A pgTAP test for each, and one that reads the list as a real candidate beside a test party.
 - Adding: many at a time from the Voter App's box, a single one from the Candidate App's (comments 2027-01-01). A single one is filled in up to: a name, basic information, nominations, most answers, all answers. Each step holds those before it.
 
+## The Preview button and preview links (asked 2027-01-01)
+
+`PreviewButton.svelte`, shown over a stand-in app in the view "An app in preview" (`AppView.svelte`); links in `TryView.svelte`.
+
+**The button.** Shown only while the reader sees an app that the public does not: closed, suspended or under maintenance. Dragged anywhere, it rests at the nearer side and stays there for the visit. Dragging has two stand-ins (WCAG 2.5.7): the arrow keys, and "Move to the other side". Opened, it says what everybody else sees, why the reader sees the app, and leads out. It has to lie below modals and drawers, and have no `view-transition-name`.
+
+For the build: today an administrator's answer does not say that the project is closed (no `projectClosed`), so the root server load has to answer `preview: { reason, by, until }` beside the settings.
+
+**Preview links.** A link opens the Voter App, or the Candidate App as one test candidate or party, without signing in. Made, copied again and withdrawn on Try the apps, by administrators and editors. 1, 7 or 30 days.
+
+- Table `preview_links`: project, name, the test entity if any, expiry, times opened, who made it; only a hash of the secret. The secret is derived on the server from the id, so that it can be copied again.
+- `/preview/<secret>` on the project's host sets a cookie and goes to the app. Pages get `noindex` and no referrer. The browser reads from Supabase directly, so the secret goes along as a header, `x-openvaa-preview`, from the browser's client and the server's. To check first: that Supabase's gateway lets the browser send it.
+- The database decides: `project_open_for_voters` stays the public's answer, and a new function beside it (open, or a valid link for this project in the header) takes its place in the anon and authenticated read rules. Reading only: a link gives no grant and no right to write. Withdrawn or run out, it stops with the next request.
+- Test candidates and parties show to who previews, administrator or link, never once the app is open.
+- Maintenance lets a link in, as it does administrators. Suspended, archived or out of its plan's time does not: otherwise links would replace paying.
+- Against use as a public app: 30 days at most, 10 links a project, 100 openings a link. My numbers, to confirm.
+- Visits by link are not counted as voter sessions, and their answers, feedback and analytics are not stored.
+- Candidate App: the server signs the visitor in to the test account, only for an entity that `is_test`. Sessions are shared, so whoever has the link sees the others' changes. The link goes with the candidate.
+- "Sign in as" and a preview link then are one mechanism; the former works once, for the administrator.
+- After opening, a link leads to the open app.
+- pgTAP: a link reads its own project only, none after expiry, withdrawal or suspension, never writes, and drafts stay hidden.
+
 ## Your settings: what is new compared with today
 
 - The Candidate App's page has the email, the password and the deletion of the account. Name, two-step sign-in and passkeys are new there; Admin has only its two-step page.

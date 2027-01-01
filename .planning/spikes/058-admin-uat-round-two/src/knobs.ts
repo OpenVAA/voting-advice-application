@@ -1,7 +1,7 @@
 /** Every option of the test bed. The first value of each is the one it starts with. */
-export type View = 'home' | 'start' | 'districts' | 'questions' | 'question' | 'category' | 'contestants' | 'contestant' | 'parties' | 'party' | 'alliances' | 'projects' | 'account' | 'service' | 'customers' | 'settings' | 'project' | 'try';
+export type View = 'home' | 'start' | 'districts' | 'questions' | 'question' | 'category' | 'contestants' | 'contestant' | 'parties' | 'party' | 'alliances' | 'projects' | 'account' | 'service' | 'customers' | 'settings' | 'project' | 'try' | 'preview';
 export type Knob = { id: string; name: string; options: Array<[value: string, label: string]> };
-const EVERY: Array<View> = ['home', 'start', 'districts', 'questions', 'question', 'category', 'contestants', 'contestant', 'parties', 'party', 'alliances', 'projects', 'account', 'service', 'customers', 'settings', 'project', 'try'];
+const EVERY: Array<View> = ['home', 'start', 'districts', 'questions', 'question', 'category', 'contestants', 'contestant', 'parties', 'party', 'alliances', 'projects', 'account', 'service', 'customers', 'settings', 'project', 'try', 'preview'];
 export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob> }> = [
   {
     title: 'You',
@@ -23,8 +23,16 @@ export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob
     knobs: [{ id: 'settingGroups', name: 'Without a search the groups are', options: [['folded', 'Folded'], ['open', 'Open']] }]
   },
   {
+    title: 'Preview',
+    views: ['preview'],
+    knobs: [
+      { id: 'previewApp', name: 'The app', options: [['voter', 'Voter App'], ['candidate', 'Candidate App']] },
+      { id: 'previewBy', name: 'You are', options: [['admin', 'An administrator or editor'], ['link', 'Somebody with a preview link']] }
+    ]
+  },
+  {
     title: 'Setup and getting started',
-    views: ['home', 'start', 'try'],
+    views: ['home', 'start', 'try', 'preview'],
     knobs: [
       { id: 'stage', name: 'To try: the project is', options: [['running', 'Under way'], ['new', 'Not set up yet'], ['set', 'Just set up'], ['imported', 'Set up from a file']] },
       { id: 'access', name: 'To try: the project is open to', options: [['candidates', 'Candidates'], ['both', 'Candidates and voters'], ['voters', 'Voters'], ['closed', 'Nobody yet'], ['suspended', 'Nobody, suspended'], ['maintenance', 'Nobody, under maintenance']] }

@@ -3,6 +3,7 @@
   import { Button } from '#lib/components/button/index.ts';
   import AccountView from './AccountView.svelte';
   import AppMenu from './AppMenu.svelte';
+  import AppView from './AppView.svelte';
   import AlliancesView from './AlliancesView.svelte';
   import { bed } from './bed.svelte';
   import CategoryView from './CategoryView.svelte';
@@ -17,6 +18,7 @@
   import { KNOBS } from './knobs';
   import PartyView from './PartyView.svelte';
   import { ABOVE } from './pages';
+  import { links } from './preview.svelte';
   import { service } from './projects.svelte';
   import ProjectsView from './ProjectsView.svelte';
   import ProjectSettingsView from './ProjectSettingsView.svelte';
@@ -45,7 +47,8 @@
     { view: 'parties', label: 'Parties' },
     { view: 'party', label: 'A party', id: 'p0' },
     { view: 'alliances', label: 'Alliances' },
-    { view: 'try', label: 'Try the apps' }
+    { view: 'try', label: 'Try the apps' },
+    { view: 'preview', label: 'An app in preview' }
   ];
   let view = $state<View>('home');
   let id = $state('');
@@ -122,6 +125,7 @@
   {:else if view === 'settings'}<SettingsView {go} />
   {:else if view === 'project'}<ProjectSettingsView {go} />
   {:else if view === 'try'}<TryView {go} />
+  {:else if view === 'preview'}{#key `${bed.knobs.previewApp}${bed.knobs.previewBy}`}<AppView {go} />{/key}
   {:else}<AlliancesView {go} />{/if}
 </main>
 
@@ -154,7 +158,7 @@
       {/each}
       <div class="foot">
         <button class="btn btn-primary" onclick={copy}>Copy my choices</button>
-        <button class="btn btn-ghost" onclick={() => { bed.reset(); data.reset(); districts.reset(); setup.reset(); }}>Start over</button>
+        <button class="btn btn-ghost" onclick={() => { bed.reset(); data.reset(); districts.reset(); setup.reset(); links.all = []; }}>Start over</button>
         <span role="status">{copied}</span>
         {#if copied.startsWith('Select')}<pre>{bed.summary}</pre>{/if}
         <p>The copy holds the options of every view. The questions, candidates and parties are invented, and nothing is saved anywhere.</p>
