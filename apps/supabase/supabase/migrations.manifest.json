@@ -464,6 +464,10 @@
     {
       "file": "00115_question_within_category.sql",
       "sha256": "d53e2a3d332e554d71df04f9401dd9ba03b5b16cbe47cb64516e68cdd3dca55a"
+    },
+    {
+      "file": "00116_save_settings_together.sql",
+      "sha256": "a4d49c23b843708605199fc97aeebe8df1819e862821c05e4a4d57defa13c5a0"
     }
   ]
 }

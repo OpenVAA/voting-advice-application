@@ -33,6 +33,7 @@ export type SettingsWriter = Pick<
   | 'getNominatedTypes'
   | 'saveAppSettings'
   | 'saveProjectSettings'
+  | 'saveSettingsTogether'
   | 'listCollectionRows'
   | 'listQuestionsAndCategories'
   | 'getEnabledFeatures'
@@ -76,6 +77,21 @@ export type SettingsGroupData = {
   /** Read for the groups that open and close the apps; neither for the others. */
   timeOver: TimeOver;
 };
+
+/** What the page of all settings is given. */
+export type SettingsPageData = {
+  /** The groups the user may edit, each with its stored members as JSON, which a save carries back, and the keys of the stored values the app does not take. */
+  groups: Array<{ id: string; version: string; unusable: Array<string> }>;
+  /** The effective values of every app setting. */
+  values: SettingValues;
+  facts: SettingsFacts & SettingReferences;
+  /** Null for a user who may not edit the project's own settings. */
+  account: AccountSettings | null;
+  timeOver: TimeOver;
+};
+
+/** One group's part of a save of several. */
+export type SettingsGroupEdit = { group: string; values: SettingValues; expected: ReadonlyArray<StoredMember> };
 
 const LOG_PREFIX = '[Admin App settings]';
 
@@ -145,6 +161,112 @@ export async function loadSettingsGroup(
     account: project && group.id === 'project' ? await readAccountSettings(writer, project) : null,
     timeOver
   };
+}
+
+/**
+ * Load every group the user may edit, for the page that shows them together.
+ * @param writer - The admin's writer.
+ * @param access - See {@link PageAccess}.
+ * @returns The page's data, or null when nothing was read.
+ * @throws A 403 for a user who may edit none, a 500 for a failed read.
+ */
+export async function loadAllSettings(writer: SettingsWriter, access: PageAccess): Promise<SettingsPageData | null> {
+  if (!access.admitted) return null;
+  const groups = SETTINGS_GROUPS.filter((group) => mayEdit(group, access));
+  if (groups.length === 0) error(403, t('error.403'));
+  const ofProject = groups.some(({ store }) => store === 'project');
+  const [app, project, timeOver] = await Promise.all([
+    readAppSettings(writer),
+    ofProject ? readProjectSettings(writer) : undefined,
+    readTimeOver(writer)
+  ]);
+  if (!app || project === null) error(500, t('error.500'));
+  return {
+    groups: groups.map((group) => {
+      const { version, unusable } = storedGroup(group, group.store === 'project' ? project : app.settings);
+      return { id: group.id, version, unusable };
+    }),
+    values: app.values,
+    facts: app.facts,
+    account: project ? await readAccountSettings(writer, project) : null,
+    timeOver
+  };
+}
+
+/**
+ * Save several groups together, all or none: only the settings each changed, against the values it was loaded with.
+ *
+ * Answers as `saveSettings` does, but for `fail(409, { type: 'changed', versions })`, which holds the stored members of every group of the save, as JSON, by group.
+ * @param writer - The admin's writer.
+ * @param edits - The groups, each once.
+ * @param locales - The project's locales, the default first.
+ */
+export async function saveSettingsGroups(
+  writer: SettingsWriter,
+  edits: ReadonlyArray<SettingsGroupEdit>,
+  locales: ReadonlyArray<string>
+) {
+  const parts = edits.map((edit) => ({ ...edit, group: groupOf(edit.group) }));
+  if (
+    parts.length === 0 ||
+    new Set(edits.map(({ group }) => group)).size !== edits.length ||
+    !parts.every(({ group, expected }) => group && namesFieldsOf(group, expected))
+  )
+    return badInput();
+  const read = await readReferences(writer);
+  if (!read) return internalError(LOG_PREFIX, 'readReferences');
+
+  const options = formOptions(locales, read.references);
+  const results = parts.map(({ group, values, expected }) => ({
+    group: group!,
+    expected,
+    result: settingChanges(group!, valuesByKey(expected), values, options)
+  }));
+  const errors = results.flatMap(({ result }) => (result.type === 'invalid' ? result.errors : []));
+  if (errors.length > 0) return fail(422, { type: 'invalid' as const, errors });
+
+  const changed = results.flatMap(({ group, expected, result }) =>
+    result.type !== 'invalid' && result.changes.length > 0 ? [{ group, expected, changes: result.changes }] : []
+  );
+  if (changed.length === 0) return { type: 'saved' as const };
+  const ofApp = changed.filter(({ group }) => group.store === 'app');
+  const ofProject = changed.filter(({ group }) => group.store === 'project');
+  const projectExpected = valuesByKey(ofProject.flatMap(({ expected }) => expected));
+  const projectChanges = valuesByKey(ofProject.flatMap(({ changes }) => changes));
+
+  const outcome = await writer.saveSettingsTogether(
+    ofApp.length > 0
+      ? {
+          expected: ofApp.flatMap(({ expected }) => [...expected]),
+          changes: ofApp.flatMap(({ changes }) => changes)
+        }
+      : null,
+    ofProject.length > 0 ? { expected: projectExpected, changes: projectChanges } : null
+  );
+  switch (outcome.type) {
+    case 'saved':
+      return changed.some(({ group }) => group.id === 'languages')
+        ? {
+            type: 'saved' as const,
+            routing: storedLocalesOf({ ...projectExpected, ...projectChanges } as Pick<
+              ProjectSettings,
+              'default_locale' | 'locales'
+            >)
+          }
+        : { type: 'saved' as const };
+    case 'changed': {
+      const current = await Promise.all(results.map(({ group }) => readMembers(writer, group)));
+      if (current.some((members) => !members)) return internalError(LOG_PREFIX, 'readMembers');
+      return fail(409, {
+        type: 'changed' as const,
+        versions: Object.fromEntries(results.map(({ group }, index) => [group.id, JSON.stringify(current[index])]))
+      });
+    }
+    case 'contestant-limit':
+      return fail(422, { type: outcome.type });
+    default:
+      return adminRpcFailure(outcome, LOG_PREFIX, 'saveSettingsGroups');
+  }
 }
 
 /**

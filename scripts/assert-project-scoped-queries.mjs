@@ -293,7 +293,7 @@ const NON_PROJECT_SCOPED_TABLES = {
  * caller without `project.edit_entities` on it, and reaches only that project's mailings, so each
  * is held to check 4.
  *
- * `admin_save_app_settings`, `admin_save_project_settings` and `admin_save_text_overrides` save the
+ * `admin_save_app_settings`, `admin_save_project_settings`, `admin_save_settings` and `admin_save_text_overrides` save the
  * settings and the reworded texts of one project. Each takes the project as a required argument,
  * refuses with 42501 a caller without `project.edit_app_settings` on it, or without
  * `project.edit_project_settings` for the project's own settings, and touches no other project's
@@ -491,6 +491,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_import_project: 'requires p_project_id',
   admin_save_app_settings: 'requires p_project_id',
   admin_save_project_settings: 'requires p_project_id',
+  admin_save_settings: 'requires p_project_id',
   admin_save_text_overrides: 'requires p_project_id',
   admin_create_mailing: 'requires p_project_id',
   admin_save_mailing: 'requires p_project_id',

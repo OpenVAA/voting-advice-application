@@ -140,6 +140,20 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter imple
     });
     return saveOutcome('admin_save_project_settings', error);
   }
+
+  async saveSettingsTogether(
+    app: { expected: Array<StoredMember>; changes: Array<StoredMember> } | null,
+    project: { expected: Record<string, unknown>; changes: Record<string, unknown> } | null
+  ): Promise<SaveAppSettingsOutcome> {
+    const { error } = await this.supabase.rpc('admin_save_settings', {
+      p_project_id: this.projectId,
+      p_app_expected: (app?.expected ?? null) as Json,
+      p_app_changes: (app?.changes ?? null) as Json,
+      p_project_expected: (project?.expected ?? null) as Json,
+      p_project_changes: (project?.changes ?? null) as Json
+    });
+    return saveOutcome('admin_save_settings', error, ['contestantLimit']);
+  }
 }
 
 /** What the answer of a save means, where `also` are the refusals only this save can meet. */

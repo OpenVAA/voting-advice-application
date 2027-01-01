@@ -1,6 +1,6 @@
 -- 99h-admin-settings.test.sql: saving a project's settings in the Admin App
 --
--- `admin_save_app_settings` writes the named members of the stored settings and no other, and `admin_save_project_settings` the project's own columns. Both refuse a save made against values that have changed. Every assertion's description begins with `SETTINGS: `.
+-- `admin_save_settings` makes both saves or neither. `admin_save_app_settings` writes the named members of the stored settings and no other, and `admin_save_project_settings` the project's own columns. Both refuse a save made against values that have changed. Every assertion's description begins with `SETTINGS: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_seed_fixture_grants, test_sqlstate_as)
@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (24);
+  plan (28);
 
 SELECT
   create_test_data ();
@@ -279,6 +279,57 @@ SELECT
     ),
     '42501',
     'SETTINGS: another project''s admin saves nothing of the project'
+  );
+
+--------------------------------------------------------------------------------
+-- Both together
+--------------------------------------------------------------------------------
+CREATE FUNCTION pg_temp.save_both (p_app_expected jsonb, p_project_changes jsonb) RETURNS text LANGUAGE sql AS $fn$
+  SELECT test_sqlstate_as('admin_a', format(
+    'SELECT public.admin_save_settings(%L, %L::jsonb, %L::jsonb, %L::jsonb, %L::jsonb)',
+    test_id('project_a'),
+    p_app_expected,
+    '[{"path": ["ext", "together"], "value": true}]',
+    jsonb_build_object('name', pg_temp.project() ->> 'name'),
+    p_project_changes
+  ));
+$fn$;
+
+SELECT
+  is (
+    pg_temp.save_both (
+      '[{"path": ["ext", "together"], "value": false}]',
+      '{"name": "Together"}'
+    ),
+    'OV007',
+    'SETTINGS: a save of both is refused when the app settings have changed'
+  );
+
+SELECT
+  isnt (
+    pg_temp.project () ->> 'name',
+    'Together',
+    'SETTINGS: the refused save of both left the project as it was'
+  );
+
+SELECT
+  is (
+    pg_temp.save_both (
+      '[{"path": ["ext", "together"]}]',
+      '{"name": "Together"}'
+    ),
+    '00000',
+    'SETTINGS: a save of both is made against the values read'
+  );
+
+SELECT
+  is (
+    jsonb_build_array(
+      pg_temp.project () ->> 'name',
+      pg_temp.settings () #> '{ext,together}'
+    ),
+    '["Together", true]'::jsonb,
+    'SETTINGS: the save of both wrote the project and the app settings'
   );
 
 SELECT

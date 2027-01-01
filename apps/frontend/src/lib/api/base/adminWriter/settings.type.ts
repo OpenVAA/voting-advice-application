@@ -40,6 +40,15 @@ export interface SettingsAdminWriter {
     expected: Record<string, unknown>,
     changes: Record<string, unknown>
   ): Promise<SaveSettingsOutcome>;
+  /**
+   * Save app settings and the project's own settings together: both saves are made or neither.
+   * @param app - What `saveAppSettings` takes, or null for none.
+   * @param project - What `saveProjectSettings` takes, or null for none.
+   */
+  saveSettingsTogether(
+    app: { expected: Array<StoredMember>; changes: Array<StoredMember> } | null,
+    project: { expected: Record<string, unknown>; changes: Record<string, unknown> } | null
+  ): Promise<SaveAppSettingsOutcome>;
 }
 
 /** A project's own settings, and its status, which an account's administrator sets. */

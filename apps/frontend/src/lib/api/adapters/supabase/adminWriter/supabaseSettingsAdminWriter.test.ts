@@ -131,6 +131,37 @@ describe('saving settings', () => {
     ]);
   });
 
+  it('saves both kinds together in one call, a kind without changes as null', async () => {
+    const { writer, rpc } = writerAnswering(null);
+    const app = { expected: EXPECTED, changes: CHANGES };
+    expect(await writer.saveSettingsTogether(app, { expected: { name: 'a' }, changes: { name: 'b' } })).toEqual({
+      type: 'saved'
+    });
+    expect(await writer.saveSettingsTogether(app, null)).toEqual({ type: 'saved' });
+    expect(rpc.mock.calls).toEqual([
+      [
+        'admin_save_settings',
+        {
+          p_project_id: TEST_PROJECT_ID,
+          p_app_expected: EXPECTED,
+          p_app_changes: CHANGES,
+          p_project_expected: { name: 'a' },
+          p_project_changes: { name: 'b' }
+        }
+      ],
+      [
+        'admin_save_settings',
+        {
+          p_project_id: TEST_PROJECT_ID,
+          p_app_expected: EXPECTED,
+          p_app_changes: CHANGES,
+          p_project_expected: null,
+          p_project_changes: null
+        }
+      ]
+    ]);
+  });
+
   it.each([
     ['OV007', 'changed'],
     ['42501', 'forbidden'],

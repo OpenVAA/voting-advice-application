@@ -22,6 +22,24 @@ export const SETTINGS_COMMANDS = {
     effect: 'change',
     programUse: { tool: true }
   },
+  saveSettingsGroups: {
+    description: 'Save the changed settings of several groups together: all of them or none.',
+    payload: z.strictObject({
+      groups: z
+        .array(
+          z.strictObject({
+            group: z.enum(SETTINGS_GROUPS.map(({ id }) => id)),
+            /** As `saveSettings` takes them. */
+            values: z.record(z.string(), z.json()),
+            expectedVersion: jsonVersionSchema(MembersSchema)
+          })
+        )
+        .min(1)
+        .max(SETTINGS_GROUPS.length)
+    }),
+    effect: 'change',
+    programUse: { tool: false, reason: NOT_PREVIEWED }
+  },
   setUpProject: {
     description:
       'Set up a project that has no content of its own: its languages, elections, constituency groups and ways of registering.',

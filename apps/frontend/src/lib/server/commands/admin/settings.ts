@@ -1,5 +1,5 @@
 import { saveProjectSetup } from '#lib/server/admin/projectSetup.ts';
-import { saveSettings } from '#lib/server/admin/settingsPages.ts';
+import { saveSettings, saveSettingsGroups } from '#lib/server/admin/settingsPages.ts';
 import { setupOptions } from '#lib/server/admin/setupOptions.ts';
 import { projectLocales } from '#lib/server/i18n/projectLocales.ts';
 import type { SETTINGS_COMMANDS } from '#lib/commands/admin/settings.ts';
@@ -14,6 +14,16 @@ import type { AdminCommandContext } from './adminCommandContext.type';
 export const settingsCommands = {
   saveSettings: async ({ writer, locales }, { group, values, expectedVersion }) => {
     const reply = await saveSettings(writer, group, { values, expected: expectedVersion }, locales);
+    if ('routing' in reply) projectLocales.forget(writer.projectId);
+    return reply;
+  },
+
+  saveSettingsGroups: async ({ writer, locales }, { groups }) => {
+    const reply = await saveSettingsGroups(
+      writer,
+      groups.map(({ group, values, expectedVersion }) => ({ group, values, expected: expectedVersion })),
+      locales
+    );
     if ('routing' in reply) projectLocales.forget(writer.projectId);
     return reply;
   },
