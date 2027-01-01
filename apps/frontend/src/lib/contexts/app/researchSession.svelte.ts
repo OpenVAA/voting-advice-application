@@ -1,7 +1,7 @@
 import { readTestConditionParam, testConditionVariant } from '@openvaa/app-shared';
 import { ID_PATTERN } from '#lib/analytics/constants.ts';
+import { storedVoterData } from '#lib/privacy/index.ts';
 import { TRACKING_ID_PARAM } from '#lib/routes/index.ts';
-import { sessionStorageState } from '../utils/persistedState.svelte';
 import type { TestConditions } from '@openvaa/app-shared';
 
 /**
@@ -13,8 +13,8 @@ import type { TestConditions } from '@openvaa/app-shared';
  * @returns The research session.
  */
 export function researchSession(): ResearchSession {
-  const storedCondition = sessionStorageState<string | null>(TEST_CONDITION_KEY, null, { persistDefault: false });
-  const storedTrackingId = sessionStorageState<string | null>(TRACKING_ID_KEY, null, { persistDefault: false });
+  const storedCondition = storedVoterData<string | null>('testCondition', null, { persistDefault: false });
+  const storedTrackingId = storedVoterData<string | null>('trackingId', null, { persistDefault: false });
   let applied = $state(false);
   let conditions = $state.raw<TestConditions | undefined>(undefined);
 
@@ -62,9 +62,3 @@ export interface ResearchSession {
 function tokenOrUndefined(value: unknown): string | undefined {
   return typeof value === 'string' && ID_PATTERN.test(value) ? value : undefined;
 }
-
-/** The `sessionStorage` key of the kept test condition name. */
-const TEST_CONDITION_KEY = 'appContext-testCondition';
-
-/** The `sessionStorage` key of the kept research tracking id. */
-const TRACKING_ID_KEY = 'appContext-trackingId';

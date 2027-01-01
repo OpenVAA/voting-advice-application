@@ -9,7 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VoterContextProvider } from './voterContext.svelte';
 import type { AnyNominationVariant } from '@openvaa/data';
 
-const { app, page } = vi.hoisted(() => ({
+const { app, page, filterGroup } = vi.hoisted(() => ({
+  filterGroup: { filters: [], reset: vi.fn() },
   app: { current: undefined as unknown },
   page: { params: {}, url: { search: '?electionId=e1&constituencyId=c1' }, data: {} }
 }));
@@ -17,6 +18,7 @@ const { app, page } = vi.hoisted(() => ({
 vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 vi.mock('$app/state', () => ({ page }));
 vi.mock('../../contexts/app', () => ({ getAppContext: () => app.current }));
+vi.mock('./filters/filterState.svelte', () => ({ filterState: () => ({ value: { e1: { candidate: filterGroup } } }) }));
 vi.mock('../filter', () => ({ getFilterContext: () => undefined, initFilterContext: () => undefined }));
 
 const dataRoot = new DataRoot();
@@ -54,6 +56,7 @@ describe('VoterContextProvider', () => {
     localStorage.clear();
     sessionStorage.clear();
     track.mockClear();
+    filterGroup.reset.mockClear();
   });
 
   function setup(): VoterContextProvider {
@@ -95,11 +98,12 @@ describe('VoterContextProvider', () => {
     expect(track).not.toHaveBeenCalledWith('bookmarks_clear', expect.anything());
   });
 
-  it('returns the order of the opinions to the default when the data is cleared', () => {
+  it('returns the order of the opinions to the default and resets the result filters when the data is cleared', () => {
     const ctx = setup();
     ctx.pickedQuestionOrder = 'distance';
     ctx.resetVoterData();
     expect(ctx.pickedQuestionOrder).toBe('category');
+    expect(filterGroup.reset).toHaveBeenCalledOnce();
   });
 
   it('removes them with the bookmarks, and tracks how many bookmarks there were', () => {

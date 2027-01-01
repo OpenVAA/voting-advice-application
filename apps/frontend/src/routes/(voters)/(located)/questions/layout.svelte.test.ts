@@ -14,7 +14,7 @@ import { toQuestionBlocks } from '#lib/contexts/utils/questionBlocks.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import type { AnswerSavingPromptMode } from '@openvaa/app-shared';
-import type { AnswerSavingChoice } from '#lib/contexts/voter/answerSavingState.svelte.ts';
+import type { AnswerSavingChoice } from '#lib/privacy/answerSavingState.svelte.ts';
 
 const dataRoot = new DataRoot();
 dataRoot.provideQuestionData({

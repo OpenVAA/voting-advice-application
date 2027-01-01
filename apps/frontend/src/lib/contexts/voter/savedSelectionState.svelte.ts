@@ -3,9 +3,6 @@ import type { DataRoot } from '@openvaa/data';
 import type { PersistedState } from '../utils/persistedState.svelte';
 import type { SavedSelection, SavedSelectionState, SelectionIds } from './savedSelectionState.type';
 
-/** The storage key of the elections and constituencies the voter has chosen. */
-export const SAVED_SELECTION_KEY = 'VoterContext-selection';
-
 type SavedSelectionStateDeps = {
   /** A getter for the data root the ids are looked up in. */
   dataRoot: () => Pick<DataRoot, 'elections' | 'constituencies'>;

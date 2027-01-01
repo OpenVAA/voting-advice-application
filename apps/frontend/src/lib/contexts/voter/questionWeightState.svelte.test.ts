@@ -1,7 +1,8 @@
 import { log, staticSettings } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { QUESTION_WEIGHTS_KEY, questionWeightState } from './questionWeightState.svelte';
+import { VOTER_DATA } from '#lib/privacy/index.ts';
+import { questionWeightState } from './questionWeightState.svelte';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type { QuestionWeightOption } from '@openvaa/app-shared';
 import type { TrackingService } from '../app/tracking';
@@ -57,7 +58,7 @@ describe('questionWeightState', () => {
       state = questionWeightState({
         track: track as unknown as TrackingService['track'],
         options: () => source.options,
-        store: localStorageState(QUESTION_WEIGHTS_KEY, Object.freeze({}))
+        store: localStorageState(VOTER_DATA.questionWeights.key, Object.freeze({}))
       });
     });
     flushSync();

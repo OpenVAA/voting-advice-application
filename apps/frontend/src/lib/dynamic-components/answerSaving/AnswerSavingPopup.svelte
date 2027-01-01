@@ -40,7 +40,7 @@ Accesses `VoterContext`.
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { page } from '$app/state';
   import { ANSWER_EXPIRY_KEYS, answerExpiryText } from './answerExpiryText';
-  import type { AnswerSavingChoice } from '#lib/contexts/voter/answerSavingState.svelte.ts';
+  import type { AnswerSavingChoice } from '#lib/privacy/answerSavingState.svelte.ts';
 
   const voterCtx = getVoterContext();
   const { answerSaving, popupQueue, t, track } = voterCtx;

@@ -5,10 +5,13 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PINNED_QUESTIONS_KEY as KEY, pinnedQuestionState } from './pinnedQuestionState.svelte';
+import { VOTER_DATA } from '#lib/privacy/index.ts';
+import { pinnedQuestionState } from './pinnedQuestionState.svelte';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type { TrackingService } from '../app/tracking';
 import type { PinnedQuestionState } from './pinnedQuestionState.type';
+
+const { key: KEY } = VOTER_DATA.pinnedQuestions;
 
 vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 

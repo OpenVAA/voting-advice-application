@@ -1,4 +1,4 @@
-import type { PrivacyAudience, PrivacySettingsInput } from './privacyFacts';
+import type { PrivacyAudience, PrivacySettingsInput } from '#lib/privacy/index.ts';
 
 export type PrivacyDetailsProps = {
   /** The project's effective settings. */
