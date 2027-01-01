@@ -259,9 +259,11 @@
       "elections": "Elections",
       "constituencies": "Constituencies",
       "entityTypes": "Answered by",
-      "scopeHint": "Leave all unchecked to apply to all of them.",
+      "scopeHint": "With no filter it applies to all of them.",
       "externalId": "External id",
-      "externalIdHint": "Used by imports and exports. It cannot be changed."
+      "externalIdHint": "Used by imports and exports. It cannot be changed.",
+      "noFilter": "No filter",
+      "onlyOption": "The only option."
     },
     "errors": {
       "writeFailed": "The change could not be saved. Reload the page and try again."
@@ -424,8 +426,9 @@
       "scope": {
         "categoryLimits": "The category applies to: {scope}.",
         "categoryAll": "The category applies everywhere.",
-        "hint": "Applies within its category. Leave all unchecked to apply wherever the category does.",
-        "outside": "Some of what is checked lies outside the category's scope, so the question is not shown there: {values}."
+        "hint": "With no filter it applies wherever the category does.",
+        "outside": "Some of what is checked lies outside the category's scope, so the question is not shown there: {values}.",
+        "narrows": "A question can only narrow its category's filters, so the rest is not offered."
       },
       "create": "Add question",
       "save": "Save question",

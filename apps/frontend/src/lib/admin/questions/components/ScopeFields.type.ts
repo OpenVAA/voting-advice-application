@@ -2,7 +2,7 @@ import type { ServedEntityType } from '@openvaa/app-shared';
 
 export type ScopeFieldsProps = {
   /**
-   * The base of the ids: the groups are `{id}-elections`, `{id}-constituencies` and `{id}-entity-types`, each group's first option the group's id with `-first`.
+   * The base of the ids: the groups are `{id}-elections`, `{id}-constituencies` and `{id}-entity-types`, each filter's field the group's id with `-first`.
    */
   id: string;
   /**
@@ -29,6 +29,18 @@ export type ScopeFieldsProps = {
    * The stored elections, posted unchanged while the project has too few elections to show their group.
    */
   initialElections: ReadonlyArray<string>;
+  /**
+   * The lists the filters stay within: a filter offers only what its list names, besides what is chosen already. Each is all when `null` or empty.
+   */
+  allowed?: {
+    elections?: ReadonlyArray<string> | null;
+    constituencies?: ReadonlyArray<string> | null;
+    entityTypes?: ReadonlyArray<string> | null;
+  };
+  /**
+   * A sentence shown on a filter whose `allowed` list leaves options out.
+   */
+  note?: string;
   /**
    * The hint shown on each group.
    */

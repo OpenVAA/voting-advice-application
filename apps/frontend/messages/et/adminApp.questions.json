@@ -259,9 +259,11 @@
       "elections": "Valimised",
       "constituencies": "Valimisringkonnad",
       "entityTypes": "Vastajad",
-      "scopeHint": "Jäta kõik märkimata, et see kehtiks kõigile.",
+      "scopeHint": "Ilma filtrita kehtib see kõigi kohta.",
       "externalId": "Väline tunnus",
-      "externalIdHint": "Kasutatakse importimisel ja eksportimisel. Seda ei saa muuta."
+      "externalIdHint": "Kasutatakse importimisel ja eksportimisel. Seda ei saa muuta.",
+      "noFilter": "Filtrit pole",
+      "onlyOption": "Ainus valik."
     },
     "errors": {
       "writeFailed": "Muudatust ei õnnestunud salvestada. Laadi leht uuesti ja proovi uuesti."
@@ -424,8 +426,9 @@
       "scope": {
         "categoryLimits": "Teema kehtib: {scope}.",
         "categoryAll": "Teema kehtib kõikjal.",
-        "hint": "Kehtib oma teema piires. Jäta kõik märkimata, et see kehtiks kõikjal, kus teema kehtib.",
-        "outside": "Osa märgitust jääb teema ulatusest välja, seega küsimust seal ei näidata: {values}."
+        "hint": "Ilma filtrita kehtib see kõikjal, kus kategooriagi.",
+        "outside": "Osa märgitust jääb teema ulatusest välja, seega küsimust seal ei näidata: {values}.",
+        "narrows": "Küsimus saab oma kategooria filtreid ainult kitsendada, seega ülejäänuid ei pakuta."
       },
       "create": "Lisa küsimus",
       "save": "Salvesta küsimus",

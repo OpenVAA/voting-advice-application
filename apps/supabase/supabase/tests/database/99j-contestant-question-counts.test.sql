@@ -221,6 +221,9 @@ SELECT
 FROM
   pg_temp.rows_of ('categories') r;
 
+-- `outside-scoped` and `both-rounds` name what their categories do not, as rows stored before that was refused may.
+ALTER TABLE questions DISABLE TRIGGER within_category_question;
+
 INSERT INTO
   public.questions (
     id,
@@ -260,6 +263,8 @@ SELECT
   COALESCE((r ->> 'draft')::boolean, false)
 FROM
   pg_temp.rows_of ('questions') r;
+
+ALTER TABLE questions ENABLE TRIGGER within_category_question;
 
 CREATE FUNCTION pg_temp.answers_of (p_answers jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $fn$
   SELECT COALESCE(jsonb_object_agg(pg_temp.id_of(a.key), jsonb_build_object('value', a.value)), '{}')

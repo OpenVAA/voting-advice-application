@@ -259,9 +259,11 @@
       "elections": "Élections",
       "constituencies": "Circonscriptions",
       "entityTypes": "Répondants",
-      "scopeHint": "Ne cochez rien pour l’appliquer à toutes.",
+      "scopeHint": "Sans filtre, elle s’applique à tous.",
       "externalId": "Identifiant externe",
-      "externalIdHint": "Utilisé par les imports et les exports. Il ne peut pas être modifié."
+      "externalIdHint": "Utilisé par les imports et les exports. Il ne peut pas être modifié.",
+      "noFilter": "Aucun filtre",
+      "onlyOption": "La seule option."
     },
     "errors": {
       "writeFailed": "La modification n’a pas pu être enregistrée. Rechargez la page et réessayez."
@@ -424,8 +426,9 @@
       "scope": {
         "categoryLimits": "La catégorie s’applique à : {scope}.",
         "categoryAll": "La catégorie s’applique partout.",
-        "hint": "S’applique au sein de sa catégorie. Ne cochez rien pour l’appliquer partout où la catégorie s’applique.",
-        "outside": "Une partie de ce qui est coché sort de la portée de la catégorie, donc la question n’y est pas affichée : {values}."
+        "hint": "Sans filtre, elle s’applique partout où la catégorie s’applique.",
+        "outside": "Une partie de ce qui est coché sort de la portée de la catégorie, donc la question n’y est pas affichée : {values}.",
+        "narrows": "Une question ne peut que restreindre les filtres de sa catégorie ; le reste n’est donc pas proposé."
       },
       "create": "Ajouter la question",
       "save": "Enregistrer la question",

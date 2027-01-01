@@ -31,6 +31,7 @@
  * - `answerOutsideLimit`: an answer outside a limit of its question, such as a number below its smallest, a text above its length or a ranking of more choices than it allows, raised by `public.validate_answers_jsonb` in `105-answers.sql`, its detail the JSON of the question's id and the limit's name.
  * - `termsOfUseNotAccepted`: a write by an entity's editor who has not accepted the project's terms of use, raised by the trigger `enforce_terms_of_use_accepted` in `304-terms-of-use-acceptances.sql` and by `public.request_entity_name_change`.
  * - `scaleNotMonotonic`: choices of a scale whose values do not all rise or all fall from each choice to the next, raised by `public.validate_question_choices` in `103-questions.sql`.
+ * - `outsideCategory`: a question whose list of elections, election rounds, constituencies or entity types names something its category's does not, or a change of a category's lists that would leave one of its questions so, raised by the triggers `within_category_question` and `within_category_questions_held` in `103-questions.sql`.
  * - `invalidLabel`: a subdomain that is no valid DNS label, raised by the trigger of `public.project_domains` in `306-project-domains.sql` and passed through by `public.create_project`.
  * - `reservedLabel`: a subdomain that is a label the deployment reserves, raised by the same trigger.
  * - `noTenantZone`: a subdomain given where the deployment has no tenant zone to put it under, raised by the same trigger.
@@ -80,6 +81,7 @@ export const REFUSAL_CODES = {
   answerOutsideLimit: 'OV025',
   termsOfUseNotAccepted: 'OV026',
   scaleNotMonotonic: 'OV027',
+  outsideCategory: 'OV028',
   invalidLabel: 'OV101',
   reservedLabel: 'OV102',
   noTenantZone: 'OV103',

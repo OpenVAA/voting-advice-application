@@ -15,7 +15,7 @@ import type { CategoryPageField, CategoryScopeGroup } from '../../utils/adminQue
 /** The catalogue file of the question pages. */
 const MESSAGES = 'adminApp.questions';
 
-/** The legend of each scope group of the category page, by its `fields.*` message key. */
+/** The label of each scope filter of the category page, by its `fields.*` message key. */
 const SCOPE_LEGEND_KEYS: Readonly<Record<CategoryScopeGroup, string>> = {
   elections: 'fields.elections',
   constituencies: 'fields.constituencies',
@@ -90,16 +90,10 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       await this.typeRadio(type).check();
     },
 
-    /** The checkbox of a scope group's option, by its label. */
-    scopeOption(group: CategoryScopeGroup, label: string): Locator {
-      return page
-        .getByRole('group', { name: messageOf(MESSAGES, SCOPE_LEGEND_KEYS[group]), exact: true })
-        .getByRole('checkbox', { name: label, exact: true });
-    },
-
-    /** Check a scope group's option, by its label. */
+    /** Choose an option of a scope filter, by its label, in the filter's list. */
     async checkScope(group: CategoryScopeGroup, label: string): Promise<void> {
-      await this.scopeOption(group, label).check();
+      await page.getByRole('combobox', { name: messageOf(MESSAGES, SCOPE_LEGEND_KEYS[group]), exact: true }).click();
+      await page.getByRole('option', { name: label, exact: true }).click();
     },
 
     /** The Save button, whose label changes after a conflict. */

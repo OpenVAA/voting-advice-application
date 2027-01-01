@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
+import { offeredOptions, pickOption, removeSelected } from '#lib/testing/selectMultiple.testUtils.ts';
 import type * as AppShared from '@openvaa/app-shared';
 import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
 import type { CategoryFormProps } from './CategoryForm.type';
@@ -146,6 +147,11 @@ function input(root: ParentNode, testId: string): HTMLInputElement {
   return byTestId(root, testId) as HTMLInputElement;
 }
 
+/** The combobox of a scope filter. */
+function combobox(root: ParentNode, filter: 'elections' | 'constituencies' | 'entity-types'): HTMLElement {
+  return byTestId(root, `admin-question-category-${filter}`)!.querySelector<HTMLElement>('[role="combobox"]')!;
+}
+
 function legends(root: ParentNode): Array<string> {
   return [...root.querySelectorAll('legend')].map((legend) => legend.textContent?.trim() ?? '');
 }
@@ -211,17 +217,13 @@ describe('CategoryForm', () => {
     expect(radios.map((radio) => radio.value)).toEqual(['opinion', 'info']);
     expect(radios.map((radio) => radio.checked)).toEqual([true, false]);
     expect(target.textContent).toContain(`${Q}.categoryTypes.opinionHint`);
-    expect(legends(target)).toEqual(
-      expect.arrayContaining([
-        `${Q}.fields.categoryType`,
-        `${Q}.fields.elections`,
-        `${Q}.fields.constituencies`,
-        `${Q}.fields.entityTypes`
-      ])
-    );
-    expect([...target.querySelectorAll<HTMLInputElement>('input[name="entity_type"]')].map((box) => box.value)).toEqual(
-      ['candidate', 'organization']
-    );
+    expect(legends(target)).toContain(`${Q}.fields.categoryType`);
+    for (const filter of ['elections', 'constituencies', 'entity-types'])
+      expect(byTestId(target, `admin-question-category-${filter}`), filter).not.toBeNull();
+    expect(offeredOptions(combobox(target, 'entity-types'))).toEqual([
+      `${Q}.entityTypes.candidate`,
+      `${Q}.entityTypes.organization`
+    ]);
     expect(byTestId(target, 'admin-question-category-external-id')).toBeNull();
     const save = byTestId(target, 'admin-question-category-save')!;
     expect(save.textContent?.trim()).toBe(`${Q}.category.save`);
@@ -242,7 +244,7 @@ describe('CategoryForm', () => {
     expect(externalId.name).toBe('');
     function checked(name: string): Array<string> {
       return [...target.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)]
-        .filter((box) => box.checked)
+        .filter((box) => box.type === 'hidden' || box.checked)
         .map((box) => box.value);
     }
     expect(checked('election_ids')).toEqual([EL_2]);
@@ -473,11 +475,10 @@ describe('CategoryForm — save row', () => {
   it('sees a scope change once the form has rendered it, and an undone one as no change', async () => {
     const target = renderEdit();
     await settle();
-    const box = target.querySelector<HTMLInputElement>(`input[name="election_ids"][value="${EL_1}"]`)!;
-    box.click();
+    await pickOption(combobox(target, 'elections'), 'Election one');
     await settle();
     expect(isShown(target)).toBe(true);
-    box.click();
+    await removeSelected(byTestId(target, 'admin-question-category-elections')!, 'Election one');
     await settle();
     expect(isShown(target)).toBe(false);
   });

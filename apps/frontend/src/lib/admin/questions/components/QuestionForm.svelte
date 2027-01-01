@@ -337,6 +337,22 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     ].filter((value): value is string => !!value);
   });
 
+  /** A change of category takes away what the new category's filters do not allow. What is stored outside the stored category stays until then. */
+  let filteredFor = untrack(() => model.category_id);
+  $effect(() => {
+    const category = selectedCategory;
+    if (!category || category.id === filteredFor) return;
+    filteredFor = category.id;
+    function within(selected: Array<string>, allowed: ReadonlyArray<string> | null): Array<string> {
+      return allowed?.length ? selected.filter((value) => allowed.includes(value)) : selected;
+    }
+    untrack(() => {
+      selectedElections = within(selectedElections, category.election_ids);
+      selectedConstituencies = within(selectedConstituencies, category.constituency_ids);
+      selectedEntityTypes = within(selectedEntityTypes, category.entity_type);
+    });
+  });
+
   function categoryLabel(category: (typeof categories)[number]): string {
     const params = {
       category: categoryTitle(category, ctx.locale, t),
@@ -805,6 +821,12 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         bind:selectedConstituencies
         bind:selectedEntityTypes
         {initialElections}
+        allowed={{
+          elections: selectedCategory?.election_ids,
+          constituencies: selectedCategory?.constituency_ids,
+          entityTypes: selectedCategory?.entity_type
+        }}
+        note={t('adminApp.questions.editor.scope.narrows')}
         hint={t('adminApp.questions.editor.scope.hint')}
         scopeError={errorOn('scope')}
         testIdPrefix="admin-question-editor"

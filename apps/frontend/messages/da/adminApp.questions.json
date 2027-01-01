@@ -259,9 +259,11 @@
       "elections": "Valg",
       "constituencies": "Valgkredse",
       "entityTypes": "Besvares af",
-      "scopeHint": "Lad alle være umarkerede for at gælde for dem alle.",
+      "scopeHint": "Uden filter gælder den for dem alle.",
       "externalId": "Eksternt id",
-      "externalIdHint": "Bruges ved import og eksport. Det kan ikke ændres."
+      "externalIdHint": "Bruges ved import og eksport. Det kan ikke ændres.",
+      "noFilter": "Intet filter",
+      "onlyOption": "Den eneste mulighed."
     },
     "errors": {
       "writeFailed": "Ændringen kunne ikke gemmes. Genindlæs siden, og prøv igen."
@@ -424,8 +426,9 @@
       "scope": {
         "categoryLimits": "Kategorien gælder for: {scope}.",
         "categoryAll": "Kategorien gælder overalt.",
-        "hint": "Gælder inden for sin kategori. Lad alle være umarkerede for at gælde overalt, hvor kategorien gælder.",
-        "outside": "Noget af det markerede ligger uden for kategoriens omfang, så spørgsmålet vises ikke der: {values}."
+        "hint": "Uden filter gælder det overalt, hvor kategorien gælder.",
+        "outside": "Noget af det markerede ligger uden for kategoriens omfang, så spørgsmålet vises ikke der: {values}.",
+        "narrows": "Et spørgsmål kan kun indsnævre kategoriens filtre, så resten tilbydes ikke."
       },
       "create": "Tilføj spørgsmål",
       "save": "Gem spørgsmål",

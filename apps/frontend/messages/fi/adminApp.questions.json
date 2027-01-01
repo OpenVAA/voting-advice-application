@@ -259,9 +259,11 @@
       "elections": "Vaalit",
       "constituencies": "Vaalipiirit",
       "entityTypes": "Vastaajat",
-      "scopeHint": "Jätä kaikki valitsematta, niin asetus koskee niitä kaikkia.",
+      "scopeHint": "Ilman rajausta se koskee kaikkia.",
       "externalId": "Ulkoinen tunniste",
-      "externalIdHint": "Käytetään tuonneissa ja vienneissä. Sitä ei voi muuttaa."
+      "externalIdHint": "Käytetään tuonneissa ja vienneissä. Sitä ei voi muuttaa.",
+      "noFilter": "Ei rajausta",
+      "onlyOption": "Ainoa vaihtoehto."
     },
     "errors": {
       "writeFailed": "Muutosta ei voitu tallentaa. Lataa sivu uudelleen ja yritä uudelleen."
@@ -424,8 +426,9 @@
       "scope": {
         "categoryLimits": "Teema koskee kohteita: {scope}.",
         "categoryAll": "Teema koskee kaikkea.",
-        "hint": "Koskee teemansa sisällä. Jätä kaikki valitsematta, niin kysymys koskee kaikkea, mitä teemakin.",
-        "outside": "Osa valituista on teeman kohdistuksen ulkopuolella, joten kysymystä ei näytetä niissä: {values}."
+        "hint": "Ilman rajausta se koskee kaikkea, mitä kategoriakin.",
+        "outside": "Osa valituista on teeman kohdistuksen ulkopuolella, joten kysymystä ei näytetä niissä: {values}.",
+        "narrows": "Kysymys voi vain tiukentaa kategoriansa rajauksia, joten muita ei tarjota."
       },
       "create": "Lisää kysymys",
       "save": "Tallenna kysymys",

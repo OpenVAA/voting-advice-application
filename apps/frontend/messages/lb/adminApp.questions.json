@@ -259,9 +259,11 @@
       "elections": "Walen",
       "constituencies": "Walbezierker",
       "entityTypes": "Beäntwert vun",
-      "scopeHint": "Loosst alles ouni Hoken, fir et op all unzewenden.",
+      "scopeHint": "Ouni Filter gëllt se fir all.",
       "externalId": "Extern ID",
-      "externalIdHint": "Gëtt beim Import an Export benotzt. Si kann net geännert ginn."
+      "externalIdHint": "Gëtt beim Import an Export benotzt. Si kann net geännert ginn.",
+      "noFilter": "Kee Filter",
+      "onlyOption": "Déi eenzeg Optioun."
     },
     "errors": {
       "writeFailed": "D’Ännerung konnt net gespäichert ginn. Luet d’Säit nei a probéiert nach eng Kéier."
@@ -424,8 +426,9 @@
       "scope": {
         "categoryLimits": "D’Kategorie gëllt fir: {scope}.",
         "categoryAll": "D’Kategorie gëllt iwwerall.",
-        "hint": "Gëllt bannent hirer Kategorie. Loosst alles ouni Hoken, fir et iwwerall unzewenden, wou d’Kategorie gëllt.",
-        "outside": "En Deel vum Ugehokten läit baussent dem Ëmfang vun der Kategorie, dofir gëtt d’Fro do net gewisen: {values}."
+        "hint": "Ouni Filter gëllt se iwwerall, wou d’Kategorie gëllt.",
+        "outside": "En Deel vum Ugehokten läit baussent dem Ëmfang vun der Kategorie, dofir gëtt d’Fro do net gewisen: {values}.",
+        "narrows": "Eng Fro kann d’Filtere vun hirer Kategorie nëmmen aschränken, dofir gëtt de Rescht net ugebueden."
       },
       "create": "Fro derbäisetzen",
       "save": "Fro späicheren",

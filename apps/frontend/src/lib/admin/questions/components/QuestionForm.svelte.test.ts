@@ -9,6 +9,7 @@ import { questionRefusalKey } from '#lib/admin/questions/questionRefusals.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
+import { offeredOptions, pickOption } from '#lib/testing/selectMultiple.testUtils.ts';
 import type * as AppShared from '@openvaa/app-shared';
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type { QuestionRefusal } from '#lib/admin/questions/questionRefusals.ts';
@@ -246,11 +247,6 @@ async function choose(select: HTMLSelectElement, value: string): Promise<void> {
   await settle();
 }
 
-async function toggle(box: HTMLInputElement): Promise<void> {
-  box.click();
-  await settle();
-}
-
 /** Submit the form of the page's last editor; answers what its Command was given, or nothing when the form stopped the submit. */
 async function submit(): Promise<Record<string, unknown> | undefined> {
   mocks.runCommand.mockClear();
@@ -455,7 +451,7 @@ describe('QuestionForm — type and category', () => {
     expect(byTestId(target, 'admin-question-editor-setting-maxSelections')).not.toBeNull();
   });
 
-  it('names each category with its type, drafts marked, and follows the chosen category with the scope line and the outside-scope warning', async () => {
+  it('names each category with its type, drafts marked, and follows the chosen category with the scope line and the filters it leaves', async () => {
     const target = render();
     const category = field<HTMLSelectElement>(target, 'admin-question-editor-category');
     expect([...category.options].slice(1).map((option) => option.textContent?.trim())).toEqual([
@@ -467,16 +463,41 @@ describe('QuestionForm — type and category', () => {
     expect(byTestId(target, 'admin-question-editor-category-scope')?.textContent?.trim()).toBe(
       `${E}.scope.categoryLimits{"scope":"Election one"}`
     );
-    expect(byTestId(target, 'admin-question-editor-scope-warning')).toBeNull();
-    await toggle(target.querySelector<HTMLInputElement>(`input[name="election_ids"][value="${EL_2}"]`)!);
-    expect(byTestId(target, 'admin-question-editor-scope-warning')?.textContent).toContain(
-      `${E}.scope.outside{"values":"Election two"}`
-    );
+    // The category names one election, so the question's filter has nothing to choose.
+    const elections = byTestId(target, 'admin-question-editor-elections')!;
+    expect(elections.querySelector('[role="combobox"]')).toBeNull();
+    expect(elections.textContent).toContain('Election one');
+    expect(elections.textContent).toContain(`${E}.scope.narrows`);
     await choose(category, CAT_INFO);
     expect(byTestId(target, 'admin-question-editor-category-scope')?.textContent?.trim()).toBe(
       `${E}.scope.categoryAll`
     );
+    expect(offeredOptions(elections.querySelector<HTMLElement>('[role="combobox"]')!)).toEqual([
+      'Election one',
+      'Election two'
+    ]);
+  });
+
+  it('takes away what a newly chosen category does not allow, and warns of what is stored outside the category', async () => {
+    const target = render({ initialCategoryId: CAT_INFO });
+    const category = field<HTMLSelectElement>(target, 'admin-question-editor-category');
+    const elections = byTestId(target, 'admin-question-editor-elections')!;
+    function posted(): Array<string> {
+      return [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name="election_ids"]')].map(
+        ({ value }) => value
+      );
+    }
+    await pickOption(elections.querySelector<HTMLElement>('[role="combobox"]')!, 'Election two');
+    await settle();
+    expect(posted()).toEqual([EL_2]);
+    await choose(category, CAT_OPINION);
+    expect(posted()).toEqual([]);
     expect(byTestId(target, 'admin-question-editor-scope-warning')).toBeNull();
+
+    const stored = renderEdit({ question: { ...QUESTION, election_ids: [EL_2] } });
+    expect(byTestId(stored, 'admin-question-editor-scope-warning')?.textContent).toContain(
+      `${E}.scope.outside{"values":"Election two"}`
+    );
   });
 });
 

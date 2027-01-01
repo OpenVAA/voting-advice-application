@@ -259,9 +259,11 @@
       "elections": "Val",
       "constituencies": "Valkretsar",
       "entityTypes": "Besvaras av",
-      "scopeHint": "Lämna alla omarkerade för att gälla alla.",
+      "scopeHint": "Utan filter gäller den alla.",
       "externalId": "Externt id",
-      "externalIdHint": "Används vid import och export. Det kan inte ändras."
+      "externalIdHint": "Används vid import och export. Det kan inte ändras.",
+      "noFilter": "Inget filter",
+      "onlyOption": "Det enda alternativet."
     },
     "errors": {
       "writeFailed": "Ändringen kunde inte sparas. Ladda om sidan och försök igen."
@@ -424,8 +426,9 @@
       "scope": {
         "categoryLimits": "Kategorin gäller: {scope}.",
         "categoryAll": "Kategorin gäller överallt.",
-        "hint": "Gäller inom sin kategori. Lämna alla omarkerade för att gälla överallt där kategorin gäller.",
-        "outside": "En del av det markerade ligger utanför kategorins omfattning, så frågan visas inte där: {values}."
+        "hint": "Utan filter gäller den överallt där kategorin gäller.",
+        "outside": "En del av det markerade ligger utanför kategorins omfattning, så frågan visas inte där: {values}.",
+        "narrows": "En fråga kan bara snäva in kategorins filter, så övriga erbjuds inte."
       },
       "create": "Lägg till fråga",
       "save": "Spara fråga",
