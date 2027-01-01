@@ -58,6 +58,7 @@ See `SelectMultiplePart.type.ts`.
     selection,
     limitText,
     restProps,
+    optionAction,
     onShadedBg
   }: SelectMultiplePartProps = $props();
 
@@ -198,6 +199,7 @@ See `SelectMultiplePart.type.ts`.
             {/if}
             <span class="min-w-0 grow py-8 wrap-anywhere hyphens-auto" data-testid="input-option-selected"
               >{option.label}</span>
+            {@render optionAction?.(option)}
             {#if !disabled}
               <RowButtons
                 {index}

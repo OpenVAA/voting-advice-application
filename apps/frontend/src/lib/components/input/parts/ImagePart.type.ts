@@ -1,7 +1,8 @@
 import type { Snippet } from 'svelte';
+import type { PictureTool } from '../picture/picture';
 
 /**
- * Props for the `ImagePart` component — the hidden file input, its trigger button and the preview `Input` renders for its `image` kind.
+ * Props for the `ImagePart` component — the hidden file input, its trigger button, the preview and the picture's tools that `Input` renders for its `image` kind.
  *
  * The part owns the hidden input's element reference and the modal that shows the image large, because neither is observable outside this branch. Reading the file and validating it stays with `Input`, which is where the error state and the loading flag live.
  */
@@ -39,6 +40,18 @@ export type ImagePartProps = {
    * A control of the caller's, rendered after the button that opens the file dialog, as that button's sibling. @default undefined
    */
   action?: Snippet;
+  /**
+   * The tools offered for the picture: `rotate` a button that turns it a quarter to the left, `crop` and `background` a button that opens the dialog where it is cropped and, with `background`, freed of its background colour. @default []
+   */
+  tools?: ReadonlyArray<PictureTool>;
+  /**
+   * Called with the picture as a tool has drawn it, or as it was chosen when every edit is taken back. Without a `file`, the image is the stored one.
+   */
+  onEdited?: (image: { url: string; file?: File }) => void;
+  /**
+   * Called when a tool could not draw the picture.
+   */
+  onEditFailed?: () => void;
   /** The `accept` attribute of the file input. @default 'image/jpeg, image/png, image/gif' */
   accept?: string;
   /** How the preview fits its square. @default 'cover' */

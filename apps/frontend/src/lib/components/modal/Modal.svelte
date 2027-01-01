@@ -114,6 +114,7 @@ See the `<ModalContainer>` component documentation for more information.
       </div>
     {/if}
     <Button
+      type="button"
       variant="icon"
       icon="close"
       text={t('common.closeDialog')}

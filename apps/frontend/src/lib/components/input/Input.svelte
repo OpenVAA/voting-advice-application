@@ -55,6 +55,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `multilingualInfo`: Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
 - `accept`: The file types the `image` kind's file dialog offers. @default `'image/jpeg, image/png, image/gif'`
 - `imageFit`: How the `image` kind's preview fits its square, `cover` or `contain`. @default `'cover'`
+- `imageTools`: The tools the `image` kind offers for its picture: `rotate`, `crop` and `background`. @default `[]`
 - `imageInfo`: The sentence on the `image` kind's size limit in its info line. @default `t('components.input.imageInfo', { maxFilesize })`
 - `form`: The id of the form the `image` kind's file input belongs to; with `name`, the chosen file is posted as that form's field.
 - Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image`, whose hidden input takes `name` alone. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
@@ -62,6 +63,7 @@ Multilingual features are only available if the `locales` store contains more th
 ### Snippets
 
 - `imageAction`: A control for the `image` kind's row, rendered after the button that opens the file dialog, as that button's sibling.
+- `optionAction`: A control at the end of each selected row of a `select-multiple` input, before the row's own buttons, given the row's option.
 
 ### Functions
 
@@ -172,6 +174,8 @@ Multilingual features are only available if the `locales` store contains more th
     disabled,
     maxFilesize = 20 * 1024 * 1024,
     imageAction,
+    imageTools,
+    optionAction,
     accept,
     imageFit,
     form,
@@ -709,6 +713,16 @@ Multilingual features are only available if the `locales` store contains more th
   // Errors
   ////////////////////////////////////////////////////////////////////
 
+  /** Take in the picture as one of the `image` kind's tools drew it, as a chosen file is. */
+  function handleEdited(image: { url: string; file?: File }): void {
+    if (image.file && maxFilesize && image.file.size > maxFilesize)
+      return handleError('components.input.error.oversizeFile', { maxFilesize: maxFilesizeInMB });
+    // The assertion is the one the file dialog's branch makes: `value` is the union across every kind.
+    value = image as typeof value;
+    error = undefined;
+    onChange?.(value);
+  }
+
   function handleError(key: TranslationKey, payload?: TranslationsPayload): void {
     error = t(key, payload);
   }
@@ -820,6 +834,7 @@ Multilingual features are only available if the `locales` store contains more th
       {selection}
       {limitText}
       {restProps}
+      {optionAction}
       {onShadedBg} />
 
     <!-- 5. Ranking. The group takes neither `aria-required` nor `aria-invalid`: the badge and the error description carry them. -->
@@ -854,6 +869,9 @@ Multilingual features are only available if the `locales` store contains more th
       {describedBy}
       invalid={!!error}
       action={imageAction}
+      tools={imageTools}
+      onEdited={handleEdited}
+      onEditFailed={() => handleError('components.input.picture.failed')}
       {accept}
       fit={imageFit}
       name={restProps.name ?? undefined}

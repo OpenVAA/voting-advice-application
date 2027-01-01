@@ -3,6 +3,7 @@ export { default as CountedTextarea } from './CountedTextarea.svelte';
 export * from './CountedTextarea.type';
 export { default as Input } from './Input.svelte';
 export * from './Input.type';
+export type { PictureTool } from './picture/picture';
 export { default as QuestionInput } from './QuestionInput.svelte';
 export * from './QuestionInput.type';
 export { default as Radio } from './Radio.svelte';

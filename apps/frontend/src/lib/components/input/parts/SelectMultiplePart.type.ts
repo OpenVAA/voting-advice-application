@@ -1,4 +1,5 @@
 import type { AnyChoice } from '@openvaa/data';
+import type { Snippet } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
 import type { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
 
@@ -52,6 +53,10 @@ export type SelectMultiplePartProps = {
    * Any remaining attributes the caller passed to `Input`, spread onto the combobox's text input. @default {}
    */
   restProps?: HTMLAttributes<HTMLElement>;
+  /**
+   * A control at the end of each selected row, before the row's own buttons, given the row's option. @default undefined
+   */
+  optionAction?: Snippet<[option: AnyChoice]>;
   /**
    * Set to `true` if the input is on a dark (`base-300`) background, which the combobox's list of options matches. @default false
    */

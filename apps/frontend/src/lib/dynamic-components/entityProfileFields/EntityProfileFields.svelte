@@ -157,7 +157,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
 {/snippet}
 
 {#snippet editableFields()}
-  <!-- Image upload: a candidate's portrait or an organization's logo. Its error surface is the Input's own, which carries the shared `input-error` test id; the container's test id tells this Input from the others on a page. The caller's control is in the thumbnail's row, after the upload button. -->
+  <!-- Image upload: a candidate's portrait or an organization's logo, with the tools that turn and crop it, and for a logo take its background away. Its error surface is the Input's own, which carries the shared `input-error` test id; the container's test id tells this Input from the others on a page. The caller's control is in the thumbnail's row, after the upload button. -->
   {#if image}
     <Input
       type="image"
@@ -166,6 +166,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
       info={descriptor.imageInfo ? t(descriptor.imageInfo) : undefined}
       value={image.value}
       maxFilesize={ENTITY_IMAGE_MAX_BYTES}
+      imageTools={type === 'candidate' ? ['rotate', 'crop'] : ['rotate', 'crop', 'background']}
       onChange={image.onChange}
       locked={image.locked}
       {onShadedBg}

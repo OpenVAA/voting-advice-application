@@ -1,3 +1,5 @@
+import type { PictureTool } from '#lib/components/input/index.ts';
+
 export type ImageFieldProps = {
   /**
    * The text of the field's visible label.
@@ -19,6 +21,10 @@ export type ImageFieldProps = {
    * The field's error.
    */
   error?: string;
+  /**
+   * The tools offered for the picture. `background` suits a logo. @default ['rotate', 'crop']
+   */
+  tools?: ReadonlyArray<PictureTool>;
   /**
    * The id of the file input. The button that opens the file dialog has the id `<id>-image-label`, which a link that moves focus to the field names.
    */

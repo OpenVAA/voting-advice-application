@@ -2,7 +2,7 @@
 
 # Image field
 
-An image of an Admin form: the shared image `Input` with the stored or the chosen image, and Remove. The chosen file is posted with the form, so nothing is uploaded before the form is saved.
+An image of an Admin form: the shared image `Input` with the stored or the chosen image, its tools, and Remove. The chosen file is posted with the form, so nothing is uploaded before the form is saved.
 
 ### Properties
 
@@ -10,6 +10,7 @@ An image of an Admin form: the shared image `Input` with the stored or the chose
 - `name`: the name the chosen file is posted under; a removal is posted as `<name>.remove`.
 - `url`: the address of the stored image.
 - `hint`, `error`: shown below the control.
+- `tools`: the tools offered for the picture. Default: `['rotate', 'crop']`
 - `id`: the id of the file input.
 - `onChange`: called when Remove is pressed.
 
@@ -30,7 +31,17 @@ An image of an Admin form: the shared image `Input` with the stored or the chose
   import type { ImageFieldProps } from './ImageField.type';
 
   const uid = $props.id();
-  let { label, name, url, hint, error, id = uid, onChange, 'data-testid': testId }: ImageFieldProps = $props();
+  let {
+    label,
+    name,
+    url,
+    hint,
+    error,
+    tools = ['rotate', 'crop'],
+    id = uid,
+    onChange,
+    'data-testid': testId
+  }: ImageFieldProps = $props();
 
   // `t` is a stable reference.
   const { t } = getAppContext();
@@ -76,6 +87,7 @@ An image of an Admin form: the shared image `Input` with the stored or the chose
       onChange={(value) => (image = (value as Image | null | undefined) ?? null)}
       bind:error={problem}
       maxFilesize={MAX_IMAGE_BYTES}
+      imageTools={tools}
       imageAction={removeButton} />
   {/key}
   {#if url && !image}

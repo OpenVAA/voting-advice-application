@@ -3,6 +3,7 @@ import type { Id } from '@openvaa/core';
 import type { AnyChoice, Image } from '@openvaa/data';
 import type { Snippet } from 'svelte';
 import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
+import type { PictureTool } from './picture/picture';
 
 export type InputProps =
   | ({
@@ -227,6 +228,14 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    * A control for the `image` kind's row, rendered after the button that opens the file dialog, as that button's sibling. The caller decides when it is shown. @default undefined
    */
   imageAction?: TValue extends Image ? Snippet : never;
+  /**
+   * The tools the `image` kind offers for its picture: `rotate` turns it a quarter to the left at a press, `crop` and `background` open a dialog where it is cropped and, with `background`, freed of its background colour, which suits a logo. An edited picture is reported by `onChange` as a chosen file is. @default []
+   */
+  imageTools?: TValue extends Image ? ReadonlyArray<PictureTool> : never;
+  /**
+   * A control at the end of each selected row of a `select-multiple` input, before the row's own buttons, given the row's option. @default undefined
+   */
+  optionAction?: TValue extends Array<unknown> ? Snippet<[option: AnyChoice]> : never;
   /**
    * The file types the `image` kind's file dialog offers, as the `accept` attribute of its file input. @default 'image/jpeg, image/png, image/gif'
    */
