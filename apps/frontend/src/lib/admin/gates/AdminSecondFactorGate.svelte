@@ -18,9 +18,9 @@ None.
 
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
-  import { SecondFactorForm } from '#lib/admin/secondFactor/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
+  import { SecondFactorForm } from '#lib/dynamic-components/secondFactor/index.ts';
   import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
 

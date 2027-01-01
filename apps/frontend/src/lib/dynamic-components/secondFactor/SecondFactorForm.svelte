@@ -3,7 +3,7 @@
 
 ### Dynamic component
 
-Accesses `AdminContext` for its translations and for the account's second factor.
+Accesses the component context for its translations and `AuthContext` for the account's second factor, so it can be shown in either app.
 
 ### Properties
 
@@ -30,13 +30,15 @@ Accesses `AdminContext` for its translations and for the account's second factor
   import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
-  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getAuthContext } from '#lib/contexts/auth/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import type { SecondFactorEnrollment } from '#lib/api/base/dataWriter.type.ts';
   import type { SecondFactorFormProps } from './SecondFactorForm.type';
 
   let { mode, afterDone }: SecondFactorFormProps = $props();
 
-  const { enrollSecondFactor, t, verifySecondFactor } = getAdminContext();
+  const { t } = getComponentContext();
+  const { enrollSecondFactor, verifySecondFactor } = getAuthContext();
 
   const formId = $props.id();
 

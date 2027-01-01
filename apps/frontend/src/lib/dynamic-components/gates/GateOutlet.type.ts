@@ -2,7 +2,7 @@ import type { Component, Snippet } from 'svelte';
 
 export type GateOutletProps = {
   /**
-   * The id of the gate the protected layout's server load reported, or `null` or `undefined` when no gate applies.
+   * The id of the gate that applies, or `null` or `undefined` when no gate applies.
    */
   gate: string | null | undefined;
   /**

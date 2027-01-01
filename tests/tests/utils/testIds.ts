@@ -423,6 +423,8 @@ export const testIds = {
     secondFactor: {
       // The second-factor view shown in place of a protected page: its root, the secret a set-up shows as text, the button that confirms a code and the code field's error.
       gate: 'admin-second-factor-gate',
+      // The view the password-reset page shows in place of its form while the session owes the factor.
+      passwordReset: 'password-reset-second-factor',
       secret: 'second-factor-secret',
       submit: 'second-factor-submit',
       error: 'second-factor-error'

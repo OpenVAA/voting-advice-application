@@ -482,6 +482,14 @@ describe("the Admin App's protected server load", () => {
     }
   );
 
+  it('asks a passwordless user for a factor the account has before the password, on a session that has not given it', async () => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(false));
+    getSecondFactor.mockResolvedValue({ enrolled: true, owed: true, required: false });
+
+    expect(await runLoad(makeEvent([ADMIN_GRANT]))).toMatchObject({ gate: 'secondFactor' });
+  });
+
   it('gives an admitted user with a password no gate, and returns no part of the session', async () => {
     createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));

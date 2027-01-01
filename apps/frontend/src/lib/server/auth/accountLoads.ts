@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { LOGOUT_DEADLINE_SETTLED } from '#lib/auth/logoutDeadline.ts';
+import { passwordNeedsSecondFactor } from '#lib/auth/passwordSecondFactor.ts';
 import { addressStateOf } from '#lib/contestant/utils/identityProviderAccount.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
@@ -14,7 +15,7 @@ import type { RequestEvent } from '@sveltejs/kit';
  *
  * The load decides by the session alone, read through `locals.safeGetSession()`. It looks at nothing of the address it was asked for: a mailed link names a type when it is opened, and whoever holds the link can change that name, so it says nothing about what was asked for.
  *
- * It returns the address of the verified user under `email`, which the page shows and hands to its form, and nothing else. An account an identity provider made that holds only its placeholder address has no address of its own yet, so it gets none: the placeholder is never shown or handed to a password manager. No part of the session is returned: everything a server load returns is written into the page's markup.
+ * It returns the address of the verified user under `email`, which the page shows and hands to its form, and under `secondFactorNeeded` whether the page must ask for the account's second factor before the form, as {@link passwordNeedsSecondFactor} answers it. An account an identity provider made that holds only its placeholder address has no address of its own yet, so it gets none: the placeholder is never shown or handed to a password manager. No part of the session is returned: everything a server load returns is written into the page's markup.
  *
  * @param loginRoute - The login page of the app the password-reset page belongs to.
  * @returns The page's `load`.
@@ -29,7 +30,10 @@ export function passwordResetLoad(loginRoute: 'AdminAppLogin' | 'ContestantAppLo
         newEmail: user.new_email,
         identityProvider: user.app_metadata?.identity_provider
       }) === 'proved';
-    return { email: proved ? user.email : undefined };
+    return {
+      email: proved ? user.email : undefined,
+      secondFactorNeeded: passwordNeedsSecondFactor({ session, user })
+    };
   };
 }
 
