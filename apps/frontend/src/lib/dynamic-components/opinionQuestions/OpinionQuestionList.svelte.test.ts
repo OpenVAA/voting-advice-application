@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawerHost } from '#lib/components/modal/drawerHost/index.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
+import { endAnimationsAtOnce } from './endAnimations.testUtils';
 import type { QuestionWeightOption } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { OpinionQuestionListProps } from './OpinionQuestionList.type';
@@ -190,18 +191,6 @@ function render({
     flushSync();
   }
   return { target, state, question, find, press, pick };
-}
-
-/** jsdom has no animations, so a fold is over as it starts. */
-function endAnimationsAtOnce(): void {
-  Element.prototype.animate = () =>
-    ({
-      cancel: () => undefined,
-      set onfinish(end: () => void) {
-        end();
-      }
-    }) as never;
-  teardown.push(() => delete (Element.prototype as Partial<Element>).animate);
 }
 
 function isOpen(element: HTMLElement): boolean {
@@ -418,7 +407,7 @@ describe('several entities', () => {
     expect(find('tax', 'open-answer')).toBeNull();
     expect(question('tax').querySelectorAll('[data-answer] [data-testid="answer-marker-comment"]')).toHaveLength(2);
     const toggle = find('tax', 'comments-toggle')!;
-    endAnimationsAtOnce();
+    teardown.push(endAnimationsAtOnce());
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.getAttribute('aria-label')).toBe(
       'common.labelAndValue|questions.answers.showComments|2|Lower taxes?'
@@ -509,7 +498,7 @@ describe('order', () => {
     const NAMES = '[data-testid="opinion-question-shared-names"]';
     expect(target.querySelectorAll(NAMES)).toHaveLength(1);
     expect(question('tax').querySelector(NAMES)!.textContent).toBe('DisagreeNeutralAgree');
-    endAnimationsAtOnce();
+    teardown.push(endAnimationsAtOnce());
     target.querySelector<HTMLElement>('[data-testid="opinion-question-category"]')!.click();
     flushSync();
     expect(question('pay').querySelector(NAMES)).not.toBeNull();
@@ -532,7 +521,7 @@ describe('accessibility', () => {
 
   it('has none with several entities and their comments open', async () => {
     const { target, press } = render({ editable: true, entities: ALL, answers: { tax: { value: '0' } } });
-    endAnimationsAtOnce();
+    teardown.push(endAnimationsAtOnce());
     await press('tax', 'comments-toggle');
     await expectNoAxeViolations(target);
   });

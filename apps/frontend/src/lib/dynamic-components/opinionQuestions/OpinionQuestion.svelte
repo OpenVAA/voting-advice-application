@@ -398,7 +398,7 @@ This is a dynamic component, because it reads the settings and sends tracking ev
       ]}
       data-testid="opinion-question-shared-names">
       <div
-        class="text-secondary @answers:col-start-2 @answers:text-sm grid auto-cols-fr grid-flow-col items-end text-center text-xs wrap-anywhere">
+        class="text-secondary @answers:col-start-2 @answers:text-sm hyphens-label grid auto-cols-fr grid-flow-col items-end text-center text-xs wrap-anywhere">
         {#each sharedNames as name, i (i)}<span class="px-2">{name}</span>{/each}
       </div>
     </div>

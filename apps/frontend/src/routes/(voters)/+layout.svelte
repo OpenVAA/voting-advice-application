@@ -28,7 +28,6 @@
   import { Notification } from '#lib/components/notification/index.ts';
   import { shouldShowVoterPrompt } from '#lib/contexts/app/tracking/sendPolicy.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { sessionStorageState } from '#lib/contexts/utils/persistedState.svelte.ts';
   import { initVoterContext } from '#lib/contexts/voter/index.ts';
   import { AnswerSavingPopup } from '#lib/dynamic-components/answerSaving/index.ts';
   import { ClearAnswersModal } from '#lib/dynamic-components/clearAnswers/index.ts';
@@ -37,6 +36,7 @@
   import { OpenGraphTags } from '#lib/dynamic-components/openGraphTags/index.ts';
   import { SavedAnswersPopup } from '#lib/dynamic-components/savedAnswers/index.ts';
   import { VoterTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
+  import { storedVoterData } from '#lib/privacy/index.ts';
   import { VOTER_LOCATED } from '#lib/routes/index.ts';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
@@ -107,7 +107,7 @@
   });
 
   // Tell a returning voter that their earlier answers are in use: once in a tab, and not on the pages that already use the answers. Mounted after the effect above, so it queues behind the consent prompt.
-  const hasVisited = sessionStorageState('voterContext-hasVisited', false, { persistDefault: false });
+  const hasVisited = storedVoterData('hasVisited', false, { persistDefault: false });
   onMount(() => {
     const isFirstLoad = !hasVisited.current;
     hasVisited.set(true);

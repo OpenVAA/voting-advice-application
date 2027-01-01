@@ -6,9 +6,6 @@ import type { TrackingService } from '../app/tracking';
 import type { PersistedState } from '../utils/persistedState.svelte';
 import type { AnswerState } from './answerState.type';
 
-/** The storage key of the voter's answers. */
-export const ANSWER_STORE_KEY = 'VoterContext-answerStore';
-
 /**
  * A Svelte 5 class implementation of the voter's `Answer` store. The given `PersistedState` owns the storage and its reactivity.
  *

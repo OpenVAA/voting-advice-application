@@ -32,7 +32,7 @@ Accesses `VoterContext`.
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { ANSWER_EXPIRY_KEYS, answerExpiryText } from './answerExpiryText';
-  import type { AnswerSavingChoice } from '#lib/contexts/voter/answerSavingState.svelte.ts';
+  import type { AnswerSavingChoice } from '#lib/privacy/answerSavingState.svelte.ts';
 
   const { answerSaving, t, track } = getVoterContext();
 

@@ -4,6 +4,7 @@
  * A browser that refuses storage keeps the form working in memory alone.
  */
 import { SUPPORT_TICKET_CATEGORIES } from '@openvaa/app-shared';
+import { VOTER_DATA } from '#lib/privacy/index.ts';
 import { readTabItem, removeTabItem, writeTabItem } from '#lib/utils/tabStorage.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import type { SupportTicketCategory } from '@openvaa/app-shared';
@@ -55,7 +56,7 @@ export function clearSupportDraft(projectId: string): void {
  * @param projectId - The project.
  */
 export function supportDraftKey(projectId: string): string {
-  return `openvaa:support-draft:${projectId}`;
+  return `${VOTER_DATA.supportDraft.key}:${projectId}`;
 }
 
 /**

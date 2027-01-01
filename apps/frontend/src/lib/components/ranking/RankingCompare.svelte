@@ -171,7 +171,7 @@
                   class={cn(
                     rankCardClass(onShadedBg),
                     'break-words',
-                    crowded && 'px-6 wrap-anywhere hyphens-auto',
+                    crowded && 'hyphens-label px-6 wrap-anywhere',
                     isMarked(rank, choice) && 'text-primary font-bold'
                   )}
                   data-testid="ranking-compare-item">

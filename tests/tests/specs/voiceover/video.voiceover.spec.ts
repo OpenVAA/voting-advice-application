@@ -10,7 +10,7 @@ import { expect } from '@playwright/test';
 import { mainVideoOf, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { VIDEO_SHOWN_TIMEOUT } from '../../helpers';
-import { messageOf } from '../../utils/messages';
+import { literal, messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
 import {
   enterWebContent,
@@ -42,11 +42,6 @@ const CAPTION_LISTEN_SECONDS = 4;
 
 /** How many VoiceOver cursor steps the caption check takes through the player. */
 const CAPTION_CURSOR_STEPS = 8;
-
-/** A pattern that matches `text` literally. */
-function literal(text: string, flags = ''): RegExp {
-  return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
-}
 
 /** An English message of the video component. */
 function videoMessage(key: string): string {

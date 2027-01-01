@@ -5,8 +5,10 @@
 import { DataRoot, OBJECT_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { Match } from '@openvaa/matching';
 import { flushSync, mount, tick, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { TYPING_ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { endAnimationsAtOnce } from '#lib/dynamic-components/opinionQuestions/endAnimations.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
@@ -110,6 +112,7 @@ let teardown: (() => void) | undefined;
 afterEach(() => {
   teardown?.();
   teardown = undefined;
+  vi.useRealTimers();
   for (const id of Object.keys(answers)) delete answers[id];
   settings.previewWhileEditing = true;
   track.mockClear();
@@ -243,7 +246,6 @@ describe('an answer the question does not accept', () => {
 describe('the search', () => {
   it('narrows the questions by their text', () => {
     const { target, find, listed } = render();
-    const status = target.querySelector('[role="status"]')!;
     const input = target.querySelector<HTMLInputElement>('input[type="text"], input[type="search"]')!;
     function search(text: string): void {
       input.value = text;
@@ -252,12 +254,55 @@ describe('the search', () => {
     }
     search('TWO');
     expect(listed()).toEqual(['two']);
+    expect(find('status')!.textContent).toBe('entityList.controls.showingNumResults 1');
+    vi.useFakeTimers();
     search('nothing like it');
     expect(listed()).toEqual([]);
-    expect(status.textContent).toContain('entityList.controls.noSearchResults');
-    expect(status.contains(find('none-listed'))).toBe(true);
+    expect(find('status')!.textContent).toBe('entityList.controls.noSearchResults');
+    vi.advanceTimersByTime(TYPING_ANNOUNCEMENT_DELAY_MS);
+    flushSync();
+    expect(target.querySelector('[data-testid="text-filter-status"]')!.textContent!.trim()).toBe(
+      'entityList.controls.noSearchResults'
+    );
     search('');
     expect(listed()).toHaveLength(3);
+    expect(find('status')).toBeNull();
+  });
+
+  it('tells how many it finds beside all of them, not beside one at a time', async () => {
+    const { target, find, press, listed } = render();
+    const input = target.querySelector<HTMLInputElement>('input[type="text"]')!;
+    input.value = 'two';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    expect(find('status')).not.toBeNull();
+    await press('grip');
+    expect(listed()).toEqual(['two']);
+    expect(find('status')).toBeNull();
+  });
+
+  it('lists what it finds in a folded category, which is folded again after it', async () => {
+    onTestFinished(endAnimationsAtOnce());
+    const { target, listed } = render();
+    function category(): HTMLElement | null {
+      return target.querySelector<HTMLElement>('[data-testid="opinion-question-category"]');
+    }
+    const input = target.querySelector<HTMLInputElement>('input[type="text"]')!;
+    async function search(text: string): Promise<void> {
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      flushSync();
+      await tick();
+    }
+    category()!.click();
+    flushSync();
+    await vi.waitFor(() => expect(listed()).toEqual([]));
+    await search('two');
+    expect(listed()).toEqual(['two']);
+    expect(category()).toBeNull();
+    await search('');
+    expect(category()!.getAttribute('aria-expanded')).toBe('false');
+    expect(listed()).toEqual([]);
   });
 });
 

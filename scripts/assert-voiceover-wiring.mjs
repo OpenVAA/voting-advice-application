@@ -4,8 +4,8 @@
 /**
  * VOICEOVER WIRING GUARD.
  *
- * The VoiceOver projects (`voiceover-warmup`, `voiceover`, `voiceover-video-setup`, `voiceover-video-teardown` and `voiceover-video`) need
- * macOS, a set-up VoiceOver and a Mac left alone while they run, and the video walk's setup replaces the `app_settings` row
+ * The VoiceOver projects (`voiceover-warmup`, `voiceover`, `voiceover-video-setup`, `voiceover-video-teardown`, `voiceover-video`,
+ * `voiceover-tools-setup`, `voiceover-tools-teardown` and `voiceover-tools`) need macOS, a set-up VoiceOver and a Mac left alone while they run, and the setups of the last two walks replace the `app_settings` row
  * outside the perm serial chain. So they are declared only when `PLAYWRIGHT_VOICEOVER` is set, and a run with the
  * variable must name exactly one project. A project that leaks out of the gate would be scheduled in every default run, where
  * it can only fail, or would re-seed the settings in the middle of the perm chain.

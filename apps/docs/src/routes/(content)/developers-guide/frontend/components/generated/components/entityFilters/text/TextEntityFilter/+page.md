@@ -7,6 +7,7 @@ Render a text filter for entities.
 - `filter`: The text filter object.
 - `label`: The name of the filter, read to assistive technology as the name of the text field.
 - `placeholder`: The placeholder text. Default: `t('entityFilters.text.placeholder')`
+- `status`: What the text has led to, such as that nothing matches, read to assistive technology once the typing pauses. Show the same text on the page. `undefined` reads nothing.
 - `variant`: The styling variant for the text field. Default: `'default'`
 - Any valid attributes of a `<div>` element.
 

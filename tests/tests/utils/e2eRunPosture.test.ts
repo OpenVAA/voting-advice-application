@@ -75,6 +75,7 @@ describe('the mirrored expression', () => {
     // Only the config's own top-level `workers` property, indented one level inside `defineConfig`; a project's `workers` sits deeper.
     const workersLines = fs
       .readFileSync(CONFIG, 'utf8')
+      .split('defineConfig({')[1]
       .split('\n')
       .filter((line) => /^ {2}workers:/.test(line))
       .map((line) => line.trim());

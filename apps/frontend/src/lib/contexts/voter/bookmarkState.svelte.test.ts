@@ -5,11 +5,14 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BOOKMARKS_KEY as KEY, bookmarkState } from './bookmarkState.svelte';
+import { VOTER_DATA } from '#lib/privacy/index.ts';
+import { bookmarkState } from './bookmarkState.svelte';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type { AnyNominationVariant } from '@openvaa/data';
 import type { TrackingService } from '../app/tracking';
 import type { Bookmark, BookmarkState } from './bookmarkState.type';
+
+const { key: KEY } = VOTER_DATA.bookmarks;
 
 vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 

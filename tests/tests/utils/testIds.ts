@@ -739,12 +739,18 @@ export const testIds = {
       topMatches: 'answer-editor-top-matches',
       unansweredOnly: 'answer-editor-unanswered',
       searchQuestions: 'answer-editor-search',
+      // The live region of a text filter, inside the filter's own element.
+      searchStatus: 'text-filter-status',
       clearAnswers: 'answer-editor-clear',
       // In the dialog that asks whether to clear the answers. Each place that opens the dialog has its own, so hidden ones can be in the document beside the open one.
       clearAnswersConfirm: 'voter-clear-answers-confirm',
       questionEdit: 'opinion-question-edit',
       questionDone: 'opinion-question-done',
-      questionPin: 'opinion-question-pin'
+      questionPin: 'opinion-question-pin',
+      // In the comparison and in the opinions of an entity.
+      questionOrder: 'question-order',
+      // An item of that menu: `Menu.svelte` builds the id from the item's own.
+      orderByDistance: 'menu-item-distance'
     },
     bookmarks: {
       button: 'entity-bookmark',
@@ -754,7 +760,6 @@ export const testIds = {
       compareEntity: 'bookmarks-compare-entity',
       compareClose: 'bookmarks-compare-close',
       compareScores: 'entity-scores-table',
-      order: 'entity-comparison-order',
       exportOpen: 'bookmarks-export-open',
       copy: 'bookmarks-copy',
       exportStatus: 'bookmarks-export-status',
@@ -782,6 +787,8 @@ export const testIds = {
       // Wraps a single opinion-question display block by OpinionQuestion.svelte (its text, an optional missing-answer notice and its answers).
       // Consumed by the entityDetails fixture's expectQuestionDisplay.
       opinionQuestion: 'opinion-question',
+      opinionsSearch: 'entity-opinions-search',
+      opinionsStatus: 'entity-opinions-status',
       // The voter's weight of a question shown by OpinionQuestion.svelte, rendered only for a weight other than the default.
       opinionWeight: 'opinion-question-weight',
       // The marker with the entity's initials inside the choice it picked in QuestionChoices.svelte.

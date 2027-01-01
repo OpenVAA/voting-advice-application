@@ -2,7 +2,7 @@
  * The viewer's choices in the video player: `videoSessionChoices`, held in memory for the page session, `loopPausedPreference`, kept in `sessionStorage` for the tab's session, and `videoViewerPreferences`, the caption style and playback speed kept in `localStorage` on the device.
  */
 
-import { localStorageState, sessionStorageState } from '#lib/contexts/utils/persistedState.svelte.ts';
+import { storedVoterData } from '#lib/privacy/index.ts';
 import { DEFAULT_VIDEO_VIEWER_PREFERENCES, sanitizeVideoViewerPreferences } from './videoViewerPreferences';
 import type { VideoViewerPreferences } from './videoViewerPreferences';
 
@@ -40,7 +40,7 @@ export const videoSessionChoices = {
 /**
  * Whether the viewer paused the waiting loop. The choice lasts for the tab's session, in `sessionStorage`, so a paused loop stays paused on every later video and after a reload, until the tab is closed.
  */
-export const loopPausedPreference = sessionStorageState('video-loopPaused', false);
+export const loopPausedPreference = storedVoterData('videoLoopPaused', false);
 
 /**
  * The viewer's caption style and playback speed, kept in `localStorage` and applied to every video on the device.
@@ -49,8 +49,8 @@ export const loopPausedPreference = sessionStorageState('video-loopPaused', fals
  *
  * The preferences stay on the device: they are never sent to the backend or to analytics, because a caption style or a slower speed may reveal a disability. The stored value is untrusted, so read it through {@link readVideoViewerPreferences} and write it through {@link writeVideoViewerPreferences}, which both sanitise it.
  */
-export const videoViewerPreferences = localStorageState<VideoViewerPreferences>(
-  'video-viewerPreferences',
+export const videoViewerPreferences = storedVoterData<VideoViewerPreferences>(
+  'videoViewerPreferences',
   DEFAULT_VIDEO_VIEWER_PREFERENCES,
   { persistDefault: false }
 );

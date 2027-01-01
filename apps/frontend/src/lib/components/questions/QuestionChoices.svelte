@@ -244,14 +244,14 @@ In either mode `compare` marks the choices that others picked with an `AnswerMar
     {
       vertical: 'text-start',
       horizontal: cn(
-        'small-label text-center wrap-anywhere',
+        'small-label text-center wrap-anywhere hyphens-label',
         compared && 'normal-case',
         choices?.length === 5
           ? 'max-[410px]:text-[0.6875rem] max-[410px]:normal-case'
           : 'max-[360px]:text-[0.6875rem] max-[360px]:normal-case'
       ),
       responsive:
-        'text-start @choices:text-center @choices:text-xs @choices:font-normal @choices:text-secondary @choices:uppercase @choices:wrap-anywhere'
+        'text-start @choices:text-center @choices:text-xs @choices:font-normal @choices:text-secondary @choices:uppercase @choices:wrap-anywhere @choices:hyphens-label'
     }[layout]
   ]);
 

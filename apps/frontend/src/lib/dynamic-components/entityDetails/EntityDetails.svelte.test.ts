@@ -14,6 +14,8 @@ import { getQuestionWeightOptions } from '@openvaa/app-shared';
 import { DataRoot, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TYPING_ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
+import { endAnimationsAtOnce } from '#lib/dynamic-components/opinionQuestions/endAnimations.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 
@@ -33,6 +35,10 @@ const fake = vi.hoisted(() => ({
   /** Whether the voter can edit answers and pin questions here. */
   editing: false,
   pinning: false,
+  /** The order of the opinions the faked voter context holds. */
+  pickedQuestionOrder: 'category' as 'category' | 'distance' | 'weight',
+  /** The `questions.showCategoryTags` setting the faked app context answers with. */
+  showCategoryTags: false,
   /** The `results.sections` setting the faked app context answers with. */
   sections: [] as Array<string>
 }));
@@ -129,6 +135,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
     },
     getRoute: { current: () => '/results/somewhere' },
     track: () => undefined,
+    locale: 'en',
     t: (key: string) => key,
     get appSettings() {
       return {
@@ -138,7 +145,8 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
           showMissingAnswers: { candidate: false, organization: false }
         },
         results: { cardContents: { candidate: [], organization: [] }, sections: fake.sections },
-        questions: { showCategoryTags: false }
+        questions: { showCategoryTags: fake.showCategoryTags },
+        matching: { distanceMetric: 'manhattan' }
       };
     },
     get dataRoot() {
@@ -154,6 +162,12 @@ vi.mock('#lib/contexts/voter/index.ts', () => ({
           answers: { answers: fake.voterAnswers },
           bookmarks: { canBookmark: () => false },
           matches: undefined,
+          get pickedQuestionOrder() {
+            return fake.pickedQuestionOrder;
+          },
+          set pickedQuestionOrder(order) {
+            fake.pickedQuestionOrder = order;
+          },
           pinnedQuestions: { enabled: fake.pinning, ids: [], isPinned: () => false, toggle: () => undefined },
           voterTools: { editInEntityDetails: fake.editing },
           questionWeights: {
@@ -209,6 +223,7 @@ const CONTENT: Record<TabName, string> = {
 let teardown: Array<() => void> = [];
 
 afterEach(() => {
+  vi.useRealTimers();
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   fake.contents = {};
@@ -217,8 +232,10 @@ afterEach(() => {
   fake.voterWeights = {};
   fake.weightsEnabled = false;
   fake.sections = [];
+  fake.showCategoryTags = false;
   fake.editing = false;
   fake.pinning = false;
+  fake.pickedQuestionOrder = 'category';
 });
 
 /** Mount the details of an entity of the data root under a setting, and return the element they were mounted into. */
@@ -560,10 +577,13 @@ describe('EntityDetails with question weights', () => {
 });
 
 describe('EntityDetails with editing', () => {
-  function renderOpinions(appType: 'contestant' | 'voter'): HTMLElement {
+  function renderOpinions(
+    appType: 'contestant' | 'voter',
+    voterAnswers: typeof fake.voterAnswers = { 'question-likert': { value: 'no' } }
+  ): HTMLElement {
     fake.contents = { candidate: ['opinions'] };
     fake.appType = appType;
-    fake.voterAnswers = { 'question-likert': { value: 'no' } };
+    fake.voterAnswers = voterAnswers;
     const target = document.createElement('div');
     document.body.appendChild(target);
     teardown.push(() => target.remove());
@@ -584,8 +604,8 @@ describe('EntityDetails with editing', () => {
     expect(opinions.querySelectorAll('[data-testid="opinion-question-pin"]')).toHaveLength(2);
   });
 
-  it('has no button when the project offers neither', () => {
-    expect(renderOpinions('voter').querySelector('button')).toBeNull();
+  it('has no button on a question when the project offers neither', () => {
+    expect(renderOpinions('voter').querySelector('[data-testid="opinion-question"] button')).toBeNull();
   });
 
   it("has no button and no notice about the voter in the Contestant App's preview", () => {
@@ -594,5 +614,79 @@ describe('EntityDetails with editing', () => {
     const opinions = renderOpinions('contestant');
     expect(opinions.querySelector('button')).toBeNull();
     expect(opinions.querySelector('[data-testid="opinion-question-missing-notice"]')).toBeNull();
+    expect(opinions.querySelector('input[type="search"], input[type="text"]')).toBeNull();
+  });
+
+  /** The questions listed, which are told apart by their headings. */
+  function listed(opinions: HTMLElement): Array<string | undefined> {
+    return [...opinions.querySelectorAll('[data-testid="opinion-question"]')].map(
+      (question) => question.textContent?.match(/Rank the priorities|Agree\?/)?.[0]
+    );
+  }
+
+  function search(opinions: HTMLElement, text: string): void {
+    const input = opinions.querySelector('input')!;
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+  }
+
+  it('lists the questions that hold the searched text, and says when none does', () => {
+    const opinions = renderOpinions('voter');
+    function status(): string | null | undefined {
+      return opinions.querySelector('[data-testid="entity-opinions-status"]')?.textContent;
+    }
+    expect(status()).toBeUndefined();
+    search(opinions, 'agree');
+    expect(listed(opinions)).toEqual(['Agree?']);
+    expect(status()).toBe('entityList.controls.showingNumResults');
+    vi.useFakeTimers();
+    search(opinions, 'nothing of the kind');
+    expect(listed(opinions)).toEqual([]);
+    expect(status()).toBe('entityList.controls.noSearchResults');
+    vi.advanceTimersByTime(TYPING_ANNOUNCEMENT_DELAY_MS);
+    flushSync();
+    expect(opinions.querySelector('[data-testid="text-filter-status"]')!.textContent!.trim()).toBe(
+      'entityList.controls.noSearchResults'
+    );
+    search(opinions, '');
+    expect(listed(opinions)).toHaveLength(2);
+    expect(status()).toBeUndefined();
+  });
+
+  it('lists what the search finds in a folded category, which is folded again after it', async () => {
+    teardown.push(endAnimationsAtOnce());
+    fake.showCategoryTags = true;
+    const opinions = renderOpinions('voter');
+    function category(): HTMLElement | null {
+      return opinions.querySelector<HTMLElement>('[data-testid="opinion-question-category"]');
+    }
+    category()!.click();
+    flushSync();
+    await vi.waitFor(() => expect(listed(opinions)).toEqual([]));
+    search(opinions, 'agree');
+    expect(listed(opinions)).toEqual(['Agree?']);
+    expect(category()).toBeNull();
+    search(opinions, '');
+    expect(category()!.getAttribute('aria-expanded')).toBe('false');
+    expect(listed(opinions)).toEqual([]);
+  });
+
+  it('offers no order by distance while there are no answers to compare', () => {
+    const opinions = renderOpinions('voter', {});
+    expect(listed(opinions)).toHaveLength(2);
+    expect(opinions.querySelector('[data-testid="question-order"]')).toBeNull();
+  });
+
+  it('orders the questions as the voter has chosen, for the next entity too', () => {
+    const opinions = renderOpinions('voter');
+    expect(listed(opinions)).toEqual(['Rank the priorities', 'Agree?']);
+    opinions.querySelector<HTMLElement>('[data-testid="question-order"]')!.click();
+    flushSync();
+    expect(opinions.querySelector('[data-testid="menu-item-difference"]')).toBeNull();
+    opinions.querySelector<HTMLElement>('[data-testid="menu-item-distance"]')!.click();
+    expect(fake.pickedQuestionOrder).toBe('distance');
+    // The voter disagrees on the one question and has not answered the other.
+    expect(listed(renderOpinions('voter'))).toEqual(['Agree?', 'Rank the priorities']);
   });
 });

@@ -4,9 +4,6 @@ import type { TrackingService } from '../app/tracking';
 import type { PersistedState } from '../utils/persistedState.svelte';
 import type { Bookmark, BookmarkableType, BookmarkState } from './bookmarkState.type';
 
-/** The storage key of the voter's bookmarks. */
-export const BOOKMARKS_KEY = 'VoterContext-bookmarks';
-
 type BookmarkStateDeps = {
   /** The tracking function, which receives `entity_bookmark` and `bookmarks_clear`. */
   track: TrackingService['track'];

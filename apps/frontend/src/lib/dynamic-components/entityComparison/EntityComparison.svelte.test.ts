@@ -135,7 +135,7 @@ describe('EntityComparison', () => {
     const props = { questions, orders: [QUESTION_ORDER.Category, QUESTION_ORDER.Difference], onOrder };
     const target = render(props);
     expect(target.querySelector('[data-testid="opinion-question-category"]')).not.toBeNull();
-    target.querySelector<HTMLElement>('[data-testid="entity-comparison-order"]')!.click();
+    target.querySelector<HTMLElement>('[data-testid="question-order"]')!.click();
     await tick();
     target.querySelector<HTMLElement>('[data-testid="menu-item-difference"]')!.click();
     expect(onOrder).toHaveBeenCalledExactlyOnceWith('difference');
@@ -148,7 +148,7 @@ describe('EntityComparison', () => {
   it('names the button that chooses the order with its label and the order', () => {
     const questions = [root.getQuestion('tax'), root.getQuestion('war')];
     const target = render({ questions, orders: [QUESTION_ORDER.Category, QUESTION_ORDER.Weight] });
-    expect(target.querySelector('[data-testid="entity-comparison-order"]')?.getAttribute('aria-label')).toBe(
+    expect(target.querySelector('[data-testid="question-order"]')?.getAttribute('aria-label')).toBe(
       'common.labelAndValue'
     );
   });

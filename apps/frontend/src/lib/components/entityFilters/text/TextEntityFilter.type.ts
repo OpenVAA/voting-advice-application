@@ -15,6 +15,10 @@ export type TextEntityFilterProps = SvelteHTMLElements['div'] & {
    */
   placeholder?: string;
   /**
+   * What the text has led to, such as that nothing matches, read to assistive technology once the typing pauses. Show the same text on the page. `undefined` reads nothing.
+   */
+  status?: string;
+  /**
    * The styling variant for the text field. @default 'default'
    */
   variant?: 'default' | 'discrete';

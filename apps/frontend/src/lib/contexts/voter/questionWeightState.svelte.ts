@@ -5,9 +5,6 @@ import type { TrackingService } from '../app/tracking';
 import type { PersistedState } from '../utils/persistedState.svelte';
 import type { QuestionWeightState } from './questionWeightState.type';
 
-/** The storage key of the voter's question weights. */
-export const QUESTION_WEIGHTS_KEY = 'VoterContext-questionWeights';
-
 type QuestionWeightStateDeps = {
   /** The tracking function, which receives `answer_setWeight` and `answer_resetWeight`. */
   track: TrackingService['track'];

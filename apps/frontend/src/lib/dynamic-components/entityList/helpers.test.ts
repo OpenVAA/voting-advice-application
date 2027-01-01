@@ -1,19 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { computeFiltered, countActiveFilters } from './helpers';
+import { computeFiltered, countActiveFilters, listStatus } from './helpers';
+import type { AppContext } from '#lib/contexts/app/index.ts';
 
 /**
- * The unit-level contract for the two pure helpers exported by `helpers.ts` — `computeFiltered` and `countActiveFilters`. This file verifies those two functions and nothing else: its module graph is exactly `vitest` plus `./helpers`, and the helper itself has no imports, so `EntityListWithControls.svelte` is not loaded here `[VERIFIED: the import block above; helpers.ts:1-32]`.
+ * The pure helpers of `helpers.ts`, without the components that use them; its only import is a type.
  *
- * The contract asserted below, in full:
+ * - `computeFiltered` applies the filter group first and the search filter to the group's result, each once per call, returns a fresh array without mutating its input, and passes the list through unchanged for whichever of the two is `undefined`.
+ * - `countActiveFilters` returns the number of filters whose `active` flag is set, and 0 when no group is supplied.
+ * - `listStatus` returns the message for the number of entities left, and none when nothing is left out.
  *
- * - `computeFiltered(entities, filterGroup, searchFilter)` applies the filter
- *   group first and the search filter to the *group's result*, returns a fresh array without mutating its input, and passes the list through unchanged for whichever of the two filters is `undefined` `[VERIFIED: helpers.ts:14-21]`.
- * - Each `computeFiltered` call invokes the group's `apply` exactly once —
- *   the boundedness property — and the value it returns is the group's own output, not the unfiltered input.
- * - `countActiveFilters(filterGroup)` returns the number of filters whose
- *   `active` flag is set, and 0 when no group is supplied `[VERIFIED: helpers.ts:29-32]`.
- *
- * The version-counter bridge that makes the component's `$derived.by` re-run is a *different* contract with a different owner: it is verified by `filterContext.svelte.test.ts:204` ("mutating a filter rule bumps the version counter so $derived consumers re-run"). The "Contract 5" label this docblock previously used for that test does not exist in that file — its tests are titled by behaviour, not numbered — so the pointer is given as a line and a title instead.
+ * The version counter that makes the component's `$derived.by` re-run is covered by `filterContext.svelte.test.ts`.
  */
 
 class FakeFilter {
@@ -55,7 +51,7 @@ class FakeSearchFilter {
   }
 }
 
-describe('computeFiltered / countActiveFilters (EntityListWithControls pure helpers)', () => {
+describe('the pure helpers of the entity list controls', () => {
   describe('computeFiltered', () => {
     it('Contract 1: returns the original list when filterGroup is undefined and no searchFilter', () => {
       const entities = [{ name: 'A' }, { name: 'B' }, { name: 'C' }];
@@ -144,6 +140,33 @@ describe('computeFiltered / countActiveFilters (EntityListWithControls pure help
 
     it('returns 0 when filterGroup is undefined', () => {
       expect(countActiveFilters(undefined)).toBe(0);
+    });
+  });
+
+  describe('listStatus', () => {
+    const t = ((key: string, params?: { numShown: number }) =>
+      params ? `${key} ${params.numShown}` : key) as unknown as AppContext['t'];
+
+    it.each([
+      ['says nothing when all are shown', { numItems: 3, numShown: 3, hasFilters: true }, undefined],
+      ['says nothing when there are none to show', { numItems: 0, numShown: 0, hasFilters: true }, undefined],
+      [
+        'says how many are left',
+        { numItems: 3, numShown: 2, hasFilters: true },
+        'entityList.controls.showingNumResults 2'
+      ],
+      [
+        'says that the filters leave none',
+        { numItems: 3, numShown: 0, hasFilters: true },
+        'entityList.controls.noFilterResults'
+      ],
+      [
+        'says that the search finds none when there are no filters',
+        { numItems: 3, numShown: 0, hasFilters: false },
+        'entityList.controls.noSearchResults'
+      ]
+    ])('%s', (_, counts, expected) => {
+      expect(listStatus({ ...counts, t })).toBe(expected);
     });
   });
 });

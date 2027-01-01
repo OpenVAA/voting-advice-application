@@ -25,7 +25,7 @@ The sections of a privacy page that the app generates from the project's setting
 
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { privacyFacts } from './privacyFacts';
+  import { privacyFacts } from '#lib/privacy/index.ts';
   import type { PrivacyDetailsProps } from './PrivacyDetails.type';
 
   const { settings, audience, analyticsActive, headingClass = '' }: PrivacyDetailsProps = $props();

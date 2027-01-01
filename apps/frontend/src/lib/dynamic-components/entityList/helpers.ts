@@ -1,3 +1,5 @@
+import type { AppContext } from '#lib/contexts/app/index.ts';
+
 /**
  * Pure helper used inside `EntityListWithControls.svelte`'s `$derived.by`.
  * Applies the active `FilterGroup` (if any) followed by the search filter (if any). Both inputs are optional. Returns a fresh array (never mutates the input).
@@ -21,4 +23,27 @@ export function computeFiltered<TEntity>(
 export function countActiveFilters(filterGroup: { filters: ReadonlyArray<{ active: boolean }> } | undefined): number {
   if (!filterGroup) return 0;
   return filterGroup.filters.filter((f) => f.active).length;
+}
+
+/**
+ * The message that tells how many of the items the filters and the search leave in a list, to be shown on the page and announced.
+ * @param options.numItems - The number of items before filtering.
+ * @param options.numShown - The number of items left.
+ * @param options.hasFilters - Whether the list has filters besides the search.
+ * @returns The message, or `undefined` when all items are shown or there are none.
+ */
+export function listStatus({
+  numItems,
+  numShown,
+  hasFilters,
+  t
+}: {
+  numItems: number;
+  numShown: number;
+  hasFilters: boolean;
+  t: AppContext['t'];
+}): string | undefined {
+  if (!numItems || numShown === numItems) return undefined;
+  if (numShown) return t('entityList.controls.showingNumResults', { numShown });
+  return hasFilters ? t('entityList.controls.noFilterResults') : t('entityList.controls.noSearchResults');
 }

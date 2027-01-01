@@ -40,14 +40,13 @@ This is a dynamic component, because it reads the settings via `AppContext`.
 <script lang="ts">
   import { fade } from 'svelte/transition';
   import { Icon } from '#lib/components/icon/index.ts';
-  import { Menu } from '#lib/components/menu/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { OpinionQuestionList } from '#lib/dynamic-components/opinionQuestions/index.ts';
+  import { OpinionQuestionList, QuestionOrderMenu } from '#lib/dynamic-components/opinionQuestions/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
   import { entityContents } from '#lib/utils/entityDetails.ts';
   import { prefersReducedMotion } from '#lib/utils/motion.ts';
-  import { QUESTION_ORDER } from '#lib/utils/questions/index.ts';
+  import { categoriesDisplay, QUESTION_ORDER } from '#lib/utils/questions/index.ts';
   import { fold, unfolded } from '#lib/utils/smoothHeight.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import EntityInfoTable from './EntityInfoTable.svelte';
@@ -87,13 +86,7 @@ This is a dynamic component, because it reads the settings via `AppContext`.
       : []
   );
 
-  const orderLabel = $derived(t('bookmarks.compare.order.label'));
-  /** An order that goes across the categories leaves no place for their headings. */
-  const categories = $derived.by(() => {
-    if (!ctx.appSettings.questions.showCategoryTags) return 'none';
-    return order === QUESTION_ORDER.Category ? 'headings' : 'tags';
-  });
-  const shortOrder = $derived(t(`bookmarks.compare.order.short.${order}`));
+  const categories = $derived(categoriesDisplay({ order, showCategories: ctx.appSettings.questions.showCategoryTags }));
 
   ////////////////////////////////////////////////////////////////////
   // Markers
@@ -148,22 +141,7 @@ This is a dynamic component, because it reads the settings via `AppContext`.
     </h2>
     {#if id === 'opinions' && !folded.opinions && questions.length > 1 && orders.length > 1}
       <div transition:fade={{ duration: prefersReducedMotion() ? 0 : DELAY.xs }}>
-        <Menu
-          label={orderLabel}
-          items={orders.map((option) => ({ id: option, text: t(`bookmarks.compare.order.${option}`) }))}
-          selected={order}
-          onSelect={(item) => onOrder?.(item.id)}>
-          {#snippet trigger(attributes)}
-            <!-- As tall to the finger as any button -->
-            <button
-              type="button"
-              class="small-label bg-base-300 outline-primary-content relative flex h-[1.75rem] cursor-pointer items-center gap-4 rounded-full ps-12 pe-8 whitespace-nowrap outline-offset-2 before:absolute before:inset-x-0 before:-inset-y-8 focus-visible:outline-2"
-              aria-label={t('common.labelAndValue', { label: orderLabel, value: shortOrder })}
-              title={orderLabel}
-              data-testid="entity-comparison-order"
-              {...attributes}>{shortOrder}<Icon name="expand" size="sm" /></button>
-          {/snippet}
-        </Menu>
+        <QuestionOrderMenu {order} {orders} {onOrder} class="[--order-outline:var(--color-primary-content)]" />
       </div>
     {/if}
     <span
