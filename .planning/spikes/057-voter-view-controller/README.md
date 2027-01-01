@@ -361,3 +361,60 @@ Drawing the questions and the results on the server is now possible but not done
 - Short ids: read them with each row instead of all at once, key them by host, shorten `nominationId`, and give the tests another source for ids than the address.
 - The dialog's texts need a native reader.
 - The 33 unit tests need a stub of the flow.
+
+## Step 7: the Contestant App in the same paradigm
+
+Asked 2027-01-01: bring the Contestant App to the same paradigm, with an eye on what the other threads change.
+
+### What was there
+
+The Contestant App already had two of the three pieces: a gate list (`CONTESTANT_GATES`, decided by the shared `firstNeededGate`) and the task state (`taskStateOf`: what is left, what is open, where each button leads). What was still spread out was who is shown what: thirteen conditions in the server hook, eight loads and three pages.
+
+| Condition | Where it was decided |
+| --- | --- |
+| a session on an entry screen | server hook (`appGates`) |
+| registration offered, by mode | three server loads (`refuseUnlessRegistrationOffered`) |
+| a code or link request held | an effect in each of three pages |
+| no session on a protected view | server hook and the protected layout's load |
+| an administrator with nothing to edit here | the protected layout's load |
+| a gate to pass | the protected layout's load and view |
+| the list of entities read, none, one or several | the root page's load |
+| an entity page without an entity | the resolver page's load |
+| an entity the user edits | the entity layout's load |
+| the entity read, failed or not found | the entity layout's load |
+| a nomination | the `(nominated)` layout's load |
+| the editor open | the `(edit)` layout's load |
+| the preview open | the preview page's load |
+
+### The controller
+
+`apps/frontend/src/lib/contestantFlow/`, pure TypeScript like the Voter App's: `views.ts` (22 askable views, five shown only in place, the conditions), `facts.ts`, `controller.ts` (`resolve`, `availability`, `suggest`, `explain`), `address.ts` (route to intent and back, facts from the loads' data), `follow.ts` (what a load calls).
+
+Three things differ from the Voter App's controller, all because the facts here are read on the server, in stages, and guard a signed-in user's data:
+
+- **It decides as far as the facts reach.** A fact not read yet is `undefined`; the resolution then names it as `pending` and changes nothing. Each load asks with what has been read so far, and a test holds that more facts never take a decision back.
+- **A forward is answered with its first hop** (`via`), as a 307, and the next request decides again on what it reads. The browser's copy resolves to the end, for the menu and a program.
+- **The gates and the task state stay where they are.** The first needed gate is a fact (any string), so a gate another thread adds to `CONTESTANT_GATES` is shown with no change here. The next step is read from the task state.
+
+The seven loads below the hook are now one call each (`follow` or `followData`). They still run where they ran, because that is where each fact is read; none holds a rule. The three pages' own effects are one effect in the Contestant App's layout, over `flow.forward`, which follows only the condition the server cannot know.
+
+`ContestantFlow` (`contestantFlow.svelte.ts`) is the browser's side: `intent`, `facts`, `resolution`, `next`, `open(entity)`, and a `port` for a program (`describe`, `tools`, `goTo`, `takeStep`; `window.__contestantFlow` in dev). `tools` lists the views and the existing Contestant App Commands, which already store everything the user edits.
+
+### What it showed
+
+- **A redirect loop in today's rules**, found by the exhaustive test. For a user with one entity whose data the read does not find, the entity load led to the app root and the app root led back to the entity. Two existing tests asserted each half. The controller shows the read-failure view in place for that case.
+- The existing tests of the loads were the parity check: of 2,869 Contestant App unit tests, all but those of three files passed untouched. Changed: the entity load's two tests of the loop, the editor guard's test data (it now needs the parent data a real request has), and the three pages' tests of the moved effect, which are now a test of the flow.
+- The paradigm fits, and more cheaply than in the Voter App, since the loads already passed their facts down.
+
+### Left as it was
+
+- The server hook's two session rules (`appGates`), shared with the Admin App. The controller states the same two conditions and the protected layout asks it.
+- The registration guard's three loads and the password reset's load: small, and on pages the sign-in threads are changing.
+- The screens: every view is still its route's page. A `SCREENS` table and one host, as in the Voter App, would be the next step; pages with form actions keep their route file for the action.
+- The protected layout's gate view (`GateOutlet`), which PR 1047 and the sign-in thread both change.
+
+### Where the other threads meet it
+
+- PR 1047 (second factor before the password) and the sign-in thread's contestant second factor add entries to `CONTESTANT_GATES`: no change needed here.
+- The SaaS build's "Your settings" screen shared with the Contestant App is the `settings` view; its rules on who may open a closed app become facts of `resolve` (a closed app is one more condition before `signedIn`).
+- PR 1045 (voter data kept and cleared in one place) touches the Voter App's context, not the controller.

@@ -19,16 +19,16 @@
  */
 
 import { CONTESTANT_EDITING, getContestantEditing, getServedEntityTypes, log } from '@openvaa/app-shared';
-import { redirect } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { CONTESTANT_GATES } from '#contestant/gates/gates.ts';
 import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { follow } from '#lib/contestantFlow/index.ts';
 import { firstNeededGate } from '#lib/auth/gates/index.ts';
 import { contestantLockOf, isActAs, isAdminOnly, readAdminProjectGrants } from '#lib/auth/index.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { buildRoute } from '#lib/routes/index.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
 import { signOutToLogin } from '#lib/server/contestant/signOutToLogin.ts';
 import { adminAppHost, redirectToAdminApp } from '#lib/server/project/appOrigins.ts';
@@ -51,14 +51,10 @@ export async function load(event) {
 
   // Stage 1: the session.
   const { session } = await locals.safeGetSession();
-  if (!session)
-    return redirect(
-      307,
-      buildRoute({
-        route: 'ContestantAppLogin',
-        locale: lang
-      })
-    );
+  if (!session) {
+    follow({ signedIn: false }, { view: 'home' });
+    return error(500, 'The view controller served a protected view without a session.');
+  }
 
   // Stage 2: the grants that reach this project, read only for a token that holds an admin grant somewhere, because the token lists the user's grants in every project.
   const projectGrants = await readAdminProjectGrants(
@@ -68,7 +64,7 @@ export async function load(event) {
   );
   if (projectGrants && entityType && entityId && isActAs(projectGrants, entityType, entityId))
     return await actAsData(entityType, entityId);
-  if (projectGrants && isAdminOnly(projectGrants))
+  if (projectGrants && isAdminOnly(projectGrants) && follow({ signedIn: true, admin: { kind: 'only' } }, { view: 'home' })?.leaves)
     return redirectToAdminApp(303, adminAppHost(event), { route: 'AdminAppContestants', locale: lang });
 
   // Stage 3: the user-level data, which the gates are decided on with two facts of the request.

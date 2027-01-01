@@ -92,6 +92,7 @@ vi.mock('$app/state', () => ({
     get route() {
       return { id: state.routeId };
     },
+    params: {},
     get data() {
       return state.data;
     },
