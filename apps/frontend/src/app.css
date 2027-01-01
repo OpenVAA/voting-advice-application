@@ -451,6 +451,16 @@
   border-image: linear-gradient(--value(--color-*) 0 0) fill 0 / 0 / 0 100vw;
 }
 
+/*
+ * Hyphenate a word in a narrow label only where at least four letters stand on either line, so that a word that fits a line of its own moves there whole: "disagree" is not split after "dis".
+ */
+@utility hyphens-label {
+  hyphens: auto;
+  hyphenate-limit-chars: 8 4 4;
+  -webkit-hyphenate-limit-before: 4;
+  -webkit-hyphenate-limit-after: 4;
+}
+
 /**
  * WCAG 2.1 AA fix (SC 1.4.3, text contrast): the fill of a hovered or pressed ghost button. daisyUI 5 mixes black into `base-200` for it, which gives a shade the theme's contrast table does not check and takes a secondary-coloured label below 4.5:1. `base-300` is the base shade furthest from `base-100`, and the table holds every text colour to both, in a project's own colours too. The fill depends on the surface the button sits on, through the inherited `--ghost-fill`: on a `base-300` surface a `base-300` fill would not show, so the fill there is `base-100`. As a `@utility`, the rule is also generated for every variant of the class, such as `not-has-[:checked]:btn-ghost`, and it wins over daisyUI's nested `@layer utilities { @layer daisyui.l1 }` by cascade order. As in daisyUI, the hover fill is for devices that can hover, so a tap leaves none behind.
  */

@@ -286,9 +286,8 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
                   gap={sortable.gap}
                   handle={dragHandle} />
                 <!-- The label wraps in the width the buttons leave it, and the row keeps all of them on its middle line. Only a long word is hyphenated: a short one goes to the next line whole. -->
-                <span
-                  class="min-w-0 grow py-4 wrap-anywhere hyphens-auto [-webkit-hyphenate-limit-after:4] [-webkit-hyphenate-limit-before:4] [hyphenate-limit-chars:8_4_4]"
-                  data-testid="ranked-label">{choice.label}</span>
+                <span class="hyphens-label min-w-0 grow py-4 wrap-anywhere" data-testid="ranked-label"
+                  >{choice.label}</span>
                 <RowButtons
                   {index}
                   count={selection.selected.length}

@@ -196,7 +196,7 @@ See `SelectMultiplePart.type.ts`.
             {#if canMove}
               <RowHandle {index} {count} itemId={option.id} gap={sortable.gap} handle={sortable.handle} joined />
             {/if}
-            <span class="min-w-0 grow py-8 wrap-anywhere hyphens-auto" data-testid="input-option-selected"
+            <span class="hyphens-label min-w-0 grow py-8 wrap-anywhere" data-testid="input-option-selected"
               >{option.label}</span>
             {#if !disabled}
               <RowButtons
