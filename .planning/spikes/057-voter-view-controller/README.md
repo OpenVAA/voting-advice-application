@@ -406,6 +406,14 @@ The seven loads below the hook are now one call each (`follow` or `followData`).
 - The existing tests of the loads were the parity check: of 2,869 Contestant App unit tests, all but those of three files passed untouched. Changed: the entity load's two tests of the loop, the editor guard's test data (it now needs the parent data a real request has), and the three pages' tests of the moved effect, which are now a test of the flow.
 - The paradigm fits, and more cheaply than in the Voter App, since the loads already passed their facts down.
 
+- **A fault of step 6, found by the contestant browser tests.** Step 6 gave the election data before the first render in every app, so the nomination editor's election step was drawn on the server and its Continue could be pressed before it worked. The early data is now the Voter App's alone, whose host keeps a server-drawn view unusable until it is hydrated. A host for the Contestant App would need the same guard.
+
+### Evidence for step 7
+
+- Types clean. Unit tests: 33 of the flow; 3,571 of the Contestant App, the routes and the Voter App's flow, all passing.
+- Browser test projects, short ids off: `contestant-journey` 7 of 7, `contestant-code-registration` 8 of 8, `contestant-entity-selection` 58 of 58 (57 before the fix above), `voter-journey` 5 of 5, `voter-results-redraw` 7 of 7.
+- Not run: the other contestant projects (identity provider, password recovery, mail registration, the scans) and the full suite.
+
 ### Left as it was
 
 - The server hook's two session rules (`appGates`), shared with the Admin App. The controller states the same two conditions and the protected layout asks it.

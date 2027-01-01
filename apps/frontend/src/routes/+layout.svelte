@@ -156,10 +156,16 @@
   // Valid data needs nothing else here: its consumers read it from `page.data`.
   //
   // IMPORTANT: mutate the DataRoot via `setDataRoot(updater)` (the encapsulated non-reactive write path on the rune-native DataContext class) rather than the `dataRoot` reactive form. `dataRoot.update(() => provide*(...))` inside a `$effect` creates an infinite reactive loop in Svelte 5: reading `.current` takes a dependency on the dataContext `version` $state, and `DataRoot.update()` notifies subscribers (bumping `version`) — retriggering the effect. `setDataRoot` runs the mutation inside `untrack`, so this effect takes no dependency on the version counter.
-  // The first data is provided before the first render, on the server too, so that a view that depends on the elections is drawn at once and the browser's first render agrees with the server's.
+  // In the Voter App the first data is provided before the first render, on the server too, so that a view that depends on the elections is drawn at once and the browser's first render agrees with the server's.
+  /** The election data given before the first render, which the effect below does not give again: a second provision replaces the objects a view already holds. */
+  let providedFirst: unknown;
   untrack(() => {
     if ('error' in validity) return;
+    // Only the Voter App keeps a server-drawn view from being used before it is hydrated.
+    const routeId = page.route.id ?? '';
+    if (isAdminRoute(routeId) || isContestantRoute(routeId)) return;
     const { electionData, constituencyData } = validity;
+    providedFirst = electionData;
     setDataRoot((dr) => {
       dr.update(() => {
         dr.provideElectionData(electionData);
@@ -175,6 +181,8 @@
       electionData: validity.electionData,
       constituencyData: validity.constituencyData
     };
+    if (snapshot.electionData === providedFirst) return;
+    providedFirst = undefined;
     setDataRoot((dr) => {
       dr.update(() => {
         dr.provideElectionData(snapshot.electionData);
