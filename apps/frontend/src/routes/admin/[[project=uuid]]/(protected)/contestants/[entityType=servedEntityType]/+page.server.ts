@@ -5,7 +5,7 @@
  *
  * Admission is the protected layout's. A user it does not admit is answered with no page and no call is made; the `contestant-admin` Edge Function refuses such a caller on its own as well.
  *
- * The load returns the parsed query and the page, or no page and `error` when the list could not be read. It never returns any part of the session.
+ * The load returns the parsed query, the page and its rows' images, or no page and `error` when the list could not be read. It never returns any part of the session.
  */
 
 import { parseContestantListQuery } from '#lib/admin/contestants/listQuery.ts';
@@ -15,9 +15,9 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 export async function load({ fetch, locals, params, parent, url }) {
   const query = parseContestantListQuery(url.searchParams, params.entityType);
   const { admitted } = await parent();
-  if (!admitted) return { query, page: null, error: false };
+  if (!admitted) return { query, page: null, portraits: {}, error: false };
 
   const outcome = await createAdminWriter({ fetch, locals }).listContestants({ ...query, locale: getLocale() });
-  if (outcome.type !== 'success') return { query, page: null, error: true };
-  return { query, page: outcome.page, error: false };
+  if (outcome.type !== 'success') return { query, page: null, portraits: {}, error: true };
+  return { query, page: outcome.page, portraits: outcome.portraits, error: false };
 }

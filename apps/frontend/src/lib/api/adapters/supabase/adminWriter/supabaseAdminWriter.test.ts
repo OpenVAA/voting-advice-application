@@ -507,6 +507,32 @@ describe('SupabaseAdminWriter', () => {
       return options.body;
     }
 
+    it("answers the image of each listed row that has one, by the row's id", async () => {
+      const row = {
+        first_name: 'Anna',
+        last_name: 'Aalto',
+        name: null,
+        short_name: null,
+        confirmed: true,
+        external_id: 'x',
+        updated_at: '2026-12-01T10:00:00+00:00',
+        account_state: 'none',
+        account_count: 0,
+        accounts: [],
+        nominations: []
+      };
+      const rows = [
+        { ...row, id: 'with', image: { path: 'p/candidates/with/a.png' } },
+        { ...row, id: 'without', image: null }
+      ];
+      mockSupabase.functions.invoke.mockResolvedValue({ data: { ok: true, result: { ...PAGE, rows } }, error: null });
+      const result = await writer.listContestants({ tab: 'candidate', page: 1, filters: {}, locale: 'en' });
+      expect(result.type === 'success' && Object.keys(result.portraits)).toEqual(['with']);
+      expect(result.type === 'success' && result.portraits.with.url).toBe(
+        'http://localhost:54321/storage/v1/object/public/public-assets/p/candidates/with/a.png'
+      );
+    });
+
     it('lists with the project, the entity type, the filters under the function keys and the page', async () => {
       mockSupabase.functions.invoke.mockResolvedValue({ data: { ok: true, result: PAGE }, error: null });
       const result = await writer.listContestants({
@@ -526,7 +552,7 @@ describe('SupabaseAdminWriter', () => {
         },
         locale: 'fi'
       });
-      expect(result).toEqual({ type: 'success', page: PAGE });
+      expect(result).toEqual({ type: 'success', page: PAGE, portraits: {} });
       expect(invokedBody()).toEqual({
         operation: 'list',
         project_id: PROJECT_ID,

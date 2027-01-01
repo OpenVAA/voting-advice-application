@@ -3,7 +3,7 @@
 
 ### Properties
 
-- `entity`: The entity for which to display the avatar.
+- `entity`: The entity for which to display the avatar, or what of one the avatar shows: a name, and a short name, an image and a colour where there are any.
 - `size`: The size of the avatar. Default: `'md'`
 - `linkFullImage`: Whether to link the thumbnail to the full image. Default: `false`
 - Any valid attributes of a `<figure>` element
@@ -21,8 +21,8 @@
   import { concatClass } from '#lib/utils/components.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
   import { abbreviate } from '#lib/utils/text/abbreviate.ts';
-  import type { Colors, Image as ImageType } from '@openvaa/data';
-  import type { AvatarProps } from './Avatar.type';
+  import type { Image as ImageType } from '@openvaa/data';
+  import type { AvatarProps, AvatarSubject } from './Avatar.type';
 
   let { entity, size = 'md', linkFullImage = false, ...restProps }: AvatarProps = $props();
 
@@ -37,7 +37,9 @@
   ////////////////////////////////////////////////////////////////////
 
   // Both start over whenever the entity's image changes, so a reused Avatar never keeps a previous image's fallback. They are deriveds that the load handlers overwrite.
-  const imageUrl = $derived(unwrapEntity(entity).entity.image?.url);
+  /** What is shown: the entity inside its wrappers, or the subject as given. */
+  const subject = $derived(unwrapEntity(entity as MaybeWrappedEntityVariant).entity as AvatarSubject);
+  const imageUrl = $derived(subject.image?.url);
   let imageStatus: 'error' | 'loading' | 'loaded' = $derived.by(() => {
     void imageUrl;
     return 'loading';
@@ -53,14 +55,10 @@
     let image: ImageType | null;
     let initials: string | null = null;
     let initialsClasses: string = '';
-    let name: string;
     let styles: string;
 
-    let color: Colors | null;
-    let shortName: string;
-    ({
-      entity: { color, image, name, shortName }
-    } = unwrapEntity(entity));
+    const { color = null, name, shortName = '' } = subject;
+    image = subject.image ?? null;
     classes = size === 'sm' ? 'size-touch' : 'w-[3.125rem] h-[3.125rem]';
     classes += ' shrink-0 overflow-hidden flex justify-center items-center';
     styles = '';

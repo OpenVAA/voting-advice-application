@@ -472,7 +472,7 @@ FROM
 --
 -- Returns `{ "total", "rows", "elections", "constituencies", "organizations" }`:
 -- - `total`: the number of rows that pass the query and the filters.
--- - `rows`: the page, in the order private.admin_contestant_matches gives. Each row has `id`, `first_name`, `last_name`, `name`, `short_name` (names as stored, localized ones as jsonb by locale), `confirmed`, `external_id`, `updated_at`, `account_state`, `account_count`, `accounts` (every editor account in grant order, each `{ "user_id", "email", "masked_identifier" }`, a placeholder address as null) and `nominations` (each `{ "election_id", "election_symbol", "parent_name", "constituency_name", "confirmed" }`, only the filtered election's when `election_id` is set).
+-- - `rows`: the page, in the order private.admin_contestant_matches gives. Each row has `id`, `first_name`, `last_name`, `name`, `short_name` (names as stored, localized ones as jsonb by locale), `image` (the stored image, read for the page's rows alone), `confirmed`, `external_id`, `updated_at`, `account_state`, `account_count`, `accounts` (every editor account in grant order, each `{ "user_id", "email", "masked_identifier" }`, a placeholder address as null) and `nominations` (each `{ "election_id", "election_symbol", "parent_name", "constituency_name", "confirmed" }`, only the filtered election's when `election_id` is set).
 -- - `elections`: every election of the project, `{ "id", "name", "sort_order" }`.
 -- - `constituencies`: every constituency of the project, `{ "id", "name", "election_ids" }`, the elections whose constituency groups hold it.
 -- - `organizations`: when candidates are listed, the organizations of the project that are nominated anywhere, by name, `{ "id", "name" }`.
@@ -515,6 +515,10 @@ BEGIN
           'last_name', page.last_name,
           'name', page.name,
           'short_name', page.short_name,
+          'image', CASE p_entity_type
+            WHEN 'candidate' THEN (SELECT c.image FROM public.candidates c WHERE c.id = page.id)
+            ELSE (SELECT o.image FROM public.organizations o WHERE o.id = page.id)
+          END,
           'confirmed', page.confirmed,
           'external_id', page.external_id,
           'updated_at', page.updated_at,

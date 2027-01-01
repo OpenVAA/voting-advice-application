@@ -28,6 +28,7 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
   import { IconText } from '#lib/admin/components/iconText/index.ts';
   import { contestantRowName } from '#lib/admin/contestants/contestantDisplayName.ts';
   import { ACCOUNT_STATE_KEYS, STATE_ICONS } from '#lib/admin/contestants/labels.ts';
+  import { Avatar } from '#lib/components/avatar/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import ContestantLinkDialog from './ContestantLinkDialog.svelte';
@@ -39,7 +40,7 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
   import type { ContestantColumn, ContestantFieldColumn } from '../columns';
   import type { ContestantListProps } from './ContestantList.type';
 
-  let { type, columns, onLinkSent, ...restProps }: ContestantListProps = $props();
+  let { type, portraits = {}, columns, onLinkSent, ...restProps }: ContestantListProps = $props();
 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -56,6 +57,11 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
 
   function nameOf(row: ContestantListRow): string {
     return contestantRowName(type, row, ctx.locale, t('adminApp.contestants.noName'));
+  }
+
+  /** A party's short name, which its picture shows in place of initials when there is no image. */
+  function shortNameOf(row: ContestantListRow): string {
+    return type === 'organization' && row.short_name ? translate(row.short_name, ctx.locale) : '';
   }
 
   function headerOf(column: ContestantColumn): string {
@@ -133,7 +139,16 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
 </script>
 
 {#snippet nameCell(row: ContestantListRow)}
-  <a class="link" href={pageOf(row)}>{nameOf(row)}</a>
+  {@const name = nameOf(row)}
+  <span class="gap-md flex items-center">
+    <!-- The name stands beside it, so the picture says nothing of its own. -->
+    <Avatar
+      entity={{ name, shortName: shortNameOf(row), image: portraits[row.id] }}
+      size="sm"
+      aria-hidden="true"
+      data-testid="admin-contestants-portrait" />
+    <a class="link" href={pageOf(row)}>{name}</a>
+  </span>
 {/snippet}
 
 {#snippet stateCell(row: ContestantListRow)}

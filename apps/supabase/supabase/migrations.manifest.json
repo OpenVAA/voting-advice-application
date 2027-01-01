@@ -456,6 +456,10 @@
     {
       "file": "00113_voter_tools_settings.sql",
       "sha256": "22106af8ed079f04b5743d0a18b0d2af447d796f84ea2617249b94495c68a504"
+    },
+    {
+      "file": "00114_contestant_list_images.sql",
+      "sha256": "868c54e9689d3dfa9d94d1cd0d7259bf5c0849eb4f8a42740dad4532001c4f40"
     }
   ]
 }

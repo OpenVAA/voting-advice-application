@@ -1,4 +1,5 @@
 import type { ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
+import type { Image } from '@openvaa/data';
 import type { CollectionListProps } from '#lib/admin/components/collectionList/index.ts';
 import type { ContestantColumn } from '../columns';
 
@@ -10,6 +11,10 @@ export type ContestantListProps = Omit<
    * The entity type the rows are, which the link to each contestant's page names.
    */
   type: ServedEntityType;
+  /**
+   * The image of each row that has one, by the row's id. A row without one shows its initials.
+   */
+  portraits?: Readonly<Record<string, Image>>;
   /**
    * The columns, as `contestantColumns` makes them for the page.
    */

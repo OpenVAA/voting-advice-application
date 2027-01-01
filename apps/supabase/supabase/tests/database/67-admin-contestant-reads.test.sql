@@ -16,7 +16,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (122);
+  plan (124);
 
 SELECT
   create_test_data ();
@@ -364,6 +364,12 @@ VALUES
     'editor',
     now() + interval '1 second'
   );
+
+UPDATE organizations
+SET
+  image = '{"path": "reads/organizations/org-a/logo.png"}'::jsonb
+WHERE
+  id = test_id ('org_a');
 
 -- cand_d is nominated in both elections: under org_a with symbol 801, and under the Xylophone Party in Quokkaland with symbol 4-17, which no generated external id can hold.
 INSERT INTO
@@ -964,6 +970,23 @@ SELECT
     pg_temp.page ('organization', NULL, NULL) -> 'rows' -> 0 -> 'name' ->> 'en',
     'Org A',
     'ADMIN-READS: organizations are ordered by their name in the locale'
+  );
+
+SELECT
+  is (
+    pg_temp.row_of (
+      pg_temp.page ('organization', NULL, NULL),
+      test_id ('org_a')
+    ) -> 'image' ->> 'path',
+    'reads/organizations/org-a/logo.png',
+    'ADMIN-READS: a row carries its stored image'
+  );
+
+SELECT
+  is (
+    pg_temp.page ('candidate', NULL, NULL, 1, 0) -> 'rows' -> 0 -> 'image',
+    'null'::jsonb,
+    'ADMIN-READS: a row without an image carries null'
   );
 
 SELECT

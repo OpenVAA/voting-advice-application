@@ -11,6 +11,7 @@ import type {
   ServedEntityType,
   StoredImage
 } from '@openvaa/app-shared';
+import type { Image } from '@openvaa/data';
 import type { AdminRefusal, ContestantAdminOutcome } from './outcomes.type';
 
 /** Reading and managing the candidates and organizations of this writer's project, their accounts and their invitations. */
@@ -18,9 +19,11 @@ export interface ContestantAdminWriter {
   /**
    * One page of the contestant list.
    * @param options - The list query and the locale names are sorted in.
-   * @returns The page, or a refusal or a failure.
+   * @returns The page and the image of each of its rows that has one, by the row's id, or a refusal or a failure.
    */
-  listContestants(options: ListContestantsOptions): Promise<ContestantAdminOutcome<{ page: ContestantListPage }>>;
+  listContestants(
+    options: ListContestantsOptions
+  ): Promise<ContestantAdminOutcome<{ page: ContestantListPage; portraits: Record<string, Image> }>>;
   /**
    * The ids of every contestant a search of the list finds, on every page, in one answer.
    * @param search - The list query without its page.

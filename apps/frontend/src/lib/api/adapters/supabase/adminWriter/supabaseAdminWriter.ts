@@ -74,7 +74,7 @@ import type {
   ServedEntityType,
   StoredCustomization
 } from '@openvaa/app-shared';
-import type { EntityType } from '@openvaa/data';
+import type { EntityType, Image } from '@openvaa/data';
 import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
 import type { ImportCommit, ImportRowVersion } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
@@ -398,7 +398,9 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
     page,
     filters,
     locale
-  }: ListContestantsOptions): Promise<ContestantAdminOutcome<{ page: ContestantListPage }>> {
+  }: ListContestantsOptions): Promise<
+    ContestantAdminOutcome<{ page: ContestantListPage; portraits: Record<string, Image> }>
+  > {
     const outcome = await invokeContestantAdmin(this, 'list', ContestantListPageSchema, {
       entity_type: tab,
       query: q ?? null,
@@ -406,7 +408,13 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
       page,
       locale
     });
-    return outcome.type === 'success' ? { type: 'success', page: outcome.result } : outcome;
+    if (outcome.type !== 'success') return outcome;
+    const portraits: Record<string, Image> = {};
+    for (const { id, image } of outcome.result.rows) {
+      const parsed = parseStoredImage(image, constants.PUBLIC_SUPABASE_URL);
+      if (parsed) portraits[id] = parsed;
+    }
+    return { type: 'success', page: outcome.result, portraits };
   }
 
   async listContestantIds({

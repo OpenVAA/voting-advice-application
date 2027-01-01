@@ -106,6 +106,7 @@ const ContestantListRowSchema = z.strictObject({
   last_name: z.string().nullable(),
   name: LocalizedStringSchema.nullable(),
   short_name: LocalizedStringSchema.nullable(),
+  image: StoredImageSchema.nullable(),
   confirmed: z.boolean(),
   external_id: z.string(),
   updated_at: z.string(),

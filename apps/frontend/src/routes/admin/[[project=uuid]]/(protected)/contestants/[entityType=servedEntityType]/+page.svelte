@@ -249,6 +249,7 @@ The project's candidates or its parties, searched, filtered and paged on the ser
           href: (params) => listHref(parseContestantListQuery(params, type))
         }}
         rows={listPage?.rows}
+        portraits={data.portraits}
         total={listPage?.total}
         totalText={t('adminApp.contestants.pager.total', { total: listPage?.total ?? 0 })}
         loadError={data.error ? t('adminApp.contestants.loadFailed') : undefined}

@@ -58,6 +58,7 @@ function row(overrides: Partial<ContestantListRow>): ContestantListRow {
     last_name: 'Listed',
     name: null,
     short_name: null,
+    image: null,
     confirmed: false,
     external_id: 'candidate-1',
     updated_at: '2026-12-01T00:00:00.000Z',
@@ -104,6 +105,18 @@ function cells(target: HTMLElement, rowIndex: number): Array<HTMLElement> {
 }
 
 describe('ContestantList', () => {
+  it("shows each row's picture beside its name: the image where there is one, else the initials", () => {
+    const other = '00000000-0000-4000-8000-000000000002';
+    const target = render('candidate', [row({}), row({ id: other, first_name: 'Beta' })], {
+      portraits: { [other]: { url: 'http://x/beta.png' } }
+    });
+    const [initials, image] = Array.from(target.querySelectorAll('[data-testid="admin-contestants-portrait"]'));
+    expect(initials.textContent?.trim()).toBe('AL');
+    expect(initials.querySelector('img')).toBeNull();
+    expect(image.querySelector('img')?.getAttribute('src')).toBe('http://x/beta.png');
+    for (const portrait of [initials, image]) expect(portrait.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('renders a captioned table with a column header per column and a row per contestant', () => {
     const target = render('candidate', [row({}), row({ id: '00000000-0000-4000-8000-000000000002', first_name: 'B' })]);
     const table = target.querySelector('table')!;
