@@ -6,7 +6,7 @@ The save bar of an Admin form or section: what is wrong or was done at its start
 
 Make it the last child of the form or section it acts for. With `sticky` it spans the page and stays in view at the bottom of the viewport exactly while that container is on screen. No ancestor up to the scrolling viewport may set `overflow` to anything other than `visible` or `clip`, or the bar sticks to that ancestor instead.
 
-- With `dirty` given, the bar is shown only when it has something to say: there is something to save, a save is running, or an outcome, errors or messages are there. Without it the bar is always shown.
+- With `dirty` given, leaving the page while there is something to save is asked about, and the bar is shown only when it has something to say: there is something to save, a save is running, or an outcome, errors or messages are there. Without it the bar is always shown.
 - `errors` are one line, which takes focus once per `errorsKey`: the error itself, or how many there are and a button that lists them, each a link to its field.
 - `messages` are above the row. Their height is capped and they scroll inside, so the bar never covers most of a phone screen.
 - The status is a live region by default, mounted before the first status. A caller that remounts the form, for example with `{#key}`, passes `statusLive={false}` and announces the status from an always-mounted live region outside the key.
@@ -20,6 +20,7 @@ Make it the last child of the form or section it acts for. With `sticky` it span
 - `submitId`: the id of Save.
 - `submitDescribedBy`: the id of an element describing Save in every state; the reason Save is disabled is named before it.
 - `dirty`: whether there is something to save.
+- `guardsLeave`: whether leaving the page with something to save is asked about by the Admin App's guard (`UnsavedWorkGuard`). Set it to `false` where the page asks itself. Default: `true`
 - `pending`: whether the save is running. Default: `false`
 - `submitDisabled`: whether Save is disabled. Default: `false`
 - `submitDisabledReason`: the sentence saying why Save is disabled, its tooltip while it is.
@@ -61,6 +62,8 @@ Make it the last child of the form or section it acts for. With `sticky` it span
 -->
 
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { registerUnsavedWork } from '#lib/admin/unsaved/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -77,6 +80,7 @@ Make it the last child of the form or section it acts for. With `sticky` it span
     submitId,
     submitDescribedBy,
     dirty,
+    guardsLeave = true,
     pending = false,
     submitDisabled = false,
     submitDisabledReason,
@@ -100,6 +104,15 @@ Make it the last child of the form or section it acts for. With `sticky` it span
 
   const { t } = getAppContext();
 
+  let element = $state<HTMLElement | undefined>();
+
+  onMount(() =>
+    registerUnsavedWork({
+      isDirty: () => guardsLeave && dirty === true && !pending,
+      keep: () => element?.querySelector<HTMLElement>('[data-form-save]')?.focus()
+    })
+  );
+
   const shown = $derived(dirty !== false || pending || errors.length > 0 || !!status || !!messages);
 
   /** What the bar says while there are no errors: the save in progress, a failed save, what is unsaved, or a save that went well. */
@@ -122,6 +135,7 @@ Make it the last child of the form or section it acts for. With `sticky` it span
 </script>
 
 <div
+  bind:this={element}
   {...concatClass(
     restProps,
     `flex flex-col ${shown ? '' : 'invisible'} ${
@@ -179,6 +193,7 @@ Make it the last child of the form or section it acts for. With `sticky` it span
         tooltipAlign="end"
         {onDisabledPress}
         onclick={submitType === 'button' ? onSubmit : undefined}
+        data-form-save
         data-testid={submitTestId} />
     </div>
   </div>

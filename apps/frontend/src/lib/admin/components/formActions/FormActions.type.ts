@@ -34,6 +34,10 @@ export type FormActionsProps = SvelteHTMLElements['div'] &
      */
     dirty?: boolean;
     /**
+     * Whether leaving the page with something to save is asked about by the Admin App's guard. Set it to `false` where the page asks itself. @default true
+     */
+    guardsLeave?: boolean;
+    /**
      * Whether the save is running: Save shows loading and Cancel is disabled. @default false
      */
     pending?: boolean;

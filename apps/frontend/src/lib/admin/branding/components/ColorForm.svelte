@@ -253,6 +253,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
   <FormActions
     submitLabel={t('adminApp.branding.colors.save')}
     {dirty}
+    guardsLeave={false}
     {pending}
     submitDisabled={blocked}
     submitDisabledReasonId={reasonId}

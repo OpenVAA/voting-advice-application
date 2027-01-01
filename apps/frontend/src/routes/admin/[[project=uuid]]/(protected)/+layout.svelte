@@ -12,6 +12,7 @@
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { ADMIN_GATE_VIEWS } from '#lib/admin/gates/adminGateViews.ts';
+  import { UnsavedWorkGuard } from '#lib/admin/unsaved/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -57,4 +58,5 @@
   <GateOutlet gate={data.gate} views={ADMIN_GATE_VIEWS}>
     {@render children?.()}
   </GateOutlet>
+  <UnsavedWorkGuard />
 {/if}

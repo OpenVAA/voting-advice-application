@@ -213,6 +213,7 @@ The font group of the branding editor: the font's name, its style, and where it 
   <FormActions
     submitLabel={t('adminApp.branding.font.save')}
     {dirty}
+    guardsLeave={false}
     {pending}
     submitDisabled={!!blockedReasonId}
     submitDisabledReasonId={blockedReasonId}

@@ -81,6 +81,25 @@ describe('FormActions', () => {
     await expectNoAxeViolations(target);
   });
 
+  it('tells the leave guard while there is something to save, unless a save runs or the page asks itself', async () => {
+    const { hasUnsavedWork, keepUnsavedWork } = await import('#lib/admin/unsaved/index.ts');
+    const { target, props } = await render({ dirty: false });
+    expect(hasUnsavedWork()).toBe(false);
+    props.dirty = true;
+    expect(hasUnsavedWork()).toBe(true);
+    keepUnsavedWork();
+    expect(document.activeElement).toBe(target.querySelector('[data-testid="save"]'));
+    props.pending = true;
+    expect(hasUnsavedWork()).toBe(false);
+    props.pending = false;
+    props.guardsLeave = false;
+    expect(hasUnsavedWork()).toBe(false);
+    props.guardsLeave = true;
+    expect(hasUnsavedWork()).toBe(true);
+    teardown.pop()!();
+    expect(hasUnsavedWork()).toBe(false);
+  });
+
   it('renders no Cancel without cancelHref or onCancel', async () => {
     const { target } = await render({});
     expect(byTestId(target, 'cancel')).toBeNull();

@@ -308,6 +308,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
     submitLabel={t('adminApp.branding.images.save', { slot: slotName })}
     form={formId}
     {dirty}
+    guardsLeave={false}
     {pending}
     submitDisabled={!!blockedReasonId}
     submitDisabledReasonId={blockedReasonId}

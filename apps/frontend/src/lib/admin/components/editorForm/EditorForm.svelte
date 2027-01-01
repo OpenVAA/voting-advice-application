@@ -225,6 +225,7 @@ The form in which one row of a collection is created or edited in the Admin App,
     submitId={saveId}
     pending={saving}
     dirty={saveable}
+    guardsLeave={false}
     {errors}
     errorsKey={answered}
     onCancel={() => leave(cancelHref)}
