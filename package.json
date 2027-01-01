@@ -67,6 +67,7 @@
     "test:e2e": "yarn assert:i18n-catalog-namespaces && yarn assert:a11y-scan-wiring && yarn assert:e2e-coverage-tags && scripts/stack-slot.sh exec playwright test -c ./tests/playwright.config.ts ./tests --grep-invert @probe",
     "test:e2e:voiceover": "PLAYWRIGHT_VOICEOVER=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/voiceover-$(date +%Y%m%d-%H%M%S) --no-db-reset --no-watch --project voiceover",
     "test:e2e:voiceover:setup": "node tests/scripts/voiceover-setup.mjs",
+    "test:e2e:voiceover:tools": "PLAYWRIGHT_VOICEOVER=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/voiceover-tools-$(date +%Y%m%d-%H%M%S) --no-db-reset --no-watch --project voiceover-tools",
     "test:e2e:voiceover:video": "PLAYWRIGHT_VOICEOVER=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/voiceover-video-$(date +%Y%m%d-%H%M%S) --no-db-reset --no-watch --project voiceover-video",
     "test:e2e:probes": "scripts/stack-slot.sh exec playwright test -c ./tests/playwright.config.ts --project=_probes",
     "test:e2e:deployed": "playwright test -c ./tests/playwright.deployed.config.ts",

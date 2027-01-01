@@ -1,7 +1,7 @@
 /**
  * voiceOver — driving the real VoiceOver screen reader from a Playwright test and asserting on what it speaks.
  *
- * Only for the `voiceover` and `voiceover-video` projects, which run on macOS in a headed WebKit with VoiceOver set up by `yarn test:e2e:voiceover:setup`. VoiceOver's own speech is matched loosely, by a pattern over the whole log, because its verbosity and punctuation differ between macOS releases; focus is asserted through Playwright, which is exact.
+ * Only for the `voiceover`, `voiceover-video` and `voiceover-tools` projects, which run on macOS in a headed WebKit with VoiceOver set up by `yarn test:e2e:voiceover:setup`. VoiceOver's own speech is matched loosely, by a pattern over the whole log, because its verbosity and punctuation differ between macOS releases; focus is asserted through Playwright, which is exact.
  */
 
 import { macOSActivateId } from '@guidepup/guidepup';

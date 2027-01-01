@@ -861,17 +861,24 @@ jobs:
         working-directory: apps/supabase
         run: supabase stop
 
-  # WebKit evidence for the video player. The `perm-question-video-webkit` project runs the
-  # `perm-question-video` spec in Desktop Safari on a dataset its own setup seeds, and is declared only
-  # when PLAYWRIGHT_WEBKIT is set, because WebKit cannot be installed in every development environment;
-  # `yarn playwright install --with-deps` provides it here. Blocking. It runs on every event this
-  # workflow runs on, `ci-evidence/**` pushes included. `infra/scripts/main-e2e-workflow.test.ts` fails
-  # if this job stops running the project or stops blocking, and `scripts/assert-video-webkit-wiring.mjs`,
-  # a link of `lint:check`, fails if the project loses its gate.
-  e2e-video-webkit:
+  # The engines of Safari and Firefox, one project a run, each on a dataset its own setup seeds: the
+  # `perm-question-video` spec in WebKit, which is the evidence for the video player's autoplay and
+  # waiting paths, and the specs of `perm-org-matching` (the voter's results, answers, bookmarks and
+  # comparison) in both. `e2e-tests` runs the same specs in Chromium. The projects are declared only
+  # when PLAYWRIGHT_OTHER_BROWSERS is set, because WebKit cannot be installed in every development
+  # environment; `yarn playwright install --with-deps` provides the browsers here. Blocking. It runs on
+  # every event this workflow runs on, `ci-evidence/**` pushes included.
+  # `infra/scripts/main-e2e-workflow.test.ts` fails if this job stops running a project or stops
+  # blocking, and `scripts/assert-video-webkit-wiring.mjs`, a link of `lint:check`, fails if a project
+  # loses its gate.
+  e2e-other-browsers:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 10 min 11 s with 41 tests.
-    timeout-minutes: 20
+    # Slowest observed CI run of the WebKit video project 10 min 11 s with 41 tests.
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [perm-question-video-webkit, perm-org-matching-webkit, perm-org-matching-firefox]
 
     steps:
       # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
@@ -918,17 +925,17 @@ jobs:
       - name: "Write the local Supabase keys into .env"
         run: tests/scripts/ci-write-local-keys.sh
 
-      # The same wrapper and flags as `e2e-tests`, restricted to the WebKit video project; Playwright
+      # The same wrapper and flags as `e2e-tests`, restricted to one project; Playwright
       # runs its setup and teardown projects with it. `--no-restore`: the job's last step stops the stack.
-      - name: "Run the WebKit video tests (blocking)"
-        run: PLAYWRIGHT_WEBKIT=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-video-webkit --no-db-reset --no-watch --project perm-question-video-webkit --no-restore
+      - name: "Run the project's tests (blocking)"
+        run: PLAYWRIGHT_OTHER_BROWSERS=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-${{ matrix.project }} --no-db-reset --no-watch --project ${{ matrix.project }} --no-restore
 
-      - name: "Upload the WebKit video run directory"
+      - name: "Upload the run directory"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: e2e-run-video-webkit
-          path: tests/e2e-runs/ci-video-webkit/
+          name: e2e-run-${{ matrix.project }}
+          path: tests/e2e-runs/ci-${{ matrix.project }}/
           retention-days: 30
 
       - name: "Stop Supabase"
