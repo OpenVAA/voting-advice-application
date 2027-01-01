@@ -160,7 +160,9 @@ export function fakeContestantContext<TBox extends Partial<FakeBox>, TMembers ex
       if (box.current.actAs) return { type: 'failure' };
       return prepareDataWriter().dismissNotice(id);
     },
-    track: () => undefined
+    track: () => undefined,
+    // A flow that leads nowhere: the view controller's browser side has its own tests.
+    flow: { forward: undefined } as ContestantContext['flow']
   } satisfies Partial<ContestantContext>;
   const own = members?.(box) ?? {};
   // Descriptors rather than a spread, so that the test's getters stay getters. `defineProperties` types its result as its target alone.

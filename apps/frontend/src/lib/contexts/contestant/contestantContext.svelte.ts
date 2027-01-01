@@ -22,6 +22,7 @@ import {
 import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
 import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
 import { isNameEditable, isRequiredNameMissing } from '#lib/contestant/utils/nameRule.ts';
+import { ContestantFlow } from '#lib/contestantFlow/contestantFlow.svelte.ts';
 import { localizeHref } from '#lib/i18n/routing.ts';
 import { contestantHomeRoute } from '#lib/routes/index.ts';
 import { invalidate } from '$app/navigation';
@@ -346,6 +347,9 @@ export class ContestantContextProvider implements ContestantContext {
   });
 
   #taskState = $derived(taskStateOf(this.#taskStateInput));
+
+  // Reads `appSettings`, `entryFlow` and `taskState` through this instance's accessors, inside its own tracking scopes.
+  #flow = new ContestantFlow(this);
 
   ////////////////////////////////////////////////////////////
   // Inherited appContext members (declared for `implements ContestantContext`; INSTALLED via `Object.assign(this, this.#appContext)` in the constructor from the own-enumerable AppContextProvider instance). Definite-assignment `!`.
@@ -755,6 +759,9 @@ export class ContestantContextProvider implements ContestantContext {
   }
   taskStateWith(overrides: TaskStateOverrides): TaskState {
     return taskStateOf({ ...this.#taskStateInput, ...overrides });
+  }
+  get flow() {
+    return this.#flow;
   }
   get questionBlocks() {
     return this.#questionBlocks;

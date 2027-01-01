@@ -21,7 +21,6 @@
   import { Layout, MaintenancePage } from '#layouts/main/index.ts';
   import { Alert } from '#lib/components/alert/index.ts';
   import { Notification } from '#lib/components/notification/index.ts';
-  import { ContestantFlow } from '#lib/contestantFlow/contestantFlow.svelte.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { initContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -50,10 +49,10 @@
   const contestantCtx = initContestantContext();
   appType.set('contestant');
 
-  const flow = new ContestantFlow(contestantCtx);
   // The one forward the server cannot decide: an entry screen whose held code or link request is gone.
   $effect(() => {
-    if (flow.forward) void flow.go(flow.forward, { replace: true });
+    const { forward } = contestantCtx.flow;
+    if (forward) void contestantCtx.flow.go(forward, { replace: true });
   });
 
   // The session's load does not run again on a link, so `isAuthenticated` can stay true after the session has gone. The gate sends a live session away from an entry route, so a request that reaches one found no session.

@@ -18,6 +18,7 @@ import type { EntryFlow, EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } fro
 import type { ActAsState } from '#lib/auth/index.ts';
 import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
 import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
+import type { ContestantFlow } from '#lib/contestantFlow/contestantFlow.svelte.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
 import type { QuestionBlocks } from '../utils/questionBlocks';
@@ -263,6 +264,12 @@ export type ContestantContext = AppContext &
      * @returns A fresh state.
      */
     taskStateWith: (overrides: TaskStateOverrides) => TaskState;
+    /**
+     * The browser's side of the app's view controller: what the address asks for, what is shown for it, what is open and the next step, with a port for a program that drives the app.
+     *
+     * A stable reference whose members are reactive: read them as `contestantCtx.flow.X` inside the tracking scope.
+     */
+    readonly flow: ContestantFlow;
   };
 
 /**

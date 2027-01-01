@@ -33,10 +33,13 @@ export type ContestantFlowDescription = {
   next?: Intent;
 };
 
-export class ContestantFlow {
-  #ctx: ContestantContext;
+/** What the flow reads of the contestant context. */
+type FlowContext = Pick<ContestantContext, 'appSettings' | 'entryFlow' | 'taskState'>;
 
-  constructor(ctx: ContestantContext) {
+export class ContestantFlow {
+  #ctx: FlowContext;
+
+  constructor(ctx: FlowContext) {
     this.#ctx = ctx;
     if (browser && dev) Object.assign(window, { __contestantFlow: this.port });
   }

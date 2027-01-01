@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { taskStateOf } from '#contestant/tasks/index.ts';
 import { availability, explain, resolve, suggest } from './controller';
 import { ENTITY_VIEWS, ENTRY_VIEWS, OPEN_VIEWS, USER_VIEWS } from './views';
-import type { TaskState } from '#contestant/tasks/index.ts';
+import type { TaskState, TaskStateInput } from '#contestant/tasks/index.ts';
 import type { ContestantFacts, EntityFacts } from './facts';
 import type { AskableView, EntityRef, Intent } from './views';
 
@@ -342,5 +343,37 @@ describe('availability, the next step and the reasons', () => {
   it('gives a reason for every resolution that is not the asked view', () => {
     expect(explain(resolve(visitor, { view: 'home' }))).toMatch(/signed-in/);
     expect(explain(resolve(visitor, { view: 'login' }))).toBeUndefined();
+  });
+});
+
+describe('the task state and the controller', () => {
+  const FACTS: TaskStateInput = {
+    entityKnown: true,
+    hasNomination: true,
+    nominationEntryOffered: false,
+    questionsReady: true,
+    unansweredRequiredInfoCount: 0,
+    requiredNameMissing: false,
+    opinionCount: 2,
+    unansweredOpinionCount: 0,
+    firstUnansweredOpinionId: undefined
+  };
+
+  it('close the same items of the menu', () => {
+    for (const hasNomination of [true, false])
+      for (const unansweredOpinionCount of [0, 1]) {
+        const state = taskStateOf({ ...FACTS, hasNomination, unansweredOpinionCount });
+        const open = availability(user([A], read(A, { hasNomination, previewOpen: state.previewOpen })), A, [
+          'profile',
+          'questions',
+          'preview'
+        ]);
+        const blocked = state.tasks.filter((task) => task.status === 'blocked').map((task) => task.id);
+        expect(open.map(({ available }) => !available)).toEqual([
+          blocked.includes('profile'),
+          blocked.includes('questions'),
+          !state.previewOpen
+        ]);
+      }
   });
 });

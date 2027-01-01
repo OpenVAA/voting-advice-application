@@ -15,7 +15,7 @@ The controller comes first in each app, then its Commands: a move is a Command, 
 ## Phases
 
 - [x] **Phase 370: Shared Ground** — the pieces both controllers use, and the rules the two threads next to this one change
-- [ ] **Phase 371: Contestant App Controller** — one controller decides who is shown which view; the loads ask it
+- [x] **Phase 371: Contestant App Controller** — one controller decides who is shown which view; the loads ask it
 - [ ] **Phase 372: Contestant App Commands, Complete** — every act of the app is a Command, moves included, and a program can read and drive it
 - [ ] **Phase 373: Voter App Controller** — the conditions of every voter view in one place, the pages still drawn by their routes
 - [ ] **Phase 374: Selection out of the Address** — elections and constituencies kept for the visit, old links honoured, a shared link outside the receiver's selection explained
