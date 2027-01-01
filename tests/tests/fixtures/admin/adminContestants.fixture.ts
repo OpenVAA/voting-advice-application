@@ -61,7 +61,6 @@ import {
   IDENTITY_MATCH_VALUE,
   IDENTITY_PLACEHOLDER_EMAIL,
   IDENTITY_PROVIDER,
-  LIST_TAB_INDEX,
   LIST_TEST_IDS,
   ORGANIZATION,
   OTHER_PROJECT_ID,
@@ -489,10 +488,10 @@ export function createAdminContestantsList(page: Page) {
       await expect(page.getByTestId(LIST_TEST_IDS.total)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
-    /** Activate the tab of an entity type and wait until the address names it. */
-    async tab(type: keyof typeof LIST_TAB_INDEX): Promise<void> {
-      await page.getByTestId(LIST_TEST_IDS.tabs).getByTestId(`tab-${LIST_TAB_INDEX[type]}`).click();
-      await this.expectUrl({ tab: type === 'candidate' ? null : type });
+    /** Open the list of an entity type, by its own address, and wait until the address names it. */
+    async openList(type: 'candidate' | 'organization'): Promise<void> {
+      await this.open({ tab: type });
+      await this.expectUrl({ tab: type });
     },
 
     /** Search for the text and wait until the address holds it. */
@@ -610,13 +609,15 @@ export function createAdminContestantsList(page: Page) {
     },
 
     /**
-     * Wait until the address is the list's and its search parameters match: a string or pattern for a parameter that must hold one, `null` for one that must be absent. Parameters not named are not read.
+     * Wait until the address is a list's and its search parameters match: a string or pattern for a parameter that must hold one, `null` for one that must be absent. `tab` names the list the path must be of, the candidates' for `null`; without it either list will do. Parameters not named are not read.
      */
-    async expectUrl(params: Record<string, string | RegExp | null>): Promise<void> {
-      const path = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+    async expectUrl({ tab, ...params }: Record<string, string | RegExp | null>): Promise<void> {
+      const base = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+      const types = tab === undefined ? ['candidate', 'organization'] : [tab ?? 'candidate'];
       await expect(page).toHaveURL(
         (url) =>
-          url.pathname === path &&
+          types.some((type) => url.pathname === `${base}/${type}`) &&
+          url.searchParams.get('tab') === null &&
           Object.entries(params).every(([key, expected]) => {
             const actual = url.searchParams.get(key);
             if (expected === null) return actual === null;
@@ -642,13 +643,13 @@ const FILTER_TEST_IDS: Record<ContestantListFilter, string> = {
 };
 
 /**
- * The address of the contestant list with the given search parameters.
+ * The address of a contestant list with the given search parameters.
  *
- * @param params - The search parameters, written as the list writes them.
+ * @param params - The search parameters, written as the list writes them. `tab` names the list, the candidates' without it, and is part of the path.
  */
-export function contestantListAddress(params: Record<string, string> = {}): string {
+export function contestantListAddress({ tab = 'candidate', ...params }: Record<string, string> = {}): string {
   const search = new URLSearchParams(params).toString();
-  const path = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+  const path = `${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}/${tab}`;
   return search ? `${path}?${search}` : path;
 }
 

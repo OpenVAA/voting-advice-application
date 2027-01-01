@@ -51,7 +51,7 @@ The mails to many contestants, the newest first: drafts, those being sent and th
 {/snippet}
 
 {#snippet toCell({ entity_type }: MailingSummary)}
-  {t(`adminApp.contestants.tabs.${entity_type}`)}
+  {t(`adminApp.contestants.lists.${entity_type}.title`)}
 {/snippet}
 
 {#snippet stateCell({ status, counts }: MailingSummary)}

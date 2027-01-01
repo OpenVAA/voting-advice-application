@@ -333,11 +333,16 @@
       "noHistory": "Der er ikke registreret nogen administratorhandlinger.",
       "noInvitations": "Ingen invitationer."
     },
-    "tabs": {
-      "candidate": "Kandidater",
-      "label": "Kandidattype",
-      "organization": "Partier"
-    },
-    "title": "Kandidater"
+    "title": "Kandidater",
+    "lists": {
+      "candidate": {
+        "title": "Kandidater",
+        "intro": "Find en kandidat, se kontoens status, og hjælp kandidaten med at logge ind."
+      },
+      "organization": {
+        "title": "Partier",
+        "intro": "Find et parti, se kontoens status, og hjælp partiets brugere med at logge ind."
+      }
+    }
   }
 }

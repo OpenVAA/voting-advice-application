@@ -333,11 +333,16 @@
       "noHistory": "Et goufe keng Administrateursaktioune registréiert.",
       "noInvitations": "Keng Invitatiounen."
     },
-    "tabs": {
-      "candidate": "Kandidaten",
-      "label": "Kandidatentyp",
-      "organization": "Parteien"
-    },
-    "title": "Kandidaten"
+    "title": "Kandidaten",
+    "lists": {
+      "candidate": {
+        "title": "Kandidaten",
+        "intro": "Fannt e Kandidat, kuckt den Zoustand vu sengem Kont an hëlleft him beim Aloggen."
+      },
+      "organization": {
+        "title": "Parteien",
+        "intro": "Fannt eng Partei, kuckt den Zoustand vun hirem Kont an hëlleft hire Benotzer beim Aloggen."
+      }
+    }
   }
 }

@@ -53,10 +53,10 @@ The frame of every protected Admin page: a link back at the start, then the titl
   const { t, getRoute } = getAppContext();
   const { setRouteTitle } = getLayoutContext();
 
-  const titleIcon = $derived(icon === undefined ? pageIcon(page.route?.id) : icon);
+  const titleIcon = $derived(icon === undefined ? pageIcon(page.route?.id, page.params) : icon);
   const above = $derived.by(() => {
     if (back !== undefined) return back;
-    const found = pageAbove(page.route?.id);
+    const found = pageAbove(page.route?.id, page.params);
     return found && { href: getRoute.current(found.route), label: t(found.titleKey), testId: 'admin-page-back' };
   });
   const hasWordedTool = $derived(!!tools?.some(({ worded }) => worded));

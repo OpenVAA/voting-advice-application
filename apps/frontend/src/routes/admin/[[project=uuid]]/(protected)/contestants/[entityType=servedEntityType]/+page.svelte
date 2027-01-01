@@ -2,16 +2,15 @@
 
 # Admin contestant list
 
-The project's candidates and parties, one tab each, searched, filtered and paged on the server.
+The project's candidates or its parties, searched, filtered and paged on the server.
 
-- The URL holds the tab, the search, the filters and the page, so a view can be reloaded, bookmarked and shared, and every change is a navigation the server load answers.
+- The path names the type and the URL's search holds the search, the filters and the page, so a view can be reloaded, bookmarked and shared, and every change is a navigation the server load answers.
 - The search and the filters are one GET form, which works without JavaScript. A new search or filter starts at the first page.
-- A tab change keeps the search and the filters and starts at the first page.
 - The constituency filter offers the constituencies of the chosen election, or every one when no election is chosen.
 - Send a link, on a contestant's row, opens a dialog that sends or copies a password reset or a sign-in link.
 - The ticked contestants, or every one the search matches, can be written a mail, given registration codes or have their invitations announced, the last two in a project that allows those ways of registering.
-- Import and Export move all candidates and parties, with alliances and factions, whichever tab is open.
-- Add opens the form for a new contestant of the tab's type. After a contestant was deleted, the page says so.
+- Import and Export move all candidates and parties, with alliances and factions, whichever list is open. For whoever may confirm nominations, a tool leads to the comparison with the official list.
+- Add opens the form for a new contestant of the list's type. After a contestant was deleted, the page says so.
 - An empty list says that there are no contestants of the type yet; a search or filter that finds nothing says that nothing matches; a page past the last links to the first; a list that could not be read says so.
 -->
 
@@ -30,18 +29,18 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   import { ACCOUNT_STATE_KEYS, LAST_SIGN_IN_KEYS, UNANSWERED_KEYS } from '#lib/admin/contestants/labels.ts';
   import {
     contestantListPageCount,
+    contestantListSearch,
     parseContestantListQuery,
     serializeContestantListQuery
   } from '#lib/admin/contestants/listQuery.ts';
   import { ENTITY_TRANSFER } from '#lib/admin/entities/entityTransfer.ts';
   import { listHref as hrefOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
-  import { goto, refreshAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
-  import type { ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
+  import type { ContestantListRow } from '@openvaa/app-shared';
   import type { FilterField } from '#lib/admin/components/filterBar/index.ts';
   import type { ContestantListQuery } from '#lib/admin/contestants/listQuery.ts';
   import type { TranslationKey } from '#types/index.ts';
@@ -60,22 +59,14 @@ The project's candidates and parties, one tab each, searched, filtered and paged
     if (takeOutcome() === 'deleted') status = { text: t('adminApp.entities.contestantDeleted') };
   });
 
-  const uid = $props.id();
-  const tabsId = `${uid}-tabs`;
-
-  type TypeTab = { id: ServedEntityType; label: string };
-  const tabs = $derived<Array<TypeTab>>([
-    { id: 'candidate', label: t('adminApp.contestants.tabs.candidate') },
-    { id: 'organization', label: t('adminApp.contestants.tabs.organization') }
-  ]);
-  const activeTab = $derived(tabs.find((tab) => tab.id === data.query.tab) ?? tabs[0]);
-  const panel = $derived(tabPanelAttributes(tabsId, tabs, data.query.tab));
+  const type = $derived(data.query.tab);
+  const title = $derived(t(`adminApp.contestants.lists.${type}.title`));
 
   const listPage = $derived(data.page);
   const pageCount = $derived(listPage ? contestantListPageCount(listPage.total) : 1);
   const columns = $derived(
     listPage
-      ? contestantColumns(data.query.tab, {
+      ? contestantColumns(type, {
           elections: listPage.elections,
           electionFilter: data.query.filters.election
         })
@@ -165,7 +156,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
             .filter(({ election_ids }) => !election || election_ids.includes(election))
             .map(({ id, name }) => ({ value: id, label: translate(name, ctx.locale) }))
       },
-      ...(data.query.tab === 'candidate'
+      ...(type === 'candidate'
         ? [
             {
               type: 'select' as const,
@@ -182,14 +173,14 @@ The project's candidates and parties, one tab each, searched, filtered and paged
     ];
   });
 
-  const modes = $derived(invitationModes(ctx.appSettings, data.query.tab));
+  const modes = $derived(invitationModes(ctx.appSettings, type));
   const selection = createRowSelection<ContestantListRow>({
     rows: () => listPage?.rows ?? [],
     rowId: ({ id }) => id,
-    queryKey: () => page.url.search,
+    queryKey: () => `${type}${page.url.search}`,
     label: (row) =>
       t('adminApp.invitations.bulk.selectRow', {
-        name: contestantRowName(data.query.tab, row, ctx.locale, t('adminApp.contestants.noName'))
+        name: contestantRowName(type, row, ctx.locale, t('adminApp.contestants.noName'))
       }),
     selectAllLabel: () => t('adminApp.invitations.bulk.selectPage')
   });
@@ -202,11 +193,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
   /** The address of the list for `query`. */
   function listHref(query: ContestantListQuery): string {
-    return hrefOf(page.url.pathname, serializeContestantListQuery(query));
-  }
-
-  function handleTabChange(tab: TypeTab): void {
-    goto(listHref({ ...data.query, tab: tab.id, page: 1 }), { reset: false });
+    return hrefOf(page.url.pathname, contestantListSearch(query));
   }
 
   // The page's tools: export and import, and for whoever may confirm nominations the comparison with the official list.
@@ -227,47 +214,39 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
 {#snippet bulk()}
   <ContestantBulkActions
-    type={data.query.tab}
+    {type}
     {selection}
-    query={page.url.search}
+    query={serializeContestantListQuery(data.query)}
     total={listPage?.total ?? 0}
     {modes}
     onDone={handleBulkDone} />
 {/snippet}
 
-<AdminPage title={t('adminApp.contestants.title')} tools={listPage ? pageTools : undefined}>
+<AdminPage {title} tools={listPage ? pageTools : undefined}>
   {#snippet ingress()}
-    <p>{t('adminApp.contestants.intro')}</p>
+    <p>{t(`adminApp.contestants.lists.${type}.intro`)}</p>
   {/snippet}
   {#snippet actions()}
     {#if listPage}
       <Button
-        href={getRoute.current({ route: 'AdminAppContestantNew', entityType: data.query.tab })}
+        href={getRoute.current({ route: 'AdminAppContestantNew', entityType: type })}
         variant="main"
         icon="add"
         class="w-auto"
-        text={t(`adminApp.entities.${data.query.tab}s.newTitle`)}
+        text={t(`adminApp.entities.${type}s.newTitle`)}
         data-testid="admin-contestants-add" />
     {/if}
   {/snippet}
 
   <div class="gap-md flex w-full flex-col">
     <StatusBanner tone="success" message={status.text} dismissKey={status} data-testid="admin-contestants-status" />
-    <Tabs
-      id={tabsId}
-      {tabs}
-      activeTab={data.query.tab}
-      onChange={handleTabChange}
-      aria-label={t('adminApp.contestants.tabs.label')}
-      data-testid="admin-contestants-tabs" />
-
-    <div {...panel}>
+    <div>
       <ContestantList
-        type={data.query.tab}
+        {type}
         filters={{
           fields: filterFields,
-          kept: { tab: data.query.tab },
-          href: (params) => listHref(parseContestantListQuery(params))
+          kept: {},
+          href: (params) => listHref(parseContestantListQuery(params, type))
         }}
         rows={listPage?.rows}
         total={listPage?.total}
@@ -277,7 +256,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         onLinkSent={(text) => (status = { text })}
         selection={selection.table}
         {bulk}
-        caption={activeTab.label}
+        caption={title}
         pagination={{
           page: data.query.page,
           pageCount,

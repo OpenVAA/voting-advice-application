@@ -173,7 +173,6 @@ export function fullNameOf(candidate: ReservedCandidate): string {
 
 /** The data-testids of the Admin App's contestant list, which only this spec and its fixture read. */
 export const LIST_TEST_IDS = Object.freeze({
-  tabs: 'admin-contestants-tabs',
   table: 'admin-contestants-table',
   scrollRegion: 'admin-contestants-scroll-region',
   row: 'admin-contestants-row',
@@ -211,9 +210,6 @@ export type ContestantFieldColumn = 'state' | 'confirmed' | 'email' | 'identifie
 export function fieldCellTestId(column: ContestantFieldColumn): string {
   return `admin-contestants-cell-${column}`;
 }
-
-/** The index of each served entity type's tab on the list, which the tab strip's own test ids name. */
-export const LIST_TAB_INDEX = Object.freeze({ candidate: 0, organization: 1 });
 
 /** The data-testids of the Admin App's contestant page, which only this spec and its fixture read. */
 export const PAGE_TEST_IDS = Object.freeze({

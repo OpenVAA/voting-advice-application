@@ -14,7 +14,6 @@ The form a candidate or a party is created with, its first nomination and an inv
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { CopyableValue } from '#lib/admin/contestants/components/index.ts';
   import { invitationModes } from '#lib/admin/contestants/invitationModes.ts';
-  import { contestantListHref } from '#lib/admin/contestants/listQuery.ts';
   import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
   import { NominationFields } from '#lib/admin/nominations/components/index.ts';
   import { draftOf, missingFields, nominationInput } from '#lib/admin/nominations/nominationDraft.ts';
@@ -39,7 +38,7 @@ The form a candidate or a party is created with, its first nomination and an inv
   const emailId = `${uid}-invitation-email`;
   const codeId = `${uid}-code`;
 
-  const listHref = $derived(contestantListHref(getRoute.current('AdminAppContestants'), params.entityType));
+  const listHref = $derived(getRoute.current({ route: 'AdminAppContestantList', entityType: params.entityType }));
   const modes = $derived(invitationModes(ctx.appSettings, params.entityType));
 
   let draft = $state.raw(draftOf());

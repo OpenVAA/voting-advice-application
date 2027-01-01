@@ -21,6 +21,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
 -->
 
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
@@ -55,9 +56,9 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   import type { ActionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import type { CommandFormOptions } from '#lib/commands/index.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { PageData } from './$types';
+  import type { PageProps } from './$types';
 
-  let { data }: { data: PageData } = $props();
+  let { data, params }: PageProps = $props();
 
   // `t`, `getRoute` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
@@ -122,9 +123,11 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   let confirmDialog: ConfirmDialog | undefined = $state();
 
   /** The contestant list the page was opened from, with its search, filters and page, or the list's first page when it was opened from anywhere else. */
-  let backHref = $state(getRoute.current('AdminAppContestants'));
+  let backHref = $state(
+    untrack(() => getRoute.current({ route: 'AdminAppContestantList', entityType: params.entityType }))
+  );
   afterNavigate(({ from }) => {
-    if (from?.route.id === ROUTE.AdminAppContestants) backHref = from.url.pathname + from.url.search;
+    if (from?.route.id === ROUTE.AdminAppContestantList) backHref = from.url.pathname + from.url.search;
   });
 
   /** The Pending tasks queue narrowed to the request of a nomination's parent. */

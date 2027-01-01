@@ -1,7 +1,7 @@
 import { ROUTE } from '#lib/routes/index.ts';
 import type { FeatureKeyword, GrantPermission, PlanFeature } from '@openvaa/app-shared';
 import type { IconName } from '#lib/components/icon/index.ts';
-import type { Route } from '#lib/routes/index.ts';
+import type { Route, RouteOptions } from '#lib/routes/index.ts';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -42,6 +42,8 @@ export type AdminPageGroup = (typeof ADMIN_PAGE_GROUPS)[number];
 /** A page of one of the Admin App's features. */
 export type AdminFeaturePage = {
   route: Route;
+  /** The route's params that tell the page from another of the same route. */
+  params?: Readonly<Record<string, string>>;
   titleKey: TranslationKey;
   icon: IconName;
   group: AdminPageGroup;
@@ -89,9 +91,18 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
     permission: 'project.edit_entities'
   },
   {
-    route: 'AdminAppContestants',
-    titleKey: 'adminApp.contestants.title',
+    route: 'AdminAppContestantList',
+    params: { entityType: 'candidate' },
+    titleKey: 'adminApp.contestants.lists.candidate.title',
     icon: 'candidates',
+    group: 'contestants',
+    permission: 'project.edit_entities'
+  },
+  {
+    route: 'AdminAppContestantList',
+    params: { entityType: 'organization' },
+    titleKey: 'adminApp.contestants.lists.organization.title',
+    icon: 'organization',
     group: 'contestants',
     permission: 'project.edit_entities'
   },
@@ -212,16 +223,29 @@ export function pagePermission(route: Route): GrantPermission {
 }
 
 /**
+ * The address of a page of `ADMIN_FEATURE_PAGES`, as `getRoute` and `buildRoute` take it.
+ * @param page - The page.
+ */
+export function pageRoute({ route, params }: Pick<AdminFeaturePage, 'route' | 'params'>): RouteOptions {
+  return params ? { route, ...params } : route;
+}
+
+/**
  * The section a page of the Admin App belongs to.
  * @param routeId - The page's route id, as `page.route.id` gives it.
+ * @param params - The page's params, as `page.params` gives them, which tell apart the sections of one route.
  * @returns The entry of `ADMIN_FEATURE_PAGES` whose route the page is or stands below; `undefined` for a page of no section.
  */
-export function pageSection(routeId: string | null | undefined): AdminFeaturePage | undefined {
+export function pageSection(
+  routeId: string | null | undefined,
+  params: Record<string, string | undefined> = {}
+): AdminFeaturePage | undefined {
   if (!routeId) return undefined;
   let found: AdminFeaturePage | undefined;
   for (const candidate of ADMIN_FEATURE_PAGES) {
     const root = ROUTE[candidate.route];
     if (routeId !== root && !routeId.startsWith(`${root}/`)) continue;
+    if (Object.entries(candidate.params ?? {}).some(([name, value]) => params[name] !== value)) continue;
     if (!found || root.length > ROUTE[found.route].length) found = candidate;
   }
   return found;
@@ -230,23 +254,31 @@ export function pageSection(routeId: string | null | undefined): AdminFeaturePag
 /**
  * The icon of the section a page of the Admin App belongs to.
  * @param routeId - The page's route id, as `page.route.id` gives it.
+ * @param params - The page's params.
  * @returns The `icon` of the page's section; `undefined` for a page of no section.
  */
-export function pageIcon(routeId: string | null | undefined): IconName | undefined {
-  return pageSection(routeId)?.icon;
+export function pageIcon(
+  routeId: string | null | undefined,
+  params?: Record<string, string | undefined>
+): IconName | undefined {
+  return pageSection(routeId, params)?.icon;
 }
 
 /**
  * The page above a page of the Admin App.
  * @param routeId - The page's route id, as `page.route.id` gives it.
+ * @param params - The page's params.
  * @returns Home for a section's own page, the section for a page below it; `undefined` for a page of no section.
  */
-export function pageAbove(routeId: string | null | undefined): { route: Route; titleKey: TranslationKey } | undefined {
-  const section = pageSection(routeId);
+export function pageAbove(
+  routeId: string | null | undefined,
+  params?: Record<string, string | undefined>
+): { route: RouteOptions; titleKey: TranslationKey } | undefined {
+  const section = pageSection(routeId, params);
   if (!section) return undefined;
   return routeId === ROUTE[section.route]
     ? { route: 'AdminAppHome', titleKey: 'adminApp.common.home' }
-    : { route: section.route, titleKey: section.titleKey };
+    : { route: pageRoute(section), titleKey: section.titleKey };
 }
 
 /**

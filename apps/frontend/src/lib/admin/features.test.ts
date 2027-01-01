@@ -13,8 +13,8 @@ describe('pagePermission', () => {
   });
 
   it.each([
-    [CONTESTANTS.candidate, 'AdminAppContestants'],
-    [CONTESTANTS.organization, 'AdminAppContestants'],
+    [CONTESTANTS.candidate, 'AdminAppContestantList'],
+    [CONTESTANTS.organization, 'AdminAppContestantList'],
     [ALLIANCES, 'AdminAppAlliances'],
     [FACTIONS, 'AdminAppFactions'],
     [ELECTIONS, 'AdminAppElections'],
@@ -34,7 +34,7 @@ describe('pageIcon', () => {
   });
 
   it('takes the nearest section where one section stands below another', () => {
-    for (const { route, icon } of ADMIN_FEATURE_PAGES) expect(pageIcon(ROUTE[route])).toBe(icon);
+    for (const { route, params, icon } of ADMIN_FEATURE_PAGES) expect(pageIcon(ROUTE[route], params)).toBe(icon);
   });
 
   it('is undefined for a page of no section, and without a route', () => {
@@ -50,5 +50,16 @@ describe('pageIcon', () => {
       titleKey: 'adminApp.questions.title'
     });
     expect(pageAbove(ROUTE.AdminAppHome)).toBeUndefined();
+  });
+
+  it('tells the sections of one route apart by their params', () => {
+    const params = { entityType: 'organization', entityId: 'x' };
+    expect(pageIcon(ROUTE.AdminAppContestant, params)).toBe('organization');
+    expect(pageAbove(ROUTE.AdminAppContestant, params)).toEqual({
+      route: { route: 'AdminAppContestantList', entityType: 'organization' },
+      titleKey: 'adminApp.contestants.lists.organization.title'
+    });
+    expect(pageAbove(ROUTE.AdminAppContestantList, params)?.route).toBe('AdminAppHome');
+    expect(pageIcon(ROUTE.AdminAppContestantList)).toBeUndefined();
   });
 });

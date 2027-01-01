@@ -333,11 +333,16 @@
       "noHistory": "Aucune action d’administrateur n’a été enregistrée.",
       "noInvitations": "Aucune invitation."
     },
-    "tabs": {
-      "candidate": "Candidats",
-      "label": "Type de candidat",
-      "organization": "Partis"
-    },
-    "title": "Candidats"
+    "title": "Candidats",
+    "lists": {
+      "candidate": {
+        "title": "Candidats",
+        "intro": "Trouvez un candidat, voyez l’état de son compte et aidez-le à se connecter."
+      },
+      "organization": {
+        "title": "Partis",
+        "intro": "Trouvez un parti, voyez l’état de son compte et aidez ses utilisateurs à se connecter."
+      }
+    }
   }
 }

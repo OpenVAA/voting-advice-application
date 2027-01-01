@@ -333,11 +333,16 @@
       "noHistory": "No administrator actions have been recorded.",
       "noInvitations": "No invitations."
     },
-    "tabs": {
-      "candidate": "Candidates",
-      "label": "Contestant type",
-      "organization": "Parties"
-    },
-    "title": "Contestants"
+    "title": "Contestants",
+    "lists": {
+      "candidate": {
+        "title": "Candidates",
+        "intro": "Find a candidate, see the state of their account and help them sign in."
+      },
+      "organization": {
+        "title": "Parties",
+        "intro": "Find a party, see the state of its account and help its people sign in."
+      }
+    }
   }
 }

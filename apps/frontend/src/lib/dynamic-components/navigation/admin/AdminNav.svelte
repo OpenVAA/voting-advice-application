@@ -24,7 +24,7 @@
 
 <script lang="ts">
   import { nav, ProjectSelection } from 'virtual:openvaa/admin-extension-nav';
-  import { getOfferedPageGroups } from '#lib/admin/features.ts';
+  import { getOfferedPageGroups, pageRoute } from '#lib/admin/features.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { pageProjectIdOrNull } from '#lib/contexts/utils/pageProject.ts';
@@ -76,8 +76,8 @@
     </NavGroup>
     {#each getOfferedPageGroups(page.data) as { group, titleKey, pages } (group)}
       <NavGroup title={t(titleKey)}>
-        {#each pages as feature (feature.route)}
-          <NavItem href={getRoute.current(feature.route)} icon={feature.icon} text={t(feature.titleKey)} />
+        {#each pages as feature (feature.titleKey)}
+          <NavItem href={getRoute.current(pageRoute(feature))} icon={feature.icon} text={t(feature.titleKey)} />
         {/each}
       </NavGroup>
     {/each}

@@ -134,7 +134,7 @@ function dataWithMails() {
 
 /** Mount the page with reactive props, so a test can reload its data. */
 function render(): { target: HTMLElement; props: { data: ReturnType<typeof pageData> } } {
-  const props = $state({ data: pageData() });
+  const props = $state({ data: pageData(), params: { entityType: 'candidate', entityId: 'x' } });
   const target = document.body.appendChild(document.createElement('div'));
   const mounted = mount(Page as Component<never>, { target, props: props as never });
   flushSync();

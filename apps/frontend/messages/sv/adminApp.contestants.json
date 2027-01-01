@@ -333,11 +333,16 @@
       "noHistory": "Inga administratörsåtgärder har registrerats.",
       "noInvitations": "Inga inbjudningar."
     },
-    "tabs": {
-      "candidate": "Kandidater",
-      "label": "Typ av kandidat",
-      "organization": "Partier"
-    },
-    "title": "Kandidater"
+    "title": "Kandidater",
+    "lists": {
+      "candidate": {
+        "title": "Kandidater",
+        "intro": "Hitta en kandidat, se kontots status och hjälp kandidaten att logga in."
+      },
+      "organization": {
+        "title": "Partier",
+        "intro": "Hitta ett parti, se kontots status och hjälp partiets användare att logga in."
+      }
+    }
   }
 }

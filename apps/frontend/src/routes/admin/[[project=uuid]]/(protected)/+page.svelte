@@ -7,7 +7,7 @@ The Admin App's landing page: who the project's apps are open to, the offer to s
 <script lang="ts">
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { SuspendedNotice } from '#lib/admin/components/suspendedNotice/index.ts';
-  import { getOfferedPageGroups } from '#lib/admin/features.ts';
+  import { getOfferedPageGroups, pageRoute } from '#lib/admin/features.ts';
   import { PROJECT_ACCESS, projectAccessKey } from '#lib/admin/projectAccess.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
@@ -73,8 +73,8 @@ The Admin App's landing page: who the project's apps are open to, the offer to s
         <h2 id="admin-home-{group}" class="mb-sm ps-md text-base font-bold">{t(titleKey)}</h2>
         <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
         <ul class="flex list-none flex-col pl-0" role="list">
-          {#each pages as feature (feature.route)}
-            <li><Button href={getRoute.current(feature.route)} text={t(feature.titleKey)} icon={feature.icon} /></li>
+          {#each pages as feature (feature.titleKey)}
+            <li><Button href={getRoute.current(pageRoute(feature))} text={t(feature.titleKey)} icon={feature.icon} /></li>
           {/each}
         </ul>
       </section>

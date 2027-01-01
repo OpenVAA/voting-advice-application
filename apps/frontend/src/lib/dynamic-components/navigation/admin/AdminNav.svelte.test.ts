@@ -6,7 +6,7 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADMIN_FEATURE_PAGES, ADMIN_PAGE_GROUPS } from '#lib/admin/features.ts';
+import { ADMIN_FEATURE_PAGES, ADMIN_PAGE_GROUPS, pageRoute } from '#lib/admin/features.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import type { Component } from 'svelte';
 import type { AdminNavEntry, ProjectChoice, ProjectSelectionProps } from '#lib/extension/types.ts';
@@ -83,9 +83,9 @@ const { default: ProjectSelectionProbe } = await import('./__tests__/ProjectSele
 /** The upstream items of the signed-in group, as `[href, text]`, in their order. */
 const UPSTREAM_ITEMS: Array<[string, string]> = [
   ['/admin', 'adminApp.common.home'],
-  ...ADMIN_FEATURE_PAGES.filter(({ unlisted }) => !unlisted).map(({ route, titleKey }): [string, string] => [
-    buildRoute(route),
-    titleKey
+  ...ADMIN_FEATURE_PAGES.filter(({ unlisted }) => !unlisted).map((page): [string, string] => [
+    buildRoute(pageRoute(page)),
+    page.titleKey
   ]),
   ['/admin/second-factor', 'adminApp.secondFactor.page.title']
 ];
@@ -216,7 +216,14 @@ describe('AdminNav: the groups', () => {
     render();
     expect(groups()).toEqual([
       ['adminApp.common.groups.support', ['adminApp.pendingTasks.title', 'adminApp.mailings.title']],
-      ['adminApp.common.groups.contestants', ['adminApp.contestants.title', 'adminApp.entities.alliances.title']]
+      [
+        'adminApp.common.groups.contestants',
+        [
+          'adminApp.contestants.lists.candidate.title',
+          'adminApp.contestants.lists.organization.title',
+          'adminApp.entities.alliances.title'
+        ]
+      ]
     ]);
   });
 

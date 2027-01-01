@@ -213,8 +213,10 @@ export const ROUTE = {
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,
-  /** The contestant list: candidates and parties, their account states and nominations, searched and filtered by the address bar's query. */
+  /** The address of the contestant lists before each type had its own: it redirects to the list its `tab` names, the candidates' without one. */
   AdminAppContestants: `${ADMIN_PROT}/contestants`,
+  /** The candidates or the parties: their account states and nominations, searched and filtered by the address bar's query. */
+  AdminAppContestantList: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]`,
   /** One contestant's page: the entity's fields, its accounts, invitations and history, and the actions an administrator takes on them. */
   AdminAppContestant: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/[entityId=uuid]`,
   /** Every stored field, the image and the answers of one candidate or party. */

@@ -45,7 +45,6 @@ import {
   IDENTITY_MATCH_VALUE,
   IDENTITY_MATCH_VALUE_MASKED,
   IDENTITY_PROVIDER,
-  LIST_TAB_INDEX,
   LIST_TEST_IDS,
   NO_MATCH_SEARCH,
   ORGANIZATION,
@@ -76,14 +75,14 @@ import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fi
  *
  * - `dataset:` the reserved contestants are seeded as the tests expect them: five candidates and one organization, each unconfirmed, with their unconfirmed nominations and election symbols.
  * - `dataset:` the spec's users exist, and the identity-provider account carries the identifier it is matched on.
- * - `list:` the admin reaches the list from the Admin home and from the admin menu. The candidates tab shows each reserved candidate's account state, address, masked identifier and one nomination cell per election: a single nomination as its symbol, party and constituency, two in one election as their count. Each name links to that contestant's page.
+ * - `list:` the admin reaches the list from the Admin home and from the admin menu. The list of candidates shows each reserved candidate's account state, address, masked identifier and one nomination cell per election: a single nomination as its symbol, party and constituency, two in one election as their count. Each name links to that contestant's page.
  * - `menu:` in English and in Finnish, the admin menu names the jobs page by that locale's jobs title and leads there.
- * - `list:` the parties tab shows the reserved party with its alliance, and the address keeps the tab across a reload.
+ * - `list:` the list of parties shows the reserved party with its alliance, the address names the list across a reload, and the old address with `tab` leads to it.
  * - `search:` a name, an election symbol and a masked identifier find a contestant; a party's and a constituency's names do not.
  * - `filters:` the account state, the confirmation and the election narrow the list, the election to its own column; the address holds the search, the filters and the page, and a search keeps the filters.
  * - `refusal:` a candidate who opens the list is sent to the Contestant App's home, and an admin of another project only is refused at the login and has no session to open it with; the project's admin, as the control, is shown it.
  * - `refusal:` the `contestant-admin` Edge Function answers a list request with no token 401, a candidate's and another project's admin's 403, and the project's admin's 200.
- * - Axe scans, light and dark: the candidates tab, the parties tab, and a search that finds nothing.
+ * - Axe scans, light and dark: the list of candidates, the list of parties, and a search that finds nothing.
  * - `open:` a list row opens the contestant's page, which shows each account's support summary and the history.
  * - `fields:` an admin renames a confirmed candidate, and the candidate, signed in elsewhere on a question page, sees the new name on their profile after one navigation inside the entity, without a reload; saving one locale of a party's short name keeps every other stored locale.
  * - `fields:` an admin replaces the portrait, and an upload from a page read before a newer write is refused and stores nothing; the page then carries the current version, and the next upload lands.
@@ -208,12 +207,12 @@ test.describe('the contestant list', () => {
     expect(await adminContestants.leftoversUnderPrefix()).toEqual({ users: 0, grants: 0, invitations: 0 });
   });
 
-  test('list: the candidates tab shows the reserved contestants with their states and nomination cells', async ({
+  test('list: the list of candidates shows the reserved contestants with their states and nomination cells', async ({
     page,
     adminContestantsList: list
   }) => {
-    const title = messageOf(MESSAGES, 'title');
-    const listPath = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+    const title = messageOf(MESSAGES, 'lists.candidate.title');
+    const listPath = `${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}/candidate`;
     await signInToAdminApp(page, personas.admin);
 
     // From the Admin home.
@@ -226,11 +225,6 @@ test.describe('the contestant list', () => {
     await menu.openMobileNav();
     await menu.expectItemLeadsTo(title, listPath);
     await menu.closeNavByEscape();
-
-    await expect(page.getByTestId(LIST_TEST_IDS.tabs).getByTestId(`tab-${LIST_TAB_INDEX.candidate}`)).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
 
     const alpha = fullNameOf(CANDIDATE_A);
     const regional = await list.cell(alpha, ELECTION_NAMES.regional);
@@ -285,14 +279,14 @@ test.describe('the contestant list', () => {
     }
   });
 
-  test('list: the parties tab shows the reserved party with its alliance, and the URL holds the tab', async ({
+  test('list: the list of parties shows the reserved party with its alliance, and the old address leads to it', async ({
     page,
     adminContestantsList: list
   }) => {
     await signInToAdminApp(page, personas.admin);
     await list.open();
     await list.expectLoaded();
-    await list.tab('organization');
+    await list.openList('organization');
     await expect(list.row(fullNameOf(CANDIDATE_A))).toHaveCount(0);
 
     const regional = await list.cell(ORGANIZATION.name, ELECTION_NAMES.regional);
@@ -308,9 +302,11 @@ test.describe('the contestant list', () => {
     await list.expectLoaded();
     await list.expectUrl({ tab: 'organization' });
     await expect(list.row(ORGANIZATION.name)).toBeVisible();
-    await expect(
-      page.getByTestId(LIST_TEST_IDS.tabs).getByTestId(`tab-${LIST_TAB_INDEX.organization}`)
-    ).toHaveAttribute('aria-selected', 'true');
+
+    // The address the lists had before each type got its own sends to the list it names.
+    await page.goto(`${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}?tab=organization`);
+    await list.expectUrl({ tab: 'organization' });
+    await expect(list.row(ORGANIZATION.name)).toBeVisible();
   });
 
   test('search: name, election symbol and masked identifier find a contestant; party and constituency names do not', async ({

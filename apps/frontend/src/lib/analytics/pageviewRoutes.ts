@@ -87,6 +87,7 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   [ROUTE.AdminAppHome]: NO_PARAMS,
   [ROUTE.AdminAppArgumentCondensation]: NO_PARAMS,
   [ROUTE.AdminAppContestants]: NO_PARAMS,
+  [ROUTE.AdminAppContestantList]: Object.freeze({ entityType: isServedEntityType }),
   // The entity type only: the entity id names a contestant.
   [ROUTE.AdminAppContestant]: Object.freeze({ entityType: isServedEntityType }),
   [ROUTE.AdminAppContestantEdit]: Object.freeze({ entityType: isServedEntityType }),

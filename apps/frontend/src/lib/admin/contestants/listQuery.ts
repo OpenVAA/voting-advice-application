@@ -5,7 +5,7 @@ import {
   SERVED_ENTITY_TYPES
 } from '@openvaa/app-shared';
 import { choiceKey, defineListQuery, flagKey, pageKey, searchKey, uuidKey } from '#lib/admin/utils/listQuery.ts';
-import { listHref, pageCount } from '#lib/admin/utils/urlList.ts';
+import { pageCount } from '#lib/admin/utils/urlList.ts';
 import type {
   ContestantAccountState,
   ContestantLastSignIn,
@@ -17,7 +17,7 @@ import type { ContestantListFilters } from '#lib/api/adminWriter.ts';
 /**
  * The contestant list's state as the address bar carries it, so a list view can be bookmarked, shared and reloaded.
  *
- * The keys are `tab`, `q`, `page` and the names of the filters. The party filter is of candidates alone and is dropped on the other tab. The page size is the Edge Function's and is never in the URL. The shape is the admin writer's list options without the locale, so a parsed query is passed to it as it is.
+ * The keys are `tab`, `q`, `page` and the names of the filters. A list's own address names its type in the path and has no `tab`; a stored query has it. The party filter is of candidates alone and is dropped for parties. The page size is the Edge Function's and is never in the URL. The shape is the admin writer's list options without the locale, so a parsed query is passed to it as it is.
  */
 export interface ContestantListQuery {
   /** The entity type listed. */
@@ -50,10 +50,12 @@ const QUERY = defineListQuery({
  *
  * The parameters are any text at all: a value that is not one this list knows is dropped to its default, so every address parses to a query the Edge Function accepts. The tab is `candidate` or `organization`, the page an integer from 1 up to the highest the function reads, the search trimmed and cut to the length it accepts, every filter with fixed values one of them, and the election, constituency and party uuids in lower case.
  * @param params - The URL's search parameters.
+ * @param type - The list's type, when the address names it outside the search. It replaces the `tab`.
  * @returns The query, with absent keys for the filters and the search it does not set.
  */
-export function parseContestantListQuery(params: URLSearchParams): ContestantListQuery {
-  const { tab, q, page, ...filters } = QUERY.parse(params);
+export function parseContestantListQuery(params: URLSearchParams, type?: ServedEntityType): ContestantListQuery {
+  const { tab: named, q, page, ...filters } = QUERY.parse(params);
+  const tab = type ?? named;
   if (tab !== 'candidate') delete filters.party;
   return { tab, page, filters, ...(q && { q }) };
 }
@@ -70,12 +72,12 @@ export function serializeContestantListQuery({ filters, ...query }: ContestantLi
 }
 
 /**
- * The address of the list on one of its tabs.
- * @param href - The address of the list.
- * @param tab - The tab.
+ * The search part of the address of one type's own list, which names the type in its path.
+ * @param query - The query.
+ * @returns The search part without the `tab`, with its leading `?`.
  */
-export function contestantListHref(href: string, tab: ContestantListQuery['tab']): string {
-  return listHref(href, serializeContestantListQuery({ tab, page: 1, filters: {} }));
+export function contestantListSearch({ filters, ...query }: ContestantListQuery): string {
+  return QUERY.serialize({ ...query, ...filters, tab: null });
 }
 
 /** The rows on one page of the list: the `contestant-admin` Edge Function's page size, which an agreement test pins. */

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CONTESTANT_LIST_PAGE_SIZE,
   contestantListPageCount,
+  contestantListSearch,
   parseContestantListQuery,
   serializeContestantListQuery
 } from './listQuery';
@@ -156,5 +157,25 @@ describe('contestantListPageCount', () => {
       'utf8'
     );
     expect(contract).toMatch(new RegExp(`export const PAGE_SIZE = ${CONTESTANT_LIST_PAGE_SIZE};`));
+  });
+});
+
+describe("a type's own list", () => {
+  it('takes its type from the path, whatever the search says, and drops the party filter for parties', () => {
+    const party = '00000000-0000-4000-8000-000000000001';
+    const params = new URLSearchParams(`tab=candidate&q=a&party=${party}`);
+    expect(parseContestantListQuery(params, 'organization')).toEqual({
+      tab: 'organization',
+      page: 1,
+      filters: {},
+      q: 'a'
+    });
+    expect(parseContestantListQuery(params, 'candidate').filters).toEqual({ party });
+  });
+
+  it('writes its address without the type', () => {
+    expect(contestantListSearch({ tab: 'organization', page: 2, filters: { confirmed: true }, q: 'a' })).toBe(
+      '?q=a&confirmed=yes&page=2'
+    );
   });
 });

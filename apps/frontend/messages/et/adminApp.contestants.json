@@ -333,11 +333,16 @@
       "noHistory": "Administraatori toiminguid pole registreeritud.",
       "noInvitations": "Kutseid pole."
     },
-    "tabs": {
-      "candidate": "Kandidaadid",
-      "label": "Kandidaadi tüüp",
-      "organization": "Erakonnad"
-    },
-    "title": "Kandidaadid"
+    "title": "Kandidaadid",
+    "lists": {
+      "candidate": {
+        "title": "Kandidaadid",
+        "intro": "Leia kandidaat, vaata konto olekut ja aita sisse logida."
+      },
+      "organization": {
+        "title": "Erakonnad",
+        "intro": "Leia erakond, vaata selle konto olekut ja aita selle kasutajatel sisse logida."
+      }
+    }
   }
 }

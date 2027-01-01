@@ -19,7 +19,7 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
 ### Usage
 
 ```tsx
-<ContestantList type="candidate" rows={page.rows} {columns} {onLinkSent} caption={t('adminApp.contestants.tabs.candidate')} />
+<ContestantList type="candidate" rows={page.rows} {columns} {onLinkSent} caption={t('adminApp.contestants.lists.candidate.title')} />
 ```
 -->
 

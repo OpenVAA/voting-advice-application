@@ -333,11 +333,16 @@
       "noHistory": "Ylläpitäjän toimia ei ole kirjattu.",
       "noInvitations": "Ei kutsuja."
     },
-    "tabs": {
-      "candidate": "Ehdokkaat",
-      "label": "Ehdokastyyppi",
-      "organization": "Puolueet"
-    },
-    "title": "Ehdokkaat"
+    "title": "Ehdokkaat",
+    "lists": {
+      "candidate": {
+        "title": "Ehdokkaat",
+        "intro": "Etsi ehdokas, katso tilin tila ja auta kirjautumisessa."
+      },
+      "organization": {
+        "title": "Puolueet",
+        "intro": "Etsi puolue, katso sen tilin tila ja auta sen käyttäjiä kirjautumaan."
+      }
+    }
   }
 }
