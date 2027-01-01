@@ -50,6 +50,17 @@ Built on spike 050's page: the app's own components and styles, invented data. `
 | Your settings, last in the menu and on Home below a divider, one view for both apps (2027-01-01) | `UserSettings.svelte` (shared), `SettingsView.svelte`, `PageGroups.svelte` | Made from the Candidate App's settings page, in a place both apps import. Admin's page `second-factor` moves into it. See below |
 | Pictures turned (contestants), cropped and freed of their background, with smooth edges (administrators and party editors) (2026-12-31, fourth ask) | `PictureField.svelte`, `PictureEditor.svelte`, `picture.ts` | `ImagePart`, which both apps share, with a `tools` prop. All in the browser, no library: the result is an ordinary new file, so uploading and its limits stay as they are. WebP or PNG when transparent. The original is not kept once saved. Icons (comment 2026-12-31): `screen_rotation_up` for turning, a quarter turn counter-clockwise as the icon shows, `upload` in place of `sync` for choosing another; the first is new in `icons.ts` |
 
+## The project's settings (asked 2027-01-01, with a search)
+
+`ProjectSettingsView.svelte`, `SettingField.svelte`, `projectSettings.ts`. The groups, settings, texts, defaults and contradictions are the app's own, read from `lib/admin/settings`.
+
+- One page in place of a list of groups and a page for each: the groups fold, and a search or "Changed" leaves only what it finds, open under its group.
+- The search takes the start of any word of a setting's name, hint, group and choices, in any order, without regard to accents. A setting found only by a choice says which one.
+- A change stays when the search hides it, the save panel names what has changed, and an error's link shows its setting whatever is searched.
+- Every control is `Input`. Questions on a card are chosen in the same list as its other contents. The default language is chosen in the list of languages.
+
+For the build: one save covers several groups, so `saveSettings` takes them together, all or none, each with its version and its right (`project.edit_project_settings` is another right than `project.edit_app_settings`; without one, its groups are read only). `/settings/[group]` redirects to the group on the page, and a link to one setting opens its group. The search works on the texts of the language in use and could stand in the address as `?q=`. What a save leads to is still asked first (`settingEffects`), which the test bed leaves out. The warning and the default are to be named in the field's `aria-describedby`, as now.
+
 ## Your settings: what is new compared with today
 
 - The Candidate App's page has the email, the password and the deletion of the account. Name, two-step sign-in and passkeys are new there; Admin has only its two-step page.

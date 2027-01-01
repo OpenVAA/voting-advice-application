@@ -6,7 +6,7 @@ const out = process.argv[2];
 let bad = 0;
 const ok = (n, c, x = '') => (c || bad++, (!c || !/^(axe|fits)/.test(n)) && console.log(c ? 'PASS' : 'FAIL', n, c ? '' : x));
 const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 360, height: 780 };
-const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', 'Your settings', 'Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'Parties', 'A party', 'Alliances'];
+const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', 'Your settings', 'Project settings', 'Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'Parties', 'A party', 'Alliances'];
 (async () => {
   const b = await chromium.launch();
   const page = async (viewport, knobs) => {
@@ -373,7 +373,7 @@ const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', '
   const others = async () => {
     const p = await page(DESKTOP);
     await view(p, 'Getting started');
-    for (const v of ['Several projects', 'Service admin', 'Your settings', 'Parties', 'Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'A party', 'Alliances', 'Getting started']) {
+    for (const v of ['Several projects', 'Service admin', 'Your settings', 'Project settings', 'Parties', 'Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'A party', 'Alliances', 'Getting started']) {
       await view(p, v);
       const off = await p.evaluate(() => [...document.querySelectorAll('main h1, main h1 ~ p, main h1 ~ div:not(.home-lists) .btn-primary, .page-actions:has(.btn)')].filter((e) => e.checkVisibility()).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = (e.matches('h1, p') ? r : e.closest('.page-actions') ?? e).getBoundingClientRect(); return Math.round(Math.abs(b.left + b.right - document.documentElement.clientWidth) / 2); }));
       ok(`centred: ${v}`, off.every((d) => d <= 1), off.join());
@@ -486,8 +486,65 @@ const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', '
     ok('the title has the icon', sizes === '32px', sizes);
   };
 
+  const settings = async (viewport, size) => {
+    const p = await page(viewport);
+    await view(p, 'Home');
+    await p.locator('.home-lists').getByRole('button', { name: 'Settings', exact: true }).click();
+    const box = p.getByRole('searchbox', { name: 'Search settings' });
+    const status = () => p.locator('.settings-found [role=status]').innerText();
+    const names = () => p.locator('[data-setting]').evaluateAll((e) => e.map((n) => n.dataset.setting));
+    const bar = p.locator('.save-bar');
+    const total = await status();
+    ok('every setting, folded', total === '94 settings' && !(await names()).length && (await p.locator('.settings .stage').count()) === 15, total);
+    await box.fill('maintenance');
+    ok('a name is found', (await names()).join() === 'access.underMaintenance' && (await status()) === '1 of 94 settings', (await names()).join());
+    await p.getByRole('switch', { name: 'Under maintenance' }).check();
+    await box.fill('PÁRTIES matched');
+    ok('words in any order and any accents', (await names()).includes('matching.organizationMatching'), (await names()).join());
+    await box.fill('bank');
+    ok('a choice is found, and said', (await names()).join() === 'contestantApp.servedEntityTypes' && (await p.locator('.setting').innerText()).includes('Has the choice “Bank ID”'));
+    await look(p, `${size}-settings-search`, true);
+    ok('a change stays while hidden, and is named', (await bar.innerText()).includes('Under maintenance'));
+    await box.fill('notice');
+    ok('a group’s name finds its settings', (await names()).length === 8);
+    await box.fill('xyzzy');
+    ok('nothing found', (await p.locator('.settings-none').innerText()).includes('“xyzzy”') && (await status()) === '0 of 94 settings');
+    await look(p, `${size}-settings-none`);
+    await box.press('Escape');
+    ok('Escape shows all', (await status()) === '94 settings' && (await box.inputValue()) === '');
+    await button(p, /^Changed \(/).click();
+    const changed = await names();
+    ok('only the changed ones', changed.length === 6 && changed.includes('access.underMaintenance'), changed.join());
+    await button(p, 'Use the default of Answers needed for results').click();
+    ok('back to the default, without going away', (await p.getByLabel('Answers needed for results').inputValue()) === '5' && (await names()).length === 6 && (await p.evaluate(() => document.activeElement.id)) === 'setting-matching-minimumAnswers');
+    await look(p, `${size}-settings-changed`, true);
+    await box.fill('contact address');
+    await p.getByLabel('Contact address', { exact: true }).fill('nobody');
+    await box.fill('footer');
+    await button(p, 'Save').click();
+    await button(p, 'Show').click();
+    await p.locator('.problems a').click();
+    ok('an error leads to its setting, whatever the search', (await p.evaluate(() => document.activeElement.id)) === 'setting-admin-email' && (await box.inputValue()) === '');
+    ok('the field is not under the search', await p.evaluate(() => document.activeElement.getBoundingClientRect().top >= document.querySelector('.settings-search').getBoundingClientRect().bottom));
+    await p.getByLabel('Contact address', { exact: true }).fill('help@example.com');
+    await button(p, 'Save').click();
+    await p.waitForSelector('.save-state .good');
+    await box.fill('survey');
+    await p.getByRole('combobox', { name: 'Where voters are asked' }).click();
+    await p.getByRole('option', { name: 'The menu' }).click();
+    ok('a contradiction goes when it is solved', !(await p.locator('.setting-note.warns').count()));
+    await p.locator('main .back').click();
+    ok('leaving asks', await p.getByRole('dialog', { name: 'Save your changes?' }).isVisible());
+  };
+  const everySetting = async () => {
+    const p = await page(PHONE, { settingGroups: 'open' });
+    await view(p, 'Project settings');
+    ok('opening every setting changes none', (await p.locator('[data-setting]').count()) === 94 && !(await p.locator('.save-bar').isVisible()));
+    await look(p, 'settings-open', true);
+  };
+
   const run = async (name, f) => f().catch((e) => ok(name + ' ran', false, e.message.slice(0, 600)));
-  await Promise.all([run('looks', looks), run('saving', saving), run('leaving', leaving), run('tables', tables), run('filters', filters), run('others', others), run('constituencies', constituencies), run('pictures', () => pictures(DESKTOP, 'desktop')), run('pictures on a phone', () => pictures(PHONE, 'phone')), run('accounts', () => accounts(DESKTOP, 'desktop')), run('accounts on a phone', () => accounts(PHONE, 'phone')), run('setup', () => setupRun(DESKTOP, 'desktop')), run('setup on a phone', () => setupRun(PHONE, 'phone'))]);
+  await Promise.all([run('looks', looks), run('saving', saving), run('leaving', leaving), run('tables', tables), run('filters', filters), run('others', others), run('constituencies', constituencies), run('pictures', () => pictures(DESKTOP, 'desktop')), run('pictures on a phone', () => pictures(PHONE, 'phone')), run('settings', () => settings(DESKTOP, 'desktop')), run('settings on a phone', () => settings(PHONE, 'phone')), run('every setting', everySetting), run('accounts', () => accounts(DESKTOP, 'desktop')), run('accounts on a phone', () => accounts(PHONE, 'phone')), run('setup', () => setupRun(DESKTOP, 'desktop')), run('setup on a phone', () => setupRun(PHONE, 'phone'))]);
   await b.close();
   console.log(bad ? `${bad} FAILED` : 'ALL PASS');
   process.exit(bad ? 1 : 0);

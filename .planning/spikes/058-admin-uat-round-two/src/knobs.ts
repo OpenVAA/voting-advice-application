@@ -1,7 +1,7 @@
 /** Every option of the test bed. The first value of each is the one it starts with. */
-export type View = 'home' | 'start' | 'districts' | 'questions' | 'question' | 'category' | 'contestants' | 'contestant' | 'parties' | 'party' | 'alliances' | 'projects' | 'account' | 'service' | 'customers' | 'settings';
+export type View = 'home' | 'start' | 'districts' | 'questions' | 'question' | 'category' | 'contestants' | 'contestant' | 'parties' | 'party' | 'alliances' | 'projects' | 'account' | 'service' | 'customers' | 'settings' | 'project';
 export type Knob = { id: string; name: string; options: Array<[value: string, label: string]> };
-const EVERY: Array<View> = ['home', 'start', 'districts', 'questions', 'question', 'category', 'contestants', 'contestant', 'parties', 'party', 'alliances', 'projects', 'account', 'service', 'customers', 'settings'];
+const EVERY: Array<View> = ['home', 'start', 'districts', 'questions', 'question', 'category', 'contestants', 'contestant', 'parties', 'party', 'alliances', 'projects', 'account', 'service', 'customers', 'settings', 'project'];
 export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob> }> = [
   {
     title: 'You',
@@ -16,6 +16,11 @@ export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob
       { id: 'twoStep', name: 'To try: two-step sign-in is', options: [['on', 'On'], ['off', 'Off']] },
       { id: 'passkeys', name: 'Passkeys', options: [['yes', 'Shown'], ['no', 'Left out for now']] }
     ]
+  },
+  {
+    title: 'Project settings',
+    views: ['project'],
+    knobs: [{ id: 'settingGroups', name: 'Without a search the groups are', options: [['folded', 'Folded'], ['open', 'Open']] }]
   },
   {
     title: 'Setup and getting started',
@@ -34,7 +39,7 @@ export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob
   },
   {
     title: 'Unsaved changes',
-    views: ['question', 'category', 'contestant'],
+    views: ['project', 'question', 'category', 'contestant'],
     knobs: [
       { id: 'leaving', name: 'The warning offers', options: [['3', 'Save and leave, leave, stay'], ['2', 'Leave or stay']] },
       { id: 'result', name: 'To try: what saving leads to', options: [['ok', 'Saved'], ['conflict', 'Somebody else saved first'], ['fail', 'No connection']] }

@@ -22,15 +22,15 @@
   const open = $derived(fresh || stage === 'set');
   const MOVED = 'The project has content now, so this is changed on its own page.';
   const STEPS = $derived<Array<Step>>([
-    { id: 'languages', title: 'Choose the languages', text: MOVED, links: [['Settings', 'settings']] },
+    { id: 'languages', title: 'Choose the languages', text: MOVED, links: [['Settings', 'settings', 'project']] },
     { id: 'elections', title: 'Add the elections', text: MOVED, links: [['Elections', 'election']] },
     { id: 'arrangement', title: 'Arrange the constituencies', text: MOVED, links: [['Constituencies', 'constituency', 'districts']] },
     ...(setup.answers.arrangement === 'single' ? [] : [{ id: 'districts', title: 'Add the constituencies', text: 'Add them one by one or import a file. For each smaller one, choose the larger one it lies in.', links: [['Constituencies', 'constituency', 'districts']] } as Step]),
     { id: 'questions', title: 'Write the questions', text: 'Add a category of opinion questions and publish at least one question in it.', links: [['Questions', 'opinion', 'questions']] },
     { id: 'people', title: 'Add the parties and candidates', text: 'Add them one by one or import a file.', links: [['Candidates', 'candidates', 'contestants'], ['Parties', 'organization', 'parties']] },
-    { id: 'answers', title: 'Collect the answers', text: 'Choose in the settings who answers and open the Candidate App. Then invite the candidates.', links: [['Emails', 'mail'], ['Settings', 'settings']] },
-    { id: 'look', title: 'Check the texts and the look', text: 'Set the colours and the logo, and read the texts through. The privacy pages need to know who is responsible for the personal data: fill that in in the settings.', links: [['Look', 'photo'], ['Texts', 'language'], ['Settings', 'settings']], byHand: true },
-    { id: 'open', title: 'Open to voters', text: 'Do this last, in the settings.', links: [['Settings', 'settings']] }
+    { id: 'answers', title: 'Collect the answers', text: 'Choose in the settings who answers and open the Candidate App. Then invite the candidates.', links: [['Emails', 'mail'], ['Settings', 'settings', 'project']] },
+    { id: 'look', title: 'Check the texts and the look', text: 'Set the colours and the logo, and read the texts through. The privacy pages need to know who is responsible for the personal data: fill that in in the settings.', links: [['Look', 'photo'], ['Texts', 'language'], ['Settings', 'settings', 'project']], byHand: true },
+    { id: 'open', title: 'Open to voters', text: 'Do this last, in the settings.', links: [['Settings', 'settings', 'project']] }
   ]);
   const DONE: Record<string, Array<string>> = { new: [], set: [...SETUP_STEPS], running: [...SETUP_STEPS, 'districts', 'questions'], imported: [...SETUP_STEPS, 'districts', 'questions', 'people'] };
   const done = $derived(new Set([...DONE[stage], ...(fresh ? setup.saved : setup.marked)]));

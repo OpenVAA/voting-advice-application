@@ -7,7 +7,7 @@ export type Group = { title: string; pages: Array<AppPage> };
 export const GROUPS: Array<Group> = [
   { title: 'Contestant support', pages: [{ label: 'Pending tasks', icon: 'info' }, { label: 'Support requests', icon: 'feedback', early: true }, { label: 'Emails', icon: 'mail' }] },
   { title: 'Contestants', pages: [{ label: 'Candidates', icon: 'candidates', view: 'contestants' }, { label: 'Parties', icon: 'organization', view: 'parties' }, { label: 'Alliances', icon: 'alliance', view: 'alliances' }] },
-  { title: 'Configuration', pages: [{ label: 'Settings', icon: 'settings', early: true }, { label: 'Elections', icon: 'election' }, { label: 'Constituencies', icon: 'constituency', view: 'districts' }] },
+  { title: 'Configuration', pages: [{ label: 'Settings', icon: 'settings', view: 'project', early: true }, { label: 'Elections', icon: 'election' }, { label: 'Constituencies', icon: 'constituency', view: 'districts' }] },
   { title: 'Content', pages: [{ label: 'Questions', icon: 'opinion', view: 'questions' }, { label: 'Texts', icon: 'language' }, { label: 'Look', icon: 'photo', early: true }] },
   { title: 'Tools', pages: [{ label: 'Export project', icon: 'download' }, { label: 'Jobs', icon: 'replay', early: true }] }
 ];

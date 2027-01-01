@@ -1,5 +1,5 @@
 const files = import.meta.glob(
-  '../../../../../apps/frontend/messages/en/{common,components,lang,adminApp.common,adminApp.components,adminApp.questions,adminApp.secondFactor,contestantApp.register,contestantApp.settings,dynamic}.json',
+  '../../../../../apps/frontend/messages/en/{common,components,lang,adminApp.common,adminApp.components,adminApp.questions,adminApp.secondFactor,adminApp.settings,contestantApp.register,contestantApp.settings,dynamic}.json',
   { eager: true, import: 'default' }
 ) as Record<string, Record<string, unknown>>;
 const messages: Record<string, any> = {};

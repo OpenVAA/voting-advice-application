@@ -483,3 +483,29 @@ span.access { cursor: default; text-decoration: none; }
 .own-steps { text-align: start; margin: 1rem 0; padding-inline-start: 1.25rem; list-style: decimal; display: grid; gap: 0.625rem; }
 .own-steps svg { display: block; margin: 0.625rem auto; background: #fff; }
 .own-steps code { user-select: all; }
+
+/* The project's settings */
+.settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
+.settings-search { position: sticky; top: 56px; z-index: 6; display: grid; gap: 0.25rem; padding-block: 0.5rem; background: var(--color-base-100); }
+.settings-found { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.625rem; }
+.settings-found p { margin: 0; font-size: 0.875rem; color: var(--color-secondary); }
+.settings-found .chip { margin-inline-start: auto; }
+.chip { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.25rem; padding: 0 0.75rem; border-radius: 999px; border: 1px solid var(--color-base-300); font-size: 0.875rem; cursor: pointer; color: var(--color-primary); font-weight: 600; }
+.chip[aria-pressed='true'] { background: var(--color-base-300); }
+.settings-none { text-align: center; padding-block: 2rem; }
+.settings .stage { scroll-margin-top: 11rem; }
+.group-intro { display: block; font-size: 0.875rem; font-weight: 400; color: var(--color-secondary); }
+.stage h2 .group-own { color: var(--color-secondary); white-space: nowrap; }
+.stage h2 .group-warns { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--color-warning); white-space: nowrap; }
+.group-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; padding: 0.25rem 1rem 1.5rem; }
+.setting { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; scroll-margin: 11rem 0 6rem; }
+.setting :is(input, button, textarea) { scroll-margin: 12rem 0 6rem; }
+.setting-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; margin: 0 1rem; font-size: 0.875rem; color: var(--color-secondary); }
+.setting-note.warns { flex-wrap: nowrap; align-items: flex-start; color: var(--color-warning); }
+.setting-part { margin: 0.5rem 0 0 1rem; display: grid; gap: 0.25rem; }
+.setting-part legend { font-size: 0.875rem; font-weight: 700; }
+.setting .joined-field :is(input, textarea) { background: var(--color-base-100); }
+.setting .field > :is(.field-head, .small-info) { padding-inline-start: 0.625rem; }
+.setting .field-head > span { color: var(--color-secondary); }
+.setting-note .text-button { padding-inline: 0; }
+.setting > div + div { margin-top: 1rem; }

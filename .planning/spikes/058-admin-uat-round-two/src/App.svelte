@@ -19,6 +19,7 @@
   import { ABOVE } from './pages';
   import { service } from './projects.svelte';
   import ProjectsView from './ProjectsView.svelte';
+  import ProjectSettingsView from './ProjectSettingsView.svelte';
   import QuestionsView from './QuestionsView.svelte';
   import QuestionView from './QuestionView.svelte';
   import ServiceView from './ServiceView.svelte';
@@ -34,6 +35,7 @@
     { view: 'projects', label: 'Several projects', who: 'several' },
     { view: 'service', label: 'Service admin', who: 'service' },
     { view: 'settings', label: 'Your settings' },
+    { view: 'project', label: 'Project settings' },
     { view: 'districts', label: 'Constituencies' },
     { view: 'questions', label: 'Questions' },
     { view: 'question', label: 'A question', id: 'q1' },
@@ -116,6 +118,7 @@
   {:else if view === 'customers'}<CustomersView {go} />
   {:else if view === 'service'}<ServiceView {go} />
   {:else if view === 'settings'}<SettingsView {go} />
+  {:else if view === 'project'}<ProjectSettingsView {go} />
   {:else}<AlliancesView {go} />{/if}
 </main>
 
