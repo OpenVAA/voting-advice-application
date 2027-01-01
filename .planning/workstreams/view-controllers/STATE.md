@@ -3,7 +3,7 @@ milestone: v2.30
 milestone_name: View Controllers and Commands
 workstream: view-controllers
 status: building
-current_phase: 372
+current_phase: 373
 last_updated: "2027-01-01"
 ---
 
@@ -17,6 +17,8 @@ last_updated: "2027-01-01"
 - Phase 371 built 2027-01-01: see `phases/371-contestant-app-controller/371-SUMMARY.md`. Browser projects on the final code: `contestant-journey` 7 of 7, `contestant-code-registration` 8 of 8; `contestant-entity-selection` 58 of 58 before the flow moved onto the context. CCON-07 (closed app, `preview`) waits for `admin-components` 366 to 368.
 - Choices made for the operator, his to overrule: the Contestant App's menu keeps reading the task state (371-02).
 - Phase 372 is split: moves, the port and the guard now; the sign-in, registration and password Commands after PR 1048 (`sign-in-protection`) lands, which changes those calls.
+- Phase 372, plan 01 built 2027-01-01: see `phases/372-contestant-app-commands/372-01-SUMMARY.md`. Plan 02 waits for PR 1048.
+- Phase 373 started 2027-01-01 (the coordinator knows of no thread changing the Voter App's loads and layouts). Its shape: the pure controller first (`lib/voterFlow`), then the loads, the layouts, the menu and the buttons that continue ask it. No visible change: a step of the selection shown in place of a located view is still reached by a redirect with `next=` until phase 374 takes the selection out of the address; the results' place (tabs, drawer) stays with its loads until phase 375.
 
 ## Agreements with other workstreams
 
