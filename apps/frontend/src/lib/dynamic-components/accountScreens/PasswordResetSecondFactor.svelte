@@ -1,9 +1,9 @@
 <!--
-@component The view the password-reset screen shows in place of its form while the session owes the account's second factor: it asks for a code of the authenticator app. A right code reruns the page's loads, which then show the form.
+@component The view the password-reset screen shows in place of its form while the session owes the account's second factor: the shared second-factor view, with a support button. A right code reruns the page's loads, which then show the form.
 
 ### Dynamic component
 
-Accesses the component context for its translations. The code form reads `AuthContext`, and the support button the app context.
+Renders `SecondFactorGate`, and `ContactSupport`, which reads the app context.
 
 ### Usage
 
@@ -13,19 +13,12 @@ Accesses the component context for its translations. The code form reads `AuthCo
 -->
 
 <script lang="ts">
-  import { MainContent } from '#layouts/main/index.ts';
-  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
-  import { SecondFactorForm } from '#lib/dynamic-components/secondFactor/index.ts';
-  import { refreshAll } from '$app/navigation';
-
-  const { t } = getComponentContext();
+  import { SecondFactorGate } from '#lib/dynamic-components/gates/index.ts';
 </script>
 
-<MainContent title={t('adminApp.secondFactor.gate.title')} data-testid="password-reset-second-factor">
-  <p class="text-center">{t('adminApp.secondFactor.gate.whyVerify')}</p>
-  <SecondFactorForm mode="verify" afterDone={refreshAll} />
-  {#snippet primaryActions()}
+<SecondFactorGate testId="password-reset-second-factor">
+  {#snippet action()}
     <ContactSupport action="form" failure="password-reset" variant="normal" />
   {/snippet}
-</MainContent>
+</SecondFactorGate>

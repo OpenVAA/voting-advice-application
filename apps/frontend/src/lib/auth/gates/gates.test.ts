@@ -7,10 +7,11 @@
  * 2. **Purity.** The runner hands each predicate the facts it was given, unchanged and by reference, stops at the first needed entry and keeps nothing between calls.
  * 3. **The set-password predicate.** Needed only when the user-level data says the account has no password — `passwordSet` is exactly `false` — and that its address is proved. It reads nothing else of the user.
  * 4. **The freeze.** The entry is module state the server loads share between concurrent requests, so its freeze is asserted, including that a write throws.
+ * 5. **The second factor before a password.** Needed only when the set-password gate is and the session must give the account's factor first.
  */
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { firstNeededGate, SET_PASSWORD_GATE } from './gates';
+import { firstNeededGate, SECOND_FACTOR_BEFORE_PASSWORD_GATE, SET_PASSWORD_GATE } from './gates';
 import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
 import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
 import type { Gate, UserGateFacts } from './gates';
@@ -183,5 +184,25 @@ describe('SET_PASSWORD_GATE — needed while the account has no password, on a p
   it('is decided on the user-level data alone', () => {
     expectTypeOf(SET_PASSWORD_GATE).toEqualTypeOf<Gate<'setPassword', UserGateFacts>>();
     expectTypeOf<UserGateFacts['user']>().toEqualTypeOf<BasicUserData>();
+  });
+});
+
+describe('SECOND_FACTOR_BEFORE_PASSWORD_GATE — the factor an account has is asked before its password', () => {
+  it.each([
+    ['no password, and the factor not given', false, true, true],
+    ['no password, and no factor to give', false, false, false],
+    ['a password, and the factor not given', true, true, false]
+  ])('%s', (_, passwordSet, passwordNeedsSecondFactor, needed) => {
+    const facts = { user: userWith(passwordSet), passwordNeedsSecondFactor };
+    expect(SECOND_FACTOR_BEFORE_PASSWORD_GATE.isNeeded(facts)).toBe(needed);
+  });
+
+  it('is not needed while the account has no proved address', () => {
+    const facts = { user: userWith(false, 'none'), passwordNeedsSecondFactor: true };
+    expect(SECOND_FACTOR_BEFORE_PASSWORD_GATE.isNeeded(facts)).toBe(false);
+  });
+
+  it('is frozen', () => {
+    expect(Object.isFrozen(SECOND_FACTOR_BEFORE_PASSWORD_GATE)).toBe(true);
   });
 });

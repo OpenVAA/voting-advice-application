@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { firstNeededGate, SET_PASSWORD_GATE } from '#lib/auth/gates/index.ts';
+import { firstNeededGate, SECOND_FACTOR_BEFORE_PASSWORD_GATE, SET_PASSWORD_GATE } from '#lib/auth/gates/index.ts';
 import { ADMIN_GATES } from './adminGates';
 import type { BasicUserData, SecondFactorState } from '#lib/api/base/dataWriter.type.ts';
 import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
@@ -44,12 +44,24 @@ function adminWith(
   };
 }
 
+/**
+ * The gate an admin is shown.
+ * @param user - The user-level data.
+ * @param secondFactor - The state of the account's second factor. Not owed by default.
+ * @param passwordNeedsSecondFactor - Whether a new password needs the factor first. Not by default.
+ * @returns The gate's id, or `null`.
+ */
+function gateOf(user: BasicUserData, secondFactor = NOT_OWED, passwordNeedsSecondFactor = false) {
+  return firstNeededGate({ user, secondFactor, passwordNeedsSecondFactor }, ADMIN_GATES);
+}
+
 describe('ADMIN_GATES — the gates of the Admin App, in the order they are asked', () => {
   it('holds the second factor a password waits for, the set-password gate, then the second factor', () => {
     expect(
       ADMIN_GATES.map((gate) => gate.id),
       'The gate list changed. A gate added without its own cases in this file would ship a gate nothing here measures; add the cases with the entry.'
     ).toEqual(['secondFactor', 'setPassword', 'secondFactor']);
+    expect(ADMIN_GATES[0]).toBe(SECOND_FACTOR_BEFORE_PASSWORD_GATE);
     expect(ADMIN_GATES[1]).toBe(SET_PASSWORD_GATE);
   });
 
@@ -64,41 +76,41 @@ describe('ADMIN_GATES — the gates of the Admin App, in the order they are aske
 
 describe('firstNeededGate over ADMIN_GATES', () => {
   it('asks a passwordless admin on a proved address for a password', () => {
-    expect(firstNeededGate({ user: adminWith(false), secondFactor: NOT_OWED }, ADMIN_GATES)).toBe('setPassword');
+    expect(gateOf(adminWith(false))).toBe('setPassword');
   });
 
   it('asks an admin who has no factor yet and owes one for the password, then for the factor', () => {
     const secondFactor = { enrolled: false, owed: true, required: true };
-    expect(firstNeededGate({ user: adminWith(false), secondFactor }, ADMIN_GATES)).toBe('setPassword');
-    expect(firstNeededGate({ user: adminWith(true), secondFactor }, ADMIN_GATES)).toBe('secondFactor');
+    expect(gateOf(adminWith(false), secondFactor)).toBe('setPassword');
+    expect(gateOf(adminWith(true), secondFactor)).toBe('secondFactor');
   });
 
   it('asks a passwordless admin whose account has a factor for it before the password', () => {
     const user = adminWith(false);
     const secondFactor = { enrolled: true, owed: true, required: true };
-    expect(firstNeededGate({ user, secondFactor }, ADMIN_GATES)).toBe('secondFactor');
-    expect(firstNeededGate({ user, secondFactor: { ...secondFactor, owed: false } }, ADMIN_GATES)).toBe('setPassword');
+    expect(gateOf(user, secondFactor, true)).toBe('secondFactor');
+    expect(gateOf(user, { ...secondFactor, owed: false })).toBe('setPassword');
   });
 
   it('asks an admin with a password for a factor the session owes', () => {
     const secondFactor = { enrolled: true, owed: true, required: true };
-    expect(firstNeededGate({ user: adminWith(true), secondFactor }, ADMIN_GATES)).toBe('secondFactor');
+    expect(gateOf(adminWith(true), secondFactor)).toBe('secondFactor');
   });
 
   it('asks an admin with a password for nothing', () => {
-    expect(firstNeededGate({ user: adminWith(true), secondFactor: NOT_OWED }, ADMIN_GATES)).toBeNull();
+    expect(gateOf(adminWith(true))).toBeNull();
   });
 
   it('asks an admin with a password whose terms of use are unaccepted for nothing', () => {
-    expect(firstNeededGate({ user: adminWith(true, 'proved', null), secondFactor: NOT_OWED }, ADMIN_GATES)).toBeNull();
+    expect(gateOf(adminWith(true, 'proved', null))).toBeNull();
   });
 
   it('asks an account whose address state is none for nothing, with or without a password', () => {
-    expect(firstNeededGate({ user: adminWith(false, 'none'), secondFactor: NOT_OWED }, ADMIN_GATES)).toBeNull();
-    expect(firstNeededGate({ user: adminWith(true, 'none'), secondFactor: NOT_OWED }, ADMIN_GATES)).toBeNull();
+    expect(gateOf(adminWith(false, 'none'))).toBeNull();
+    expect(gateOf(adminWith(true, 'none'))).toBeNull();
   });
 
   it('asks an account whose address is pending for nothing', () => {
-    expect(firstNeededGate({ user: adminWith(false, 'pending'), secondFactor: NOT_OWED }, ADMIN_GATES)).toBeNull();
+    expect(gateOf(adminWith(false, 'pending'))).toBeNull();
   });
 });

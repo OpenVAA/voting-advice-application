@@ -7,13 +7,13 @@
  * 2. **The set-password predicate.** Needed only when the user-level data says the account has no password — `passwordSet` is exactly `false` — and that its address is proved: an account an identity provider made, still without a proved address, is not asked for a password. It reads nothing else of the user.
  * 3. **The identity-provider predicate.** Needed for an account with no address; for an own party with no name while answers are not locked; and, once the provider found the account, for an account that has given an address. The arrival marker only adds the gate: no value of it removes a gate the user-level data asks for.
  * 4. **The terms-of-use predicate.** Needed when the user-level data carries no acceptance, whether that is `null` or an absent member; not needed for any stored time.
- * 5. **The order.** The shared runner `firstNeededGate` returns the FIRST needed entry of the list it is given; its own cases are in `#lib/auth/gates/gates.test.ts`. The shipped list asks for a password, then what the identity provider's account lacks, then the terms, and its first entry is the set-password gate both apps share.
+ * 5. **The order.** The shared runner `firstNeededGate` returns the FIRST needed entry of the list it is given; its own cases are in `#lib/auth/gates/gates.test.ts`. The shipped list asks for the second factor a password waits for, then a password, then what the identity provider's account lacks, then the terms, and its first two entries are the gates of the password both apps share.
  * 6. **The freeze.** The list is module state the server load shares between concurrent requests. The freeze is asserted, including that a write throws, rather than assumed from the `Object.freeze` call being visible in the source.
  * 7. **The predicates' parameter type.** The facts hold the user-level data with the password fact, so a caller cannot ask the list about a user whose fact was never read.
  */
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { firstNeededGate, SET_PASSWORD_GATE } from '#lib/auth/gates/index.ts';
+import { firstNeededGate, SECOND_FACTOR_BEFORE_PASSWORD_GATE, SET_PASSWORD_GATE } from '#lib/auth/gates/index.ts';
 import { CONTESTANT_GATES } from './gates';
 import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
 import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
@@ -63,7 +63,7 @@ function facts(
   arrival: IdentityProviderArrival = null,
   answersLocked = false
 ): ContestantGateFacts {
-  return { user, arrival, answersLocked };
+  return { user, passwordNeedsSecondFactor: false, arrival, answersLocked };
 }
 
 /** A time in the form PostgREST returns for a `timestamptz`. */
@@ -80,15 +80,23 @@ function entry(id: string, isNeeded: boolean): ContestantGate {
 }
 
 describe('CONTESTANT_GATES — the gates, in the order they are asked', () => {
-  it('holds exactly the set-password gate, the identity-provider gate and the terms-of-use gate, in that order', () => {
+  it('holds exactly the second factor a password waits for, the set-password gate, the identity-provider gate and the terms-of-use gate, in that order', () => {
     expect(
       CONTESTANT_GATES.map((gate) => gate.id),
       'The gate list changed. A gate added without its own cases in this file would ship a gate nothing here measures; add the cases with the entry.'
-    ).toEqual(['setPassword', 'identityProvider', 'termsOfUse']);
+    ).toEqual(['secondFactor', 'setPassword', 'identityProvider', 'termsOfUse']);
   });
 
-  it('asks first the set-password gate both apps share, the same entry', () => {
-    expect(CONTESTANT_GATES[0]).toBe(SET_PASSWORD_GATE);
+  it('asks first the two gates of the password both apps share, the same entries', () => {
+    expect(CONTESTANT_GATES[0]).toBe(SECOND_FACTOR_BEFORE_PASSWORD_GATE);
+    expect(CONTESTANT_GATES[1]).toBe(SET_PASSWORD_GATE);
+  });
+
+  it('asks an account with a second factor for it before the password, and never once it has a password', () => {
+    const passwordless = { ...facts(userWith(ACCEPTED_AT, false)), passwordNeedsSecondFactor: true };
+    const withPassword = { ...facts(userWith(ACCEPTED_AT, true)), passwordNeedsSecondFactor: true };
+    expect(firstNeededGate(passwordless, CONTESTANT_GATES)).toBe('secondFactor');
+    expect(firstNeededGate(withPassword, CONTESTANT_GATES)).toBeNull();
   });
 
   it('is frozen, and a write to it throws', () => {
@@ -102,7 +110,7 @@ describe('CONTESTANT_GATES — the gates, in the order they are asked', () => {
     expect(
       CONTESTANT_GATES.map((gate) => gate.id),
       'The gate list changed after a write was attempted against it, so the freeze is nominal.'
-    ).toEqual(['setPassword', 'identityProvider', 'termsOfUse']);
+    ).toEqual(['secondFactor', 'setPassword', 'identityProvider', 'termsOfUse']);
   });
 
   it('freezes every entry, and a write to one throws', () => {
@@ -115,9 +123,9 @@ describe('CONTESTANT_GATES — the gates, in the order they are asked', () => {
         (gate as { id: string }).id = 'other';
       }, `Renaming the gate entry ${gate.id} did not throw.`).toThrow();
     }
-    expect(CONTESTANT_GATES[0].isNeeded(facts(userWith(null, false)))).toBe(true);
-    expect(CONTESTANT_GATES[1].isNeeded(facts(userWith(null, false, 'none')))).toBe(true);
-    expect(CONTESTANT_GATES[2].isNeeded(facts(userWith(null)))).toBe(true);
+    expect(CONTESTANT_GATES[1].isNeeded(facts(userWith(null, false)))).toBe(true);
+    expect(CONTESTANT_GATES[2].isNeeded(facts(userWith(null, false, 'none')))).toBe(true);
+    expect(CONTESTANT_GATES[3].isNeeded(facts(userWith(null)))).toBe(true);
   });
 });
 
