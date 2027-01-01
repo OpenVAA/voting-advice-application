@@ -20,6 +20,10 @@ export type AdminPageProps = Omit<SvelteHTMLElements['div'], 'title' | 'children
    */
   title: string;
   /**
+   * The icon before the title. `null` for none. @default the icon of the section the page's route belongs to
+   */
+  icon?: IconName | null;
+  /**
    * The page the title's row leads back to, as a link above it.
    */
   back?: { href: string; label: string; testId?: string };
@@ -28,7 +32,7 @@ export type AdminPageProps = Omit<SvelteHTMLElements['div'], 'title' | 'children
    */
   ingress?: Snippet;
   /**
-   * Optional main actions of the page, on the row of its title.
+   * Optional main actions of the page, below its title.
    */
   actions?: Snippet;
   /**

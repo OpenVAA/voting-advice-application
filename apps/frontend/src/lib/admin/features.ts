@@ -1,5 +1,6 @@
 import type { FeatureKeyword, GrantPermission, PlanFeature } from '@openvaa/app-shared';
 import type { IconName } from '#lib/components/icon/index.ts';
+import { ROUTE } from '#lib/routes/index.ts';
 import type { Route } from '#lib/routes/index.ts';
 import type { TranslationKey } from '#types/index.ts';
 
@@ -204,6 +205,22 @@ export function pagePermission(route: Route): GrantPermission {
   const page = ADMIN_FEATURE_PAGES.find((candidate) => candidate.route === route);
   if (!page) throw new Error(`Not a page of ADMIN_FEATURE_PAGES: ${route}`);
   return page.permission;
+}
+
+/**
+ * The icon of the section a page of the Admin App belongs to.
+ * @param routeId - The page's route id, as `page.route.id` gives it.
+ * @returns The `icon` of the entry of `ADMIN_FEATURE_PAGES` whose route the page is or stands below; `undefined` for a page of no section.
+ */
+export function pageIcon(routeId: string | null | undefined): IconName | undefined {
+  if (!routeId) return undefined;
+  let found: AdminFeaturePage | undefined;
+  for (const candidate of ADMIN_FEATURE_PAGES) {
+    const root = ROUTE[candidate.route];
+    if (routeId !== root && !routeId.startsWith(`${root}/`)) continue;
+    if (!found || root.length > ROUTE[found.route].length) found = candidate;
+  }
+  return found?.icon;
 }
 
 /**

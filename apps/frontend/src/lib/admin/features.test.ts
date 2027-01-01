@@ -3,7 +3,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ALLIANCES, CONTESTANTS, FACTIONS } from './entities/entities';
-import { pagePermission } from './features';
+import { ROUTE } from '#lib/routes/index.ts';
+import { ADMIN_FEATURE_PAGES, pageIcon, pagePermission } from './features';
 import { CONSTITUENCIES, CONSTITUENCY_GROUPS, ELECTIONS } from './structure/structure';
 
 describe('pagePermission', () => {
@@ -21,5 +22,24 @@ describe('pagePermission', () => {
     [CONSTITUENCIES, 'AdminAppConstituencies']
   ] as const)('is the permission of the collection that the page lists: $name', ({ permission }, route) => {
     expect(permission).toBe(pagePermission(route));
+  });
+});
+
+describe('pageIcon', () => {
+  it('is the icon of the section for its own page and for every page below it', () => {
+    const questions = ADMIN_FEATURE_PAGES.find(({ route }) => route === 'AdminAppQuestions')!;
+    expect(pageIcon(ROUTE.AdminAppQuestions)).toBe(questions.icon);
+    expect(pageIcon(ROUTE.AdminAppQuestion)).toBe(questions.icon);
+    expect(pageIcon(ROUTE.AdminAppQuestionCategoryNew)).toBe(questions.icon);
+  });
+
+  it('takes the nearest section where one section stands below another', () => {
+    for (const { route, icon } of ADMIN_FEATURE_PAGES) expect(pageIcon(ROUTE[route])).toBe(icon);
+  });
+
+  it('is undefined for a page of no section, and without a route', () => {
+    expect(pageIcon(ROUTE.AdminAppHome)).toBeUndefined();
+    expect(pageIcon(`${ROUTE.AdminAppQuestions}-other`)).toBeUndefined();
+    expect(pageIcon(null)).toBeUndefined();
   });
 });

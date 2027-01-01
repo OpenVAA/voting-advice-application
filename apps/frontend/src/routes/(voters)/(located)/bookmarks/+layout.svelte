@@ -28,8 +28,8 @@ Bookmarks of other elections or constituencies than those selected are only coun
   import { AccordionSelect } from '#lib/components/accordionSelect/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
-  import { Icon } from '#lib/components/icon/index.ts';
   import { drawerHost } from '#lib/components/modal/drawerHost/index.ts';
+  import { PageTitle } from '#lib/components/pageTitle/index.ts';
   import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
@@ -244,9 +244,7 @@ Bookmarks of other elections or constituencies than those selected are only coun
 
 <MainContent title={t(isComparing ? 'bookmarks.compare.title' : 'bookmarks.title')}>
   {#snippet heading()}
-    <h1 tabindex="-1">
-      <Icon name="bookmarks" size="lg" class="me-8 inline-block align-[-0.35em]" />{t('bookmarks.title')}
-    </h1>
+    <PageTitle title={t('bookmarks.title')} icon="bookmarks" />
   {/snippet}
 
   {#if bookmarks.items.length}

@@ -72,7 +72,7 @@ describe('AdminPage', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('links back above the title and shows the actions beside it', async () => {
+  it('links back above the title and shows the actions below it', async () => {
     const target = await render({
       title: 'Jane Doe',
       back: { href: '/admin/contestants', label: 'Candidates', testId: 'back' },
@@ -103,6 +103,13 @@ describe('AdminPage', () => {
     expect(target.querySelector('[data-testid="admin-page-tools"]')!.getAttribute('aria-label')).toBe(
       'adminApp.components.actionMenu.more'
     );
+  });
+
+  it('draws the icon it is given before the title, and none for null', async () => {
+    const withIcon = await render({ title: 'Questions', icon: 'list' });
+    expect(withIcon.querySelector('h1 [data-testid="page-title-icon"]')).not.toBeNull();
+    const without = await render({ title: 'Questions', icon: null });
+    expect(without.querySelector('h1 svg')).toBeNull();
   });
 
   it('puts the test id on the outer element', async () => {
