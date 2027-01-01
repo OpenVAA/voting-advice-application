@@ -1,5 +1,30 @@
 # Milestones
 
+## v2.27.1 Voter Tools — Opinions, Browsers and Screen Readers (Shipped: 2027-01-01)
+
+**Workstream:** `voter-compare` (branch `claude/project-thread-si2b8h`, PR #1045, merged into `akita-ship-wip` as `c55400e95`)
+**Phases completed:** 1 phase (345), 1 plan
+**Requirements:** 7/7 satisfied (OPIN 3, BROW 2, SR 2)
+**Milestone audit:** `tech_debt`, no gaps — `.planning/milestones/v2.27.1-MILESTONE-AUDIT.md`
+**Milestone-close gate:** full E2E `tests/e2e-runs/v2271-full` **1503/1503** at `fed410f8b`, the merged head of the PR (exit 0, not void), and the visual project 8/8
+**Archives:** `.planning/milestones/v2.27.1-ROADMAP.md`, `v2.27.1-REQUIREMENTS.md`, `v2.27.1-MILESTONE-AUDIT.md`, `v2.27.1-phases/`. No git tag: the operator decides tags
+
+**Delivered:** A voter searches the questions of a candidate's or a party's opinions and orders them by disagreement or importance, and the voter tools are shown to work in Safari's engine, in Firefox and with VoiceOver.
+
+**Key accomplishments:**
+
+- **Opinions** — search and order, on the comparison's own menu and ordering.
+- **Browsers** — the voter tools' specs in WebKit and Firefox, in one blocking CI job with the question video's.
+- **VoiceOver** — three walks, passed on the operator's Mac. They found that a search's result was never spoken, which is fixed.
+- **Voter data** — one list of what the Voter App keeps about its user in the browser and what clears it, beside the privacy code.
+
+### Known Gaps
+
+- **Not tried:** a real phone, NVDA, JAWS, right-to-left text.
+- **Translations:** no native speaker is recorded as having read v2.27's new texts.
+
+---
+
 ## v2.27 Voter App — Answering and Comparison (Shipped: 2026-12-31)
 
 **Workstream:** `voter-compare` (branch `claude/project-thread-si2b8h`, PR #1041, merged into `akita-ship-wip` as `d19f3ddf8`)
