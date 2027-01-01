@@ -2,6 +2,7 @@ import {
   createAdminForgotPasswordPage,
   createAdminPasswordResetPage,
   expect,
+  passSecondFactor,
   recoverPasswordInTheAdminApp,
   recoverPasswordWithSecondFactor,
   setUpSecondFactor,
@@ -11,6 +12,7 @@ import {
 import { contestantListAddress, createAdminContestantsList } from '../../fixtures/admin/adminContestants.fixture';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
 import { createAdminSetPasswordGate } from '../../fixtures/admin/adminSetPasswordGate.fixture';
+import { createContestantSettingsPage } from '../../fixtures/contestant/contestantSettingsPage.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
 import { ADMIN_LOGIN_REDIRECT_TIMEOUT } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
@@ -37,6 +39,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  * - A global admin whose account already has a second factor recovers a password: the password-reset page asks for the factor's code before its form.
  * - An admin invited to the project, with no account, starts from the Contestant App's forgot-password page. The mailed link names no app and lands in the Contestant App, which sends a session whose grants open only the Admin App on to the Admin App's contestant list: the Admin App's set-password view is shown there and the Contestant App's never is, and once a password is saved the list is shown.
  * - A project admin with a password who is also the editor of the spec's reserved candidate signs in to the Admin App and reaches its home, and, signed out, signs in to the Contestant App with the same password and reaches the candidate's home there.
+ * - A global admin with a second factor who is also the editor of the reserved candidate, signed in to the Contestant App with the password alone, changes the password in its settings: the code of the authenticator app is asked for first.
  * - A candidate invited by email, with no account, starts from the Admin App's login: "I have not set a password yet" leads to its forgot-password page and the request is sent. The mailed link names the Admin App, but the claim gives the user only the candidate's editor grant, so the link lands in the Contestant App, which asks for a password; once one is saved the Contestant App's set-password view is gone, and the password signs the user in to the Contestant App.
  * - An admin of another project only, whose one grant is on the stack's default project, is refused at the Admin App's login with the message that the user is not authorized, and holds no session: a grant counts in this project only when it is on the project, on its account or at global scope.
  * - A candidate signed in to the Contestant App who opens the Admin App's home by its address, a full page load, is sent to the Contestant App's home, still signed in: opened again, the Contestant App lands on the candidate's home and asks for no sign-in.
@@ -312,6 +315,36 @@ test.describe("the Admin App's account flows", () => {
     await contestantLoginPage.goToPage();
     await contestantLoginPage.login(email, CHOSEN_PASSWORD);
     await contestantEntityHomePage.expectLanded(ADMIN_FLOWS_CANDIDATE);
+  });
+
+  test("an admin with a second factor who also edits a candidate gives its code in the Contestant App's settings before changing the password", async ({
+    page,
+    invitationFlow,
+    adminLoginPage,
+    contestantLoginPage,
+    contestantEntityHomePage
+  }) => {
+    const admin = new SupabaseAdminClient();
+    const { email, password } = await invitationFlow.createUserWithPassword();
+    await admin.grantGlobal(email, 'admin');
+    await admin.grantEntity(email, ADMIN_FLOWS_CANDIDATE);
+    await admin.acceptTermsOfUse(email);
+    await adminLoginPage.goToPage();
+    await adminLoginPage.login(email, password);
+    const secret = await setUpSecondFactor(page);
+    await adminLoginPage.expectAdminHome();
+
+    await page.context().clearCookies();
+    await contestantLoginPage.goToPage();
+    await contestantLoginPage.login(email, password);
+    await contestantEntityHomePage.expectLanded(ADMIN_FLOWS_CANDIDATE);
+
+    await page.goto(buildRoute({ route: 'ContestantAppSettings', locale: 'en' }));
+    await passSecondFactor(page, secret, testIds.contestant.settings.passwordSecondFactor);
+    const settingsPage = createContestantSettingsPage(page);
+    await settingsPage.expectShown();
+    await settingsPage.changePassword({ current: password, next: CHOSEN_PASSWORD });
+    await settingsPage.expectPasswordChanged();
   });
 
   test("a candidate invited by email who asks for a link from the Admin App's login lands in the Contestant App and sets a password there", async ({

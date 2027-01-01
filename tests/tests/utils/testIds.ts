@@ -259,6 +259,8 @@ export const testIds = {
       updateButton: 'settings-update-password',
       currentPassword: 'settings-current-password',
       currentPasswordError: 'settings-current-password-error',
+      // The code form shown in place of the password fields while the session owes the account's second factor.
+      passwordSecondFactor: 'settings-password-second-factor',
       // The status region that says the password was changed.
       passwordUpdated: 'settings-password-updated',
       // Deleting the account: the button that asks, and the one that deletes.

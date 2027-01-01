@@ -486,8 +486,14 @@ describe("the Admin App's protected server load", () => {
     createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(false));
     getSecondFactor.mockResolvedValue({ enrolled: true, owed: true, required: false });
+    const event = makeEvent([ADMIN_GRANT]);
+    const { session } = await event.locals.safeGetSession();
+    event.locals.safeGetSession = async () => ({
+      session,
+      user: { id: 'admin-1', factors: [{ status: 'verified' }] }
+    });
 
-    expect(await runLoad(makeEvent([ADMIN_GRANT]))).toMatchObject({ gate: 'secondFactor' });
+    expect(await runLoad(event)).toMatchObject({ gate: 'secondFactor' });
   });
 
   it('gives an admitted user with a password no gate, and returns no part of the session', async () => {

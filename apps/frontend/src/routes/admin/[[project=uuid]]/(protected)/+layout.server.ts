@@ -34,6 +34,7 @@ import {
   PROJECT_CREATOR_GRANTS,
   readSessionGrants
 } from '#lib/auth/index.ts';
+import { passwordNeedsSecondFactor } from '#lib/auth/passwordSecondFactor.ts';
 import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
@@ -57,7 +58,7 @@ export async function load({ fetch, locals, params }) {
   const lang = getLocale();
 
   // The session.
-  const { session } = await locals.safeGetSession();
+  const { session, user: account } = await locals.safeGetSession();
   if (!session) return redirect(307, buildRoute({ route: 'AdminAppLogin', locale: lang }));
 
   // A caller on the central host for whom no admin project was found to land on: one who may create a project is led to where the first one is made, and the universal load signs anyone else out with `userNotAuthorized`.
@@ -115,7 +116,10 @@ export async function load({ fetch, locals, params }) {
   if (!secondFactor) return await readFailed();
 
   // The gate.
-  const gate = firstNeededGate({ user, secondFactor }, ADMIN_GATES);
+  const gate = firstNeededGate(
+    { user, passwordNeedsSecondFactor: passwordNeedsSecondFactor({ session, user: account }), secondFactor },
+    ADMIN_GATES
+  );
   const { projectId } = locals;
   const [disabledFeatures, withheldFeatures, projects] = await Promise.all([
     disabledFeaturesOf({ fetch, locals }),

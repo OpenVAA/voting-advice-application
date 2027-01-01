@@ -11,6 +11,10 @@ The signed-in user's own settings page: the account's address, which cannot be e
 - For an account with no address, the locked field is empty.
 - Under the address a sentence says that mail to the user is sent in the language they last used the app in, which the protected load stores as the account's preferred locale.
 
+### The password of an account with a second factor
+
+The auth service refuses a new password until the session has given the account's second factor. While the page's load says so in `secondFactorNeeded`, a form for the authenticator app's code stands in place of the password fields; a right code reruns the loads, which show the fields, and focus moves to the first of them.
+
 ### Accessibility
 
 - "Send again" keeps focus when pressed. While unavailable it is `aria-disabled`, still a tab stop, and its label ends with the seconds left, which also describe it. A polite status region says when a new email has been asked for and when another can be asked for.
@@ -37,7 +41,11 @@ The signed-in user's own settings page: the account's address, which cannot be e
   import { PendingAddressPanel } from '#lib/contestant/components/pendingAddressPanel/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { SecondFactorForm } from '#lib/dynamic-components/secondFactor/index.ts';
   import { refreshAll } from '$app/navigation';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -55,7 +63,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
   let password = $state('');
   let currentPassword = $state('');
   let currentPasswordError = $state<string | undefined>(undefined);
-  let passwordSetterRef: { reset: () => void };
+  let passwordSetterRef: { reset: () => void } | undefined = $state();
   let status = $state<ActionStatus>('idle');
   let validationError = $state<string | undefined>(undefined);
 
@@ -96,6 +104,12 @@ The signed-in user's own settings page: the account's address, which cannot be e
     // Clear fields on success
     passwordSetterRef?.reset();
     currentPassword = '';
+  }
+
+  async function handleSecondFactorGiven(): Promise<void> {
+    await refreshAll();
+    await tick();
+    document.getElementById(currentPasswordId)?.focus();
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -270,57 +284,64 @@ The signed-in user's own settings page: the account's address, which cannot be e
   <section class="self-stretch">
     <h2 class={subheadingClass}>{t('contestantApp.settings.password.update')}</h2>
 
-    <div class="gap-md flex flex-col">
-      <div class="flex flex-col items-center" data-testid="settings-new-password">
-        <!-- bind: keep — PasswordSetter.password is $bindable(''); bind:this is the component reference handleSubmit calls reset() on. Validity and the error message are derived inside the component and arrive through onValidityChange, so neither is bindable. -->
-        <Input
-          bind:value={currentPassword}
-          bind:error={currentPasswordError}
-          type="password"
-          id={currentPasswordId}
-          label={t('contestantApp.settings.password.current')}
-          info={t('contestantApp.settings.password.currentInfo')}
-          name="current-password"
-          autocomplete="current-password"
-          onShadedBg
-          data-testid="settings-current-password"
-          errorTestId="settings-current-password-error" />
-        <PasswordSetter
-          bind:password
-          bind:this={passwordSetterRef}
-          username={contestantCtx.user?.address.state === 'proved' ? contestantCtx.user.email : undefined}
-          onShadedBg
-          onValidityChange={({ valid, errorMessage }) => {
-            isNewPasswordValid = valid;
-            validationError = errorMessage;
-          }} />
-
-        <!-- The result of a password change. Both regions are always rendered, so that a message put into one is announced. -->
-        <div role="alert" data-testid="settings-password-error">
-          {#if status === 'error'}
-            <ErrorMessage inline message={t('common.account.setPassword.error')} class="mb-lg mt-md" />
-          {/if}
-        </div>
-        <div role="status" data-testid="settings-password-updated">
-          {#if status === 'success'}
-            <SuccessMessage inline message={t('contestantApp.settings.password.updated')} class="mb-lg mt-md" />
-          {/if}
-        </div>
-
-        <Button
-          onclick={handleSubmit}
-          disabled={!canSubmit}
-          variant="main"
-          text={submitLabel}
-          data-testid="settings-update-password" />
-
-        <Button
-          href={getRoute.current('ContestantAppHelp')}
-          text={t('support.contactSupport')}
-          disabled={status === 'success'}
-          data-testid="settings-contact-support" />
+    {#if data.secondFactorNeeded}
+      <div class="gap-md flex flex-col items-center" data-testid="settings-password-second-factor">
+        <p class="text-center">{t('adminApp.secondFactor.gate.whyVerify')}</p>
+        <SecondFactorForm mode="verify" afterDone={handleSecondFactorGiven} />
       </div>
-    </div>
+    {:else}
+      <div class="gap-md flex flex-col">
+        <div class="flex flex-col items-center" data-testid="settings-new-password">
+          <!-- bind: keep — PasswordSetter.password is $bindable(''); bind:this is the component reference handleSubmit calls reset() on. Validity and the error message are derived inside the component and arrive through onValidityChange, so neither is bindable. -->
+          <Input
+            bind:value={currentPassword}
+            bind:error={currentPasswordError}
+            type="password"
+            id={currentPasswordId}
+            label={t('contestantApp.settings.password.current')}
+            info={t('contestantApp.settings.password.currentInfo')}
+            name="current-password"
+            autocomplete="current-password"
+            onShadedBg
+            data-testid="settings-current-password"
+            errorTestId="settings-current-password-error" />
+          <PasswordSetter
+            bind:password
+            bind:this={passwordSetterRef}
+            username={contestantCtx.user?.address.state === 'proved' ? contestantCtx.user.email : undefined}
+            onShadedBg
+            onValidityChange={({ valid, errorMessage }) => {
+              isNewPasswordValid = valid;
+              validationError = errorMessage;
+            }} />
+
+          <!-- The result of a password change. Both regions are always rendered, so that a message put into one is announced. -->
+          <div role="alert" data-testid="settings-password-error">
+            {#if status === 'error'}
+              <ErrorMessage inline message={t('common.account.setPassword.error')} class="mb-lg mt-md" />
+            {/if}
+          </div>
+          <div role="status" data-testid="settings-password-updated">
+            {#if status === 'success'}
+              <SuccessMessage inline message={t('contestantApp.settings.password.updated')} class="mb-lg mt-md" />
+            {/if}
+          </div>
+
+          <Button
+            onclick={handleSubmit}
+            disabled={!canSubmit}
+            variant="main"
+            text={submitLabel}
+            data-testid="settings-update-password" />
+
+          <Button
+            href={getRoute.current('ContestantAppHelp')}
+            text={t('support.contactSupport')}
+            disabled={status === 'success'}
+            data-testid="settings-contact-support" />
+        </div>
+      </div>
+    {/if}
   </section>
 
   <section class="mt-lg self-stretch" data-testid="settings-delete-account">
