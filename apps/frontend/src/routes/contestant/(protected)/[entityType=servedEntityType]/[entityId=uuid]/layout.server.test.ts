@@ -5,9 +5,9 @@
  *
  * 1. **The parent decides first.** With a gated parent the load resolves an empty object, builds neither a writer nor a provider, redirects nowhere and signs nobody out. The entity is not read before the parent has resolved.
  * 2. **The entity the URL names is served when the user's list holds it**, a candidate and an organization alike, whether the list holds one entity or several: the load resolves its user data and the question data of the elections it is nominated in.
- * 3. **An entity the user may not edit is refused with one redirect.** An id the list does not hold, a type the list does not hold, an id held under the other type and an entity that has left the list are each redirected to the app root with status 307, with no entity read and no sign-out. A listed entity the read does not find is redirected the same way, and the five redirects are equal in status and location.
+ * 3. **An entity the user may not edit is refused with one redirect.** An id the list does not hold, a type the list does not hold, an id held under the other type and an entity that has left the list are each redirected to the app root with status 307, with no entity read and no sign-out. One of several listed entities the read does not find is redirected the same way, and the five redirects are equal in status and location.
  * 3a. **A list that could not be read** is answered as the refusal is: the load redirects to the app root, reads no entity and signs nobody out.
- * 4. **A refusal cannot loop.** The root load, given the list that made this load refuse an entity, does not redirect back to that entity.
+ * 4. **A refusal cannot loop.** The root load, given the list that made this load refuse an entity, does not redirect back to that entity. The user's only entity, when the read does not find it, is not redirected to the root, which would lead back: the load logs it and resolves `{ entityReadFailed: true }`.
  * 5. **A failed read of the entity** is answered as data, whatever its cause: the load logs it and resolves `{ entityReadFailed: true }`, and nobody is signed out or redirected.
  * 6. **An entity with no nomination** is served like any other: nobody is signed out or redirected, no question is read, and the load resolves the entity's user data with question data that holds no category and no question.
  * 7. **The request's locale.** The entity, with its nominations, and the questions are both read in the locale of the request.
@@ -261,11 +261,13 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.server.t
   });
 
   it("shows the read failure for the user's only entity when the read does not find it, since the app root leads back here", async () => {
+    const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
     getEntityUserData.mockResolvedValue(undefined);
 
     await expect(runLoad(makeEvent(paramsOf(CANDIDATE), parentWith([CANDIDATE])))).resolves.toEqual({
       entityReadFailed: true
     });
+    expect(error).toHaveBeenCalledTimes(1);
     expect(signOut).not.toHaveBeenCalled();
   });
 
