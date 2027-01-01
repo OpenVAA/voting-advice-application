@@ -155,6 +155,20 @@ type SameAsBaseLocale = {
  */
 const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
+    locale: 'fr',
+    file: 'adminApp.common.json',
+    key: 'adminApp.common.groups.configuration',
+    value: 'Configuration',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.components.json',
+    key: 'adminApp.components.pagination.page',
+    value: 'Page {page}',
+    reason: 'the same word in French'
+  },
+  {
     locale: 'sv',
     file: 'dynamic.json',
     key: 'dynamic.frontPage.partnerLink',
