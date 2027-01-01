@@ -57,6 +57,19 @@ The Admin App's landing page: who the project's apps are open to, the way to the
           >{@render accessBadge(access)}</span>
       {/if}
     {/if}
+    {#if page.data.voterAppHref && (access === 'closed' || access === 'contestants' || access === 'maintenance')}
+      <div class="gap-xs flex flex-col items-center">
+        <!-- Another document: the address may be on the project's own host, and the entry redirects. -->
+        <Button
+          class="w-auto"
+          href={page.data.voterAppHref}
+          data-sveltekit-reload
+          text={t('adminApp.common.access.openVoterApp')}
+          icon="show"
+          data-testid="admin-home-preview" />
+        <p class="text-secondary max-w-xl text-sm">{t('adminApp.common.access.openVoterAppHint')}</p>
+      </div>
+    {/if}
     <Button
       variant="main"
       class="w-auto"

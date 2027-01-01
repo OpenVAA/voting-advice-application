@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "An der Maintenance",
-        "underMaintenanceHint": "D’Wieler- an d’Kandidaten-App weisen nëmmen eng Maintenance-Säit. D’Administratiouns-App bleift op.",
+        "underMaintenanceHint": "D’Wieler- an d’Kandidaten-App weisen nëmmen eng Maintenance-Säit. D’Administratiouns-App bleift op. D’Administrateuren an Editeure vum Projet gesinn d’Appen nach ëmmer.",
         "contestantApp": "Kandidaten-App op",
         "contestantAppHint": "Soulaang dat ausgeschalt ass, gesinn d’Kandidaten an d’Parteien eng Säit, déi seet, datt se net disponibel ass, an d’Invitatioune waarden.",
         "contestantEditing": "Wat d’Kandidaten an d’Parteien ännere kënnen"

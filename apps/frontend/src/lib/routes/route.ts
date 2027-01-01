@@ -185,6 +185,8 @@ export const ROUTE = {
   AuthCallback: `${API_ROOT}/auth/callback`,
   /** The confirm page a mailed link opens: it verifies the link only when its form is posted. It belongs to neither app, so it sits outside both and outside the API. */
   AuthConfirm: '/auth/confirm',
+  /** Where an administrator enters the project's apps while the public may not open them: it asks for a sign-in on this host when there is none and leads to the Voter App. */
+  Preview: '/preview',
   AuthLogout: UNIVERSAL_API_ROUTES.logout,
   /** Where the browser reports a second-factor code the auth service refused. */
   AuthSecondFactorRefused: UNIVERSAL_API_ROUTES.secondFactorRefused,

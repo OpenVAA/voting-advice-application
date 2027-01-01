@@ -58,7 +58,9 @@
       "suspended": "Peatatud",
       "maintenance": "Hoolduses",
       "archived": "Arhiveeritud",
-      "hint": "Kes saavad rakendusi kasutada. Muuda seadetes."
+      "hint": "Kes saavad rakendusi kasutada. Muuda seadetes.",
+      "openVoterApp": "Ava valimiskompass",
+      "openVoterAppHint": "Praegu näete seda ainult sina ning projekti teised haldurid ja toimetajad. Kõik teised näevad teadet."
     },
     "ownSettings": "Sinu seaded",
     "projects": {

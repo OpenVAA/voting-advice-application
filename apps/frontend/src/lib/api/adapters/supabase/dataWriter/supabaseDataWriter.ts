@@ -440,6 +440,13 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return parseGrantClaims(data);
   }
 
+  protected async _isOpenForVoters(): DWReturnType<boolean> {
+    const { data, error } = await this.supabase.rpc('project_open_for_voters', { p_project_id: this.projectId });
+    if (error) throw new Error(`isOpenForVoters: ${error.message}`);
+    if (typeof data !== 'boolean') throw new Error('isOpenForVoters: the answer is not a boolean');
+    return data;
+  }
+
   protected async _claimInvitations(): DWReturnType<InvitationClaimResult> {
     // The project is the call's only argument. The database reads the user and their confirmed address from the session, so nothing sent from here can point the claim at someone else's invitation.
     const { data, error } = await this.supabase.rpc('claim_invitations', { p_project_id: this.projectId });

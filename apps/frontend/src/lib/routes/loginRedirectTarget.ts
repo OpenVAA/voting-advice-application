@@ -13,6 +13,7 @@
 import { deLocalizeUrl } from '#lib/paraglide/runtime.js';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import { match as isServedEntityType } from './matchers/servedEntityType';
+import { ROUTE } from './route';
 
 /**
  * The `redirectTo` value for a visitor bounced to a login page from `url`: the in-app path with its query, without the locale prefix and the leading separator, which is the form `safeRedirectTarget` accepts and the login action roots at `/` and localizes. The parameter that names a form action (`?/allow`) is dropped, since the sign-in ends in a page load. A query that form does not admit is left out, so that it never costs the visitor the path.
@@ -47,6 +48,29 @@ const CONTESTANT_PAGE = /^contestant\/([^/?]+)\/([^/?]+)(?:[/?]|$)/;
 export function namesContestantPage(redirectTo: string | null | undefined): boolean {
   const [, entityType, entityId] = CONTESTANT_PAGE.exec(safeRedirectTarget(redirectTo) ?? '') ?? [];
   return !!entityType && isServedEntityType(entityType) && isCanonicalUuid(entityId);
+}
+
+/** The `redirectTo` value of an administrator's way into the project's apps while the public may not open them. */
+export const PREVIEW_REDIRECT_TARGET = 'preview';
+
+/**
+ * Whether a sign-in page is one an administrator signs in on: a page of the Contestant App's password sign-in, on a host where administrators sign in, reached from a link to one contestant's page or from the preview entry. It is shown while the Contestant App is closed or the apps are under maintenance; anyone else who signs in this way meets the notice after it.
+ *
+ * @param page - The page's route id, whether administrators sign in on its host, and its `redirectTo` parameter.
+ * @returns `true` for such a page.
+ */
+export function isAdminSignInPage({
+  routeId,
+  adminsSignInHere,
+  redirectTo
+}: {
+  routeId: string | null;
+  adminsSignInHere: boolean;
+  redirectTo: string | null | undefined;
+}): boolean {
+  if (!adminsSignInHere) return false;
+  if (routeId !== ROUTE.ContestantAppLogin && routeId !== ROUTE.ContestantAppLoginEmail) return false;
+  return namesContestantPage(redirectTo) || safeRedirectTarget(redirectTo) === PREVIEW_REDIRECT_TARGET;
 }
 
 /**

@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "Under maintenance",
-        "underMaintenanceHint": "The voter and contestant apps show only a maintenance page. The Admin App stays open.",
+        "underMaintenanceHint": "The voter and contestant apps show only a maintenance page. The Admin App stays open. Administrators and editors of the project still see the apps.",
         "contestantApp": "Contestant App open",
         "contestantAppHint": "While this is off, candidates and parties see a page saying that it is not available, and invitations wait.",
         "contestantEditing": "What candidates and parties may edit"

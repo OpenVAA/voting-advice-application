@@ -58,7 +58,9 @@
       "suspended": "Suspenderet",
       "maintenance": "Under vedligeholdelse",
       "archived": "Arkiveret",
-      "hint": "Hvem der kan bruge apps. Ændres i indstillingerne."
+      "hint": "Hvem der kan bruge apps. Ændres i indstillingerne.",
+      "openVoterApp": "Åbn valgtesten",
+      "openVoterAppHint": "Kun du og projektets andre administratorer og redaktører ser den nu. Alle andre ser en besked."
     },
     "ownSettings": "Dine indstillinger",
     "projects": {

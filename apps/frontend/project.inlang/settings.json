@@ -70,6 +70,7 @@
       "./messages/{locale}/info.json",
       "./messages/{locale}/lang.json",
       "./messages/{locale}/maintenance.json",
+      "./messages/{locale}/preview.json",
       "./messages/{locale}/privacy.json",
       "./messages/{locale}/questions.json",
       "./messages/{locale}/results.json",

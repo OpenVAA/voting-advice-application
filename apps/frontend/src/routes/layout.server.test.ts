@@ -21,6 +21,9 @@ const LOCALS_ROUTING = {
   locales: ['the-applied-default', 'another-offered-locale']
 };
 
+/** What the preview's reader answers, passed through as is. */
+const PREVIEW = { by: 'grant', voterAppOpen: false };
+
 /** The project the resolution handle put on `locals`. */
 const LOCALS_PROJECT = '00000000-0000-0000-0000-000000000001';
 
@@ -39,6 +42,7 @@ async function runLoad(
   vi.resetModules();
   vi.doMock('#lib/server/privateEnv.ts', () => ({ env: privateEnv }));
   vi.doMock('#lib/api/dataProvider.ts', () => ({ SUPABASE_COOKIE_PREFIX: 'sb-' }));
+  vi.doMock('#lib/server/preview/readPreview.ts', () => ({ readPreview: async () => PREVIEW }));
   const { load } = await import('./+layout.server');
   return load({
     params: extra.params ?? {},
@@ -60,6 +64,7 @@ async function runLoad(
 afterEach(() => {
   vi.doUnmock('#lib/server/privateEnv.ts');
   vi.doUnmock('#lib/api/dataProvider.ts');
+  vi.doUnmock('#lib/server/preview/readPreview.ts');
 });
 
 describe('root server load', () => {
@@ -99,14 +104,15 @@ describe('root server load', () => {
     expect(result.analytics).toEqual(INACTIVE_PROJECTION);
   });
 
-  it('still returns only the Supabase cookies, the default and offered locales and the project beside the projection', async () => {
+  it('still returns only the Supabase cookies, the default and offered locales, the project and the preview beside the projection', async () => {
     const result = await runLoad({});
 
     expect(result).toEqual({
       supabaseCookies: [{ name: 'sb-test-auth-token', value: 'cookie-value' }],
       analytics: INACTIVE_PROJECTION,
       localeRouting: LOCALS_ROUTING,
-      projectId: LOCALS_PROJECT
+      projectId: LOCALS_PROJECT,
+      preview: PREVIEW
     });
   });
 

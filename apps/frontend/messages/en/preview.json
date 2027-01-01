@@ -1,0 +1,20 @@
+{
+  "preview": {
+    "button": "Preview",
+    "title": {
+      "maintenance": "Under maintenance",
+      "voter": "Not open to voters",
+      "contestant": "Not open to candidates"
+    },
+    "others": {
+      "maintenance": "Everybody else sees a notice that the apps are under maintenance.",
+      "closed": "Everybody else sees a notice that this app is closed."
+    },
+    "why": {
+      "grant": "You see the app because you manage the project."
+    },
+    "leave": "Back to the Admin App",
+    "moveSide": "Move to the other side",
+    "moveHint": "You can drag the Preview button, or move it with the arrow keys."
+  }
+}

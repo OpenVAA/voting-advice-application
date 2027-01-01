@@ -58,7 +58,9 @@
       "suspended": "Keskeytetty",
       "maintenance": "Huoltotilassa",
       "archived": "Arkistoitu",
-      "hint": "Ketkä voivat käyttää sovelluksia. Muuta asetuksista."
+      "hint": "Ketkä voivat käyttää sovelluksia. Muuta asetuksista.",
+      "openVoterApp": "Avaa vaalikone",
+      "openVoterAppHint": "Vain sinä ja projektin muut ylläpitäjät ja muokkaajat näette sen nyt. Kaikki muut näkevät ilmoituksen."
     },
     "ownSettings": "Omat asetukset",
     "projects": {

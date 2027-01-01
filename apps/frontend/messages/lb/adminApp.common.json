@@ -58,7 +58,9 @@
       "suspended": "Suspendéiert",
       "maintenance": "Ënner Maintenance",
       "archived": "Archivéiert",
-      "hint": "Wien d’Appe benotze kann. An den Astellungen z’änneren."
+      "hint": "Wien d’Appe benotze kann. An den Astellungen z’änneren.",
+      "openVoterApp": "D’Wieler-App opmaachen",
+      "openVoterAppHint": "Nëmmen Dir an déi aner Administrateuren an Editeure vum Projet gesinn se elo. All déi aner gesinn eng Notiz."
     },
     "ownSettings": "Är Astellungen",
     "projects": {

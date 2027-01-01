@@ -31,6 +31,10 @@
  *
  * `projectId` is the project the project-resolution handle resolved for this request, a public id and safe to serialise; it is already published on the document root's `data-project-id`. It is `null` on a deployment-host request that names no project, and `routes/+layout.ts` then builds no adapter. Every universal load builds its adapters for it. The load reads the `project` route param, the project the Admin App's URL names on the central host, so a switch of it reruns this load and `routes/+layout.ts` after it; the URL itself is never read.
  *
+ * ## The preview
+ *
+ * `preview` says why the visitor sees the project's apps while the public may not, `null` for everybody else: see `readPreview`. It is read once per document, and again when every load is rerun.
+ *
  * ## ⚠ Shadowing
  *
  * `routes/+layout.ts` EXISTS, so it shadows this file: a missing layout module behaves as `({ data }) => data`, but a present one forwards only what it explicitly returns. Anything a descendant needs from here must appear in that file's return object. Its symptom when forgotten is an app that works on client-side navigation and 403s on refresh.
@@ -39,9 +43,10 @@
 import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
 import { analyticsProjection } from '#lib/server/analytics/env.ts';
+import { readPreview } from '#lib/server/preview/readPreview.ts';
 import type { UniversalCookie } from '#lib/api/dataProvider.ts';
 
-export function load({ cookies, locals, params }) {
+export async function load({ cookies, fetch, locals, params, untrack, url }) {
   // Tracked so that SvelteKit reruns this load, and the root universal load after it, when the Admin App's URL names another project. On a route without the param it is `undefined` and never changes.
   void params.project;
 
@@ -55,6 +60,7 @@ export function load({ cookies, locals, params }) {
     supabaseCookies,
     analytics: locals.hostClass === 'deployment' ? INACTIVE_PROJECTION : analyticsProjection,
     localeRouting: locals.localeRouting,
-    projectId: locals.projectId ?? null
+    projectId: locals.projectId ?? null,
+    preview: await readPreview({ cookies, fetch, locals, untrack, url })
   };
 }

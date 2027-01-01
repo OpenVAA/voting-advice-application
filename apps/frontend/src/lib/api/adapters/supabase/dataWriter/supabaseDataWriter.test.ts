@@ -3173,6 +3173,22 @@ describe('SupabaseDataWriter', () => {
       });
     });
 
+    describe('isOpenForVoters', () => {
+      it.each([true, false])('names this adapter project alone and answers %s', async (open) => {
+        mockSupabase.rpc.mockResolvedValue({ data: open, error: null });
+
+        expect(await writer.isOpenForVoters()).toBe(open);
+        expect(mockSupabase.rpc.mock.calls).toEqual([['project_open_for_voters', { p_project_id: PROJECT_ID }]]);
+      });
+
+      it('throws on a database error and on an answer that is not a boolean', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'no' } });
+        await expect(writer.isOpenForVoters()).rejects.toThrow('isOpenForVoters: no');
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+        await expect(writer.isOpenForVoters()).rejects.toThrow('isOpenForVoters: the answer is not a boolean');
+      });
+    });
+
     describe('claimInvitations', () => {
       const claimed: StoredGrantClaim = {
         scope: 'entity',

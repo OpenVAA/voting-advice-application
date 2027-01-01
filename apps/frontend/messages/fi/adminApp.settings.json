@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "Huoltotila",
-        "underMaintenanceHint": "Äänestäjä- ja ehdokassovelluksessa näkyy vain huoltosivu. Ylläpitonäkymä pysyy avoinna.",
+        "underMaintenanceHint": "Äänestäjä- ja ehdokassovelluksessa näkyy vain huoltosivu. Ylläpitonäkymä pysyy avoinna. Projektin ylläpitäjät ja muokkaajat näkevät sovellukset silti.",
         "contestantApp": "Ehdokassovellus avoinna",
         "contestantAppHint": "Kun tämä ei ole valittuna, ehdokkaat ja puolueet näkevät sivun, joka kertoo, ettei sovellus ole käytettävissä, ja kutsut odottavat.",
         "contestantEditing": "Mitä ehdokkaat ja puolueet saavat muokata"

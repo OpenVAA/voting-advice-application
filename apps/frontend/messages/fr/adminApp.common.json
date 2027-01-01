@@ -58,7 +58,9 @@
       "suspended": "Suspendu",
       "maintenance": "En maintenance",
       "archived": "Archivé",
-      "hint": "Qui peut utiliser les applications. À modifier dans les paramètres."
+      "hint": "Qui peut utiliser les applications. À modifier dans les paramètres.",
+      "openVoterApp": "Ouvrir l’application des électeurs",
+      "openVoterAppHint": "Seuls vous et les autres administrateurs et éditeurs du projet la voyez pour l’instant. Toutes les autres personnes voient un avis."
     },
     "ownSettings": "Vos paramètres",
     "projects": {

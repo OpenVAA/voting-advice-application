@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "En maintenance",
-        "underMaintenanceHint": "Les applications des électeurs et des candidats n’affichent qu’une page de maintenance. L’application d’administration reste ouverte.",
+        "underMaintenanceHint": "Les applications des électeurs et des candidats n’affichent qu’une page de maintenance. L’application d’administration reste ouverte. Les administrateurs et éditeurs du projet voient toujours les applications.",
         "contestantApp": "Application des candidats ouverte",
         "contestantAppHint": "Tant que cette option est désactivée, les candidats et les partis voient une page indiquant qu’elle n’est pas disponible, et les invitations sont en attente.",
         "contestantEditing": "Ce que les candidats et les partis peuvent modifier"

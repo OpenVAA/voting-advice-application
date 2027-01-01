@@ -1,0 +1,20 @@
+{
+  "preview": {
+    "button": "Eelvaade",
+    "title": {
+      "maintenance": "Hooldustööd",
+      "voter": "Ei ole valijatele avatud",
+      "contestant": "Ei ole kandidaatidele avatud"
+    },
+    "others": {
+      "maintenance": "Kõik teised näevad teadet, et rakendused on hoolduses.",
+      "closed": "Kõik teised näevad teadet, et see rakendus on suletud."
+    },
+    "why": {
+      "grant": "Näed rakendust, sest haldad projekti."
+    },
+    "leave": "Tagasi haldusrakendusse",
+    "moveSide": "Liiguta teisele poole",
+    "moveHint": "Eelvaate nuppu saab lohistada või nooleklahvidega liigutada."
+  }
+}

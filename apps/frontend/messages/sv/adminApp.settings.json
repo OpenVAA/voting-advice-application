@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "Under underhåll",
-        "underMaintenanceHint": "Väljar- och kandidatappen visar bara en underhållssida. Administrationsvyn förblir öppen.",
+        "underMaintenanceHint": "Väljar- och kandidatappen visar bara en underhållssida. Administrationsvyn förblir öppen. Projektets administratörer och redaktörer ser fortfarande apparna.",
         "contestantApp": "Kandidatappen är öppen",
         "contestantAppHint": "När detta är av ser kandidater och partier en sida som säger att den inte är tillgänglig, och inbjudningar väntar.",
         "contestantEditing": "Vad kandidater och partier får redigera"

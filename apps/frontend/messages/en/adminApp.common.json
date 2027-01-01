@@ -58,7 +58,9 @@
       "suspended": "Suspended",
       "maintenance": "Under maintenance",
       "archived": "Archived",
-      "hint": "Who can use the apps. Change it in the settings."
+      "hint": "Who can use the apps. Change it in the settings.",
+      "openVoterApp": "Open the Voter App",
+      "openVoterAppHint": "Only you and the project's other administrators and editors see it now. Everybody else sees a notice."
     },
     "ownSettings": "Your settings",
     "projects": {

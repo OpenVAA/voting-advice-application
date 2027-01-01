@@ -8,6 +8,7 @@ import type { BasicUserData, EntityUserData, UserEntity } from '#lib/api/base/da
 import type { ActAsState } from '#lib/auth/actAs.ts';
 import type { ProjectChoice } from '#lib/extension/types.ts';
 import type { LocaleRouting } from '#lib/i18n/routing.ts';
+import type { Preview } from '#lib/preview/preview.ts';
 import type { HostClass } from '#lib/server/project/projectResolutionHandle.ts';
 
 // See https://kit.svelte.dev/docs/types#app for information about these interfaces and what to do when importing types
@@ -43,6 +44,8 @@ declare global {
       localeRouting?: LocaleRouting;
       /** The request's project, from the root server load; `null` on a deployment-host request that names no project, for which the root universal load built no adapter and its data members are empty. Every universal load builds its adapters for it. */
       projectId?: string | null;
+      /** Why the visitor sees the project's apps while the public may not, from the root server load; `null` for everybody else. */
+      preview?: Preview;
 
       // Voter App
       nominationData?: DPReturnType['nominations'] | Promise<Error>;

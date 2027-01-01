@@ -1,0 +1,20 @@
+{
+  "preview": {
+    "button": "Forhåndsvisning",
+    "title": {
+      "maintenance": "Under vedligeholdelse",
+      "voter": "Ikke åben for vælgere",
+      "contestant": "Ikke åben for kandidater"
+    },
+    "others": {
+      "maintenance": "Alle andre ser en besked om, at apps er under vedligeholdelse.",
+      "closed": "Alle andre ser en besked om, at denne app er lukket."
+    },
+    "why": {
+      "grant": "Du ser appen, fordi du administrerer projektet."
+    },
+    "leave": "Tilbage til administrationsappen",
+    "moveSide": "Flyt til den anden side",
+    "moveHint": "Du kan trække knappen Forhåndsvisning eller flytte den med piletasterne."
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "preview": {
+    "button": "Esikatselu",
+    "title": {
+      "maintenance": "Huoltokatko",
+      "voter": "Ei avoinna äänestäjille",
+      "contestant": "Ei avoinna ehdokkaille"
+    },
+    "others": {
+      "maintenance": "Kaikki muut näkevät ilmoituksen, että sovellukset ovat huollossa.",
+      "closed": "Kaikki muut näkevät ilmoituksen, että tämä sovellus on suljettu."
+    },
+    "why": {
+      "grant": "Näet sovelluksen, koska hallinnoit projektia."
+    },
+    "leave": "Takaisin hallintasovellukseen",
+    "moveSide": "Siirrä toiselle puolelle",
+    "moveHint": "Voit vetää Esikatselu-painiketta tai siirtää sitä nuolinäppäimillä."
+  }
+}

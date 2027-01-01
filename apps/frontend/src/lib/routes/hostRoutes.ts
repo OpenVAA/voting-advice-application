@@ -4,7 +4,7 @@ import { API_ROOT, EXTENSION_API_ROOT } from '../api/base/universalApiRoutes';
 /**
  * Which hosts a route is served on when the deployment resolves its project from the request's host.
  *
- * - `tenant`: the routes of one project, the Voter App, the Contestant App and their endpoints. Served on a project's own host, never on a deployment host.
+ * - `tenant`: the routes of one project, the Voter App, the Contestant App, their endpoints and the preview entry. Served on a project's own host, never on a deployment host.
  * - `deployment`: the Admin App, its endpoints, a downstream's own endpoints with the documents that describe them, and the identity provider's central callback. Served on a deployment host, never on a project's own host.
  * - `any`: the routes every host serves: the confirm page of a mailed link, the auth endpoints, client error reports, diagnostics, and SvelteKit's own not-found page.
  * - `hostless`: served on every host with no host lookup and no project. Only the health check is: the load balancer reaches a task by its address, so the request carries that address as its host, which is no deployment host and serves no project.
@@ -45,6 +45,7 @@ const HOST_ROUTES: ReadonlyArray<HostRouteEntry> = Object.freeze([
   { routeId: `${API_ROOT}/oidc`, below: true, servedOn: 'tenant' },
   { routeId: `${API_ROOT}/usage`, below: false, servedOn: 'tenant' },
   { routeId: `${API_ROOT}/voter-session`, below: false, servedOn: 'tenant' },
+  { routeId: ROUTE.Preview, below: false, servedOn: 'tenant' },
   { routeId: ADMIN, below: true, servedOn: 'deployment' },
   { routeId: `${API_ROOT}/admin`, below: true, servedOn: 'deployment' },
   { routeId: EXTENSION_API_ROOT, below: true, servedOn: 'deployment' },

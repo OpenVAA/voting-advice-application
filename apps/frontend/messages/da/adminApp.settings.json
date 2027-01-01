@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "Under vedligeholdelse",
-        "underMaintenanceHint": "Vælger- og kandidatappen viser kun en vedligeholdelsesside. Administrationen forbliver åben.",
+        "underMaintenanceHint": "Vælger- og kandidatappen viser kun en vedligeholdelsesside. Administrationen forbliver åben. Projektets administratorer og redaktører ser stadig apps.",
         "contestantApp": "Kandidatappen er åben",
         "contestantAppHint": "Når dette er slået fra, ser kandidater og partier en side om, at den ikke er tilgængelig, og invitationer venter.",
         "contestantEditing": "Hvad kandidater og partier må redigere"

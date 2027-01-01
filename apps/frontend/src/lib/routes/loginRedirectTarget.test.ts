@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loginRedirectTargetOf, namesContestantPage, safeRedirectTarget } from './loginRedirectTarget';
+import {
+  isAdminSignInPage,
+  loginRedirectTargetOf,
+  namesContestantPage,
+  safeRedirectTarget} from './loginRedirectTarget';
 
 // Paraglide's `url` strategy: a non-base locale is the first path segment, the base locale has none.
 vi.mock('#lib/paraglide/runtime.js', () => ({
@@ -89,5 +93,24 @@ describe('safeRedirectTarget on the protected paths of the Contestant App', () =
     expect(safeRedirectTarget('contestant/questions/33333333-3333-4333-8333-333333333333')).toBe(
       'contestant/questions/33333333-3333-4333-8333-333333333333'
     );
+  });
+});
+
+describe('isAdminSignInPage', () => {
+  const CONTESTANT_PAGE = 'contestant/candidate/00000000-0000-4000-8000-000000000001';
+  const SIGN_IN = { routeId: '/contestant/login/email', adminsSignInHere: true };
+
+  it.each([CONTESTANT_PAGE, 'preview'])('is true on a sign-in page that leads to %s', (redirectTo) => {
+    expect(isAdminSignInPage({ ...SIGN_IN, redirectTo })).toBe(true);
+    expect(isAdminSignInPage({ ...SIGN_IN, routeId: '/contestant/login', redirectTo })).toBe(true);
+  });
+
+  it.each([
+    ['another target', { ...SIGN_IN, redirectTo: 'contestant/settings' }],
+    ['no target', { ...SIGN_IN, redirectTo: null }],
+    ['a host where administrators do not sign in', { ...SIGN_IN, adminsSignInHere: false, redirectTo: 'preview' }],
+    ['another page', { ...SIGN_IN, routeId: '/contestant/register', redirectTo: 'preview' }]
+  ])('is false for %s', (_label, page) => {
+    expect(isAdminSignInPage(page)).toBe(false);
   });
 });

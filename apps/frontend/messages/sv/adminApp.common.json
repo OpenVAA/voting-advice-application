@@ -58,7 +58,9 @@
       "suspended": "Avstängd",
       "maintenance": "Underhåll pågår",
       "archived": "Arkiverad",
-      "hint": "Vem som kan använda apparna. Ändras i inställningarna."
+      "hint": "Vem som kan använda apparna. Ändras i inställningarna.",
+      "openVoterApp": "Öppna valkompassen",
+      "openVoterAppHint": "Bara du och projektets andra administratörer och redaktörer ser den nu. Alla andra ser ett meddelande."
     },
     "ownSettings": "Dina inställningar",
     "projects": {

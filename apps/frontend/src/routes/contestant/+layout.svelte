@@ -26,7 +26,7 @@
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { ContestantNav } from '#lib/dynamic-components/navigation/contestant/index.ts';
   import { ContestantTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
-  import { isEntryRoute, namesContestantPage, ROUTE } from '#lib/routes/index.ts';
+  import { isAdminSignInPage, isEntryRoute } from '#lib/routes/index.ts';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
@@ -90,11 +90,13 @@
     });
   });
 
-  /** Whether this is a sign-in page reached from a link to one contestant's page, on a host where administrators sign in to act as a contestant. Anyone else who signs in this way meets the maintenance page after it. */
+  /** Whether this is a sign-in page reached from a link to one contestant's page or from the preview entry, on a host where administrators sign in. Anyone else who signs in this way meets the maintenance page after it. */
   const isAdminSignIn = $derived(
-    !!page.data.adminsSignInHere &&
-      (page.route.id === ROUTE.ContestantAppLogin || page.route.id === ROUTE.ContestantAppLoginEmail) &&
-      namesContestantPage(page.url.searchParams.get('redirectTo'))
+    isAdminSignInPage({
+      routeId: page.route.id,
+      adminsSignInHere: !!page.data.adminsSignInHere,
+      redirectTo: page.url.searchParams.get('redirectTo')
+    })
   );
 
   const menuId = 'contestant-app-menu';

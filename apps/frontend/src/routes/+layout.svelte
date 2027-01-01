@@ -14,7 +14,7 @@
 
 ### Settings
 
-- `access.underMaintenance`: If `true`, the Voter and Contestant Apps display a maintenance page instead of any content. The Admin App and the confirm page of mailed links stay open.
+- `access.underMaintenance`: If `true`, the Voter and Contestant Apps display a maintenance page instead of any content. The Admin App and the confirm page of mailed links stay open, and so do both apps for a visitor who administers or edits the project, who sees the Preview button over them.
 -->
 
 <script lang="ts">
@@ -22,6 +22,7 @@
   import { log, staticSettings } from '@openvaa/app-shared';
   import { onDestroy, onMount } from 'svelte';
   import { MaintenancePage } from '#layouts/main/index.ts';
+  import { PreviewButton } from '#layouts/preview/index.ts';
   import { isValidResult } from '#lib/api/utils/isValidResult.ts';
   import { settleLogoutDeadline } from '#lib/auth/logoutDeadline.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
@@ -40,7 +41,8 @@
   import { ProjectTheme } from '#lib/dynamic-components/projectTheme/index.ts';
   import { SupportModal } from '#lib/dynamic-components/support/index.ts';
   import { prefixedHref } from '#lib/i18n/routing.ts';
-  import { isAdminRoute, isContestantRoute, ROUTE } from '#lib/routes/index.ts';
+  import { previewReason } from '#lib/preview/preview.ts';
+  import { isAdminRoute, isAdminSignInPage, isContestantRoute, ROUTE } from '#lib/routes/index.ts';
   import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import {
@@ -141,9 +143,28 @@
   // `appSettings` is read through the existing `$derived` alias and is never destructured (CLAUDE.md's Context Destructuring Rule). The alias is safe for this member because `appSettings` is value-replacing — its reference is replaced on every re-merge — so the identity-stable `dataRoot` carve-out does not apply here.
   //
   // The Admin App stays open, since it is where maintenance is ended, and so does the confirm page, through which its mailed links sign in.
-  const underMaintenance = $derived(
-    !('error' in validity) && !staysOpen && appSettings.access?.underMaintenance === true
+  /** Whether this is a sign-in page an administrator uses on a project's own host, which stays open under maintenance. */
+  const isAdminSignIn = $derived(
+    isAdminSignInPage({
+      routeId: page.route.id,
+      adminsSignInHere: !!page.data.adminsSignInHere,
+      redirectTo: page.url.searchParams.get('redirectTo')
+    })
   );
+  const underMaintenance = $derived(
+    !('error' in validity) &&
+      !staysOpen &&
+      !isAdminSignIn &&
+      !data.preview &&
+      appSettings.access?.underMaintenance === true
+  );
+  /** Why the public does not see the app this page belongs to, for a visitor who previews it. */
+  const previewOf = $derived.by(() => {
+    if (!data.preview || staysOpen || 'error' in validity) return undefined;
+    const app = isContestantRoute(page.route.id ?? '') ? 'contestant' : 'voter';
+    const reason = previewReason(data.preview, app, appSettings);
+    return reason && ({ app, reason, adminHref: data.preview.adminHref } as const);
+  });
 
   // Document title: application name ALWAYS, with the maintenance state appended as a suffix rather than replacing the name (a maintenance window should not make the tab stop identifying the application).
   //
@@ -326,6 +347,10 @@
   <MaintenancePage />
 {:else}
   {@render children?.()}
+
+  {#if previewOf}
+    <PreviewButton {...previewOf} />
+  {/if}
 
   <!-- Feedback modal -->
   <FeedbackModal bind:this={feedbackModalRef} />
