@@ -107,7 +107,8 @@
       "back": "Tilbage til spørgsmålene",
       "sections": {
         "names": "Navne",
-        "scope": "Type og omfang"
+        "scope": "Type og omfang",
+        "label": "Kategoriens dele"
       },
       "save": "Gem kategori",
       "saveAgain": "Gem kategori igen",
@@ -281,7 +282,9 @@
       "sections": {
         "text": "Spørgsmålets tekst",
         "answers": "Type og svar",
-        "scope": "Kategori og omfang"
+        "scope": "Kategori og omfang",
+        "label": "Spørgsmålets dele",
+        "settings": "Indstillinger"
       },
       "fields": {
         "name": "Spørgsmål",

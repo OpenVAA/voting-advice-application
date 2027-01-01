@@ -107,7 +107,8 @@
       "back": "Tagasi küsimuste juurde",
       "sections": {
         "names": "Nimed",
-        "scope": "Tüüp ja ulatus"
+        "scope": "Tüüp ja ulatus",
+        "label": "Kategooria osad"
       },
       "save": "Salvesta teema",
       "saveAgain": "Salvesta teema uuesti",
@@ -281,7 +282,9 @@
       "sections": {
         "text": "Küsimuse tekst",
         "answers": "Tüüp ja vastused",
-        "scope": "Teema ja ulatus"
+        "scope": "Teema ja ulatus",
+        "label": "Küsimuse osad",
+        "settings": "Seaded"
       },
       "fields": {
         "name": "Küsimus",

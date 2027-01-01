@@ -107,7 +107,8 @@
       "back": "Zréck bei d’Froen",
       "sections": {
         "names": "Nimm",
-        "scope": "Typ an Ëmfang"
+        "scope": "Typ an Ëmfang",
+        "label": "Deeler vun der Kategorie"
       },
       "save": "Kategorie späicheren",
       "saveAgain": "Kategorie nach eng Kéier späicheren",
@@ -281,7 +282,9 @@
       "sections": {
         "text": "Text vun der Fro",
         "answers": "Typ an Äntwerten",
-        "scope": "Kategorie an Ëmfang"
+        "scope": "Kategorie an Ëmfang",
+        "label": "Deeler vun der Fro",
+        "settings": "Astellungen"
       },
       "fields": {
         "name": "Fro",

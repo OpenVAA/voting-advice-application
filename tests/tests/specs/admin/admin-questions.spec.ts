@@ -1126,6 +1126,7 @@ test.describe("the Admin App's question list", () => {
     await form.expectLoaded();
     await expect(form.title()).toHaveText(messageOf(MESSAGES, 'category.newTitle'));
     await expect(form.externalId()).toHaveCount(0);
+    await form.showPart('scope');
     await expect(form.typeRadio('opinion')).toBeChecked();
 
     const name = `${UI_NAME_MARKER} New ${randomToken()}`;
@@ -1186,6 +1187,7 @@ test.describe("the Admin App's question list", () => {
     );
     await expect(form.externalId()).toHaveValue(ownedExternalId('cat-info'));
     await expect(form.externalId()).toHaveAttribute('readonly', '');
+    await form.showPart('scope');
     await expect(form.typeRadio('info')).toBeChecked();
 
     const fiName = `Edited ${randomToken()}`;
@@ -2117,7 +2119,7 @@ test.describe("the Admin App's question list", () => {
 
     const label = `Relabelled ${randomToken()}`;
     await editor.unlockChoices('this');
-    await editor.choiceLabel(0, 'en').fill(label);
+    await editor.fillChoice(0, 'en', label);
     await editor.save();
 
     const dialog = editor.confirmDialog();
@@ -2159,7 +2161,7 @@ test.describe("the Admin App's question list", () => {
     await editor.goto(base.id);
 
     await fillMissingTranslations(editor, base.row);
-    await editor.setting('maxSelections').fill('1');
+    await editor.setSetting('maxSelections', 1);
     await editor.save();
 
     const dialog = editor.confirmDialog();
@@ -2285,7 +2287,7 @@ test.describe("the Admin App's question list", () => {
     const row = editor.saveRow();
     const save = editor.saveButton();
 
-    await editor.setting('maxlength').fill('400');
+    await editor.setSetting('maxlength', 400);
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(row).toBeInViewport({ ratio: 1 });
     const stuck = await row.boundingBox();
@@ -2315,7 +2317,7 @@ test.describe("the Admin App's question list", () => {
     await expect(editor.banner()).toBeInViewport({ ratio: 1 });
     await expect(editor.announcer()).toHaveText(savedText);
 
-    await editor.setting('maxlength').fill('300');
+    await editor.setSetting('maxlength', 300);
     await expect(editor.banner()).toHaveText(UNSAVED);
     await editor.save();
     await expect(editor.banner()).toHaveText(savedText, { timeout: TIMEOUTS.page });
@@ -2494,7 +2496,7 @@ test.describe("the Admin App's question list", () => {
         const editor = createAdminQuestionEditorPage(page);
         await editor.goto(answered.id);
         await editor.unlockChoices('this');
-        await editor.choiceLabel(0, 'en').fill(`Relabelled ${randomToken()}`);
+        await editor.fillChoice(0, 'en', `Relabelled ${randomToken()}`);
         await editor.save();
       },
       proveReach: async (page) => {

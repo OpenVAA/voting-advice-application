@@ -176,6 +176,7 @@ export type QuestionListFilter = keyof typeof LIST_TEST_IDS.filter;
 /** The test ids of the category page. A localized field's id is its prefix followed by `-<locale>`. */
 export const CATEGORY_PAGE_TEST_IDS = Object.freeze({
   form: 'admin-question-category-form',
+  panelPrefix: 'admin-question-category-panel',
   back: 'admin-question-category-back',
   save: 'admin-question-category-save',
   cancel: 'admin-question-category-cancel',
@@ -205,6 +206,7 @@ export const EDITOR_TEST_IDS = Object.freeze({
   refused: 'admin-question-editor-refused',
   errors: 'admin-question-editor-errors',
   form: 'admin-question-editor-form',
+  panelPrefix: 'admin-question-editor-panel',
   namePrefix: 'admin-question-editor-name',
   shortNamePrefix: 'admin-question-editor-short-name',
   infoPrefix: 'admin-question-editor-info',
@@ -240,6 +242,9 @@ export const EDITOR_TEST_IDS = Object.freeze({
   confirm: 'admin-question-editor-confirm',
   leaveConfirm: 'admin-question-editor-leave-confirm'
 });
+
+/** A part of the question editor, shown by its tab. */
+export type EditorPart = 'text' | 'answers' | 'scope' | 'settings';
 
 /** A localized field of the question editor's text section. */
 export type EditorField = 'name' | 'shortName' | 'info';

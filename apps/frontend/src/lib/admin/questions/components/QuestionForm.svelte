@@ -9,6 +9,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - **Type and answers:** the answer type with a hint that follows it; on an answered question a note says what a type change does. A choice type shows its choices, the several-choice and ranking types their limits too, and every other type its own settings. Choices typed in the form survive a switch to another type and back; a switch into a choice type with no choices seeds two empty ones. Allow an explanation and Answer required apply to every type.
 - **Shared choices:** a scale whose choices other questions have too asks whether an edit goes to all of them. Such a save changes them together, and the confirmation counts the answers to all.
 - **Category and scope:** the category, each named with its type and marked when a draft; a line says where the chosen category applies; the elections, shown only when the project has more than one, the constituencies, shown only when it has any, and who answers it. A warning names what is checked outside the category's scope.
+- **Parts:** the form is four tabs, Question text, Type and answers, Category and scope, and Settings (whether an open answer is allowed and whether an answer is required); one is shown at a time, all are sent, and a tab whose part has something to fix is marked.
 - It is an `EditorForm`, which gives it the save row, the error summary, the conflict and the question asked before unsaved changes are left.
 - The form is checked in the browser before it is sent, and again on the server. Field errors are shown on the fields and in an error summary above Save question, which takes focus and links to each field.
 - A published question must stay ready to publish: the Before-publishing line then says what a save needs, and a save that would leave it lacking is refused, each reason listed in the error summary with a link to the field it names.
@@ -47,6 +48,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { IconText } from '#lib/admin/components/iconText/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
+  import { SectionTabs } from '#lib/admin/components/sectionTabs/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { newChoiceId } from '#lib/admin/questions/choiceId.ts';
   import { sameChoices } from '#lib/admin/questions/choiceScale.ts';
@@ -353,6 +355,17 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     });
   });
 
+  /** The part of the form a field is in. */
+  function partOf(field: QuestionFormField): 'text' | 'answers' | 'scope' {
+    if (field === 'category_id' || field === 'scope') return 'scope';
+    return field === 'type' || field === 'choices' || field.includes(':') ? 'answers' : 'text';
+  }
+
+  /** The mark of a part's tab: something to fix in it. */
+  function markOf(part: ReturnType<typeof partOf>): 'problem' | undefined {
+    return errors.some(({ field }) => partOf(field) === part) ? 'problem' : undefined;
+  }
+
   function categoryLabel(category: (typeof categories)[number]): string {
     const params = {
       category: categoryTitle(category, ctx.locale, t),
@@ -620,6 +633,164 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   {/if}
 {/snippet}
 
+{#snippet textPart()}
+  <LocalizedField
+    id={IDS.name}
+    label={t('adminApp.questions.editor.fields.name')}
+    name="name"
+    {locales}
+    values={initial.name}
+    multiline
+    required
+    hint={t('adminApp.questions.editor.fields.nameHint')}
+    error={errorOn('name')}
+    aria-describedby={nameMissing ? `${IDS.name}-missing` : undefined}
+    testIdPrefix="admin-question-editor-name" />
+  {@render missingNote(`${IDS.name}-missing`, nameMissing)}
+  <LocalizedField
+    id={IDS.shortName}
+    label={t('adminApp.questions.fields.shortName')}
+    name="short_name"
+    {locales}
+    values={initial.short_name}
+    hint={t('adminApp.questions.editor.fields.shortNameHint')}
+    error={errorOn('short_name')}
+    aria-describedby={shortNameMissing ? `${IDS.shortName}-missing` : undefined}
+    testIdPrefix="admin-question-editor-short-name" />
+  {@render missingNote(`${IDS.shortName}-missing`, shortNameMissing)}
+  <LocalizedField
+    id={IDS.info}
+    label={t('adminApp.questions.fields.info')}
+    name="info"
+    {locales}
+    values={initial.info}
+    multiline
+    hint={t('adminApp.questions.editor.fields.infoHint')}
+    error={errorOn('info')}
+    aria-describedby={infoMissing ? `${IDS.info}-missing` : undefined}
+    testIdPrefix="admin-question-editor-info" />
+  {@render missingNote(`${IDS.info}-missing`, infoMissing)}
+{/snippet}
+
+{#snippet answersPart()}
+  <FormField
+    type="select"
+    id={IDS.type}
+    label={t('adminApp.questions.editor.fields.type')}
+    name="type"
+    required
+    value={initial.type}
+    hint={model.type ? t(`adminApp.questions.editor.typeHints.${model.type}`) : undefined}
+    error={errorOn('type')}
+    aria-describedby={answeredNote ? IDS.typeNote : undefined}
+    data-testid="admin-question-editor-type">
+    {#if !initial.type}
+      <option value="">{t('adminApp.questions.editor.fields.typePlaceholder')}</option>
+    {/if}
+    {#each QUESTION_TYPES as type (type)}
+      <option value={type}>{t(QUESTION_TYPE_KEYS[type])}</option>
+    {/each}
+  </FormField>
+  {#if answeredNote}
+    <p id={IDS.typeNote} class="small-info">{answeredNote}</p>
+  {/if}
+
+  {#if isChoiceType}
+    <ChoiceEditor
+      id={IDS.choices}
+      type={model.type as 'singleChoiceOrdinal'}
+      choices={choiceSnapshot}
+      locales={LOCALE_CODES}
+      {localeNames}
+      {errors}
+      {scales}
+      {peers}
+      bind:sharing
+      onstructurechange={handleStructureChange} />
+  {/if}
+  {#if hasTypeSettings}
+    {#key model.type}
+      <TypeSettings
+        id={IDS.settings}
+        type={model.type as QuestionType}
+        settings={model.settings}
+        {errors}
+        choiceCount={model.choices.length}
+        {rankingNote} />
+    {/key}
+  {/if}
+{/snippet}
+
+{#snippet scopePart()}
+  <FormField
+    type="select"
+    id={IDS.category}
+    label={t('adminApp.questions.editor.fields.category')}
+    name="category_id"
+    required
+    value={initial.category_id}
+    hint={t('adminApp.questions.editor.fields.categoryHint')}
+    error={errorOn('category_id')}
+    data-testid="admin-question-editor-category">
+    {#if !initial.category_id}
+      <option value="">{t('adminApp.questions.editor.fields.categoryPlaceholder')}</option>
+    {/if}
+    {#each categories as category (category.id)}
+      <option value={category.id}>{categoryLabel(category)}</option>
+    {/each}
+  </FormField>
+  {#if categoryScope}
+    <p class="small-info" data-testid="admin-question-editor-category-scope">{categoryScope}</p>
+  {/if}
+
+  <ScopeFields
+    id={uid}
+    {elections}
+    {constituencies}
+    bind:selectedElections
+    bind:selectedConstituencies
+    bind:selectedEntityTypes
+    {initialElections}
+    allowed={{
+      elections: selectedCategory?.election_ids,
+      constituencies: selectedCategory?.constituency_ids,
+      entityTypes: selectedCategory?.entity_type
+    }}
+    note={t('adminApp.questions.editor.scope.narrows')}
+    hint={t('adminApp.questions.editor.scope.hint')}
+    scopeError={errorOn('scope')}
+    testIdPrefix="admin-question-editor"
+    {entityTypeLabel} />
+
+  {#if outsideScope.length > 0}
+    <p class="small-info gap-xs flex items-start" data-testid="admin-question-editor-scope-warning">
+      <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />{t(
+        'adminApp.questions.editor.scope.outside',
+        { values: joinWords(outsideScope, ctx.locale) }
+      )}
+    </p>
+  {/if}
+{/snippet}
+
+{#snippet settingsPart()}
+  <FormField
+    type="checkbox"
+    id={IDS.allowOpen}
+    label={t('adminApp.questions.editor.fields.allowOpen')}
+    name="allowOpen"
+    checked={initial.allowOpen}
+    hint={t('adminApp.questions.editor.fields.allowOpenHint')}
+    data-testid="admin-question-editor-allow-open" />
+  <FormField
+    type="checkbox"
+    id={IDS.required}
+    label={t('adminApp.questions.editor.fields.required')}
+    name="required"
+    checked={initial.required}
+    hint={t('adminApp.questions.editor.fields.requiredHint')}
+    data-testid="admin-question-editor-required" />
+{/snippet}
+
 <div class="gap-lg flex flex-col">
   {#if mode === 'edit' && question}
     <dl class="rounded-box bg-base-200 p-md gap-md grid" data-testid="admin-question-editor-summary">
@@ -683,164 +854,25 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     reply={form}
     {status}
     {check}>
-    <section class="gap-md flex flex-col" aria-labelledby="{uid}-text">
-      <h2 id="{uid}-text">{t('adminApp.questions.editor.sections.text')}</h2>
-      <LocalizedField
-        id={IDS.name}
-        label={t('adminApp.questions.editor.fields.name')}
-        name="name"
-        {locales}
-        values={initial.name}
-        multiline
-        required
-        hint={t('adminApp.questions.editor.fields.nameHint')}
-        error={errorOn('name')}
-        aria-describedby={nameMissing ? `${IDS.name}-missing` : undefined}
-        testIdPrefix="admin-question-editor-name" />
-      {@render missingNote(`${IDS.name}-missing`, nameMissing)}
-      <LocalizedField
-        id={IDS.shortName}
-        label={t('adminApp.questions.fields.shortName')}
-        name="short_name"
-        {locales}
-        values={initial.short_name}
-        hint={t('adminApp.questions.editor.fields.shortNameHint')}
-        error={errorOn('short_name')}
-        aria-describedby={shortNameMissing ? `${IDS.shortName}-missing` : undefined}
-        testIdPrefix="admin-question-editor-short-name" />
-      {@render missingNote(`${IDS.shortName}-missing`, shortNameMissing)}
-      <LocalizedField
-        id={IDS.info}
-        label={t('adminApp.questions.fields.info')}
-        name="info"
-        {locales}
-        values={initial.info}
-        multiline
-        hint={t('adminApp.questions.editor.fields.infoHint')}
-        error={errorOn('info')}
-        aria-describedby={infoMissing ? `${IDS.info}-missing` : undefined}
-        testIdPrefix="admin-question-editor-info" />
-      {@render missingNote(`${IDS.info}-missing`, infoMissing)}
-    </section>
-
-    <section class="gap-md flex flex-col" aria-labelledby="{uid}-answers">
-      <h2 id="{uid}-answers">{t('adminApp.questions.editor.sections.answers')}</h2>
-      <FormField
-        type="select"
-        id={IDS.type}
-        label={t('adminApp.questions.editor.fields.type')}
-        name="type"
-        required
-        value={initial.type}
-        hint={model.type ? t(`adminApp.questions.editor.typeHints.${model.type}`) : undefined}
-        error={errorOn('type')}
-        aria-describedby={answeredNote ? IDS.typeNote : undefined}
-        data-testid="admin-question-editor-type">
-        {#if !initial.type}
-          <option value="">{t('adminApp.questions.editor.fields.typePlaceholder')}</option>
-        {/if}
-        {#each QUESTION_TYPES as type (type)}
-          <option value={type}>{t(QUESTION_TYPE_KEYS[type])}</option>
-        {/each}
-      </FormField>
-      {#if answeredNote}
-        <p id={IDS.typeNote} class="small-info">{answeredNote}</p>
-      {/if}
-
-      {#if isChoiceType}
-        <ChoiceEditor
-          id={IDS.choices}
-          type={model.type as 'singleChoiceOrdinal'}
-          choices={choiceSnapshot}
-          locales={LOCALE_CODES}
-          {localeNames}
-          {errors}
-          {scales}
-          {peers}
-          bind:sharing
-          onstructurechange={handleStructureChange} />
-      {/if}
-      {#if hasTypeSettings}
-        {#key model.type}
-          <TypeSettings
-            id={IDS.settings}
-            type={model.type as QuestionType}
-            settings={model.settings}
-            {errors}
-            choiceCount={model.choices.length}
-            {rankingNote} />
-        {/key}
-      {/if}
-
-      <FormField
-        type="checkbox"
-        id={IDS.allowOpen}
-        label={t('adminApp.questions.editor.fields.allowOpen')}
-        name="allowOpen"
-        checked={initial.allowOpen}
-        hint={t('adminApp.questions.editor.fields.allowOpenHint')}
-        data-testid="admin-question-editor-allow-open" />
-      <FormField
-        type="checkbox"
-        id={IDS.required}
-        label={t('adminApp.questions.editor.fields.required')}
-        name="required"
-        checked={initial.required}
-        hint={t('adminApp.questions.editor.fields.requiredHint')}
-        data-testid="admin-question-editor-required" />
-    </section>
-
-    <section class="gap-md flex flex-col" aria-labelledby="{uid}-scope">
-      <h2 id="{uid}-scope">{t('adminApp.questions.editor.sections.scope')}</h2>
-      <FormField
-        type="select"
-        id={IDS.category}
-        label={t('adminApp.questions.editor.fields.category')}
-        name="category_id"
-        required
-        value={initial.category_id}
-        hint={t('adminApp.questions.editor.fields.categoryHint')}
-        error={errorOn('category_id')}
-        data-testid="admin-question-editor-category">
-        {#if !initial.category_id}
-          <option value="">{t('adminApp.questions.editor.fields.categoryPlaceholder')}</option>
-        {/if}
-        {#each categories as category (category.id)}
-          <option value={category.id}>{categoryLabel(category)}</option>
-        {/each}
-      </FormField>
-      {#if categoryScope}
-        <p class="small-info" data-testid="admin-question-editor-category-scope">{categoryScope}</p>
-      {/if}
-
-      <ScopeFields
-        id={uid}
-        {elections}
-        {constituencies}
-        bind:selectedElections
-        bind:selectedConstituencies
-        bind:selectedEntityTypes
-        {initialElections}
-        allowed={{
-          elections: selectedCategory?.election_ids,
-          constituencies: selectedCategory?.constituency_ids,
-          entityTypes: selectedCategory?.entity_type
-        }}
-        note={t('adminApp.questions.editor.scope.narrows')}
-        hint={t('adminApp.questions.editor.scope.hint')}
-        scopeError={errorOn('scope')}
-        testIdPrefix="admin-question-editor"
-        {entityTypeLabel} />
-
-      {#if outsideScope.length > 0}
-        <p class="small-info gap-xs flex items-start" data-testid="admin-question-editor-scope-warning">
-          <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />{t(
-            'adminApp.questions.editor.scope.outside',
-            { values: joinWords(outsideScope, ctx.locale) }
-          )}
-        </p>
-      {/if}
-    </section>
+    <SectionTabs
+      label={t('adminApp.questions.editor.sections.label')}
+      testIdPrefix="admin-question-editor"
+      tabs={[
+        { id: 'text', label: t('adminApp.questions.editor.sections.text'), content: textPart, mark: markOf('text') },
+        {
+          id: 'answers',
+          label: t('adminApp.questions.editor.sections.answers'),
+          content: answersPart,
+          mark: markOf('answers')
+        },
+        {
+          id: 'scope',
+          label: t('adminApp.questions.editor.sections.scope'),
+          content: scopePart,
+          mark: markOf('scope')
+        },
+        { id: 'settings', label: t('adminApp.questions.editor.sections.settings'), content: settingsPart }
+      ]} />
   </EditorForm>
 </div>
 

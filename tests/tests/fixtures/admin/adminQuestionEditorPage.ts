@@ -10,7 +10,7 @@ import { buildRoute } from '../../utils/buildRoute';
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import type { Locator, Page } from '@playwright/test';
-import type { EditorField } from '../../utils/adminQuestionsData';
+import type { EditorField, EditorPart } from '../../utils/adminQuestionsData';
 
 /** The catalogue file of the question pages. */
 const MESSAGES = 'adminApp.questions';
@@ -63,6 +63,14 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
       await expect(page.getByTestId(EDITOR_TEST_IDS.form)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
+    /** Show a part of the form, by its tab, when another is shown. */
+    async showPart(part: EditorPart): Promise<void> {
+      const panel = page.getByTestId(`${EDITOR_TEST_IDS.panelPrefix}-${part}`);
+      if (await panel.isHidden())
+        await page.getByRole('tab', { name: messageOf(MESSAGES, `editor.sections.${part}`) }).click();
+      await expect(panel).toBeVisible();
+    },
+
     /** The page's title. */
     title(): Locator {
       return page.getByRole('heading', { level: 1 });
@@ -75,11 +83,13 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
 
     /** Write texts into a localized field's inputs, by locale code, showing its translations first when one of them is not shown; the other locales' inputs are left as they are. */
     async fill(field: EditorField, values: Readonly<Record<string, string>>): Promise<void> {
+      await this.showPart('text');
       await fillLocalizedField(page, EDITOR_FIELD_PREFIXES[field], values);
     },
 
     /** Show the inputs of every locale of a localized field, when they are not shown already. */
     async showTranslations(field: EditorField): Promise<void> {
+      await this.showPart('text');
       const button = page.getByTestId(`${EDITOR_FIELD_PREFIXES[field]}-translations`);
       if ((await button.count()) && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
     },
@@ -91,6 +101,7 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
 
     /** Choose an answer type by its stored value. */
     async selectType(type: string): Promise<void> {
+      await this.showPart('answers');
       await this.typeSelect().selectOption({ value: type });
     },
 
@@ -101,6 +112,7 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
 
     /** Choose a category by its id. */
     async selectCategory(categoryId: string): Promise<void> {
+      await this.showPart('scope');
       await this.categorySelect().selectOption({ value: categoryId });
     },
 
@@ -111,12 +123,14 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
 
     /** The ids of the choices, in the order shown. */
     async choiceIds(): Promise<Array<string>> {
+      await this.showPart('answers');
       await expect(choices.first()).toBeVisible({ timeout: TIMEOUTS.page });
       return choices.evaluateAll((cards) => cards.map((card) => card.getAttribute('data-choice-id') ?? ''));
     },
 
     /** Choose Move up or Move down in the menu of the choice at a position (from 0), and wait until another choice holds that position. */
     async moveChoice(index: number, direction: 'up' | 'down'): Promise<void> {
+      await this.showPart('answers');
       const row = choices.nth(index);
       const id = await row.getAttribute('data-choice-id');
       await row.getByTestId(EDITOR_TEST_IDS.choiceActions).click();
@@ -126,6 +140,7 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
 
     /** Let the choices be edited on a question that shares its scale with others: press Edit choices and choose whether the change goes to this question alone or to every question with the scale. */
     async unlockChoices(scope: 'this' | 'all'): Promise<void> {
+      await this.showPart('answers');
       await page.getByTestId(EDITOR_TEST_IDS.choiceUnlock).click();
       await page.getByTestId(scope === 'this' ? EDITOR_TEST_IDS.sharedThis : EDITOR_TEST_IDS.sharedAll).click();
       await expect(page.getByTestId(EDITOR_TEST_IDS.choiceUnlock)).toHaveCount(0);
@@ -219,6 +234,7 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
 
     /** Write a type setting: a box is checked or cleared, a number is typed. */
     async setSetting(key: string, value: number | boolean): Promise<void> {
+      await this.showPart('answers');
       const input = this.setting(key);
       if (typeof value === 'boolean') await input.setChecked(value);
       else await input.fill(String(value));
@@ -226,11 +242,13 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
 
     /** Write the label of the choice at a position (from 0) in one locale. */
     async fillChoice(index: number, code: string, label: string): Promise<void> {
+      await this.showPart('answers');
       await this.choiceLabel(index, code).fill(label);
     },
 
     /** Press Add choice and wait until one more choice is shown. */
     async addChoice(): Promise<void> {
+      await this.showPart('answers');
       const before = await choices.count();
       await page.getByTestId(EDITOR_TEST_IDS.choiceAdd).click();
       await expect(choices).toHaveCount(before + 1, { timeout: TIMEOUTS.page });

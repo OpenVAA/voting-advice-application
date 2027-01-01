@@ -195,15 +195,14 @@ declareLightAndDarkScans({
   open: async (page) => {
     await signInToAdminApp(page, persona);
     await page.goto(
-      buildRoute({ route: 'AdminAppQuestion', locale: 'en', params: { questionId: questionSubjectId } }),
+      // The part with the most kinds of control: the type, the choices and their settings.
+      `${buildRoute({ route: 'AdminAppQuestion', locale: 'en', params: { questionId: questionSubjectId } })}?part=answers`,
       { waitUntil: 'domcontentloaded' }
     );
   },
   reach: (page) => expectShown(page, EDITOR_TEST_IDS.form),
   proveReach: async (page) => {
-    const name = page.getByTestId(`${EDITOR_TEST_IDS.namePrefix}-en`);
-    await expect(name).toBeVisible();
-    await expect(name).not.toHaveValue('');
+    await expect(page.getByTestId(`${EDITOR_TEST_IDS.namePrefix}-en`)).not.toHaveValue('');
     await expect(page.getByTestId(EDITOR_TEST_IDS.type)).toHaveValue('singleChoiceCategorical');
     await expect(page.getByTestId(EDITOR_TEST_IDS.choice).first()).toBeVisible();
   }

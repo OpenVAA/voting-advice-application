@@ -107,7 +107,8 @@
       "back": "Retour aux questions",
       "sections": {
         "names": "Noms",
-        "scope": "Type et portée"
+        "scope": "Type et portée",
+        "label": "Parties de la catégorie"
       },
       "save": "Enregistrer la catégorie",
       "saveAgain": "Enregistrer à nouveau la catégorie",
@@ -281,7 +282,9 @@
       "sections": {
         "text": "Texte de la question",
         "answers": "Type et réponses",
-        "scope": "Catégorie et portée"
+        "scope": "Catégorie et portée",
+        "label": "Parties de la question",
+        "settings": "Paramètres"
       },
       "fields": {
         "name": "Intitulé de la question",

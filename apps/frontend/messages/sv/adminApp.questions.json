@@ -107,7 +107,8 @@
       "back": "Tillbaka till frågorna",
       "sections": {
         "names": "Namn",
-        "scope": "Typ och omfattning"
+        "scope": "Typ och omfattning",
+        "label": "Kategorins delar"
       },
       "save": "Spara kategori",
       "saveAgain": "Spara kategorin igen",
@@ -281,7 +282,9 @@
       "sections": {
         "text": "Frågans text",
         "answers": "Typ och svar",
-        "scope": "Kategori och omfattning"
+        "scope": "Kategori och omfattning",
+        "label": "Frågans delar",
+        "settings": "Inställningar"
       },
       "fields": {
         "name": "Fråga",

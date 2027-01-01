@@ -107,7 +107,8 @@
       "back": "Back to questions",
       "sections": {
         "names": "Names",
-        "scope": "Type and scope"
+        "scope": "Type and scope",
+        "label": "Parts of the category"
       },
       "save": "Save category",
       "saveAgain": "Save category again",
@@ -281,7 +282,9 @@
       "sections": {
         "text": "Question text",
         "answers": "Type and answers",
-        "scope": "Category and scope"
+        "scope": "Category and scope",
+        "label": "Parts of the question",
+        "settings": "Settings"
       },
       "fields": {
         "name": "Question",

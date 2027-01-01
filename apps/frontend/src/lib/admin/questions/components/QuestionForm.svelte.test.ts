@@ -285,11 +285,18 @@ describe('QuestionForm — new and edit', () => {
     const target = render();
     const form = byTestId(target, 'admin-question-editor-form') as HTMLFormElement;
     expect(form.tagName).toBe('FORM');
-    expect([...form.querySelectorAll('h2')].map((heading) => heading.textContent?.trim())).toEqual([
+    expect([...form.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim())).toEqual([
       `${E}.sections.text`,
       `${E}.sections.answers`,
-      `${E}.sections.scope`
+      `${E}.sections.scope`,
+      `${E}.sections.settings`
     ]);
+    // One part is shown at a time; the others stay in the form, so their fields are sent.
+    expect(
+      ['text', 'answers', 'scope', 'settings'].map(
+        (part) => byTestId(form, `admin-question-editor-panel-${part}`)?.hidden
+      )
+    ).toEqual([false, true, true, true]);
     expect(byTestId(target, 'admin-question-editor-summary')).toBeNull();
     expect(byTestId(target, 'admin-question-editor-live-note')).toBeNull();
     for (const prefix of ['name', 'short-name', 'info'])
@@ -508,6 +515,11 @@ describe('QuestionForm — validation', () => {
     const summary = byTestId(target, 'admin-question-editor-errors')!;
     expect(summary).not.toBeNull();
     expect(document.activeElement).toBe(summary);
+    // The tab of each part with something to fix is marked.
+    const marked = [...target.querySelectorAll('[role="tab"]')].filter((tab) =>
+      tab.textContent?.includes('adminApp.components.sectionTabs.problem')
+    );
+    expect(marked.map((tab) => tab.textContent?.trim().split(/\s/)[0])).toContain(`${E}.sections.text`);
     openErrors(summary);
     const links = [...summary.querySelectorAll('a')];
     expect(links.map((link) => link.textContent?.trim())).toEqual([

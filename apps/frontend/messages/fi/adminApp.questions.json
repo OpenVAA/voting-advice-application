@@ -107,7 +107,8 @@
       "back": "Takaisin kysymyksiin",
       "sections": {
         "names": "Nimet",
-        "scope": "Tyyppi ja kohdistus"
+        "scope": "Tyyppi ja kohdistus",
+        "label": "Kategorian osat"
       },
       "save": "Tallenna teema",
       "saveAgain": "Tallenna teema uudelleen",
@@ -281,7 +282,9 @@
       "sections": {
         "text": "Kysymyksen teksti",
         "answers": "Tyyppi ja vastaukset",
-        "scope": "Teema ja kohdistus"
+        "scope": "Teema ja kohdistus",
+        "label": "Kysymyksen osat",
+        "settings": "Asetukset"
       },
       "fields": {
         "name": "Kysymys",

@@ -73,8 +73,17 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       return page.getByTestId(`${FIELD_PREFIXES[field]}-${code}`);
     },
 
+    /** Show a part of the form, by its tab, when the other is shown. */
+    async showPart(part: 'names' | 'scope'): Promise<void> {
+      const panel = page.getByTestId(`${CATEGORY_PAGE_TEST_IDS.panelPrefix}-${part}`);
+      if (await panel.isHidden())
+        await page.getByRole('tab', { name: messageOf(MESSAGES, `category.sections.${part}`) }).click();
+      await expect(panel).toBeVisible();
+    },
+
     /** Write texts into a localized field's inputs, by locale code, showing its translations first when one of them is not shown; the other locales' inputs are left as they are. */
     async fillLocalized(field: CategoryPageField, values: Readonly<Record<string, string>>): Promise<void> {
+      await this.showPart('names');
       await fillLocalizedField(page, FIELD_PREFIXES[field], values);
     },
 
@@ -87,11 +96,13 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
 
     /** Choose a category type. */
     async chooseType(type: 'opinion' | 'info'): Promise<void> {
+      await this.showPart('scope');
       await this.typeRadio(type).check();
     },
 
     /** Choose an option of a scope filter, by its label, in the filter's list. */
     async checkScope(group: CategoryScopeGroup, label: string): Promise<void> {
+      await this.showPart('scope');
       await page.getByRole('combobox', { name: messageOf(MESSAGES, SCOPE_LEGEND_KEYS[group]), exact: true }).click();
       await page.getByRole('option', { name: label, exact: true }).click();
     },

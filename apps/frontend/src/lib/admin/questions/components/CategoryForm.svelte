@@ -6,6 +6,7 @@ A question category as an admin creates or edits it, saved by the Commands `crea
 
 - **Names:** the name, short name and description, one input per project locale, the default locale first. The name is required in the default locale. Saving keeps every stored locale the form does not show: the Command merges what was submitted over what is stored.
 - **Type and scope:** the category type, Opinion or Information, Opinion for a new category; the elections it applies to, shown only when the project has more than one; the constituencies, shown only when the project has any; and who answers its questions. Nothing checked in a group means all of them. On a stored category, its external id is shown read-only.
+- **Parts:** the two are tabs; one is shown at a time, both are sent, and a tab whose part has something to fix is marked.
 - It is an `EditorForm`, which gives it the save row, the error summary, the conflict and the question asked before unsaved changes are left. The form is checked on the server.
 - A save of a published category that would leave it, or a published question in it, lacking what its publish required is refused, naming what is missing.
 - Editing a category whose questions have answers, or whose answers could not be counted, a save that changes its type first asks in a dialog that names the answer total. The server checks the total again: when answers arrived after the page loaded, it asks for the confirmation itself and the dialog opens with the total it read.
@@ -35,6 +36,7 @@ A question category as an admin creates or edits it, saved by the Commands `crea
   import { EditorForm } from '#lib/admin/components/editorForm/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
+  import { SectionTabs } from '#lib/admin/components/sectionTabs/index.ts';
   import { readCategoryForm } from '#lib/admin/questions/categoryForm.ts';
   import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
   import { categoryTitle, questionTitle } from '#lib/admin/questions/labels.ts';
@@ -230,10 +232,89 @@ A question category as an admin creates or edits it, saved by the Commands `crea
     );
   }
 
+  /** The mark of a part's tab: something to fix in the type and scope part, or in the names. */
+  function markOf(scopePart: boolean): 'problem' | undefined {
+    return errors.some(({ field }) => (field === 'category_type' || field === 'scope') === scopePart)
+      ? 'problem'
+      : undefined;
+  }
+
   function textsOf(value: LocalizedString | null | undefined): Record<string, string> {
     return value ? { ...value } : {};
   }
 </script>
+
+{#snippet namesPart()}
+  <LocalizedField
+    id={IDS.name}
+    label={t('adminApp.questions.fields.name')}
+    name="name"
+    {locales}
+    values={initial.name}
+    required
+    hint={t('adminApp.questions.fields.nameHint')}
+    error={errorOn('name')}
+    testIdPrefix="admin-question-category-name" />
+  <LocalizedField
+    id={IDS.shortName}
+    label={t('adminApp.questions.fields.shortName')}
+    name="short_name"
+    {locales}
+    values={initial.shortName}
+    hint={t('adminApp.questions.fields.shortNameHint')}
+    error={errorOn('short_name')}
+    testIdPrefix="admin-question-category-short-name" />
+  <LocalizedField
+    id={IDS.info}
+    label={t('adminApp.questions.fields.info')}
+    name="info"
+    {locales}
+    values={initial.info}
+    multiline
+    hint={t('adminApp.questions.fields.infoHint')}
+    error={errorOn('info')}
+    testIdPrefix="admin-question-category-info" />
+{/snippet}
+
+{#snippet scopePart()}
+  <RadioGroup
+    id={IDS.type}
+    legend={t('adminApp.questions.fields.categoryType')}
+    name="category_type"
+    options={typeOptions}
+    bind:selected={categoryType}
+    error={errorOn('category_type')}
+    aria-describedby="{IDS.type}-hint"
+    radioProps={(value) => ({ id: `${IDS.type}-${value}` })}
+    data-testid="admin-question-category-type">
+    {#snippet option(value)}
+      <p id="{IDS.type}-hint" class="small-info">{t(TYPE_HINT_KEYS[value])}</p>
+    {/snippet}
+  </RadioGroup>
+
+  <ScopeFields
+    id={uid}
+    {elections}
+    {constituencies}
+    bind:selectedElections
+    bind:selectedConstituencies
+    bind:selectedEntityTypes
+    initialElections={initial.elections}
+    hint={t('adminApp.questions.fields.scopeHint')}
+    scopeError={errorOn('scope')}
+    testIdPrefix="admin-question-category"
+    entityTypeLabel={(type) => t(`adminApp.questions.entityTypes.${type}`)} />
+
+  {#if mode === 'edit' && category}
+    <FormField
+      type="text"
+      label={t('adminApp.questions.fields.externalId')}
+      hint={t('adminApp.questions.fields.externalIdHint')}
+      value={category.external_id ?? ''}
+      readonly
+      data-testid="admin-question-category-external-id" />
+  {/if}
+{/snippet}
 
 <!-- bind: keep — editor is a $state single ref; submitted again once a type change is confirmed -->
 <EditorForm
@@ -252,79 +333,13 @@ A question category as an admin creates or edits it, saved by the Commands `crea
   reply={form}
   {status}
   {check}>
-  <section class="gap-md flex flex-col" aria-labelledby="{uid}-names">
-    <h2 id="{uid}-names">{t('adminApp.questions.category.sections.names')}</h2>
-    <LocalizedField
-      id={IDS.name}
-      label={t('adminApp.questions.fields.name')}
-      name="name"
-      {locales}
-      values={initial.name}
-      required
-      hint={t('adminApp.questions.fields.nameHint')}
-      error={errorOn('name')}
-      testIdPrefix="admin-question-category-name" />
-    <LocalizedField
-      id={IDS.shortName}
-      label={t('adminApp.questions.fields.shortName')}
-      name="short_name"
-      {locales}
-      values={initial.shortName}
-      hint={t('adminApp.questions.fields.shortNameHint')}
-      error={errorOn('short_name')}
-      testIdPrefix="admin-question-category-short-name" />
-    <LocalizedField
-      id={IDS.info}
-      label={t('adminApp.questions.fields.info')}
-      name="info"
-      {locales}
-      values={initial.info}
-      multiline
-      hint={t('adminApp.questions.fields.infoHint')}
-      error={errorOn('info')}
-      testIdPrefix="admin-question-category-info" />
-  </section>
-
-  <section class="gap-md flex flex-col" aria-labelledby="{uid}-scope">
-    <h2 id="{uid}-scope">{t('adminApp.questions.category.sections.scope')}</h2>
-    <RadioGroup
-      id={IDS.type}
-      legend={t('adminApp.questions.fields.categoryType')}
-      name="category_type"
-      options={typeOptions}
-      bind:selected={categoryType}
-      error={errorOn('category_type')}
-      aria-describedby="{IDS.type}-hint"
-      radioProps={(value) => ({ id: `${IDS.type}-${value}` })}
-      data-testid="admin-question-category-type">
-      {#snippet option(value)}
-        <p id="{IDS.type}-hint" class="small-info">{t(TYPE_HINT_KEYS[value])}</p>
-      {/snippet}
-    </RadioGroup>
-
-    <ScopeFields
-      id={uid}
-      {elections}
-      {constituencies}
-      bind:selectedElections
-      bind:selectedConstituencies
-      bind:selectedEntityTypes
-      initialElections={initial.elections}
-      hint={t('adminApp.questions.fields.scopeHint')}
-      scopeError={errorOn('scope')}
-      testIdPrefix="admin-question-category"
-      entityTypeLabel={(type) => t(`adminApp.questions.entityTypes.${type}`)} />
-
-    {#if mode === 'edit' && category}
-      <FormField
-        type="text"
-        label={t('adminApp.questions.fields.externalId')}
-        hint={t('adminApp.questions.fields.externalIdHint')}
-        value={category.external_id ?? ''}
-        readonly
-        data-testid="admin-question-category-external-id" />
-    {/if}
-  </section>
+  <SectionTabs
+    label={t('adminApp.questions.category.sections.label')}
+    testIdPrefix="admin-question-category"
+    tabs={[
+      { id: 'names', label: t('adminApp.questions.category.sections.names'), content: namesPart, mark: markOf(false) },
+      { id: 'scope', label: t('adminApp.questions.category.sections.scope'), content: scopePart, mark: markOf(true) }
+    ]} />
 </EditorForm>
 
 <!-- bind: keep — typeChangeDialog is a $state single ref; opened from the form's submit -->

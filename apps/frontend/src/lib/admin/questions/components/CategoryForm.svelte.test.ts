@@ -203,7 +203,7 @@ describe('CategoryForm', () => {
   it('for a new category: the names in every project locale, Opinion by default, the scope groups, no external id', async () => {
     const target = render();
     const form = target.querySelector('form')!;
-    expect([...form.querySelectorAll('h2')].map((heading) => heading.textContent?.trim())).toEqual([
+    expect([...form.querySelectorAll('[role="tab"]')].map((heading) => heading.textContent?.trim())).toEqual([
       `${Q}.category.sections.names`,
       `${Q}.category.sections.scope`
     ]);
