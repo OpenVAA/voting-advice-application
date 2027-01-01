@@ -76,7 +76,6 @@ When reading the data again forwards the user to another step of the editor, bec
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { EntitySelector } from '#lib/dynamic-components/entitySelector/index.ts';
   import { CONTESTANT_NOMINATION_EDITOR } from '#lib/routes/index.ts';
-  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import {
     EDITOR_STEP_ROUTE,
@@ -520,7 +519,7 @@ When reading the data again forwards the user to another step of the editor, bec
 
     // A draft that equals what is stored writes nothing, so that a nomination nobody changed is never sent as changed.
     if (!somethingToWrite(cards)) {
-      await goto(getRoute.current('ContestantAppNominations'));
+      await contestantCtx.goTo('ContestantAppNominations');
       return;
     }
 
@@ -548,7 +547,7 @@ When reading the data again forwards the user to another step of the editor, bec
 
     if (result?.type === 'saved') {
       // Where the re-read led out of the editor the user stays there; where it led to another step of the editor, the save still leads to the nominations view.
-      if (onEditorStep()) await goto(getRoute.current('ContestantAppNominations'));
+      if (onEditorStep()) await contestantCtx.goTo('ContestantAppNominations');
       return;
     }
 
@@ -637,7 +636,7 @@ When reading the data again forwards the user to another step of the editor, bec
    */
   async function handleCancel(): Promise<void> {
     leavingUnasked = true;
-    await goto(getRoute.current('ContestantAppNominations'));
+    await contestantCtx.goTo('ContestantAppNominations');
     leavingUnasked = false;
   }
 

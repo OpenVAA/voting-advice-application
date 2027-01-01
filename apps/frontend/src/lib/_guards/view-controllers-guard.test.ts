@@ -36,7 +36,7 @@ const LOADS_THAT_REDIRECT = [
   'routes/contestant/register/code/sign-in/+page.server.ts'
 ];
 
-/** The pages and layouts that move the user with `goto` themselves. */
+/** The pages and layouts that move the user with `goto` themselves. The Contestant App's login page leaves for the Voter App with it. */
 const PAGES_THAT_MOVE = [
   'routes/(voters)/(located)/+layout.svelte',
   'routes/(voters)/(located)/questions/+layout.svelte',
@@ -47,15 +47,7 @@ const PAGES_THAT_MOVE = [
   'routes/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]/+page.svelte',
   'routes/(voters)/constituencies/+page.svelte',
   'routes/(voters)/elections/+page.svelte',
-  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/preview/+page.svelte',
-  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/profile/+page.svelte',
-  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/[questionId]/+page.svelte',
-  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/constituencies/+page.svelte',
-  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/details/+page.svelte',
-  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/elections/+page.svelte',
-  'routes/contestant/login/+page.svelte',
-  'routes/contestant/register/+page.svelte',
-  'routes/contestant/register/code/email/+page.svelte'
+  'routes/contestant/login/+page.svelte'
 ];
 
 describe('the routes of the Voter App and the Contestant App', () => {

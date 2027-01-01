@@ -357,7 +357,7 @@ describe('after a save that gave the entity its first nomination', () => {
     expect(writer.setEntityNominations).toHaveBeenCalledTimes(1);
     expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(goto).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(goto.mock.calls[0][0])).toBe('ContestantAppNominations');
+    expect(goto.mock.calls[0][0]).toMatch(/\/nominations$/);
   });
 
   it('keeps the list of cards mounted through the replacement, with nothing put in its place', async () => {
@@ -404,7 +404,7 @@ describe('after a save that gave the entity its first nomination', () => {
     expect(writer.setEntityNominations).toHaveBeenCalledTimes(1);
     expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(goto).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(goto.mock.calls[0][0])).toBe('ContestantAppNominations');
+    expect(goto.mock.calls[0][0]).toMatch(/\/nominations$/);
   });
 });
 

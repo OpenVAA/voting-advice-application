@@ -45,7 +45,6 @@ Everything that differs between entity types is a text whose key the page builds
   import { servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
-  import { goto } from '$app/navigation';
   import {
     afterConstituencies,
     constituenciesOf,
@@ -228,7 +227,7 @@ Everything that differs between entity types is a text whose key the page builds
    */
   async function handleSubmit(): Promise<void> {
     if (!canSubmit || !forward) return;
-    await goto(getRoute.current({ route: EDITOR_STEP_ROUTE[forward.step], ...selectionSearch(forward.selection) }));
+    await contestantCtx.goTo({ route: EDITOR_STEP_ROUTE[forward.step], ...selectionSearch(forward.selection) });
   }
 </script>
 

@@ -5,20 +5,24 @@
  */
 
 import { REGISTRATION_MODE } from '@openvaa/app-shared';
+import { z } from 'zod';
 import { listedRegistrationModes } from '#contestant/utils/registrationOffer.ts';
-import { CONTESTANT_APP_COMMANDS } from '#lib/commands/contestant/index.ts';
+import { CONTESTANT_MOVE_COMMANDS } from '#lib/commands/contestant/moves.ts';
+import { createCommandCallers } from '#lib/commands/index.ts';
 import { browser, dev } from '$app/env';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { factsOfData, intentOfRoute } from './address';
 import { availability, explain, resolve, suggest } from './controller';
 import { addressOf } from './follow';
-import { ENTITY_VIEWS, VIEW_ROUTES } from './views';
+import { moveTransport } from './moveHandlers';
+import { ENTITY_VIEWS } from './views';
+import type { ContestantMoveCommands } from '#lib/commands/contestant/moves.ts';
 import type { ContestantContext } from '#lib/contexts/contestant/index.ts';
 import type { FlowData } from './address';
 import type { Resolution } from './controller';
 import type { ContestantFacts } from './facts';
-import type { AskableView, ConditionId, ContestantView, EntityRef, EntityView, Intent } from './views';
+import type { ConditionId, ContestantView, EntityRef, EntityView, Intent } from './views';
 
 /** The app as a program reads it: where it is, why, what is open and what comes next. */
 export type ContestantFlowDescription = {
@@ -100,29 +104,19 @@ export class ContestantFlow {
     };
   }
 
+  /** The Commands that move the user, which go through the controller. */
+  moves = createCommandCallers<ContestantMoveCommands>(moveTransport(() => this));
+
   /** The door for a program that reads and drives the app: a chat assistant, a test, a guided tour. It can reach nothing the signed-in user cannot. */
   port = {
     describe: () => this.describe(),
-    /** The views a program can ask for, and the Commands that store what the user edits. */
-    tools: () => ({
-      views: Object.keys(VIEW_ROUTES) as Array<AskableView>,
-      commands: Object.entries(CONTESTANT_APP_COMMANDS).map(([name, { description, effect }]) => ({
-        name,
-        description,
-        effect
-      }))
-    }),
-    /** Asks for a view and answers what the controller shows for it, before the page has changed. */
-    goTo: async (to: Intent) => {
-      const resolution = resolve(this.facts, to);
-      if (!resolution.leaves) await this.go(to);
-      return { ...resolution, reason: explain(resolution) };
+    /** The Commands a program can call: the moves, and those that store what the user edits. */
+    tools: async () => {
+      const { CONTESTANT_APP_COMMANDS } = await import('#lib/commands/contestant/index.ts');
+      return Object.entries({ ...CONTESTANT_MOVE_COMMANDS, ...CONTESTANT_APP_COMMANDS }).map(
+        ([name, { description, effect, payload }]) => ({ name, description, effect, payload: z.toJSONSchema(payload) })
+      );
     },
-    /** Takes the next logical step, when there is one. */
-    takeStep: async () => {
-      const next = this.next;
-      if (next) await this.go(next);
-      return next;
-    }
+    moves: this.moves
   };
 }

@@ -1,9 +1,12 @@
+import { intentOfRouteTarget } from '#lib/contestantFlow/address.ts';
 import { prepareDataWriter } from '#lib/contexts/utils/prepareDataWriter.ts';
+import { goto } from '$app/navigation';
 import type { DeepPartial, EntityNames } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant } from '@openvaa/data';
 import type { DismissNoticeResult, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { TaskState } from '#lib/contestant/tasks/index.ts';
+import type { RouteTarget } from '#lib/contestantFlow/address.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 import type { ContestantContext } from './contestantContext.type';
 
@@ -161,6 +164,16 @@ export function fakeContestantContext<TBox extends Partial<FakeBox>, TMembers ex
       return prepareDataWriter().dismissNotice(id);
     },
     track: () => undefined,
+    // The move is the navigation to the route's address, as the context's `getRoute` answers it.
+    goTo: async (to: RouteTarget, options?: { replace?: boolean }): ReturnType<ContestantContext['goTo']> => {
+      const address: string = shared.getRoute.current(to as RouteOptions);
+      try {
+        await (options ? goto(address, options) : goto(address));
+      } catch (err) {
+        return { type: 'error', status: 500, error: { status: 500, message: (err as Error)?.message } };
+      }
+      return { type: 'success', status: 200, data: { shows: intentOfRouteTarget(to)?.view ?? 'home' } };
+    },
     // A flow that leads nowhere: the view controller's browser side has its own tests.
     flow: { forward: undefined } as ContestantContext['flow']
   } satisfies Partial<ContestantContext>;

@@ -22,6 +22,7 @@ import {
 import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
 import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
 import { isNameEditable, isRequiredNameMissing } from '#lib/contestant/utils/nameRule.ts';
+import { intentOfRouteTarget } from '#lib/contestantFlow/address.ts';
 import { ContestantFlow } from '#lib/contestantFlow/contestantFlow.svelte.ts';
 import { localizeHref } from '#lib/i18n/routing.ts';
 import { contestantHomeRoute } from '#lib/routes/index.ts';
@@ -56,9 +57,11 @@ import type {
 import type { EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
 import type { ActAsState } from '#lib/auth/index.ts';
 import type { ContestantAppCommands } from '#lib/commands/contestant/contestantAppCommands.type.ts';
+import type { ContestantMoveCommands } from '#lib/commands/contestant/moves.ts';
 import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
 import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
 import type { NameFieldValues } from '#lib/contestant/utils/nameRule.ts';
+import type { RouteTarget } from '#lib/contestantFlow/address.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
 import type { QuestionBlocks } from '../utils/questionBlocks';
@@ -763,6 +766,11 @@ export class ContestantContextProvider implements ContestantContext {
   get flow() {
     return this.#flow;
   }
+  goTo = (to: RouteTarget, options?: { replace?: boolean }): ReturnType<ContestantMoveCommands['goTo']> => {
+    const intent = intentOfRouteTarget(to);
+    if (!intent) throw new Error(`Not a view of the Contestant App: ${JSON.stringify(to)}`);
+    return this.#flow.moves.goTo({ ...intent, ...options } as Parameters<ContestantMoveCommands['goTo']>[0]);
+  };
   get questionBlocks() {
     return this.#questionBlocks;
   }

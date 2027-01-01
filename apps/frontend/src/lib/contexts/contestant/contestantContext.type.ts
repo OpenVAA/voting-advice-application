@@ -16,8 +16,10 @@ import type {
 } from '#lib/api/base/dataWriter.type.ts';
 import type { EntryFlow, EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
 import type { ActAsState } from '#lib/auth/index.ts';
+import type { ContestantMoveCommands } from '#lib/commands/contestant/moves.ts';
 import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
 import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
+import type { RouteTarget } from '#lib/contestantFlow/address.ts';
 import type { ContestantFlow } from '#lib/contestantFlow/contestantFlow.svelte.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
@@ -270,6 +272,12 @@ export type ContestantContext = AppContext &
      * A stable reference whose members are reactive: read them as `contestantCtx.flow.X` inside the tracking scope.
      */
     readonly flow: ContestantFlow;
+    /**
+     * Go to a view of the app, through its view controller: the `goTo` Command. A page names the view by its route, with the params the route takes; the entity is the one on the screen unless the target names one.
+     *
+     * A stable function. It resolves when the navigation has ended, with what the controller shows for the view; a navigation that failed is an `error` result.
+     */
+    goTo: (to: RouteTarget, options?: { replace?: boolean }) => ReturnType<ContestantMoveCommands['goTo']>;
   };
 
 /**

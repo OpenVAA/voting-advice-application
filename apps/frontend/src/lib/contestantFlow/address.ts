@@ -39,11 +39,31 @@ export function intentOfRoute(routeId: string | null, params: Params): Intent | 
 }
 
 /** The route of an askable view and its params, as the route builder takes them. */
-export function routeOfIntent({ view, entity, questionId }: Intent): { route: Route } & Params {
+export function routeOfIntent({ view, entity, questionId, params }: Intent): { route: Route } & Params {
   return {
+    ...params,
     route: VIEW_ROUTES[view],
     ...(entity && { entityType: entity.type, entityId: entity.id }),
     ...(questionId && { questionId })
+  };
+}
+
+/** A route of the Contestant App with its params, as a page names where it leads. */
+export type RouteTarget = Route | ({ route: Route } & Params);
+
+/**
+ * The intent of a route a page names, or `undefined` for a route that is no view of the Contestant App. Params the view does not read itself are carried in the intent's `params`.
+ */
+export function intentOfRouteTarget(target: RouteTarget): Intent | undefined {
+  const { route, entityType, entityId, questionId, ...rest } = typeof target === 'string' ? { route: target } : target;
+  const view = VIEW_OF_ROUTE.get(route);
+  if (!view) return undefined;
+  const params = Object.fromEntries(Object.entries(rest).filter((entry): entry is [string, string] => !!entry[1]));
+  return {
+    view,
+    ...(entityType && entityId && { entity: { type: entityType, id: entityId } }),
+    ...(questionId && { questionId }),
+    ...(Object.keys(params).length > 0 && { params })
   };
 }
 

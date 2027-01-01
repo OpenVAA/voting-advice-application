@@ -1,6 +1,7 @@
 /**
  * The browser side of the Contestant App's view controller: what it reads from the page and the context, and the one forward it follows by itself.
  */
+import { log } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -105,5 +106,68 @@ describe('what a program reads', () => {
       unmet: 'nominated'
     });
     expect(described.views.find(({ view }) => view === 'nominations')?.available).toBe(true);
+  });
+});
+
+describe('the moves', () => {
+  const ENTITY = { type: 'candidate', id: '11111111-1111-4111-8111-111111111111' } as const;
+  const QUESTION = '22222222-2222-4222-8222-222222222222';
+
+  /** A signed-in user on the home of an entity with no nomination, whose next task is to add one. */
+  function flowOnEntityHome(nextStep?: object) {
+    state.routeId = ROUTE.ContestantAppEntityHome;
+    state.params = { entityType: ENTITY.type, entityId: ENTITY.id };
+    state.data = { session: { userId: 'u' }, gate: null, entities: [ENTITY], contestantUserData: { nominations: [] } };
+    const taskState = { known: true, previewOpen: false, allComplete: false, tasks: [], nextStep };
+    return new ContestantFlow({ appSettings: {}, entryFlow: undefined, taskState } as never);
+  }
+
+  beforeEach(() => goto.mockResolvedValue(undefined));
+
+  it('go to the view of the entity on the screen and say what is shown for it', async () => {
+    const result = await flowOnEntityHome().moves.goTo({ view: 'nominations' });
+    expect(result).toEqual({ type: 'success', status: 200, data: { shows: 'nominations' } });
+    expect(goto).toHaveBeenCalledWith(`/contestant/candidate/${ENTITY.id}/nominations`, { replace: undefined });
+  });
+
+  it('say which condition of the asked view is not met', async () => {
+    const result = await flowOnEntityHome().moves.goTo({ view: 'question', questionId: QUESTION, replace: true });
+    expect(result).toMatchObject({ type: 'success', data: { shows: 'entityHome', unmet: 'nominated' } });
+    expect(goto).toHaveBeenCalledWith(`/contestant/candidate/${ENTITY.id}/questions/${QUESTION}`, { replace: true });
+  });
+
+  it("carry the address's other params", async () => {
+    await flowOnEntityHome().moves.goTo({ view: 'identityProviderError', params: { error: 'registrationFailed' } });
+    expect(goto.mock.calls[0][0]).toMatch(/\?error=registrationFailed$/);
+  });
+
+  it('take the next step, and refuse when there is none', async () => {
+    const next = { task: 'nomination', route: { route: 'ContestantAppNominationElections' } };
+    expect(await flowOnEntityHome(next).moves.takeStep({})).toMatchObject({
+      type: 'success',
+      data: { shows: 'nominationElections' }
+    });
+    goto.mockClear();
+    expect(await flowOnEntityHome().moves.takeStep({})).toEqual({
+      type: 'failure',
+      status: 409,
+      data: { type: 'noStep' }
+    });
+    expect(goto).not.toHaveBeenCalled();
+  });
+
+  it('refuse a payload that names no view, and answer a failed navigation as an error', async () => {
+    const flow = flowOnEntityHome();
+    expect(await flow.moves.goTo({ view: 'elsewhere' as never })).toMatchObject({ type: 'failure', status: 400 });
+    goto.mockRejectedValueOnce(new Error('no'));
+    const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    expect(await flow.moves.goTo({ view: 'nominations' })).toMatchObject({ type: 'error', status: 500 });
+    logged.mockRestore();
+  });
+
+  it('are listed for a program with the Commands that store, each with its payload as a JSON Schema', async () => {
+    const tools = await flowOnEntityHome().port.tools();
+    expect(tools.map(({ name }) => name)).toEqual(expect.arrayContaining(['goTo', 'takeStep', 'updateAnswers']));
+    expect(tools.find(({ name }) => name === 'goTo')?.payload).toMatchObject({ type: 'object', required: ['view'] });
   });
 });
