@@ -208,11 +208,11 @@ export function pagePermission(route: Route): GrantPermission {
 }
 
 /**
- * The icon of the section a page of the Admin App belongs to.
+ * The section a page of the Admin App belongs to.
  * @param routeId - The page's route id, as `page.route.id` gives it.
- * @returns The `icon` of the entry of `ADMIN_FEATURE_PAGES` whose route the page is or stands below; `undefined` for a page of no section.
+ * @returns The entry of `ADMIN_FEATURE_PAGES` whose route the page is or stands below; `undefined` for a page of no section.
  */
-export function pageIcon(routeId: string | null | undefined): IconName | undefined {
+export function pageSection(routeId: string | null | undefined): AdminFeaturePage | undefined {
   if (!routeId) return undefined;
   let found: AdminFeaturePage | undefined;
   for (const candidate of ADMIN_FEATURE_PAGES) {
@@ -220,7 +220,29 @@ export function pageIcon(routeId: string | null | undefined): IconName | undefin
     if (routeId !== root && !routeId.startsWith(`${root}/`)) continue;
     if (!found || root.length > ROUTE[found.route].length) found = candidate;
   }
-  return found?.icon;
+  return found;
+}
+
+/**
+ * The icon of the section a page of the Admin App belongs to.
+ * @param routeId - The page's route id, as `page.route.id` gives it.
+ * @returns The `icon` of the page's section; `undefined` for a page of no section.
+ */
+export function pageIcon(routeId: string | null | undefined): IconName | undefined {
+  return pageSection(routeId)?.icon;
+}
+
+/**
+ * The page above a page of the Admin App.
+ * @param routeId - The page's route id, as `page.route.id` gives it.
+ * @returns Home for a section's own page, the section for a page below it; `undefined` for a page of no section.
+ */
+export function pageAbove(routeId: string | null | undefined): { route: Route; titleKey: TranslationKey } | undefined {
+  const section = pageSection(routeId);
+  if (!section) return undefined;
+  return routeId === ROUTE[section.route]
+    ? { route: 'AdminAppHome', titleKey: 'adminApp.common.home' }
+    : { route: section.route, titleKey: section.titleKey };
 }
 
 /**

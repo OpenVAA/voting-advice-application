@@ -109,6 +109,10 @@
       "drag": "Zitt {name} fir ze réckelen",
       "dragOff": "Sortéierung an Filteren ewechhuelen, fir d’Reiefolleg z’änneren",
       "clearSelection": "Ophiewen"
+    },
+    "sectionTabs": {
+      "changed": "net gespäichert Ännerungen",
+      "problem": "eppes ze korrigéieren"
     }
   }
 }

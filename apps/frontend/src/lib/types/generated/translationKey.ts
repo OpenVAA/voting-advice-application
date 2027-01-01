@@ -378,6 +378,8 @@ export type TranslationKey =
   | 'adminApp.components.picker.open'
   | 'adminApp.components.picker.placeholder'
   | 'adminApp.components.picker.remove'
+  | 'adminApp.components.sectionTabs.changed'
+  | 'adminApp.components.sectionTabs.problem'
   | 'adminApp.components.statusBanner.dismiss'
   | 'adminApp.components.table.clearSelection'
   | 'adminApp.components.table.columns.choose'

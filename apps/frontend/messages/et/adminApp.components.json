@@ -109,6 +109,10 @@
       "drag": "Lohista, et liigutada: {name}",
       "dragOff": "Järjekorra muutmiseks tühista sordimine ja filtrid",
       "clearSelection": "Tühista"
+    },
+    "sectionTabs": {
+      "changed": "salvestamata muudatused",
+      "problem": "midagi parandada"
     }
   }
 }

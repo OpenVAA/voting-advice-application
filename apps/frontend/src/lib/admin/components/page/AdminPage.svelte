@@ -12,7 +12,7 @@ The frame of every protected Admin page: a link back at the start, then the titl
 
 - `title`: the page's title.
 - `icon`: the icon before the title. By default that of the section the page's route belongs to (`pageIcon`); `null` for none.
-- `back`: the page above this one, `{ href, label, testId }`, linked above the title.
+- `back`: the page above this one, `{ href, label, testId }`, linked above the title. By default Home for a section's own page and the section for a page below it; `null` for no link.
 - `ingress`: optional prose below the title.
 - `actions`: optional main actions, below the title.
 - `tools`: further actions, as `PageTool`: an `ActionItem` with an `icon`, and `worded` when the button shows its label.
@@ -38,10 +38,10 @@ The frame of every protected Admin page: a link back at the start, then the titl
 -->
 
 <script lang="ts">
-  import { pageIcon } from '#lib/admin/features.ts';
+  import { pageAbove, pageIcon } from '#lib/admin/features.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { PageTitle } from '#lib/components/pageTitle/index.ts';
-  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { page } from '$app/state';
@@ -50,10 +50,15 @@ The frame of every protected Admin page: a link back at the start, then the titl
 
   let { title, icon, back, ingress, actions, tools, children, ...restProps }: AdminPageProps = $props();
 
-  const { t } = getComponentContext();
+  const { t, getRoute } = getAppContext();
   const { setRouteTitle } = getLayoutContext();
 
   const titleIcon = $derived(icon === undefined ? pageIcon(page.route?.id) : icon);
+  const above = $derived.by(() => {
+    if (back !== undefined) return back;
+    const found = pageAbove(page.route?.id);
+    return found && { href: getRoute.current(found.route), label: t(found.titleKey), testId: 'admin-page-back' };
+  });
   const hasWordedTool = $derived(!!tools?.some(({ worded }) => worded));
 
   // The registrar runs again when the title changes; its own cleanup resets the announcer on unmount.
@@ -70,13 +75,13 @@ The frame of every protected Admin page: a link back at the start, then the titl
   style:view-transition-name="main-content"
   {...concatClass(restProps, '@container/page gap-lg flex grow flex-col pt-lg pb-safelgb pl-safelgl pr-safelgr')}>
   <header class="gap-md relative flex flex-col items-center text-center" data-testid="admin-page-header">
-    {#if back}
+    {#if above}
       <Button
-        href={back.href}
+        href={above.href}
         icon="previous"
         class="-mb-sm -ms-10 self-start"
-        text={back.label}
-        data-testid={back.testId} />
+        text={above.label}
+        data-testid={above.testId} />
     {/if}
     <PageTitle {title} icon={titleIcon} class="my-0 max-w-xl" data-testid="admin-page-title" />
     {#if ingress}

@@ -109,6 +109,10 @@
       "drag": "Faites glisser {name} pour déplacer",
       "dragOff": "Retirez le tri et les filtres pour changer l’ordre",
       "clearSelection": "Effacer"
+    },
+    "sectionTabs": {
+      "changed": "modifications non enregistrées",
+      "problem": "quelque chose à corriger"
     }
   }
 }

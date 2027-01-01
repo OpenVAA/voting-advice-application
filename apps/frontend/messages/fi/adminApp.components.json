@@ -109,6 +109,10 @@
       "drag": "Siirrä vetämällä: {name}",
       "dragOff": "Poista järjestys ja suodattimet, jotta voit muuttaa järjestystä",
       "clearSelection": "Tyhjennä"
+    },
+    "sectionTabs": {
+      "changed": "tallentamattomia muutoksia",
+      "problem": "korjattavaa"
     }
   }
 }

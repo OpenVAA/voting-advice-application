@@ -109,6 +109,10 @@
       "drag": "Dra {name} för att flytta",
       "dragOff": "Rensa sorteringen och filtren för att ändra ordningen",
       "clearSelection": "Rensa"
+    },
+    "sectionTabs": {
+      "changed": "osparade ändringar",
+      "problem": "något att åtgärda"
     }
   }
 }

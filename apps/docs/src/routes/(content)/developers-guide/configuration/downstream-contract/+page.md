@@ -762,7 +762,7 @@ props AdminExtensionPageProps.form: TForm | null
 props AdminExtensionPageProps.rest: readonly string[]
 props AdminPageProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
 props AdminPageProps.actions?: Snippet<[]> | undefined
-props AdminPageProps.back?: undefined | { href: string; label: string; testId?: string; }
+props AdminPageProps.back?: null | undefined | { href: string; label: string; testId?: string; }
 props AdminPageProps.children?: Snippet<[]> | undefined
 props AdminPageProps.icon?: "add" | "alliance" | "bookmark" | "bookmarked" | "bookmarks" | "calendar" | "candidate" | "candidates" | "check" | "checkAll" | "checkCircle" | "close" | "collapse" | "compare" | "constituency" | "copy" | "create" | "download" | "dragHandle" | "editAnswers" | "election" | "expand" | "feedback" | "filter" | "fullscreen" | "fullscreenExit" | "help" | "hide" | "home" | "important" | "info" | "language" | "list" | "locked" | "login" | "logout" | "mail" | "menu" | "missingIcon" | "more" | "move" | "moveDown" | "moveUp" | "next" | "opinion" | "organization" | "pause" | "photo" | "pin" | "pinned" | "play" | "previewProfile" | "previous" | "privacy" | "profile" | "removeFromList" | "replay" | "required" | "research" | "results" | "save" | "saveOff" | "search" | "settings" | "share" | "show" | "skip" | "skipNext" | "skipPrevious" | "sort" | "soundOff" | "soundOn" | "subtitlesOff" | "subtitlesOn" | "sync" | "text" | "tip" | "trash" | "uncheckAll" | "upload" | "videoOff" | "videoOn" | "warning" | null | undefined
 props AdminPageProps.ingress?: Snippet<[]> | undefined

@@ -13,6 +13,9 @@ function t(key: string): string {
 const mocks = vi.hoisted(() => ({ goto: vi.fn(async () => undefined) }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => ({ t, locale: 'en' }) }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t }) }));
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({ t, getRoute: { current: (route: string) => `/route/${route}` } })
+}));
 vi.mock('#lib/contexts/utils/pageProject.ts', () => ({ requirePageProjectId: () => 'project' }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ setRouteTitle: () => undefined })

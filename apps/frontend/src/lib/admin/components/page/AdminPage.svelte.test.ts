@@ -14,6 +14,10 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({ t: (key: string) => key, getRoute: { current: (route: string) => `/route/${route}` } })
+}));
+
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ setRouteTitle: (title: string) => routeTitles.push(title) })
 }));
@@ -116,5 +120,24 @@ describe('AdminPage', () => {
     const target = await render({ title: 'Jobs', 'data-testid': 'admin-jobs' } as AdminPageProps);
     const outer = target.firstElementChild as HTMLElement;
     expect(outer.getAttribute('data-testid')).toBe('admin-jobs');
+  });
+
+  it('links to Home above a section, to the section above a page below it, and to nothing when told so', async () => {
+    const { ROUTE } = await import('#lib/routes/index.ts');
+    const state = (await import('$app/state')).page as { route: { id: string | null } };
+    const before = state.route;
+    state.route = { id: ROUTE.AdminAppQuestions };
+    const section = await render({ title: 'Questions' });
+    const home = section.querySelector<HTMLAnchorElement>('[data-testid="admin-page-back"]')!;
+    expect(home.getAttribute('href')).toBe('/route/AdminAppHome');
+    expect(home.textContent).toContain('adminApp.common.home');
+    state.route = { id: `${ROUTE.AdminAppQuestions}/new` };
+    const below = await render({ title: 'New question' });
+    expect(below.querySelector('[data-testid="admin-page-back"]')!.getAttribute('href')).toBe(
+      '/route/AdminAppQuestions'
+    );
+    const none = await render({ title: 'New question', back: null });
+    expect(none.querySelector('[data-testid="admin-page-back"]')).toBeNull();
+    state.route = before;
   });
 });

@@ -109,6 +109,10 @@
       "drag": "Drag {name} to move it",
       "dragOff": "Clear the sorting and the filters to change the order",
       "clearSelection": "Clear"
+    },
+    "sectionTabs": {
+      "changed": "unsaved changes",
+      "problem": "something to fix"
     }
   }
 }

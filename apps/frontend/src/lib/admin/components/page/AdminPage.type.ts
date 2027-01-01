@@ -24,9 +24,9 @@ export type AdminPageProps = Omit<SvelteHTMLElements['div'], 'title' | 'children
    */
   icon?: IconName | null;
   /**
-   * The page the title's row leads back to, as a link above it.
+   * The page above this one, as a link above the title. `null` for none. @default Home for a section's own page, the section for a page below it
    */
-  back?: { href: string; label: string; testId?: string };
+  back?: { href: string; label: string; testId?: string } | null;
   /**
    * Optional prose below the title, such as the page's description or introduction, shown at reading width.
    */

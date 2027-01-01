@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALLIANCES, CONTESTANTS, FACTIONS } from './entities/entities';
 import { ROUTE } from '#lib/routes/index.ts';
-import { ADMIN_FEATURE_PAGES, pageIcon, pagePermission } from './features';
+import { ADMIN_FEATURE_PAGES, pageAbove, pageIcon, pagePermission } from './features';
 import { CONSTITUENCIES, CONSTITUENCY_GROUPS, ELECTIONS } from './structure/structure';
 
 describe('pagePermission', () => {
@@ -41,5 +41,14 @@ describe('pageIcon', () => {
     expect(pageIcon(ROUTE.AdminAppHome)).toBeUndefined();
     expect(pageIcon(`${ROUTE.AdminAppQuestions}-other`)).toBeUndefined();
     expect(pageIcon(null)).toBeUndefined();
+  });
+
+  it('names Home above a section and the section above a page below it', () => {
+    expect(pageAbove(ROUTE.AdminAppQuestions)).toEqual({ route: 'AdminAppHome', titleKey: 'adminApp.common.home' });
+    expect(pageAbove(`${ROUTE.AdminAppQuestions}/new`)).toEqual({
+      route: 'AdminAppQuestions',
+      titleKey: 'adminApp.questions.title'
+    });
+    expect(pageAbove(ROUTE.AdminAppHome)).toBeUndefined();
   });
 });

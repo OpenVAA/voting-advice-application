@@ -109,6 +109,10 @@
       "drag": "Træk {name} for at flytte",
       "dragOff": "Ryd sorteringen og filtrene for at ændre rækkefølgen",
       "clearSelection": "Ryd"
+    },
+    "sectionTabs": {
+      "changed": "ugemte ændringer",
+      "problem": "noget at rette"
     }
   }
 }
