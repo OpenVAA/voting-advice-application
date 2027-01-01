@@ -6,7 +6,7 @@ const out = process.argv[2];
 let bad = 0;
 const ok = (n, c, x = '') => (c || bad++, (!c || !/^(axe|fits)/.test(n)) && console.log(c ? 'PASS' : 'FAIL', n, c ? '' : x));
 const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 360, height: 780 };
-const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', 'Your settings', 'Project settings', 'Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'Parties', 'A party', 'Alliances'];
+const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', 'Your settings', 'Project settings', 'Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'Parties', 'A party', 'Alliances', 'Try the apps'];
 (async () => {
   const b = await chromium.launch();
   const page = async (viewport, knobs) => {
@@ -233,7 +233,7 @@ const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', '
     ok('a later step waits', (await p.locator('#step-arrangement-body').innerText()).includes('Choose the languages'));
     await p.locator('#step-arrangement').click();
     await save();
-    await reached('elections', '1 of 9');
+    await reached('elections', '1 of 10');
     ok('a first save needs no message', !(await p.getByText('The changes were saved.').count()));
     await save();
     ok('a name is needed', (await focused()) === 'setup-election-0-en', await focused());
@@ -246,7 +246,7 @@ const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', '
     await p.locator('#setup-election-1-en').fill('Regional election');
     await look(p, `${size}-setup-elections-two`, true);
     await save();
-    await reached('arrangement', '2 of 9');
+    await reached('arrangement', '2 of 10');
     await save();
     ok('the arrangement is needed', await p.locator('#setup-arrangement-error').filter({ hasText: 'Choose how' }).waitFor().then(() => true, () => false));
     await p.getByRole('radio', { name: /^Smaller/ }).check();
@@ -254,7 +254,7 @@ const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', '
     await p.locator('#setup-group-smaller-en').fill('Municipalities');
     await look(p, `${size}-setup-arrangement`, true);
     await save();
-    await reached('districts', '3 of 9');
+    await reached('districts', '3 of 10');
     await look(p, `${size}-setup-done`, true);
     await p.locator('#step-elections').click();
     ok('the answers can be changed', (await p.locator('#setup-election-1-en').inputValue()) === 'Regional election' && await button(p, 'Save').isVisible());
@@ -264,7 +264,7 @@ const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', '
     ok('the file names its languages', (await p.getByRole('dialog').locator('.languages ul > li').count()) === 3 && await isDefault('Finnish').isChecked());
     await look(p, `${size}-import-read`);
     await dialog(p, 'Import the project');
-    await reached('answers', '6 of 9');
+    await reached('try', '6 of 10');
     ok('imported: no more import', !(await button(p, 'Import a whole project').count()));
   };
 
@@ -373,7 +373,7 @@ const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', '
   const others = async () => {
     const p = await page(DESKTOP);
     await view(p, 'Getting started');
-    for (const v of ['Several projects', 'Service admin', 'Your settings', 'Project settings', 'Parties', 'Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'A party', 'Alliances', 'Getting started']) {
+    for (const v of ['Several projects', 'Service admin', 'Your settings', 'Project settings', 'Parties', 'Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'A party', 'Alliances', 'Try the apps', 'Getting started']) {
       await view(p, v);
       const off = await p.evaluate(() => [...document.querySelectorAll('main h1, main h1 ~ p, main h1 ~ div:not(.home-lists) .btn-primary, .page-actions:has(.btn)')].filter((e) => e.checkVisibility()).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = (e.matches('h1, p') ? r : e.closest('.page-actions') ?? e).getBoundingClientRect(); return Math.round(Math.abs(b.left + b.right - document.documentElement.clientWidth) / 2); }));
       ok(`centred: ${v}`, off.every((d) => d <= 1), off.join());
@@ -382,7 +382,7 @@ const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', '
     await p.locator('#step-look').click();
     await p.getByLabel('Mark as completed').check();
     await p.waitForTimeout(300);
-    ok('marking folds and counts', (await p.locator('.steps-count').innerText()).startsWith('6 of 9') && (await p.locator('#step-look').getAttribute('aria-expanded')) === 'false');
+    ok('marking folds and counts', (await p.locator('.steps-count').innerText()).startsWith('6 of 10') && (await p.locator('#step-look').getAttribute('aria-expanded')) === 'false');
     await p.locator('#step-languages').click();
     await p.waitForTimeout(300);
     ok('a done step opens', (await p.locator('#step-languages-body').isVisible()));
@@ -496,6 +496,13 @@ const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', '
     const bar = p.locator('.save-bar');
     const total = await status();
     ok('every setting, folded', total === '94 settings' && !(await names()).length && (await p.locator('.settings .stage').count()) === 15, total);
+    ok('a folded group says what it holds', (await p.locator('.group-intro').count()) === 15);
+    await button(p, 'Expand all').click();
+    await p.waitForTimeout(300);
+    ok('every group opens, with its introduction', (await names()).length === 94 && (await p.locator('.group-intro').count()) === 15 && !(await button(p, 'Expand all').count()));
+    await button(p, 'Collapse all').click();
+    await p.waitForTimeout(300);
+    ok('every group folds', !(await names()).length && (await button(p, 'Expand all').isVisible()));
     await box.fill('maintenance');
     ok('a name is found', (await names()).join() === 'access.underMaintenance' && (await status()) === '1 of 94 settings', (await names()).join());
     await p.getByRole('switch', { name: 'Under maintenance' }).check();
@@ -536,6 +543,40 @@ const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', '
     await p.locator('main .back').click();
     ok('leaving asks', await p.getByRole('dialog', { name: 'Save your changes?' }).isVisible());
   };
+  const trying = async (viewport, size) => {
+    const p = await page(viewport, { access: 'closed' });
+    await view(p, 'Candidates');
+    await p.locator(viewport === PHONE ? '.tools-menu button' : '.tools button').last().click();
+    if (viewport === PHONE) await p.getByRole('menuitem', { name: /test candidates/ }).click();
+    ok('the candidates lead to the test page', (await title(p)) === 'Try the apps');
+    await button(p, 'Add test candidates and parties').click();
+    await p.getByLabel('Candidates in each constituency').fill('0');
+    await p.keyboard.press('Tab');
+    await dialog(p, 'Add');
+    ok('a constituency needs a candidate', (await p.getByRole('dialog').innerText()).includes('smallest number allowed is 1') && !(await p.locator('tbody tr').count()));
+    await p.getByLabel('Candidates in each constituency').fill('2');
+    await p.keyboard.press('Tab');
+    ok('what is made is said first', (await p.getByRole('dialog').getByRole('status').last().innerText()).includes('4 test parties and 24 test candidates'));
+    await look(p, `${size}-try-add`);
+    await dialog(p, 'Add');
+    await p.waitForSelector('tbody tr');
+    await look(p, `${size}-try`, true);
+    await button(p, 'Sign in as Test Party 1').click();
+    ok('signing in warns of this browser', (await p.getByRole('dialog').innerText()).includes('private window'));
+    await look(p, `${size}-try-sign-in`);
+    await dialog(p, 'Copy the link');
+    await view(p, 'Candidates');
+    ok('the lists mark them', (await p.locator('.test-mark').count()) > 0);
+    await look(p, `${size}-try-list`);
+    await view(p, 'Project settings');
+    await p.getByRole('searchbox').fill('open to voters');
+    const open = p.locator('[data-setting=open_for_voters]').getByRole('switch');
+    await open.click();
+    ok('opening says what becomes of them', (await p.getByRole('dialog').innerText()).includes('24 test candidates') && !(await open.isChecked()));
+    await dialog(p, 'Open to voters');
+    ok('and opens', await open.isChecked());
+    await p.reload();
+  };
   const everySetting = async () => {
     const p = await page(PHONE, { settingGroups: 'open' });
     await view(p, 'Project settings');
@@ -544,7 +585,7 @@ const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', '
   };
 
   const run = async (name, f) => f().catch((e) => ok(name + ' ran', false, e.message.slice(0, 600)));
-  await Promise.all([run('looks', looks), run('saving', saving), run('leaving', leaving), run('tables', tables), run('filters', filters), run('others', others), run('constituencies', constituencies), run('pictures', () => pictures(DESKTOP, 'desktop')), run('pictures on a phone', () => pictures(PHONE, 'phone')), run('settings', () => settings(DESKTOP, 'desktop')), run('settings on a phone', () => settings(PHONE, 'phone')), run('every setting', everySetting), run('accounts', () => accounts(DESKTOP, 'desktop')), run('accounts on a phone', () => accounts(PHONE, 'phone')), run('setup', () => setupRun(DESKTOP, 'desktop')), run('setup on a phone', () => setupRun(PHONE, 'phone'))]);
+  await Promise.all([run('looks', looks), run('saving', saving), run('leaving', leaving), run('tables', tables), run('filters', filters), run('others', others), run('constituencies', constituencies), run('pictures', () => pictures(DESKTOP, 'desktop')), run('pictures on a phone', () => pictures(PHONE, 'phone')), run('settings', () => settings(DESKTOP, 'desktop')), run('settings on a phone', () => settings(PHONE, 'phone')), run('every setting', everySetting), run('trying', () => trying(DESKTOP, 'desktop')), run('trying on a phone', () => trying(PHONE, 'phone')), run('accounts', () => accounts(DESKTOP, 'desktop')), run('accounts on a phone', () => accounts(PHONE, 'phone')), run('setup', () => setupRun(DESKTOP, 'desktop')), run('setup on a phone', () => setupRun(PHONE, 'phone'))]);
   await b.close();
   console.log(bad ? `${bad} FAILED` : 'ALL PASS');
   process.exit(bad ? 1 : 0);

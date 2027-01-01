@@ -48,6 +48,8 @@
   let turned = $state<Record<string, boolean>>({});
   const isOpen = (id: string) => turned[id] ?? (filtering || bed.knobs.settingGroups === 'open');
 
+  const allOpen = $derived(found.every((g) => isOpen(g.group.id)));
+
   function clear() {
     search = '';
     changed = undefined;
@@ -76,6 +78,7 @@
         <p role="status">{#if filtering}{count} of {SETTING_COUNT} settings{:else}{SETTING_COUNT} settings{/if}</p>
         {#if filtering}<button type="button" class="text-button" onclick={clear}>Show all</button>{/if}
         <button type="button" class="chip" aria-pressed={!!changed} title="Settings that have another value than the default" onclick={() => { changed = changed ? undefined : new Set(changedNow); turned = {}; }}>{#if changed}<Icon name="check" size="sm" />{/if}Changed ({changedNow.length})</button>
+        {#if count}<button type="button" class="text-button fold-all" onclick={() => (turned = Object.fromEntries(found.map((g) => [g.group.id, !allOpen])))}>{allOpen ? 'Collapse all' : 'Expand all'}</button>{/if}
       </div>
     </search>
     {#if !count}
@@ -88,7 +91,7 @@
       {@const own = all.filter((f) => isChanged(group, f)).length}
       <section class="stage" aria-labelledby="group-{group.id}">
         <h2><button id="group-{group.id}" aria-expanded={unfolded} aria-controls="group-{group.id}-body" onclick={() => (turned[group.id] = !unfolded)}>
-          <span class="step-title">{t(group.title)}{#if !unfolded}<span class="group-intro">{t(group.intro)}</span>{/if}</span>
+          <span class="step-title">{t(group.title)}<span class="group-intro">{t(group.intro)}</span></span>
           {#if warned}<small class="group-warns"><Icon name="warning" size="sm" />{warned} to check</small>{/if}
           {#if own && !filtering}<small class="group-own">{own} changed</small>{/if}
           <Icon name={unfolded ? 'collapse' : 'expand'} />

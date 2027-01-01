@@ -28,6 +28,7 @@
     ...(setup.answers.arrangement === 'single' ? [] : [{ id: 'districts', title: 'Add the constituencies', text: 'Add them one by one or import a file. For each smaller one, choose the larger one it lies in.', links: [['Constituencies', 'constituency', 'districts']] } as Step]),
     { id: 'questions', title: 'Write the questions', text: 'Add a category of opinion questions and publish at least one question in it.', links: [['Questions', 'opinion', 'questions']] },
     { id: 'people', title: 'Add the parties and candidates', text: 'Add them one by one or import a file.', links: [['Candidates', 'candidates', 'contestants'], ['Parties', 'organization', 'parties']] },
+    { id: 'try', title: 'Try the apps', text: 'Add test candidates and parties, and use both apps as voters and candidates will, before you open them.', links: [['Try the apps', 'previewProfile', 'try']], byHand: true },
     { id: 'answers', title: 'Collect the answers', text: 'Choose in the settings who answers and open the Candidate App. Then invite the candidates.', links: [['Emails', 'mail'], ['Settings', 'settings', 'project']] },
     { id: 'look', title: 'Check the texts and the look', text: 'Set the colours and the logo, and read the texts through. The privacy pages need to know who is responsible for the personal data: fill that in in the settings.', links: [['Look', 'photo'], ['Texts', 'language'], ['Settings', 'settings', 'project']], byHand: true },
     { id: 'open', title: 'Open to voters', text: 'Do this last, in the settings.', links: [['Settings', 'settings', 'project']] }

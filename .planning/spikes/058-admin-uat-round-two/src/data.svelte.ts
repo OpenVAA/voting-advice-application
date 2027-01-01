@@ -124,8 +124,10 @@ export type Contestant = {
   portrait?: string;
   /** The address of the chosen picture. */
   picture?: string;
+  /** Made up for trying the apps. */
+  test?: boolean;
 };
-export type Party = { id: string; name: string; short: string; color: string; candidates: number; answered: number; account: Contestant['account']; confirmed: boolean; /** The address of the logo. */ picture?: string };
+export type Party = { id: string; name: string; short: string; color: string; candidates: number; answered: number; account: Contestant['account']; confirmed: boolean; /** The address of the logo. */ picture?: string; /** Made up for trying the apps. */ test?: boolean };
 const COLORS = ['#2f6f8f', '#8a5a2b', '#a33b4f', '#5b5f97', '#3c7a4e', '#6b6b6b'];
 const parties = (): Array<Party> =>
   PARTIES.map((name, i) => ({ id: `p${i}`, name, short: name.split(' ').map((w) => w[0]).join(''), color: COLORS[i], candidates: 14, answered: (i * 7) % 27, account: i % 3 === 2 ? 'invited' : 'in', confirmed: i !== 4 }));
@@ -151,11 +153,36 @@ function contestants(): Array<Contestant> {
   });
 }
 
+const some = (n: number, one: string, many: string) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
+export const testWords = (parties: number, candidates: number) => [...some(parties, 'test party', 'test parties'), ...some(candidates, 'test candidate', 'test candidates')].join(' and ');
+
 class Data {
   categories = $state<Array<Category>>(categories());
   questions = $state<Array<Question>>(questions());
   contestants = $state<Array<Contestant>>(contestants());
   parties = $state<Array<Party>>(parties());
+  tests = $derived([...this.parties, ...this.contestants].filter((c) => c.test));
+  /** What there is for trying the apps, in words. */
+  testText = $derived(testWords(this.parties.filter((p) => p.test).length, this.contestants.filter((c) => c.test).length));
+  /** Make parties and, in each constituency, candidates for trying the apps, in place of any there are. */
+  addTests(parties: number, each: number, answers: 'some' | 'all' | 'none') {
+    this.removeTests();
+    const answered = (i: number) => (answers === 'all' ? 26 : answers === 'none' ? 0 : i % 3 === 2 ? 9 : 26);
+    const made = Array.from({ length: parties }, (_, i): Party => ({ id: `tp${i}`, name: `Test Party ${i + 1}`, short: `T${i + 1}`, color: COLORS[(i + 3) % COLORS.length], candidates: 0, answered: answered(i), account: 'none', confirmed: true, test: true }));
+    const from = made.length ? made : this.parties;
+    const people = Array.from({ length: each * DISTRICTS.length }, (_, i): Contestant => {
+      const party = from[(i + Math.floor(i / each)) % from.length];
+      if (party.test) party.candidates++;
+      const number = String(900 + i);
+      return { id: `tc${i}`, name: `${LAST[(i * 3 + 1) % LAST.length]}, ${FIRST[(i * 3) % FIRST.length]}`, party: party.name, district: DISTRICTS[Math.floor(i / each)], number: 900 + i, account: 'none', confirmed: true, answered: answered(i), symbol: number, nominationConfirmed: true, portrait: COLORS[i % COLORS.length], email: '', test: true };
+    });
+    this.parties = [...made, ...this.parties];
+    this.contestants = [...people, ...this.contestants];
+  }
+  removeTests() {
+    this.parties = this.parties.filter((p) => !p.test);
+    this.contestants = this.contestants.filter((c) => !c.test);
+  }
   status(q: Question): Status {
     return q.draft ? 'draft' : this.categories.find((c) => c.id === q.category)?.draft ? 'hidden' : 'visible';
   }

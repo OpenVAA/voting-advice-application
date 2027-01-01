@@ -26,6 +26,7 @@
   import SettingsView from './SettingsView.svelte';
   import { setup } from './setup.svelte';
   import StartView from './StartView.svelte';
+  import TryView from './TryView.svelte';
   import type { View } from './knobs';
 
   /** The views of the bar: what it shows, and who the person signed in then is. */
@@ -43,7 +44,8 @@
     { view: 'contestant', label: 'A candidate', id: 'c7' },
     { view: 'parties', label: 'Parties' },
     { view: 'party', label: 'A party', id: 'p0' },
-    { view: 'alliances', label: 'Alliances' }
+    { view: 'alliances', label: 'Alliances' },
+    { view: 'try', label: 'Try the apps' }
   ];
   let view = $state<View>('home');
   let id = $state('');
@@ -119,6 +121,7 @@
   {:else if view === 'service'}<ServiceView {go} />
   {:else if view === 'settings'}<SettingsView {go} />
   {:else if view === 'project'}<ProjectSettingsView {go} />
+  {:else if view === 'try'}<TryView {go} />
   {:else}<AlliancesView {go} />{/if}
 </main>
 

@@ -1,7 +1,7 @@
 /** Every option of the test bed. The first value of each is the one it starts with. */
-export type View = 'home' | 'start' | 'districts' | 'questions' | 'question' | 'category' | 'contestants' | 'contestant' | 'parties' | 'party' | 'alliances' | 'projects' | 'account' | 'service' | 'customers' | 'settings' | 'project';
+export type View = 'home' | 'start' | 'districts' | 'questions' | 'question' | 'category' | 'contestants' | 'contestant' | 'parties' | 'party' | 'alliances' | 'projects' | 'account' | 'service' | 'customers' | 'settings' | 'project' | 'try';
 export type Knob = { id: string; name: string; options: Array<[value: string, label: string]> };
-const EVERY: Array<View> = ['home', 'start', 'districts', 'questions', 'question', 'category', 'contestants', 'contestant', 'parties', 'party', 'alliances', 'projects', 'account', 'service', 'customers', 'settings', 'project'];
+const EVERY: Array<View> = ['home', 'start', 'districts', 'questions', 'question', 'category', 'contestants', 'contestant', 'parties', 'party', 'alliances', 'projects', 'account', 'service', 'customers', 'settings', 'project', 'try'];
 export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob> }> = [
   {
     title: 'You',
@@ -24,7 +24,7 @@ export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob
   },
   {
     title: 'Setup and getting started',
-    views: ['home', 'start'],
+    views: ['home', 'start', 'try'],
     knobs: [
       { id: 'stage', name: 'To try: the project is', options: [['running', 'Under way'], ['new', 'Not set up yet'], ['set', 'Just set up'], ['imported', 'Set up from a file']] },
       { id: 'access', name: 'To try: the project is open to', options: [['candidates', 'Candidates'], ['both', 'Candidates and voters'], ['voters', 'Voters'], ['closed', 'Nobody yet'], ['suspended', 'Nobody, suspended']] }

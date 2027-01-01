@@ -11,13 +11,13 @@
   });
 </script>
 
-<nav class="pager" class:sticks={bed.knobs.sticky === 'yes'} aria-label="Pages of {noun}">
+<nav class="pager" class:many={pages > 4} class:sticks={bed.knobs.sticky === 'yes'} aria-label="Pages of {noun}">
   <span class="pager-range">{from}–{to} of {total}</span>
   <button class="page-step" aria-label="Previous page" disabled={at === 1} onclick={() => onGo(at - 1)}><Icon name="previous" size="sm" /></button>
   {#if bed.knobs.pager === 'numbers'}
     {#each numbers as n (n)}
       {#if typeof n === 'number'}<button class="page-number" aria-label="Page {n}" aria-current={n === at ? 'page' : undefined} onclick={() => onGo(n)}>{n}</button>
-      {:else}<span aria-hidden="true">…</span>{/if}
+      {:else}<span class="page-gap" aria-hidden="true">…</span>{/if}
     {/each}
   {:else}<span>{at} / {pages}</span>{/if}
   <button class="page-step" aria-label="Next page" disabled={at === pages} onclick={() => onGo(at + 1)}><Icon name="next" size="sm" /></button>

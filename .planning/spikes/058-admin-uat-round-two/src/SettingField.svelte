@@ -46,12 +46,15 @@
   const registration = $derived((field.type === 'registration' ? (own ?? {}) : {}) as Registration);
   const served = $derived(servedTypesOf(registration as never) as Array<string>);
 
+  /** Opening to voters says what happens to the test candidates. */
+  const confirmOn = $derived(field.path.join('.') === 'open_for_voters' && data.tests.length ? { title: 'Open to voters?', body: `The ${data.testText} no longer show in the Voter App once it is open. Remove them under Try the apps whenever you like.`, action: 'Open to voters' } : undefined);
+
   const show = (question: string, change: Partial<Shown>) => onChange(items.map((i) => (typeof i === 'object' && i.question === question ? { ...i, ...change } : i)));
 </script>
 
 <div class="setting" data-setting={field.path.join('.')}>
   {#if field.type === 'boolean'}
-    <Toggle {id} {label} hint={info} bind:checked={() => value === true, onChange} />
+    <Toggle {id} {label} hint={info} onShadedBg {confirmOn} bind:checked={() => value === true, onChange} />
   {:else if field.type === 'number'}
     <Input type="number" {...shared} min={field.min} step="1" bind:value={() => own as number, (n) => onChange(n ?? null)} />
   {:else if field.type === 'choice' || field.type === 'autoBoolean'}

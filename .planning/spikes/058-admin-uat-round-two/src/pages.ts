@@ -9,7 +9,7 @@ export const GROUPS: Array<Group> = [
   { title: 'Contestants', pages: [{ label: 'Candidates', icon: 'candidates', view: 'contestants' }, { label: 'Parties', icon: 'organization', view: 'parties' }, { label: 'Alliances', icon: 'alliance', view: 'alliances' }] },
   { title: 'Configuration', pages: [{ label: 'Settings', icon: 'settings', view: 'project', early: true }, { label: 'Elections', icon: 'election' }, { label: 'Constituencies', icon: 'constituency', view: 'districts' }] },
   { title: 'Content', pages: [{ label: 'Questions', icon: 'opinion', view: 'questions' }, { label: 'Texts', icon: 'language' }, { label: 'Look', icon: 'photo', early: true }] },
-  { title: 'Tools', pages: [{ label: 'Export project', icon: 'download' }, { label: 'Jobs', icon: 'replay', early: true }] }
+  { title: 'Tools', pages: [{ label: 'Try the apps', icon: 'previewProfile', view: 'try' }, { label: 'Export project', icon: 'download' }, { label: 'Jobs', icon: 'replay', early: true }] }
 ];
 /** The pages above the projects: of an account's administrator, and of whoever runs the service. */
 export const ACCOUNT_GROUPS: Array<Group> = [

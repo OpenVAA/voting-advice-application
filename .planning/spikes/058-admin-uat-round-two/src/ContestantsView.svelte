@@ -56,7 +56,8 @@
   ];
   const TOOLS = [
     { label: 'Export', icon: 'download', run: () => say('The export would open here.') },
-    { label: 'Import', icon: 'upload', run: () => say('The import would open here.') }
+    { label: 'Import', icon: 'upload', run: () => say('The import would open here.') },
+    { label: 'Add test candidates and parties', icon: 'previewProfile', run: () => go('try') }
   ] as const;
 </script>
 
@@ -64,8 +65,8 @@
 {#snippet message()}<StatusBanner mode="live" tone="success" message={done?.text ?? ''} dismissKey={done} />{/snippet}
 {#snippet portraitCell(c: Contestant)}<Portrait name={c.name} color={c.portrait} src={c.picture} />{/snippet}
 {#snippet logoCell(p: Party)}<Portrait name={p.name} color={p.color} initials={p.short} src={p.picture} />{/snippet}
-{#snippet nameCell(c: Contestant)}<button class="name" onclick={() => go('contestant', c.id)}>{c.name}</button>{/snippet}
-{#snippet partyNameCell(p: Party)}<button class="name" onclick={() => go('party', p.id)}>{p.name}</button>{/snippet}
+{#snippet nameCell(c: Contestant)}<div><button class="name" onclick={() => go('contestant', c.id)}>{c.name}</button>{#if c.test}<span class="test-mark">Test</span>{/if}</div>{/snippet}
+{#snippet partyNameCell(p: Party)}<div><button class="name" onclick={() => go('party', p.id)}>{p.name}</button>{#if p.test}<span class="test-mark">Test</span>{/if}</div>{/snippet}
 {#snippet numberCell(c: Contestant)}{c.number}{/snippet}
 {#snippet partyCell(c: Contestant)}{c.party}{/snippet}
 {#snippet districtCell(c: Contestant)}{c.district}{/snippet}

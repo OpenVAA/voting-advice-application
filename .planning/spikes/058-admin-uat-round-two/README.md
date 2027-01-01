@@ -61,6 +61,39 @@ Built on spike 050's page: the app's own components and styles, invented data. `
 
 For the build: one save covers several groups, so `saveSettings` takes them together, all or none, each with its version and its right (`project.edit_project_settings` is another right than `project.edit_app_settings`; without one, its groups are read only). `/settings/[group]` redirects to the group on the page, and a link to one setting opens its group. The search works on the texts of the language in use and could stand in the address as `?q=`. What a save leads to is still asked first (`settingEffects`), which the test bed leaves out. The warning and the default are to be named in the field's `aria-describedby`, as now.
 
+Comments of 2027-01-01: a switch has the boolean `Input`'s own `info`; a group's introduction stays when it is open, `gap-md` below its title; "Expand all" or "Collapse all" opens or folds every group shown. `confirmOn` and `confirmOff` are what the boolean `Input` still lacks.
+
+## Who sees the apps while they are closed (asked 2027-01-01, read from the code)
+
+"Administrator" is a project, account or service administrator, "editor" a project editor. Both are in `ADMIN_GRANTS`, and every rule below treats them alike.
+
+| State | Voter App | Candidate App |
+| --- | --- | --- |
+| Not open to voters, suspended, archived, or its time used up | The whole app. `authenticated_select_app_settings` and the other read rules let in whoever holds `project.read_structure`; the answer then has no `projectClosed`. Such a visit is not counted (`countVoterSession`) | Not affected |
+| `access.contestantApp` off | Not affected | Only as one candidate or party, from its Admin page ("Open in the Candidate App"). Any other page sends to the Admin App |
+| Under maintenance | Closed to them too | Closed to them too, also as a candidate |
+
+- Candidates and parties need a confirmed nomination to show, for an administrator as for a voter.
+- Who owes a second factor is not read as an administrator, and meets the closed page.
+- **Gap, several projects on hosts of their own:** the Admin App is on another host than the two apps and the session is per host. The sign-in on the project's host lets an administrator through the closed Candidate App only on the way to one candidate's page. Nothing leads to the closed Voter App: it opens only for who has already signed in that way.
+- No link in the Admin App leads to the closed Voter App.
+- Covered by `perm-closed-project.spec.ts` ("grant holder preview", in single mode) and `30-closed-project.test.sql`.
+
+## Test candidates and parties (asked 2027-01-01)
+
+`TryView.svelte`, `addTests` in `data.svelte.ts`. One page, Try the apps, under Tools, a step of Getting started and a tool of the Candidates and Parties lists. It opens both apps and makes invented parties and candidates, confirmed, with portraits, answers and nominations in every constituency; each can be signed in as.
+
+For the build:
+
+- A column `is_test` on `candidates`, `organizations` and `nominations` (the last must equal its entity's). Set only by the command that makes them, never changed after.
+- The public term of the read rules, `nomination_entities_confirmed` and `storage_path_is_public` get `AND NOT is_test`, so that no voter ever reads one, whatever the project's state. `get_nominations` leaves them out for everybody once `project_open_for_voters`, so an administrator then sees what voters see.
+- Left out of `contestants_held`, statistics, the official list, mailings, pending tasks and exports. In place of the plan's limit, a cap of its own.
+- Making them: one command, all or none, replacing those there are. Names, portraits and the answer model come from `@openvaa/dev-seed`, whose generators need a build for the server. Confirming is an administrator's right (`nomination.confirm`), so the command lets an editor make confirmed test nominations and nothing else confirmed.
+- Signing in: an account at an address in `.invalid`, made when the link is first asked for, and the link of `copy-link`. No mail may go to such an address. The account goes with the entity.
+- The closed Candidate App must let in the account of a test candidate; today it shows every candidate the closed page.
+- Hosts of their own: "Open the Voter App" has to sign the administrator in there. Least work: let the sign-in on the project's host through for the Voter App as for a candidate's page, with the second factor asked there. Better: a code used once, made by the Admin App and exchanged on the project's host, keeping the second factor.
+- Under maintenance the links say that it must be ended first, or administrators are let through: to be decided.
+
 ## Your settings: what is new compared with today
 
 - The Candidate App's page has the email, the password and the deletion of the account. Name, two-step sign-in and passkeys are new there; Admin has only its two-step page.

@@ -494,7 +494,7 @@ span.access { cursor: default; text-decoration: none; }
 .chip[aria-pressed='true'] { background: var(--color-base-300); }
 .settings-none { text-align: center; padding-block: 2rem; }
 .settings .stage { scroll-margin-top: 11rem; }
-.group-intro { display: block; font-size: 0.875rem; font-weight: 400; color: var(--color-secondary); }
+.group-intro { display: block; margin-top: var(--spacing-md, 0.625rem); font-size: 0.875rem; font-weight: 400; color: var(--color-secondary); }
 .stage h2 .group-own { color: var(--color-secondary); white-space: nowrap; }
 .stage h2 .group-warns { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--color-warning); white-space: nowrap; }
 .group-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; padding: 0.25rem 1rem 1.5rem; }
@@ -509,3 +509,22 @@ span.access { cursor: default; text-decoration: none; }
 .setting .field-head > span { color: var(--color-secondary); }
 .setting-note .text-button { padding-inline: 0; }
 .setting > div + div { margin-top: 1rem; }
+.fold-all { margin-inline-start: auto; }
+.test-mark { display: inline-block; margin-inline-start: 0.5rem; padding: 0 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--color-base-300); color: var(--color-base-content); }
+
+/* Trying the apps */
+.try-apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+.try-part { display: grid; justify-items: start; align-content: start; gap: 0.625rem; padding: 1.25rem; background: var(--color-base-200); border-radius: 0.75rem; }
+.try-part > :is(h2, p) { margin: 0; text-align: start; }
+.try-part h2 { font-size: 1rem; font-weight: 700; }
+.try-part > :last-child { align-self: end; }
+.try-made { display: grid; justify-items: center; gap: 0.75rem; text-align: center; }
+.try-made :is(h2, p) { margin: 0; }
+.try-form { display: grid; gap: 1.25rem; width: 100%; }
+.try-part .btn { margin-inline-start: -1rem; }
+.try-made p { max-width: 36rem; }
+@media (max-width: 40rem) {
+  .test-mark { display: table; margin-inline-start: 0; }
+  /* Many pages do not fit beside the range: the arrows lead through them. */
+  .pager.many :is(.page-number:not([aria-current]), .page-gap) { display: none; }
+}
