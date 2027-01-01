@@ -2,8 +2,8 @@
  * @vitest-environment node
  */
 import { describe, expect, it } from 'vitest';
-import { ALLIANCES, CONTESTANTS, FACTIONS } from './entities/entities';
 import { ROUTE } from '#lib/routes/index.ts';
+import { ALLIANCES, CONTESTANTS, FACTIONS } from './entities/entities';
 import { ADMIN_FEATURE_PAGES, pageAbove, pageIcon, pagePermission } from './features';
 import { CONSTITUENCIES, CONSTITUENCY_GROUPS, ELECTIONS } from './structure/structure';
 

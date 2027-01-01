@@ -1,6 +1,6 @@
+import { ROUTE } from '#lib/routes/index.ts';
 import type { FeatureKeyword, GrantPermission, PlanFeature } from '@openvaa/app-shared';
 import type { IconName } from '#lib/components/icon/index.ts';
-import { ROUTE } from '#lib/routes/index.ts';
 import type { Route } from '#lib/routes/index.ts';
 import type { TranslationKey } from '#types/index.ts';
 

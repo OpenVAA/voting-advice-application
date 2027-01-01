@@ -334,10 +334,6 @@ describe('EntityFieldsForm', () => {
         banner.compareDocumentPosition(target.querySelector('[data-form-save]')!) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
     });
-
-    function save(target: HTMLElement): HTMLButtonElement {
-      return target.querySelector<HTMLButtonElement>('[data-testid="admin-contestant-fields-save"]')!;
-    }
   });
 
   it('shows no changed message without a changed result', () => {

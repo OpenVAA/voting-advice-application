@@ -6,7 +6,7 @@ import type { SvelteHTMLElements } from 'svelte/elements';
  */
 export type SectionTab = {
   /**
-   * The part's name in the address and in the ids of its tab and panel.
+   * The part's name in the address.
    */
   id: string;
   label: string;
@@ -31,7 +31,7 @@ export type SectionTabsProps = Omit<SvelteHTMLElements['div'], 'children'> & {
    */
   param?: string;
   /**
-   * The start of the `data-testid`s: `-tab-<id>` and `-panel-<id>`. @default 'section'
+   * The start of the `data-testid`s of the parts: `-panel-<id>`. @default 'section'
    */
   testIdPrefix?: string;
 };

@@ -57,8 +57,10 @@ function render(props: Partial<SectionTabsProps> = {}): HTMLElement {
   return target;
 }
 
+const IDS = ['text', 'answers', 'filters'];
+
 function tab(target: HTMLElement, id: string): HTMLElement {
-  return target.querySelector<HTMLElement>(`[data-testid="section-tab-${id}"]`)!;
+  return target.querySelector<HTMLElement>(`[data-testid="tab-${IDS.indexOf(id)}"]`)!;
 }
 
 function panel(target: HTMLElement, id: string): HTMLElement {
@@ -66,7 +68,7 @@ function panel(target: HTMLElement, id: string): HTMLElement {
 }
 
 function shown(target: HTMLElement): Array<string> {
-  return [...target.querySelectorAll<HTMLElement>('[role="tabpanel"]')]
+  return [...target.querySelectorAll<HTMLElement>('[data-part]')]
     .filter((each) => !each.hidden)
     .map((each) => each.dataset.part!);
 }
@@ -75,10 +77,12 @@ describe('SectionTabs', () => {
   it('shows the first part, keeps the others in the document and names each panel by its tab', async () => {
     const target = render();
     expect(shown(target)).toEqual(['text']);
-    expect(target.querySelectorAll('[role="tabpanel"]')).toHaveLength(3);
+    expect(target.querySelectorAll('[data-part]')).toHaveLength(3);
+    expect(target.querySelectorAll('[role="tabpanel"]')).toHaveLength(1);
     expect(tab(target, 'text').getAttribute('aria-selected')).toBe('true');
     expect(tab(target, 'answers').tabIndex).toBe(-1);
-    expect(panel(target, 'answers').getAttribute('aria-labelledby')).toBe(tab(target, 'answers').id);
+    expect(panel(target, 'text').getAttribute('aria-labelledby')).toBe(tab(target, 'text').id);
+    expect(tab(target, 'answers').getAttribute('aria-controls')).toBe(panel(target, 'text').id);
     await expectNoAxeViolations(target);
   });
 
@@ -101,10 +105,10 @@ describe('SectionTabs', () => {
   it('moves with the arrow keys, Home and End, showing the part and taking the focus along', () => {
     const target = render();
     tab(target, 'text').focus();
-    const press = (key: string) => {
+    function press(key: string): void {
       document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
       flushSync();
-    };
+    }
     press('ArrowRight');
     expect(shown(target)).toEqual(['answers']);
     expect(document.activeElement).toBe(tab(target, 'answers'));

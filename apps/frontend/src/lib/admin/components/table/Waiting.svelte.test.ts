@@ -34,8 +34,13 @@ function render(waiting: boolean) {
   return { target, props };
 }
 
-const sign = (target: HTMLElement) => target.querySelector('[data-testid="waiting-sign"]');
-const content = (target: HTMLElement) => target.querySelector('p')!.parentElement!;
+function sign(target: HTMLElement): Element | null {
+  return target.querySelector('[data-testid="waiting-sign"]');
+}
+
+function content(target: HTMLElement): HTMLElement {
+  return target.querySelector('p')!.parentElement!;
+}
 
 describe('Waiting', () => {
   it('shows no sign while nothing waits', () => {

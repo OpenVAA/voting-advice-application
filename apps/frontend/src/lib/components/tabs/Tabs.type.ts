@@ -34,4 +34,6 @@ export interface Tab {
   id?: string;
   /** How many things the tab holds, shown after the label. */
   count?: number;
+  /** A dot after the label, with what it says as the `label` read by assistive technology; `warning` for something to fix. */
+  mark?: { label: string; warning?: boolean };
 }

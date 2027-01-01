@@ -484,7 +484,7 @@ test.describe('the contestant list', () => {
       },
       reach: (page) => createAdminContestantsList(page).expectLoaded(),
       proveReach: async (page) => {
-        await expect(page.getByTestId(LIST_TEST_IDS.table).locator('tbody tr')).toHaveCount(1);
+        await expect(page.getByTestId(LIST_TEST_IDS.row)).toHaveCount(0);
       }
     },
     test

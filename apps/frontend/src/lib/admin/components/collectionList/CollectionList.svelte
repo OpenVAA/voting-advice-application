@@ -47,10 +47,10 @@ The list of one collection in the Admin App: the total, the search and the filte
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { navigating, page } from '$app/state';
   import { EmptyState } from '../emptyState';
   import { FilterBar, hrefWith, isNarrowed } from '../filterBar';
   import { StatusBanner } from '../statusBanner';
-  import { navigating, page } from '$app/state';
   import { AdminTable, Waiting } from '../table';
   import type { CollectionListProps } from './CollectionList.type';
 
