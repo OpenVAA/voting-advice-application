@@ -2,7 +2,7 @@
 
 # Choice editor
 
-The choices of a choice question in the Admin App's question editor, as a table: a row per choice, a column per language where there is room for them, and on an ordinal question the choice's value at the end of the row.
+The choices of a choice question in the Admin App's question editor, as a table: a row per choice, a column per language where there is room for them, and on an ordinal question the choice's value in front of them. A row is a tinted band with white fields, and the table is no wider than its texts need.
 
 - **Rows:** Enter goes to the next row, and adds one after the last. Lines and tabs copied from a spreadsheet and pasted into a field fill the rows and languages from it on. A row is moved by dragging or from its menu, which also adds a choice above it and removes it; two choices always remain. Every such change is announced and followed by `onstructurechange`.
 - **Values:** they are 1, 2, 3 and so on in the order of the choices until they are set by hand, which a dialog advises against. A value belongs to its place in the order, not to the choice standing there. A new place gets the value halfway between its neighbours, or one step past the end. Values that neither all rise nor all fall show an error, and unevenly spaced ones a warning, which does not stop a save.
@@ -111,12 +111,17 @@ The choices of a choice question in the Admin App's question editor, as a table:
   );
   const uneven = $derived(editsValues && isMonotonic(values) && !isEven(values));
 
-  const GRID_CLASS =
-    'grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-6 @min-[34rem]:grid-cols-[3.5rem_minmax(0,1fr)_auto_auto]';
+  const GRID_CLASS = 'grid grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-x-6 px-6';
   /** The place of the texts: below the rest of the row where it is narrow. */
   const TEXTS_CLASS =
-    '@container col-span-full row-start-2 min-w-0 @min-[34rem]:col-span-1 @min-[34rem]:col-start-2 @min-[34rem]:row-start-1';
-  const VALUE_CLASS = 'col-start-3 row-start-1 w-[4.5rem] justify-self-end';
+    '@container col-span-full row-start-2 min-w-0 @min-[34rem]:col-span-1 @min-[34rem]:col-start-3 @min-[34rem]:row-start-1';
+  const VALUE_CLASS = 'col-start-2 row-start-1 w-[4.5rem]';
+
+  /** The most the list is wide: every language's column as wide as the longest text needs, within limits, beside the rest of a row. */
+  const maxWidth = $derived.by(() => {
+    const longest = Math.max(0, ...rows.flatMap((row) => languages.map(({ code }) => row.label[code]?.length ?? 0)));
+    return `calc(${languages.length * Math.min(34, Math.max(11, longest + 3))}ch + 13rem)`;
+  });
 
   function rowId(key: string): string {
     return `${id}-choice-${key}`;
@@ -366,8 +371,15 @@ The choices of a choice question in the Admin App's question editor, as a table:
 
   <input type="hidden" name="choices.order" value={order} />
 
-  <div class="flex flex-col gap-6" {@attach drag.zone}>
+  <div
+    class="flex flex-col gap-6"
+    style:max-width={maxWidth}
+    style:--inputBgColor="var(--color-base-100)"
+    {@attach drag.zone}>
     <div class={cn(GRID_CLASS, 'small-label hidden @min-[34rem]:grid')} aria-hidden="true">
+      {#if ordinal}
+        <span class={cn(VALUE_CLASS, 'px-sm text-end')}>{t('adminApp.questions.editor.choices.value')}</span>
+      {/if}
       <div class={TEXTS_CLASS}>
         <div class={cn('flex h-[calc(var(--beside)*1rem)] overflow-hidden', besideClass(languages.length, true))}>
           {#each languages as { code, name } (code)}
@@ -375,10 +387,6 @@ The choices of a choice question in the Admin App's question editor, as a table:
           {/each}
         </div>
       </div>
-      {#if ordinal}
-        <span class={cn(VALUE_CLASS, 'px-sm text-end')}>{t('adminApp.questions.editor.choices.value')}</span>
-      {/if}
-      {#if !locked}<span class="w-touch"></span>{/if}
     </div>
     {#each rows as row, index (row.key)}
       {@const position = index + 1}
@@ -386,7 +394,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
       {@const labelError = errorOn(`choice:${row.key}:label`)}
       {@const valueError = errorOn(`choice:${row.key}:value`)}
       <div
-        class="bg-base-100 @container relative rounded-lg"
+        class="bg-base-200 @container relative rounded-lg py-6"
         class:opacity-40={drag.draggingId === row.key}
         role="group"
         aria-label={heading}
@@ -395,12 +403,9 @@ The choices of a choice question in the Admin App's question editor, as a table:
         data-testid="admin-question-editor-choice"
         data-choice-id={row.id}>
         <div class={GRID_CLASS}>
-          <span class="text-secondary flex items-center gap-4 tabular-nums" aria-hidden="true">
-            {#if !locked}
-              <RowHandle {index} count={rows.length} itemId={row.key} gap={drag.gap} handle={drag.handle} />
-            {/if}
-            {position}
-          </span>
+          {#if !locked}
+            <RowHandle {index} count={rows.length} itemId={row.key} gap={drag.gap} handle={drag.handle} />
+          {/if}
           <div class={TEXTS_CLASS}>
             <JoinedTexts
               id="{rowId(row.key)}-label"
@@ -477,7 +482,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
   {/if}
 
   {#if !locked}
-    <div class="gap-sm flex flex-wrap items-center justify-between">
+    <div class="gap-sm flex flex-wrap items-center justify-between" style:max-width={maxWidth}>
       <Button
         type="button"
         icon="add"
