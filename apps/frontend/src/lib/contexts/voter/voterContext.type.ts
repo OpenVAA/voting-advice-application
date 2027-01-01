@@ -3,6 +3,7 @@ import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
 import type { AnswerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
 import type { QuestionOrder } from '#lib/utils/questions/index.ts';
+import type { VoterFlow } from '#lib/voterFlow/voterFlow.svelte.ts';
 import type { AppContext } from '../app';
 import type { FilterContext } from '../filter/filterContext.type';
 import type { QuestionBlocks } from '../utils/questionBlocks';
@@ -198,4 +199,8 @@ export type VoterContext = AppContext & {
    * @param options.keepBookmarks - Whether the bookmarks stay, with the elections and constituencies they were made for. @default false
    */
   resetVoterData: (options?: { keepBookmarks?: boolean }) => void;
+  /**
+   * The browser's side of the Voter App's view controller: what is shown for the address, the steps from it, and what else can be opened.
+   */
+  readonly flow: VoterFlow;
 };

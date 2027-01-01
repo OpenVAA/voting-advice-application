@@ -24,14 +24,19 @@ Shown after the front page in the voter app, unless `frontPage.skipIntro` sends 
   import { IntroSteps } from '#lib/dynamic-components/introSteps/index.ts';
   import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
   import { overrideLang } from '#lib/i18n/overrides.ts';
-  import { introContinueRoute } from '#lib/routes/index.ts';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
   // `getRoute` and `t` are stable references; `appSettings`, `appCustomization` and `dataRoot` are reactive accessors and are read as `voterCtx.X`.
   const voterCtx = getVoterContext();
-  const { getRoute, t } = voterCtx;
+  const { t } = voterCtx;
+
+  /** Where Continue leads: the next step, as the view controller says it. */
+  const continueHref = $derived.by(() => {
+    const next = voterCtx.flow.steps.next;
+    return next && voterCtx.flow.href(next.intent);
+  });
 
   const hero = usePageHero(() => voterCtx.appCustomization.current.pages?.intro?.hero);
 </script>
@@ -52,12 +57,7 @@ Shown after the front page in the voter app, unless `frontPage.skipIntro` sends 
 
   {#snippet primaryActions()}
     <Button
-      href={getRoute.current(
-        introContinueRoute({
-          appSettings: voterCtx.appSettings,
-          constituencyGroups: voterCtx.dataRoot.constituencyGroups
-        })
-      )}
+      href={continueHref}
       variant="main"
       icon="next"
       text={t('dynamic.intro.continue')}

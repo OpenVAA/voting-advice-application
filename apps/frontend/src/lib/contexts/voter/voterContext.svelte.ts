@@ -13,6 +13,7 @@ import { voterDataState } from '#lib/privacy/voterDataState.svelte.ts';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
 import { toDistanceMetric } from '#lib/utils/matching/index.ts';
 import { QUESTION_ORDER } from '#lib/utils/questions/index.ts';
+import { VoterFlow } from '#lib/voterFlow/voterFlow.svelte.ts';
 import { page } from '$app/state';
 import { answerState } from './answerState.svelte';
 import { bookmarkState } from './bookmarkState.svelte';
@@ -323,6 +324,9 @@ export class VoterContextProvider implements VoterContext {
   ////////////////////////////////////////////////////////////
   // Inherited app context members, declared for `implements VoterContext` and installed by `inheritContextMembers` in the constructor, hence the definite-assignment `!`.
   ////////////////////////////////////////////////////////////
+
+  // The browser's side of the view controller. It reads this context when asked, not when built.
+  #flow = new VoterFlow(this);
 
   readonly appType!: AppContext['appType'];
   readonly appSettings!: AppContext['appSettings'];
@@ -639,6 +643,9 @@ export class VoterContextProvider implements VoterContext {
   }
   get voterTools() {
     return this.#voterTools;
+  }
+  get flow() {
+    return this.#flow;
   }
 }
 

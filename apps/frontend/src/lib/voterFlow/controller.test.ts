@@ -32,7 +32,7 @@ const BLOCKS = [
 ];
 
 /** A voter whose selection is made and whose data is read. */
-function located(over: Partial<VoterFacts> & { settings?: Partial<VoterSettings> } = {}): VoterFacts {
+function located(over: Omit<Partial<VoterFacts>, 'settings'> & { settings?: Partial<VoterSettings> } = {}): VoterFacts {
   return {
     selection: { first: 'elections', elections: 'chosen', constituencies: 'chosen' },
     visit: 'admitted',

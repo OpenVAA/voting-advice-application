@@ -4,7 +4,7 @@
 
 Provides the data used by the located – i.e. those requiring the elections and constituencies to be selected – parts of voter app to the `dataRoot`, which are loaded by `+layout.ts`.
 
-Asks the server to count the visit, which it does once for a browser. When the project has had all the visits it may have, shows a page saying so in place of the content.
+Asks the server to count the visit, which it does once for a browser. Whether the visit is let in and whether the data is read are facts of the view controller (`voterCtx.flow`), which says what is shown: the content, a page saying that the project has had all the visits it may have, a read error, or nothing yet.
 
 Displays a warning if the selected constituency does not have nominations in all of the selected elections.
 
@@ -35,7 +35,6 @@ Displays a warning if the selected constituency does not have nominations in all
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { admitVoterSession } from '#lib/utils/voterSession.ts';
   import { browser } from '$app/env';
-  import { goto } from '$app/navigation';
   import type { Snippet } from 'svelte';
   import type { DPDataType } from '#lib/api/base/dataTypes.ts';
   import type { LayoutData } from './$types';
@@ -44,7 +43,7 @@ Displays a warning if the selected constituency does not have nominations in all
 
   // Keep context ref for reactive getter access (destructuring captures static values)
   const voterCtx = getVoterContext();
-  const { getRoute, t, track } = voterCtx;
+  const { t, track } = voterCtx;
 
   /**
    * Maximum time to wait for the `voterCtx.nominationsAvailable` value to settle after providing data to the `dataRoot`. The reactive chain through multiple `$derived` levels may need several microtasks to propagate.
@@ -53,19 +52,17 @@ Displays a warning if the selected constituency does not have nominations in all
 
   type NominationStatus = 'all' | 'none' | 'some';
 
-  let error = $state<Error | undefined>(undefined);
+  const flow = voterCtx.flow;
   let modalRef: Modal | undefined = $state();
-  let ready = $state(false);
   let hasNominations = $state<NominationStatus>('none');
-  /** Whether the project takes no more visits. */
-  let full = $state(false);
+  // Whether the project takes this visit is a fact of the view controller, which shows the located views, a notice that the project is full, a read error or nothing yet.
   const admission = browser
     ? admitVoterSession().then((admitted) => {
-        if (admitted) return;
-        full = true;
-        track('maintenance_shown', { reason: 'full' });
+        flow.visit = admitted ? 'admitted' : 'full';
+        if (!admitted) track('maintenance_shown', { reason: 'full' });
       })
     : undefined;
+  const full = $derived(flow.located.view === 'full');
   // Suppress modal re-open for the same nomination state.
   //
   // The `$effect` below tracks `data.questionData` / `data.nominationData`, which are STREAMED Promises returned by `+layout.ts`. Their identity changes on every load (including sub-route navigation within `(located)` — `/questions` → `/questions/__first__`, etc.), so the effect re-fires and `updateAsync` runs again with the same underlying election + constituency selection. Without this guard, `modalRef?.openModal()` would be called on every re-fire, instantly reopening the modal a user had just dismissed.
@@ -78,11 +75,10 @@ Displays a warning if the selected constituency does not have nominations in all
     const questionData = data.questionData;
     const nominationData = data.nominationData;
     // Reset state
-    error = undefined;
-    ready = false;
+    flow.data = undefined;
     Promise.all([questionData, nominationData, admission]).then(async ([questions, nominations]) => {
       const updateError = await updateAsync([questions, nominations]);
-      error = updateError;
+      flow.data = updateError ? 'error' : 'ready';
     });
   });
 
@@ -118,7 +114,6 @@ Displays a warning if the selected constituency does not have nominations in all
       modalShownForKey = key;
       modalRef?.openModal();
     }
-    ready = true;
     return undefined;
   }
 
@@ -184,9 +179,9 @@ Displays a warning if the selected constituency does not have nominations in all
     </p>
     <ContactSupport action="form" variant="normal" class="mt-lg" />
   </MainContent>
-{:else if error}
+{:else if flow.located.view === 'loadError'}
   <ErrorMessage class="bg-base-300" />
-{:else if !ready}
+{:else if flow.located.view !== 'results' || flow.located.pending}
   <Loading />
 {:else}
   {@render children?.()}
@@ -227,7 +222,7 @@ Displays a warning if the selected constituency does not have nominations in all
         <Button onclick={() => modalRef?.closeModal()} text={t('common.continue')} variant="main" />
         <Button
           onclick={() => {
-            goto(getRoute.current('Home'));
+            void voterCtx.flow.go({ view: 'home' });
             modalRef?.closeModal();
           }}
           text={t('common.returnHome')} />

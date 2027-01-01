@@ -24,7 +24,7 @@
 -->
 
 <script lang="ts">
-  import { getCustomData, log } from '@openvaa/app-shared';
+  import { getCustomData } from '@openvaa/app-shared';
   import { isBooleanQuestion, isSingleChoiceQuestion } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
   import { onMount, untrack } from 'svelte';
@@ -49,7 +49,6 @@
   import { FIRST_QUESTION_ID, parseParams } from '#lib/routes/index.ts';
   import { currentMatch } from '#lib/utils/matches.ts';
   import { DELAY } from '#lib/utils/timing.ts';
-  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { Snippet } from 'svelte';
@@ -68,12 +67,10 @@
 
   let { children }: { children: Snippet } = $props();
 
+  const flow = voterCtx.flow;
+
   /** Whether the voter is asked where to keep their answers, in place of the page they came to. */
-  const asksToSaveAnswers = $derived(
-    voterCtx.appSettings.answerSaving.prompt === 'beforeQuestions' &&
-      !voterCtx.answerSaving.choice &&
-      voterCtx.opinionQuestions.length > 0
-  );
+  const asksToSaveAnswers = $derived(flow.resolution.view === 'answerSaving');
 
   ////////////////////////////////////////////////////////////////////
   // Edit layout and set progress max
@@ -124,15 +121,7 @@
       });
       return;
     }
-    if (!questionBlock) {
-      if (question) {
-        const questionId = parseParams(page).questionId;
-        log.debug(
-          `Question with id ${questionId} not found in voterCtx.selectedQuestionBlocks. Rerouting to category selection.`
-        );
-        goto(getRoute.current('Questions'));
-      }
-    } else {
+    if (questionBlock) {
       progress.current.set(questionBlock.index + 1);
       // Possibly show video
       if (question) {
@@ -140,6 +129,14 @@
         if (customData?.video) video.load(customData.video);
       }
     }
+  });
+
+  // Follow the view controller where it leads from an address of the questions: past an introduction the project does not show, and from a question outside the chosen categories to their selection. Only the browser knows these.
+  $effect(() => {
+    const to = flow.forward;
+    if (!to) return;
+    const replace = flow.resolution.unmet !== 'questionChosen';
+    untrack(() => flow.go(to, { replace }));
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -234,7 +231,7 @@
     if (answers.answers[question.id]?.value == null) return;
     if (!voterCtx.autoAdvance) return;
     disabled = true;
-    setTimeout(handleJump, DELAY.md);
+    setTimeout(() => handleJump(), DELAY.md);
   }
 
   function handleDelete() {
@@ -244,41 +241,14 @@
   }
 
   /**
-   * Jump to another question.
-   * @param steps - The number of steps to jump. Defaults to `1`, i.e., jump to next.
+   * Take the step the view controller names from the question on the screen.
+   * @param direction - `next`, the default, or `previous`.
    */
-  function handleJump(steps = 1): void {
-    if (!questionBlock) return;
-    // Build the new URL based on appSettings and the new index
-    const newIndex = questionBlock.index + steps;
-    let url: string;
-    let reset = true;
-    // Moving back from the first question leads to the questions intro when it is shown, otherwise to the main intro, or to the front page when the project skips the main intro
-    if (newIndex < 0) {
-      url = getRoute.current(
-        appSettings.questions.questionsIntro.show ? 'Questions' : appSettings.frontPage.skipIntro ? 'Home' : 'Intro'
-      );
-      // Go to results if moving forward from the last question
-    } else if (newIndex >= voterCtx.selectedQuestionBlocks.questions.length) {
-      url = getRoute.current('Results');
-      // Show category intro if moving forward from the first question in a category
-    } else {
-      const newQuestion = voterCtx.selectedQuestionBlocks.questions[newIndex];
-      // Show the next category intro if the next question is the first question in a new category and we're not moving backwards TODO: Handle category showing more centrally, e.g. during onMount of this page, so that sources linking here need to concern themselves with choosing whether to show the category intro. In that case, though, another search param will be necessary that can be used to suppress category intro display.
-      if (
-        appSettings.questions.categoryIntros?.show &&
-        steps > 0 &&
-        voterCtx.selectedQuestionBlocks.getByQuestion(newQuestion)?.indexInBlock === 0
-      ) {
-        url = getRoute.current({ route: 'QuestionCategory', categoryId: newQuestion.category.id });
-        // Othwerwise, just go to the new question
-      } else {
-        url = getRoute.current({ route: 'Question', questionId: newQuestion.id });
-        // A question-to-question jump keeps the scroll position; the root layout still moves focus to the new question's heading
-        reset = false;
-      }
-    }
-    goto(url, { reset });
+  function handleJump(direction: 'next' | 'previous' = 'next'): void {
+    const step = flow.steps[direction];
+    if (!step) return;
+    // A question-to-question jump keeps the scroll position; the root layout still moves focus to the new question's heading
+    flow.go(step.intent, { reset: step.intent.view !== 'question' });
     disabled = false;
   }
 </script>
@@ -291,11 +261,10 @@
 
 {#if asksToSaveAnswers}
   <AnswerSavingPage />
-{:else if voterCtx.opinionQuestions.length > 0}
+{:else if flow.resolution.view !== 'noQuestions'}
   {#if question && questionBlock}
     {@const { text } = question}
     {@const customData = getCustomData(question)}
-    {@const questions = voterCtx.selectedQuestionBlocks.questions}
 
     <MainContent
       title={text}
@@ -348,26 +317,22 @@
         <QuestionActions
           answered={answers.answers[question!.id]?.value != null && opinionInputValid}
           {disabled}
-          nextLabel={questionBlock!.index === questions.length - 1 &&
-          answers.answers[question!.id]?.value != null &&
-          opinionInputValid
-            ? t('results.title.results')
-            : undefined}
-          previousLabel={questionBlock!.index === 0 ? t('common.back') : undefined}
+          nextLabel={flow.steps.next?.label === 'results' && opinionInputValid ? t('results.title.results') : undefined}
+          previousLabel={flow.steps.previous?.label === 'back' ? t('common.back') : undefined}
           separateSkip={true}
           data-testid="voter-questions-actions"
           onPrevious={() => {
             track('question_previous', { questionIndex: questionBlock?.index });
-            handleJump(-1);
+            handleJump('previous');
           }}
           onDelete={handleDelete}
           onNext={() => {
             track('question_next', { questionIndex: questionBlock?.index });
-            handleJump(+1);
+            handleJump();
           }}
           onSkip={() => {
             track('question_skip', { questionIndex: questionBlock?.index });
-            handleJump(+1);
+            handleJump();
           }} />
       {/snippet}
     </MainContent>

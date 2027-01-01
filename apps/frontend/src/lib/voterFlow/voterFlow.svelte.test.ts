@@ -1,0 +1,233 @@
+/**
+ * The Voter App's flow over a fake voter context and a fake address: what it reads of them and what it answers to the layouts, the menu and the buttons.
+ */
+
+import { dynamicSettings, mergeSettings, staticSettings } from '@openvaa/app-shared';
+import { DataRoot } from '@openvaa/data';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ROUTE } from '#lib/routes/index.ts';
+
+const { page, goto } = vi.hoisted(() => ({
+  page: {
+    route: { id: null as string | null },
+    params: {} as Record<string, string>,
+    url: new URL('http://localhost/')
+  },
+  goto: vi.fn(async () => undefined)
+}));
+vi.mock('$app/state', () => ({ page }));
+vi.mock('$app/navigation', () => ({ goto }));
+
+const { flowOf } = await import('./voterFlow.testUtils.svelte');
+
+type Question = { id: string; category: { id: string } };
+
+const QUESTIONS: Array<Question> = [
+  { id: 'q1', category: { id: 'c1' } },
+  { id: 'q2', category: { id: 'c1' } },
+  { id: 'q3', category: { id: 'c2' } }
+];
+
+/** A fake voter context with two elections to choose from and three questions in two categories. */
+function contextOf(overrides: Record<string, unknown> = {}) {
+  const dataRoot = new DataRoot();
+  dataRoot.provideElectionData(['a', 'b'].map((id) => ({ id, name: id, constituencyGroupIds: [] })));
+  return {
+    dataRoot,
+    getRoute: { current: (to: { route: string; questionId?: string }) => `/${to.route}/${to.questionId ?? ''}` },
+    electionsSelectable: true,
+    constituenciesSelectable: false,
+    selectedElections: [] as Array<unknown>,
+    selectedConstituencies: [{}] as Array<unknown>,
+    opinionQuestions: QUESTIONS,
+    selectedQuestionBlocks: { blocks: [QUESTIONS.slice(0, 2), QUESTIONS.slice(2)] },
+    selectedQuestionCategoryIds: ['c1', 'c2'],
+    ...overrides
+  };
+}
+
+/** The shipped settings with the given ones merged over them. */
+function settingsWith(settings: object): AppSettings {
+  return mergeSettings({ ...staticSettings, ...dynamicSettings }, settings) as AppSettings;
+}
+
+/** States the address. */
+function at(route: keyof typeof ROUTE | null, params: Record<string, string> = {}): void {
+  page.route.id = route ? ROUTE[route] : null;
+  page.params = params;
+}
+
+/** A flow of a visit that was let in and whose data is read. */
+function locatedFlow(overrides?: Record<string, unknown>) {
+  return Object.assign(flowOf(contextOf(overrides)), { visit: 'admitted' as const, data: 'ready' as const });
+}
+
+beforeEach(() => {
+  at('Home');
+  goto.mockClear();
+});
+
+describe('what the flow reads', () => {
+  it('reads the intent from the address', () => {
+    at('Question', { questionId: 'q2' });
+    expect(flowOf(contextOf()).intent).toEqual({ view: 'question', questionId: 'q2' });
+    at(null);
+    expect(flowOf(contextOf()).intent).toBeUndefined();
+  });
+
+  it('knows nothing of the selection before the elections are read', () => {
+    const flow = flowOf(contextOf({ dataRoot: new DataRoot() }));
+    expect(flow.facts.selection).toBeUndefined();
+    expect(flow.menuItem('results').open).toBe(false);
+  });
+
+  it('reads a selection with a choice left as needed, and a named or selected one as settled', () => {
+    expect(flowOf(contextOf()).facts.selection).toEqual({
+      first: 'elections',
+      elections: 'needed',
+      constituencies: 'implied'
+    });
+    expect(flowOf(contextOf({ selectedElections: [{}] })).facts.selection?.elections).toBe('implied');
+    at('Home', { electionId: 'a' });
+    expect(flowOf(contextOf()).facts.selection?.elections).toBe('chosen');
+  });
+
+  it('reads the selection as settled at the address of a view that needs it', () => {
+    at('Results');
+    expect(flowOf(contextOf()).facts.selection).toMatchObject({ elections: 'implied', constituencies: 'implied' });
+  });
+
+  it('reads which questions are answered', () => {
+    const flow = flowOf(contextOf({ answers: { answers: { q1: { value: 1 }, q2: { value: null } } } }));
+    expect(flow.facts.questions?.all).toEqual([
+      { id: 'q1', categoryId: 'c1', answered: true },
+      { id: 'q2', categoryId: 'c1', answered: false },
+      { id: 'q3', categoryId: 'c2', answered: false }
+    ]);
+  });
+});
+
+describe('what the flow shows', () => {
+  it('shows a closed project as closed at any address', () => {
+    at('About');
+    expect(flowOf(contextOf({ appSettings: settingsWith({ projectClosed: true }) })).resolution.view).toBe(
+      'maintenance'
+    );
+  });
+
+  it('decides an address that is no view of its own as the front page', () => {
+    at(null);
+    expect(flowOf(contextOf()).resolution.view).toBe('home');
+  });
+
+  it('shows a located view once the visit is let in and the data is read', () => {
+    at('Results');
+    const flow = flowOf(contextOf());
+    expect(flow.located.pending).toBeDefined();
+    flow.visit = 'admitted';
+    expect(flow.located.pending).toBeDefined();
+    flow.data = 'ready';
+    expect(flow.located).toMatchObject({ view: 'results' });
+    expect(flow.located.pending).toBeUndefined();
+  });
+
+  it('shows in place that the project is full, and that the data could not be read', () => {
+    at('Results');
+    const flow = flowOf(contextOf());
+    flow.visit = 'full';
+    expect(flow.located.view).toBe('full');
+    flow.visit = 'admitted';
+    flow.data = 'error';
+    expect(flow.located.view).toBe('loadError');
+  });
+
+  it('asks where the answers are saved in place of a question', () => {
+    at('Question', { questionId: 'q1' });
+    const asking = { appSettings: settingsWith({ answerSaving: { prompt: 'beforeQuestions' } }) };
+    expect(locatedFlow({ ...asking, answerSaving: { choice: undefined } }).resolution.view).toBe('answerSaving');
+    expect(locatedFlow({ ...asking, answerSaving: { choice: 'session' } }).resolution.view).toBe('question');
+  });
+});
+
+describe('where the flow leads', () => {
+  it('leads the browser past a questions intro the project does not show', () => {
+    at('Questions');
+    const flow = locatedFlow({ appSettings: settingsWith({ questions: { questionsIntro: { show: false } } }) });
+    expect(flow.forward).toEqual({ view: 'categoryIntro', categoryId: 'c1' });
+  });
+
+  it('leads nowhere from a view that is shown', () => {
+    at('Questions');
+    expect(locatedFlow().forward).toBeUndefined();
+  });
+
+  it('starts at the intro, or at the selection when the project skips the intro', () => {
+    expect(flowOf(contextOf()).steps.next?.intent).toEqual({ view: 'intro' });
+    const skipping = flowOf(contextOf({ appSettings: settingsWith({ frontPage: { skipIntro: true } }) }));
+    expect(skipping.steps.next?.intent).toEqual({ view: 'elections' });
+  });
+
+  it('steps through the questions, by way of the intro of a category, and on to the results', () => {
+    at('Question', { questionId: 'q2' });
+    expect(locatedFlow().steps).toMatchObject({
+      next: { intent: { view: 'categoryIntro', categoryId: 'c2' }, label: 'skip' },
+      previous: { intent: { view: 'question', questionId: 'q1' } }
+    });
+    at('Question', { questionId: 'q3' });
+    expect(locatedFlow().steps.next?.intent).toEqual({ view: 'results' });
+  });
+
+  it('offers no steps from a view shown in place of the asked one', () => {
+    at('Results');
+    const flow = flowOf(contextOf());
+    flow.visit = 'full';
+    at('Question', { questionId: 'q1' });
+    expect(flow.steps).toEqual({});
+  });
+
+  it('writes the address of an intent and goes there', async () => {
+    const flow = flowOf(contextOf());
+    expect(flow.href({ view: 'question', questionId: 'q2' })).toBe('/Question/q2');
+    await flow.go({ view: 'results' }, { replace: true });
+    expect(goto).toHaveBeenCalledExactlyOnceWith('/Results/', { replace: true });
+  });
+});
+
+describe('what the menu lists', () => {
+  it('lists a step of the selection only while it has a choice', () => {
+    const flow = flowOf(contextOf());
+    expect(flow.menuItem('elections')).toEqual({ offered: true, open: true });
+    expect(flow.menuItem('constituencies').offered).toBe(false);
+  });
+
+  it('closes the second step until the first is taken', () => {
+    const settings = settingsWith({ elections: { startFromConstituencyGroup: 'regions' } });
+    const dataRoot = new DataRoot();
+    dataRoot.provideElectionData(['a', 'b'].map((id) => ({ id, name: id, constituencyGroupIds: ['regions'] })));
+    dataRoot.provideConstituencyData({
+      groups: [{ id: 'regions', name: 'Regions', constituencyIds: ['north', 'south'] }],
+      constituencies: ['north', 'south'].map((id) => ({ id, name: id }))
+    });
+    const context = { appSettings: settings, dataRoot, constituenciesSelectable: true, selectedConstituencies: [] };
+    expect(flowOf(contextOf(context)).menuItem('elections')).toEqual({ offered: true, open: false });
+    expect(flowOf(contextOf(context)).menuItem('constituencies')).toEqual({ offered: true, open: true });
+    const taken = flowOf(contextOf({ ...context, selectedConstituencies: [{}] }));
+    expect(taken.menuItem('elections').open).toBe(true);
+  });
+
+  it('closes the views that need the selection while a choice is left', () => {
+    const open = flowOf(contextOf({ selectedElections: [{}] }));
+    const closed = flowOf(contextOf());
+    for (const view of ['questionsIntro', 'results', 'bookmarks'] as const) {
+      expect(open.menuItem(view).open).toBe(true);
+      expect(closed.menuItem(view).open).toBe(false);
+    }
+  });
+
+  it('lists all nominations only where the project has them', () => {
+    for (const showAllNominations of [true, false]) {
+      const flow = flowOf(contextOf({ appSettings: settingsWith({ entities: { showAllNominations } }) }));
+      expect(flow.menuItem('nominations').offered).toBe(showAllNominations);
+    }
+  });
+});

@@ -10,6 +10,10 @@ import type { ComponentProps } from 'svelte';
 
 const mocks = vi.hoisted(() => ({ admitVoterSession: vi.fn<() => Promise<boolean>>(), track: vi.fn() }));
 
+/** A project with one election, so that nothing is left to choose. */
+const dataRoot = new DataRoot();
+dataRoot.provideElectionData([{ id: 'election', name: 'Election', constituencyGroupIds: [] }]);
+
 const context = {
   t: (key: string) => key,
   locale: 'en',
@@ -19,7 +23,7 @@ const context = {
   track: mocks.track,
   openSupportModal: { current: undefined },
   appCustomization: { current: {} },
-  dataRoot: new DataRoot(),
+  dataRoot,
   selectedElections: [],
   selectedConstituencies: [],
   nominationsAvailable: {}
@@ -27,7 +31,14 @@ const context = {
 
 vi.mock('$app/env', async (importOriginal) => ({ ...(await importOriginal<object>()), browser: true }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), beforeNavigate: () => undefined }));
-vi.mock('$app/state', () => ({ page: { params: {}, data: {}, url: new URL('http://localhost/questions') } }));
+vi.mock('$app/state', () => ({
+  page: {
+    route: { id: '/(voters)/(located)/questions' },
+    params: {},
+    data: {},
+    url: new URL('http://localhost/questions')
+  }
+}));
 vi.mock('#lib/utils/voterSession.ts', () => ({ admitVoterSession: mocks.admitVoterSession }));
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
@@ -35,6 +46,9 @@ vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
 }));
+
+const { withFlow } = await import('#lib/voterFlow/voterFlow.testUtils.svelte.ts');
+withFlow(context);
 
 const Layout = (await import('./+layout.svelte')).default;
 

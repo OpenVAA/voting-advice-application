@@ -9,7 +9,7 @@
 - Queues the possible Voter App notification
 - Queues the data consent popup while the voter has a choice to make, again if a research tracking id arrives that the given consent does not cover
 - Renders the popup that asks whether to save the voter's answers (`AnswerSavingPopup`)
-- Shows a maintenance page while the project is closed for voters
+- Shows a maintenance page while the view controller says so: the project is closed for voters
 - Puts the link-preview tags in the page head on every Voter App page, the maintenance page included (`OpenGraphTags`)
 
 ### Settings
@@ -131,7 +131,7 @@
 
 <OpenGraphTags />
 
-{#if !appSettings.projectClosed}
+{#if ctx.flow.resolution.view !== 'maintenance'}
   <Layout {menuId} drawers bind:isMenuOpen>
     {#snippet menu()}
       <VoterNav

@@ -23,13 +23,9 @@ const GOTO = /(?<![\w$.])goto\s*\(/;
 
 /** The loads that answer with a redirect they decide themselves. */
 const LOADS_THAT_REDIRECT = [
-  'routes/(voters)/(located)/+layout.ts',
   'routes/(voters)/(located)/results/[[electionTab]]/+layout.ts',
   'routes/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]/+page.ts',
   'routes/(voters)/+layout.ts',
-  'routes/(voters)/constituencies/+page.ts',
-  'routes/(voters)/elections/+page.ts',
-  'routes/(voters)/nominations/+layout.ts',
   'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/constituencies/+page.ts',
   'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/details/+page.ts',
   'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/elections/+page.ts',
@@ -38,10 +34,6 @@ const LOADS_THAT_REDIRECT = [
 
 /** The pages and layouts that move the user with `goto` themselves. The Contestant App's login page leaves for the Voter App with it. */
 const PAGES_THAT_MOVE = [
-  'routes/(voters)/(located)/+layout.svelte',
-  'routes/(voters)/(located)/questions/+layout.svelte',
-  'routes/(voters)/(located)/questions/+page.svelte',
-  'routes/(voters)/(located)/questions/category/[categoryId]/+page.svelte',
   'routes/(voters)/(located)/results/[[electionTab]]/+layout.svelte',
   'routes/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/+layout.svelte',
   'routes/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]/+page.svelte',

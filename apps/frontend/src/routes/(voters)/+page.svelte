@@ -22,7 +22,6 @@ The frontpage of the app for voters. Below the links to Info and About it lists 
   import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogoStrip/index.ts';
   import { SurveyBanner } from '#lib/dynamic-components/survey/banner/index.ts';
   import { overrideLang } from '#lib/i18n/overrides.ts';
-  import { introContinueRoute } from '#lib/routes/index.ts';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -36,17 +35,11 @@ The frontpage of the app for voters. Below the links to Info and About it lists 
   const { getRoute, t } = voterCtx;
   const { pageStyles } = getLayoutContext();
 
-  /** Where Start leads: `/intro`, or with `frontPage.skipIntro` where `/intro`'s Continue leads. */
-  const startHref = $derived(
-    voterCtx.appSettings.frontPage.skipIntro
-      ? getRoute.current(
-          introContinueRoute({
-            appSettings: voterCtx.appSettings,
-            constituencyGroups: voterCtx.dataRoot.constituencyGroups
-          })
-        )
-      : getRoute.current('Intro')
-  );
+  /** Where Start leads: the next step, as the view controller says it. */
+  const startHref = $derived.by(() => {
+    const next = voterCtx.flow.steps.next;
+    return next && voterCtx.flow.href(next.intent);
+  });
 
   ////////////////////////////////////////////////////////////////////
   // Edit layout

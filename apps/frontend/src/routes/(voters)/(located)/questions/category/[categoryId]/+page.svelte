@@ -6,7 +6,7 @@ Display the intro to a question category and possibly a button with which to ski
 
 ## Settings
 
-- `questions.categoryIntros.show`: If `false`, this route will be bypassed.
+- `questions.categoryIntros.show`: If `false`, this route is bypassed: the view controller leads on to the category's first question, which the questions layout follows.
 - `questions.categoryIntros.allowSkip`: If `true`, display a button with which to skip the whole category.
 
 ## Params
@@ -16,7 +16,6 @@ Display the intro to a question category and possibly a button with which to ski
 
 <script lang="ts">
   import { getCustomData } from '@openvaa/app-shared';
-  import { onMount } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { CategoryTag } from '#lib/components/categoryTag/index.ts';
@@ -26,9 +25,7 @@ Display the intro to a question category and possibly a button with which to ski
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { parseParams } from '#lib/routes/index.ts';
-  import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import type { Id } from '@openvaa/core';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -36,9 +33,7 @@ Display the intro to a question category and possibly a button with which to ski
 
   // selectedQuestionBlocks is a reactive context getter; access via voterCtx.X (live $state).
   const voterCtx = getVoterContext();
-  const { getRoute, t } = voterCtx;
-  // appSettings/dataRoot are reactive accessors — read via voterCtx.X, never destructure.
-  const appSettings = $derived(voterCtx.appSettings);
+  const { t } = voterCtx;
   // dataRoot is identity-stable (#version-bridge): read `voterCtx.dataRoot.<prop>` directly in the tracking scope, never via an intermediate `$derived` alias (stale on cold entry). See CLAUDE.md "Context Destructuring Rule" and the stable-reference alias anti-pattern.
   const { pageStyles, video } = getLayoutContext();
 
@@ -49,30 +44,13 @@ Display the intro to a question category and possibly a button with which to ski
   let categoryId = $derived(parseParams(page).categoryId);
   let category = $derived(categoryId ? voterCtx.dataRoot.getQuestionCategory(categoryId) : undefined);
   let block = $derived(category ? voterCtx.selectedQuestionBlocks.getByCategory(category) : undefined);
-  let questionId = $derived<Id | undefined>(block?.block[0]?.id);
   let customData = $derived(category ? getCustomData(category) : undefined);
-  let nextCategoryId = $derived.by<Id | undefined>(() => {
-    if (!block) return undefined;
-    if (block.index < voterCtx.selectedQuestionBlocks.blocks.length - 1) {
-      return voterCtx.selectedQuestionBlocks.blocks[block.index + 1][0]?.category.id;
-    }
-    return undefined;
-  });
+  /** Where the buttons lead, as the view controller says: to the category's first question, and past the category where the project allows. */
+  let steps = $derived(voterCtx.flow.steps);
 
   // Side effect: load video content when category has video data
   $effect(() => {
     if (customData?.video) video.load(customData.video);
-  });
-
-  ////////////////////////////////////////////////////////////////////
-  // Possible redirect
-  ////////////////////////////////////////////////////////////////////
-
-  // On mount possibly redirect
-  onMount(() => {
-    if (!appSettings.questions.categoryIntros?.show) {
-      return goto(getRoute.current({ route: 'Question', questionId }), { replace: true });
-    }
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -110,17 +88,15 @@ Display the intro to a question category and possibly a button with which to ski
     {#snippet primaryActions()}
       <Button
         variant="main"
-        href={getRoute.current({ route: 'Question', questionId })}
+        href={steps.next && voterCtx.flow.href(steps.next.intent)}
         text={t('common.continue')}
         data-testid="voter-questions-category-start" />
-      {#if appSettings.questions.categoryIntros?.allowSkip}
+      {#if steps.skip}
         <Button
           icon="skip"
           color="secondary"
-          href={getRoute.current(
-            nextCategoryId ? { route: 'QuestionCategory', categoryId: nextCategoryId } : { route: 'Results' }
-          )}
-          text={nextCategoryId ? t('questions.category.skip') : t('questions.skipToResults')}
+          href={voterCtx.flow.href(steps.skip.intent)}
+          text={steps.skip.label === 'skipCategory' ? t('questions.category.skip') : t('questions.skipToResults')}
           class="justify-center"
           data-testid="voter-questions-category-skip" />
       {/if}

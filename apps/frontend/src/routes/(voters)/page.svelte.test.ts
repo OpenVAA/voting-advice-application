@@ -77,7 +77,10 @@ const context = {
   }
 };
 
+vi.mock('$app/state', () => ({ page: { route: { id: '/(voters)' }, params: {}, url: new URL('http://localhost/') } }));
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
+
+const { withFlow } = await import('#lib/voterFlow/voterFlow.testUtils.svelte.ts');
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ locale: 'en', t: context.t, darkMode: false })
@@ -110,6 +113,8 @@ function render(
   data: { nominationCounts?: Array<NominationCount> } = {}
 ): HTMLElement {
   box.appSettings = appSettings;
+  // A flow per mount: the fake's settings are plain values, whose change a flow built earlier would not see.
+  withFlow(context);
   const target = document.createElement('div');
   document.body.appendChild(target);
   const component = mount(Page, { target, props: { data: data as never } });
@@ -138,7 +143,7 @@ describe('the voter front page', () => {
     const root = render();
     expectContract(root);
     expect(byTestId(root, 'voter-home-steps')).toBeNull();
-    expect(byTestId(root, 'voter-home-start')!.getAttribute('href')).toBe(JSON.stringify('Intro'));
+    expect(byTestId(root, 'voter-home-start')!.getAttribute('href')).toBe(JSON.stringify({ route: 'Intro' }));
   });
 
   it('shows the steps IntroSteps lists with frontPage.showSteps', () => {
@@ -153,7 +158,7 @@ describe('the voter front page', () => {
       'dynamic.intro.list.results',
       'dynamic.intro.list.details'
     ]);
-    expect(byTestId(root, 'voter-home-start')!.getAttribute('href')).toBe(JSON.stringify('Intro'));
+    expect(byTestId(root, 'voter-home-start')!.getAttribute('href')).toBe(JSON.stringify({ route: 'Intro' }));
   });
 
   it('lists no step for choosing the elections when the counts leave one on offer', () => {
@@ -170,7 +175,7 @@ describe('the voter front page', () => {
   it('starts at the elections with frontPage.skipIntro', () => {
     const root = render(settingsWith({ frontPage: { skipIntro: true } }));
     expectContract(root);
-    expect(byTestId(root, 'voter-home-start')!.getAttribute('href')).toBe(JSON.stringify('Elections'));
+    expect(byTestId(root, 'voter-home-start')!.getAttribute('href')).toBe(JSON.stringify({ route: 'Elections' }));
   });
 
   it('starts at the constituencies with frontPage.skipIntro while a constituency group comes first', () => {
@@ -178,7 +183,7 @@ describe('the voter front page', () => {
       settingsWith({ frontPage: { skipIntro: true }, elections: { startFromConstituencyGroup: 'regions' } })
     );
     expectContract(root);
-    expect(byTestId(root, 'voter-home-start')!.getAttribute('href')).toBe(JSON.stringify('Constituencies'));
+    expect(byTestId(root, 'voter-home-start')!.getAttribute('href')).toBe(JSON.stringify({ route: 'Constituencies' }));
   });
 
   it('lists the partner logos after the About link and before the footer', () => {

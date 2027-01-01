@@ -74,7 +74,12 @@ const context = {
   }
 };
 
+vi.mock('$app/state', () => ({
+  page: { route: { id: '/(voters)/intro' }, params: {}, url: new URL('http://localhost/') }
+}));
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
+
+const { withFlow } = await import('#lib/voterFlow/voterFlow.testUtils.svelte.ts');
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ locale: 'en', t: context.t, darkMode: false })
@@ -110,6 +115,8 @@ function render({
   nominationCounts
 }: { showSteps?: boolean; hero?: ResolvedPageHero; nominationCounts?: Array<NominationCount> } = {}): HTMLElement {
   box.appSettings = settingsWith({ showSteps });
+  // A flow per mount: the fake's settings are plain values, whose change a flow built earlier would not see.
+  withFlow(context);
   box.customization = hero ? { pages: { intro: { hero } } } : {};
   const target = document.createElement('div');
   document.body.appendChild(target);

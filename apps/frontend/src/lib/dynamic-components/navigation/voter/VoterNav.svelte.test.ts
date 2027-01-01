@@ -13,8 +13,11 @@ const { answerSaving, openSupportModal, closeNavigation } = vi.hoisted(() => ({
   closeNavigation: vi.fn()
 }));
 
-vi.mock('#lib/contexts/voter/index.ts', () => ({
-  getVoterContext: () => ({
+vi.mock('$app/state', () => ({ page: { route: { id: '/(voters)' }, params: {}, url: new URL('http://localhost/') } }));
+vi.mock('#lib/contexts/voter/index.ts', async () => {
+  const { withFlow } = await import('#lib/voterFlow/voterFlow.testUtils.svelte.ts');
+  const { DataRoot } = await import('@openvaa/data');
+  const context = withFlow({
     t: (key: string) => key,
     getRoute: { current: (route: string) => `/route/${route}` },
     openFeedbackModal: { current: undefined },
@@ -35,9 +38,10 @@ vi.mock('#lib/contexts/voter/index.ts', () => ({
     electionsSelectable: false,
     constituenciesSelectable: false,
     resultsAvailable: false,
-    dataRoot: { constituencyGroups: [] }
-  })
-}));
+    dataRoot: new DataRoot()
+  });
+  return { getVoterContext: () => context };
+});
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ navigation: { close: closeNavigation } })

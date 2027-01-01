@@ -1,0 +1,176 @@
+/**
+ * The live side of the Voter App's view controller in the browser: reads the facts from the voter context and the address, and offers the controller's decisions to the layouts, the menu and the buttons that continue.
+ *
+ * The loads ask the same controller about what they alone read: the selection an address comes to, and what the address of a step of the selection does.
+ */
+
+import { parseParams, usesSingleConstituencyGroup, VOTER_LOCATED } from '#lib/routes/index.ts';
+import { goto } from '$app/navigation';
+import { page } from '$app/state';
+import { intentOfRoute, routeOfIntent } from './address';
+import { availability, resolve, steps, suggest } from './controller';
+import { settingsOf } from './readFacts';
+import { isSelectionView } from './views';
+import type { AnyQuestionVariant } from '@openvaa/data';
+import type { VoterContext } from '#lib/contexts/voter/index.ts';
+import type { FlowAvailability } from '#lib/flow/index.ts';
+import type { Resolution, Steps, Suggestion } from './controller';
+import type { QuestionFact, SelectionFact, StepFact, VoterFacts } from './facts';
+import type { AskableView, ConditionId, Intent } from './views';
+
+/** What the flow reads of the voter context. */
+type FlowContext = Pick<
+  VoterContext,
+  | 'answers'
+  | 'answerSaving'
+  | 'appSettings'
+  | 'bookmarks'
+  | 'constituenciesSelectable'
+  | 'dataRoot'
+  | 'electionsSelectable'
+  | 'getRoute'
+  | 'opinionQuestions'
+  | 'resultsAvailable'
+  | 'selectedConstituencies'
+  | 'selectedElections'
+  | 'selectedQuestionBlocks'
+  | 'selectedQuestionCategoryIds'
+>;
+
+/** The conditions under which a view is no part of the app as the voter meets it. */
+const NOT_OFFERED: ReadonlyArray<ConditionId> = ['choiceLeft', 'bookmarksOn', 'comparisonOn', 'nominationsOn'];
+
+/** The conditions only the browser knows, so only it can follow where they lead. */
+const BROWSER_FORWARDS: ReadonlyArray<ConditionId> = ['introShown', 'categoryIntrosShown', 'questionChosen'];
+
+export class VoterFlow {
+  #ctx: FlowContext;
+
+  constructor(ctx: FlowContext) {
+    this.#ctx = ctx;
+  }
+
+  /** Whether the project took this visit. Set by the layout of the located views, which asks. */
+  visit = $state<VoterFacts['visit']>();
+  /** Whether the questions and nominations of the selection are read. Set by the layout of the located views, which provides them. */
+  data = $state<VoterFacts['data']>();
+
+  /** What the address asks for; `undefined` for an address that is no view of its own. */
+  intent = $derived.by(() => intentOfRoute(page.route.id, page.params));
+
+  #selection = $derived.by((): VoterFacts['selection'] => {
+    const ctx = this.#ctx;
+    if (!ctx.dataRoot.elections.length) return undefined;
+    const { electionId, constituencyId } = parseParams(page);
+    // The load of a view that needs the selection has led to it, so at such an address nothing is left to choose. The context's lists of the selected may lag a navigation.
+    const settled = !!page.route.id?.startsWith(VOTER_LOCATED);
+    function fact(named: unknown, selected: Array<unknown>): SelectionFact {
+      if ([named].flat().filter(Boolean).length) return 'chosen';
+      return selected.length || settled ? 'implied' : 'needed';
+    }
+    return {
+      first: usesSingleConstituencyGroup({
+        appSettings: ctx.appSettings,
+        constituencyGroups: ctx.dataRoot.constituencyGroups
+      })
+        ? 'constituencies'
+        : 'elections',
+      elections: fact(electionId, ctx.selectedElections),
+      constituencies: fact(constituencyId, ctx.selectedConstituencies)
+    };
+  });
+
+  /**
+   * What asking for a step of the selection does, as far as the browser knows: a step with nothing to choose leads on, and the second step waits for the first. The step's own load decides with the elections on offer.
+   */
+  #steps = $derived.by((): VoterFacts['steps'] => {
+    const selection = this.#selection;
+    if (!selection) return undefined;
+    const ctx = this.#ctx;
+    function step(view: 'elections' | 'constituencies', selectable: boolean): StepFact {
+      if (!selectable) return 'done';
+      const other = view === 'elections' ? 'constituencies' : 'elections';
+      return selection!.first === other && selection![other] === 'needed' ? 'other' : 'show';
+    }
+    return {
+      elections: step('elections', ctx.electionsSelectable),
+      constituencies: step('constituencies', !!ctx.constituenciesSelectable)
+    };
+  });
+
+  facts = $derived.by((): VoterFacts => {
+    const ctx = this.#ctx;
+    const answers = ctx.answers.answers;
+    function fact(question: AnyQuestionVariant): QuestionFact {
+      return { id: question.id, categoryId: question.category.id, answered: answers[question.id]?.value != null };
+    }
+    return {
+      settings: settingsOf(ctx.appSettings),
+      selection: this.#selection,
+      steps: this.#steps,
+      visit: this.visit,
+      data: this.data,
+      savingChosen: !!ctx.answerSaving.choice,
+      questions: {
+        all: ctx.opinionQuestions.map(fact),
+        blocks: ctx.selectedQuestionBlocks.blocks.map((block) => block.map(fact)),
+        chosenCategories: ctx.selectedQuestionCategoryIds.length
+      },
+      resultsAvailable: ctx.resultsAvailable,
+      bookmarkCount: ctx.bookmarks.items.length
+    };
+  });
+
+  /** What the controller shows for the address. An address that is no view of its own is decided as the front page, whose only conditions are those of every view. */
+  resolution = $derived.by((): Resolution => resolve(this.facts, this.intent ?? { view: 'home' }));
+
+  /** What the controller shows for a view that needs the selection, whichever it is: the conditions all of them share. */
+  located = $derived.by((): Resolution => resolve(this.facts, { view: 'results' }));
+
+  /** Where the browser must go by itself: the first hop of a forward only the browser can decide. */
+  forward = $derived.by(() => {
+    const { unmet, via } = this.resolution;
+    return unmet && BROWSER_FORWARDS.includes(unmet) ? via : undefined;
+  });
+
+  /** The steps from the view on the screen. A view shown in place of the asked one has none. */
+  steps = $derived.by((): Steps => {
+    const { intent, resolution } = this;
+    if (!intent || resolution.view !== intent.view || resolution.forwarded) return {};
+    return steps(this.facts, { ...intent, ...(resolution.questionId && { questionId: resolution.questionId }) });
+  });
+
+  #availability = $derived.by(() => new Map(availability(this.facts).map((entry) => [entry.view, entry])));
+
+  /** Whether a view can be opened now, and the condition that closes it. */
+  availabilityOf(view: AskableView): FlowAvailability<AskableView, ConditionId> {
+    return this.#availability.get(view)!;
+  }
+
+  /**
+   * A view as a menu lists it.
+   * - `offered`: whether the project has the view and there is something to do in it.
+   * - `open`: whether it can be opened now. It is closed while asking for it would show a step of the selection in its place.
+   */
+  menuItem(view: AskableView): { offered: boolean; open: boolean } {
+    const { unmet } = this.availabilityOf(view);
+    const shown = resolve(this.facts, { view });
+    return {
+      offered: !unmet || !NOT_OFFERED.includes(unmet),
+      open: shown.pending !== 'selection' && (shown.view === view || !isSelectionView(shown.view as AskableView))
+    };
+  }
+
+  /** What the voter would best do next, the most useful first. */
+  suggestions = $derived.by((): Array<Suggestion> => suggest(this.facts));
+
+  /** The address of an intent, with what the present address carries along. */
+  href(intent: Intent): string {
+    return this.#ctx.getRoute.current(routeOfIntent(intent));
+  }
+
+  /** Goes to an intent. */
+  go(intent: Intent, options?: { replace?: boolean; reset?: boolean }): Promise<void> {
+    return goto(this.href(intent), options);
+  }
+}

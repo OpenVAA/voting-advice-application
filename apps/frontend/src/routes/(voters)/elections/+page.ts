@@ -18,11 +18,11 @@
  *
  * When the selector is shown, the load returns the ids of the elections left out of the offer, which the page lists as unavailable, and, when the few-nominations warning is shown on the picker, the entity types each election has few nominations of in the constituency the choice resolves it to.
  *
- * The rows are decided by `electionsStepOutcome` of `#lib/routes`, the shared module for the order of the selection; this load maps its outcome to the Voter App's routes.
+ * The rows are decided by `electionsStepOutcome` of `#lib/routes`, the shared module for the order of the selection. The view controller leads where the outcome says (`leadFromStep`), and this load writes what the address carries along.
  */
 
 import { fewNominationsWarningOn, log } from '@openvaa/app-shared';
-import { error, redirect } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
 import {
@@ -36,10 +36,10 @@ import {
   selectionDataOf
 } from '#lib/routes/index.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
+import { leadFromStep } from '#lib/voterFlow/follow.ts';
 import type { FewNominationsEntityType } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
-import type { Route } from '#lib/routes/index.ts';
 
 export async function load({ fetch, parent, params, route, url }) {
   const { appSettingsData, constituencyData, electionData, projectId, supabaseClient } = await parent();
@@ -96,17 +96,27 @@ export async function load({ fetch, parent, params, route, url }) {
 
   // When the offer leaves elections out, the implied ones held in the chosen constituencies are named, because the Questions route would otherwise imply them from every election held there. An election on offer that is not held there is not named. At least one is held, because the offer is narrowed only when one is.
   const narrowed = offered.length < dataRoot.elections.length;
-  if (outcome.action === 'done')
-    _redirect('Questions', {
-      ...(narrowed ? { electionId: dataRoot.getElectionsHeldIn(constituencies, offered).map((e) => e.id) } : {}),
-      ...nextForward
-    });
-  // The implied `electionId` is passed forward so that /constituencies and the voter context's `selectedElections` see it without implying it again.
-  if (outcome.action === 'goto')
-    _redirect('Constituencies', {
-      ...(outcome.electionIds ? { electionId: outcome.electionIds } : {}),
-      ...nextForward
-    });
+  // On the way to the constituencies, the implied `electionId` is passed forward so that /constituencies and the voter context's `selectedElections` see it without implying it again.
+  const electionIds =
+    outcome.action === 'done'
+      ? narrowed
+        ? dataRoot.getElectionsHeldIn(constituencies, offered).map((e) => e.id)
+        : undefined
+      : outcome.action === 'goto'
+        ? outcome.electionIds
+        : undefined;
+  leadFromStep('elections', outcome, (target) =>
+    buildRoute(
+      {
+        route: target,
+        // The research parameters are read after the navigation ends, so every redirect carries them.
+        ...researchParamsOf(url.searchParams),
+        ...(electionIds && { electionId: electionIds }),
+        ...nextForward
+      },
+      { params, route, url }
+    )
+  );
   // Show election selector
   const offeredIds = new Set(offered.map((e) => e.id));
   const fewNominationTypesByElection: Record<Id, Array<FewNominationsEntityType>> = {};
@@ -128,15 +138,4 @@ export async function load({ fetch, parent, params, route, url }) {
     unavailableElectionIds: dataRoot.elections.filter((e) => !offeredIds.has(e.id)).map((e) => e.id),
     fewNominationTypesByElection
   };
-
-  function _redirect(target: Route, extraParams?: Record<string, string | Array<string> | undefined>): never {
-    // The research parameters are read after the navigation ends, so every redirect carries them.
-    redirect(
-      307,
-      buildRoute(
-        { route: target, ...researchParamsOf(url.searchParams), ...(extraParams ?? {}) },
-        { params, route, url }
-      )
-    );
-  }
 }

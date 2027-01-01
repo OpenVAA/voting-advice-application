@@ -17,6 +17,7 @@ import type { AnswerSavingPromptMode } from '@openvaa/app-shared';
 import type { AnswerSavingChoice } from '#lib/privacy/answerSavingState.svelte.ts';
 
 const dataRoot = new DataRoot();
+dataRoot.provideElectionData([{ id: 'election', name: 'Election', constituencyGroupIds: [] }]);
 dataRoot.provideQuestionData({
   categories: [{ id: 'category', name: 'Opinions', type: 'opinion' }],
   questions: [
@@ -73,7 +74,7 @@ const context = {
   locales: ['en'],
   darkMode: false,
   appType: { current: 'voter' },
-  getRoute: { current: (route: string) => `/route/${route}` },
+  getRoute: { current: (to: string | { route: string }) => `/route/${typeof to === 'string' ? to : to.route}` },
   track: () => undefined,
   answerSaving: {
     expiry: { type: 'never' },
@@ -122,6 +123,7 @@ vi.mock('$app/navigation', () => ({
 }));
 vi.mock('$app/state', () => ({
   page: {
+    route: { id: '/(voters)/(located)/questions/[questionId]' },
     get params() {
       return { questionId: box.questionId };
     },
@@ -142,6 +144,10 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 }));
 
 stubMatchMedia();
+
+const { withFlow } = await import('#lib/voterFlow/voterFlow.testUtils.svelte.ts');
+// The layout of the located views, which these cases do not mount, has let the visit in and read the data.
+Object.assign(withFlow(context).flow, { visit: 'admitted', data: 'ready' });
 
 const Layout = (await import('./+layout.svelte')).default;
 

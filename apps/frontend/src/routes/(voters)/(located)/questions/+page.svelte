@@ -7,11 +7,10 @@ Display a general intro before starting answering the questions and possibly all
 ## Settings
 
 - `questions.questionsIntro.allowCategorySelection`: If `true` show a list of the opinion question categories, from which the user can select one or more. The questions contained in the selected categories must amount up to the minimum number of questions set by the `matching.minimumAnswers` setting for the user to be able to proceed. Until they do, the start button is disabled but stays in the Tab order: the sentence above it says what is needed and is its description, and a press of it moves focus to the first category.
-- `questions.questionsIntro.show`: If `false`, this page is bypassed.
+- `questions.questionsIntro.show`: If `false`, this page is bypassed: the view controller leads on to where the answering starts, which the questions layout follows.
 -->
 
 <script lang="ts">
-  import { error } from '@sveltejs/kit';
   import { onMount } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -19,7 +18,6 @@ Display a general intro before starting answering the questions and possibly all
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { goto } from '$app/navigation';
   import type { Id } from '@openvaa/core';
   import type { QuestionCategory } from '@openvaa/data';
 
@@ -29,7 +27,7 @@ Display a general intro before starting answering the questions and possibly all
 
   // Read the reactive context properties (opinionQuestions, voterCtx.opinionQuestionCategories, selectedElections, selectedConstituencies, voterCtx.selectedQuestionBlocks) via voterCtx.X: destructuring them into local consts snapshots the empty initial state and never updates.
   const voterCtx = getVoterContext();
-  const { getRoute, t } = voterCtx;
+  const { t } = voterCtx;
   // appSettings is a reactive accessor — read via voterCtx.X, never destructure.
   const appSettings = $derived(voterCtx.appSettings);
   const elections = $derived(voterCtx.selectedElections);
@@ -39,26 +37,14 @@ Display a general intro before starting answering the questions and possibly all
   progress.current.set(0);
 
   ////////////////////////////////////////////////////////////////////
-  // Possible redirect and selection initialization
+  // Selection initialization
   ////////////////////////////////////////////////////////////////////
 
-  // On mount either redirect or start from all categories if none is selected, and clear out the possible firstQuestionId store
+  // On mount start from all categories if none is selected, and clear out the possible firstQuestionId store
   onMount(() => {
     voterCtx.firstQuestionId = null;
     if (voterCtx.opinionQuestionCategories.length && !voterCtx.selectedQuestionCategoryIds.length)
       voterCtx.selectedQuestionCategoryIds = voterCtx.opinionQuestionCategories.map((c) => c.id);
-    // Redirect: unchanged behavior — preserve the existing logic exactly.
-    if (!appSettings.questions.questionsIntro.show) {
-      const categoryId = voterCtx.selectedQuestionBlocks.blocks[0]?.[0]?.category.id;
-      return goto(
-        getRoute.current(
-          appSettings.questions.categoryIntros?.show && categoryId
-            ? { route: 'QuestionCategory', categoryId }
-            : { route: 'Question' }
-        ),
-        { replace: true }
-      );
-    }
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -68,10 +54,8 @@ Display a general intro before starting answering the questions and possibly all
   /** The number of questions needed to submit: the minimum set in the app settings, or all questions if there are fewer. */
   const minQuestions = $derived(Math.min(voterCtx.opinionQuestions.length, appSettings.matching.minimumAnswers));
 
-  // To submit, the number of questions in the selected categories must be at least `minQuestions`.
-  let canSubmit = $derived(
-    voterCtx.selectedQuestionCategoryIds.length > 0 && voterCtx.selectedQuestionBlocks.questions.length >= minQuestions
-  );
+  /** Whether the answering can start: the view controller closes the step until the questions of the chosen categories amount to `minQuestions`. */
+  let canSubmit = $derived(!!voterCtx.flow.steps.next && !voterCtx.flow.steps.next.blockedBy);
 
   /** The id of the sentence that says why the start button is disabled. */
   const START_REASON_ID = 'voter-questions-start-reason';
@@ -88,14 +72,9 @@ Display a general intro before starting answering the questions and possibly all
   }
 
   function handleSubmit(): void {
-    if (!canSubmit) return;
-    const categoryId = voterCtx.selectedQuestionBlocks.blocks[0]?.[0]?.category.id;
-    if (!categoryId) error(500, 'No question categories selected even though canSubmit is true');
-    goto(
-      getRoute.current(
-        appSettings.questions.categoryIntros?.show ? { route: 'QuestionCategory', categoryId } : { route: 'Question' }
-      )
-    );
+    const start = voterCtx.flow.steps.next;
+    if (!start || start.blockedBy) return;
+    voterCtx.flow.go(start.intent);
   }
 
   ////////////////////////////////////////////////////////////////////
