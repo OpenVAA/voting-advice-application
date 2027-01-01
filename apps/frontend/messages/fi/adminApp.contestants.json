@@ -24,7 +24,6 @@
     },
     "actions": {
       "changeAddress": "Vaihda osoite",
-      "confirm": "Vahvista",
       "copy": "Kopioi",
       "copyLink": "Kopioi kirjautumislinkki",
       "copyReset": "Kopioi salasanan vaihtolinkki",
@@ -62,8 +61,7 @@
         "title": "Vaihda osoite"
       },
       "confirm": {
-        "body": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen ehdokkuuksistaan on vahvistettu, eikä ehdokas voi enää muuttaa nimeään.",
-        "title": "Vahvista ehdokas"
+        "body": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen ehdokkuuksistaan on vahvistettu, eikä ehdokas voi enää muuttaa nimeään."
       },
       "copyLink": {
         "body": "Kuka tahansa, jolla on tämä linkki, voi kirjautua ehdokkaana {contestant}. Käsittele sitä kuin salasanaa: anna se vain hänelle luotettavaa kanavaa pitkin. Linkki toimii kerran ja vain siihen asti, kunnes uudempi linkki luodaan.",
@@ -233,7 +231,6 @@
           "title": "Poistetaanko tämän ehdokkuuden vahvistus?"
         }
       },
-      "editNominations": "Muokkaa ehdokkuuksia",
       "empty": "Tällä ehdokkaalla ei ole ehdokkuuksia.",
       "fields": {
         "constituency": "Vaalipiiri",

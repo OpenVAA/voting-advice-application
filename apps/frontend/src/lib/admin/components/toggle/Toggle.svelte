@@ -17,7 +17,7 @@ A yes-or-no setting of an Admin form as a switch: the shared boolean `Input`, wh
 - `disabled`: whether it cannot be turned.
 - `onShadedBg`: whether it stands on a shaded background. Default: `false`
 - `onChange`: called with the new state once it has turned.
-- Any valid attributes of the control.
+- Any valid attributes of the control. With a `data-testid`, the question's text carries `<data-testid>-question`.
 
 ### Usage
 
@@ -49,6 +49,7 @@ A yes-or-no setting of an Admin form as a switch: the shared boolean `Input`, wh
   }: ToggleProps = $props();
 
   const id = $derived(givenId ?? uid);
+  const testId = $derived(restProps['data-testid' as keyof typeof restProps] as string | undefined);
 
   let dialog = $state<ConfirmDialog | undefined>();
   /** The question last asked. It stays while its dialog closes. */
@@ -81,6 +82,6 @@ A yes-or-no setting of an Admin form as a switch: the shared boolean `Input`, wh
     title={question.title}
     confirmLabel={question.action}
     onConfirm={() => turn(!asksToTurnOff)}>
-    <p>{question.body}</p>
+    <p data-testid={testId && `${testId}-question`}>{question.body}</p>
   </ConfirmDialog>
 {/if}

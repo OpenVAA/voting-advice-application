@@ -24,7 +24,6 @@
     },
     "actions": {
       "changeAddress": "Change address",
-      "confirm": "Confirm",
       "copy": "Copy",
       "copyLink": "Copy sign-in link",
       "copyReset": "Copy password reset link",
@@ -62,8 +61,7 @@
         "title": "Change address"
       },
       "confirm": {
-        "body": "Voters will see {contestant} once one of their nominations is confirmed too, and the contestant can no longer change their name.",
-        "title": "Confirm contestant"
+        "body": "Voters will see {contestant} once one of their nominations is confirmed too, and the contestant can no longer change their name."
       },
       "copyLink": {
         "body": "Anyone who has this link can sign in as {contestant}. Treat it like a password: give it only to them, through a channel you trust. It works once, and only until a newer link is made.",
@@ -233,7 +231,6 @@
           "title": "Remove the confirmation of this nomination?"
         }
       },
-      "editNominations": "Edit nominations",
       "empty": "This contestant has no nominations.",
       "fields": {
         "constituency": "Constituency",

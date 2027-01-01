@@ -24,7 +24,6 @@
     },
     "actions": {
       "changeAddress": "Adress änneren",
-      "confirm": "Bestätegen",
       "copy": "Kopéieren",
       "copyLink": "Login-Link kopéieren",
       "copyReset": "Link fir d’Passwuert zréckzesetze kopéieren",
@@ -62,8 +61,7 @@
         "title": "Adress änneren"
       },
       "confirm": {
-        "body": "D'Wieler gesinn {contestant}, soubal och eng vun den Nominatiounen bestätegt ass, an de Kandidat kann säin Numm net méi änneren.",
-        "title": "Kandidat bestätegen"
+        "body": "D'Wieler gesinn {contestant}, soubal och eng vun den Nominatiounen bestätegt ass, an de Kandidat kann säin Numm net méi änneren."
       },
       "copyLink": {
         "body": "Jiddereen, deen dëse Link huet, kann sech als {contestant} aloggen. Behandelt en wéi e Passwuert: gitt en nëmmen hinnen, iwwer e Kanal, deem Dir vertraut. E funktionéiert eng Kéier an nëmme bis en neie Link gemaach gëtt.",
@@ -233,7 +231,6 @@
           "title": "D’Confirmatioun vun dëser Nominatioun ewechhuelen?"
         }
       },
-      "editNominations": "Nominatiounen änneren",
       "empty": "Dëse Kandidat huet keng Nominatiounen.",
       "fields": {
         "constituency": "Walbezierk",

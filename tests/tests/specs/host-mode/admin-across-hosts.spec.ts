@@ -4,7 +4,6 @@ import { expect, test } from '@playwright/test';
 import { createAdminForgotPasswordPage, setUpSecondFactor } from '../../fixtures/admin/admin-account-flows';
 import { createAdminContestantPage } from '../../fixtures/admin/adminContestants.fixture';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
-import { createNominationsPanel } from '../../fixtures/admin/adminNominationsPanel.fixture';
 import { createAdminSetPasswordGate } from '../../fixtures/admin/adminSetPasswordGate.fixture';
 import { createContestantActAsBanner } from '../../fixtures/contestant/contestantActAsBanner.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
@@ -36,15 +35,14 @@ import type { AdminSecondFactor } from '../../fixtures/host-mode/hostMode.fixtur
  *
  * 0. The central host serves the Admin App's sign-in page, with no link to a Voter App, and answers 404 at its `/`; the project host does not serve the Admin App.
  * 1. An administrator opens a contestant on the central host, follows "Open in Contestant App", signs in once on the project host, acts as that contestant and exits to the contestant's page on the central host.
- * 2. The administrator's "Edit nominations" leads to that contestant's nominations on the project host.
- * 3. An administrator who signs in on the project host with no contestant to act as is led to the central host's contestants.
- * 4. A person with no account, invited as a project admin, asks for a mail on the central host, opens its link, sets a password and is in the Admin App; the invitation is their grant.
- * 5. A person with an account and no grant, invited as a project editor, signs in on the central host with their password and is in the Admin App.
- * 6. An address whose one invitation is a candidate's is shown the same "email sent" page and is mailed nothing.
- * 7. While the Contestant App is closed, an administrator still signs in on the project host from a contestant's link and acts as the contestant, and a visitor who opens the sign-in page there is shown the maintenance page.
- * 8. An administrator signed in on the project host who opens a contestant that does not exist is led to the central host's contestants.
- * 9. A person invited to administer an account that has no project asks for a mail on the central host, opens its link and is asked for the account's first project; creating it leads to the set-password gate of that project's Admin App, and then to its home.
- * 10. While the deployment asks every administrator for a second factor, an account's administrator with no project and no factor is shown the set-up in place of the start page, also when opening the start page's address, and reaches the start page once the code is given.
+ * 2. An administrator who signs in on the project host with no contestant to act as is led to the central host's contestants.
+ * 3. A person with no account, invited as a project admin, asks for a mail on the central host, opens its link, sets a password and is in the Admin App; the invitation is their grant.
+ * 4. A person with an account and no grant, invited as a project editor, signs in on the central host with their password and is in the Admin App.
+ * 5. An address whose one invitation is a candidate's is shown the same "email sent" page and is mailed nothing.
+ * 6. While the Contestant App is closed, an administrator still signs in on the project host from a contestant's link and acts as the contestant, and a visitor who opens the sign-in page there is shown the maintenance page.
+ * 7. An administrator signed in on the project host who opens a contestant that does not exist is led to the central host's contestants.
+ * 8. A person invited to administer an account that has no project asks for a mail on the central host, opens its link and is asked for the account's first project; creating it leads to the set-password gate of that project's Admin App, and then to its home.
+ * 9. While the deployment asks every administrator for a second factor, an account's administrator with no project and no factor is shown the set-up in place of the start page, also when opening the start page's address, and reaches the start page once the code is given.
  *
  * Each test makes the user it needs, so none depends on another's outcome. Whether a request sent a mail is read from the request's completion witness, never from a fixed wait.
  *
@@ -205,21 +203,6 @@ test('admin across hosts: an administrator acts as a contestant on the project h
   await banner.exit();
   await expectAt(page, centralOrigin, adminContestantPath(admin.candidateId), "the contestant's page after Exit");
   await createAdminContestantPage(page).expectLoaded();
-});
-
-test('admin across hosts: Edit nominations leads to the contestant’s nominations on the project host', async ({
-  page
-}) => {
-  const admin = await adminOnCandidatePage(page);
-  await createNominationsPanel(page).editNominations();
-  await signInOnProjectHost(page, admin);
-  await expectAt(
-    page,
-    projectOrigin,
-    `/contestant/candidate/${admin.candidateId}/nominations`,
-    "the contestant's nominations"
-  );
-  await createContestantActAsBanner(page).expectBanner(/\S/);
 });
 
 test('admin across hosts: an administrator with no contestant to act as is led from the project host to the Admin App', async ({

@@ -24,7 +24,6 @@
     },
     "actions": {
       "changeAddress": "Changer l’adresse",
-      "confirm": "Confirmer",
       "copy": "Copier",
       "copyLink": "Copier le lien de connexion",
       "copyReset": "Copier le lien de réinitialisation du mot de passe",
@@ -62,8 +61,7 @@
         "title": "Changer l’adresse"
       },
       "confirm": {
-        "body": "Les électeurs verront {contestant} dès qu’une de ses candidatures sera aussi confirmée, et le candidat ne pourra plus modifier son nom.",
-        "title": "Confirmer le candidat"
+        "body": "Les électeurs verront {contestant} dès qu’une de ses candidatures sera aussi confirmée, et le candidat ne pourra plus modifier son nom."
       },
       "copyLink": {
         "body": "Toute personne disposant de ce lien peut se connecter en tant que {contestant}. Traitez-le comme un mot de passe : ne le donnez qu’à cette personne, par un canal de confiance. Il ne fonctionne qu’une fois, et seulement jusqu’à la création d’un lien plus récent.",
@@ -233,7 +231,6 @@
           "title": "Retirer la confirmation de cette candidature ?"
         }
       },
-      "editNominations": "Modifier les candidatures",
       "empty": "Ce candidat n’a aucune candidature.",
       "fields": {
         "constituency": "Circonscription",

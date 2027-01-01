@@ -342,7 +342,7 @@ describe('the contestant page', () => {
 });
 
 describe('the links into the Contestant App', () => {
-  const LINKS = ['admin-contestant-edit-nominations', 'admin-contestant-open-in-contestant-app'];
+  const LINKS = ['admin-contestant-open-in-contestant-app'];
   const REASON = 'admin-contestant-no-contestant-app';
 
   it('are prefixed with the origin the load answers, and paths when it is empty', () => {

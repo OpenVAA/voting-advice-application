@@ -1,9 +1,10 @@
 /**
- * `EntityFieldsForm.svelte`: the names of a contestant in `EntityProfileFields`, posted in hidden inputs with one per locale for a localized name, version-guarded, the changed state, the save row (`FormActions`) with its visible, dismissible status, and the Save button blocked with its reason while a required name is empty. Mounted with the real `EntityProfileFields`, `Input` and `FormActions` below it.
+ * `EntityFieldsForm.svelte`: the names of a contestant in `EntityProfileFields`, posted in hidden inputs with one per locale for a localized name, version-guarded, the changed state, the Confirmed switch saved with the rest and asked about when turned off, the save row (`FormActions`) with its visible, dismissible status, and the Save button blocked with its reason while a required name is empty. Mounted with the real `EntityProfileFields`, `Input` and `FormActions` below it.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type * as AppShared from '@openvaa/app-shared';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
@@ -101,6 +102,12 @@ function send<TSuccess, TFailure>(
 
 let component: ReturnType<typeof mount> | undefined;
 let target: HTMLElement;
+let restoreDialogs: () => void;
+
+beforeAll(() => {
+  restoreDialogs = polyfillDialogs();
+});
+afterAll(() => restoreDialogs());
 
 afterEach(() => {
   offeredLocales = LOCALES;
@@ -110,11 +117,16 @@ afterEach(() => {
   runCommand.mockReset();
 });
 
-function render(entity: AdminContestantEntity, changed?: boolean, status?: FormStatus): HTMLElement {
+function render(
+  entity: AdminContestantEntity,
+  changed?: boolean,
+  status?: FormStatus,
+  confirmedUnder?: number
+): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(EntityFieldsForm, {
     target,
-    props: { entity, changed, send, status }
+    props: { entity, name: 'Ada Lovelace', changed, send, status, confirmedUnder }
   });
   flushSync();
   return target;
@@ -339,5 +351,46 @@ describe('EntityFieldsForm', () => {
   it('shows no changed message without a changed result', () => {
     const target = render(candidate);
     expect(target.querySelector('[data-testid="admin-contestant-fields-changed"]')).toBeNull();
+  });
+
+  describe('the Confirmed switch', () => {
+    async function press(target: HTMLElement): Promise<HTMLInputElement> {
+      const toggle = target.querySelector<HTMLInputElement>('[data-testid="admin-contestant-confirmed"]')!;
+      toggle.click();
+      flushSync();
+      await tick();
+      flushSync();
+      return toggle;
+    }
+
+    it('sends no confirmation while it is as stored', () => {
+      const target = render(candidate);
+      expect(saved(target).values).not.toHaveProperty('confirmed');
+    });
+
+    it('is turned on without a question and saved with the rest', async () => {
+      const target = render({ ...candidate, confirmed: false });
+      const toggle = await press(target);
+      expect(toggle.checked).toBe(true);
+      expect(document.querySelector('dialog[open]')).toBeNull();
+      expect(saved(target).values).toMatchObject({ confirmed: true, first_name: candidate.firstName });
+    });
+
+    it('asks before it is turned off, naming the nominations that lose their confirmation, and saves nothing by itself', async () => {
+      const target = render({ ...candidate, confirmed: true }, false, undefined, 2);
+      const toggle = await press(target);
+      expect(toggle.checked).toBe(true);
+      const dialog = document.querySelector('dialog[open]')!;
+      expect(dialog.textContent).toContain('adminApp.contestants.dialogs.unconfirm.body');
+      expect(dialog.textContent).toContain('adminApp.nominations.alsoUnconfirms');
+      [...dialog.querySelectorAll('button')]
+        .find((button) => button.textContent?.trim() === 'adminApp.contestants.actions.unconfirm')!
+        .click();
+      flushSync();
+      await tick();
+      expect(runCommand).not.toHaveBeenCalled();
+      expect(toggle.checked).toBe(false);
+      expect(saved(target).values).toMatchObject({ confirmed: false });
+    });
   });
 });

@@ -192,7 +192,6 @@ export const PANEL_TEST_IDS = Object.freeze({
   confirmPrompt: 'admin-contestant-nomination-confirm-prompt',
   confirmConfirm: 'admin-contestant-nomination-confirm-confirm',
   requested: 'admin-contestant-nomination-requested',
-  editNominations: 'admin-contestant-edit-nominations',
   pageStatus: 'admin-contestant-status',
   historyAction: 'admin-contestant-history-action'
 });

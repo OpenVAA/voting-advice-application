@@ -24,7 +24,6 @@
     },
     "actions": {
       "changeAddress": "Skift adresse",
-      "confirm": "Bekræft",
       "copy": "Kopiér",
       "copyLink": "Kopiér login-link",
       "copyReset": "Kopiér link til nulstilling af adgangskode",
@@ -62,8 +61,7 @@
         "title": "Skift adresse"
       },
       "confirm": {
-        "body": "Vælgerne ser {contestant}, når også en af opstillingerne er bekræftet, og kandidaten kan ikke længere ændre sit navn.",
-        "title": "Bekræft kandidat"
+        "body": "Vælgerne ser {contestant}, når også en af opstillingerne er bekræftet, og kandidaten kan ikke længere ændre sit navn."
       },
       "copyLink": {
         "body": "Alle, der har dette link, kan logge ind som {contestant}. Behandl det som en adgangskode: giv det kun til dem, via en kanal du stoler på. Det virker én gang og kun indtil et nyere link oprettes.",
@@ -233,7 +231,6 @@
           "title": "Fjern bekræftelsen af denne opstilling?"
         }
       },
-      "editNominations": "Rediger opstillinger",
       "empty": "Denne kandidat har ingen opstillinger.",
       "fields": {
         "constituency": "Valgkreds",

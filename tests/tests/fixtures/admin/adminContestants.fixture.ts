@@ -752,14 +752,15 @@ export function createAdminContestantPage(page: Page) {
       await this.saveFields();
     },
 
-    /** The text that says whether the contestant is confirmed. */
+    /** The switch that says whether the contestant is confirmed, a part of the fields form's draft. */
     confirmed(): Locator {
       return page.getByTestId(PAGE_TEST_IDS.confirmed);
     },
 
-    /** Press the button that confirms the contestant or clears the confirmation, which opens its dialog. */
-    async openConfirmDialog(): Promise<Locator> {
-      await page.getByTestId(PAGE_TEST_IDS.confirm).click();
+    /** Turn the Confirmed switch off, on first when it is off, which opens its question. Nothing is saved. */
+    async openUnconfirmDialog(): Promise<Locator> {
+      if (!(await this.confirmed().isChecked())) await this.confirmed().click();
+      await this.confirmed().click();
       const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(PAGE_TEST_IDS.confirmBody) });
       await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
       return dialog;

@@ -86,7 +86,7 @@ import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fi
  * - `open:` a list row opens the contestant's page, which shows each account's support summary and the history.
  * - `fields:` an admin renames a confirmed candidate, and the candidate, signed in elsewhere on a question page, sees the new name on their profile after one navigation inside the entity, without a reload; saving one locale of a party's short name keeps every other stored locale.
  * - `fields:` an admin replaces the portrait, and an upload from a page read before a newer write is refused and stores nothing; the page then carries the current version, and the next upload lands.
- * - `confirm:` the confirmation is set and cleared through a dialog that says what voters will see, and the history names the admin.
+ * - `confirm:` the Confirmed switch is saved with the details, turning it off asks first, and the history names the admin.
  * - `version:` a save over a newer row is refused; the page says so and every form then carries the current row and its version, so a second save keeps the other writer's change, and the confirmation and the portrait save without a second refusal.
  * - `address:` a changed address is confirmed at once, a notice reaches both addresses, and only the new one signs in; a taken and a placeholder-domain address are refused.
  * - `link:` a copied link is shown only after the warning, opens the Contestant App once and fails the second time; a send right after a copy is refused by the shared throttle.
@@ -718,34 +718,41 @@ test.describe('the contestant page', () => {
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image).not.toEqual(uploaded);
   });
 
-  test('confirm: confirmed is set and cleared through a dialog that says what voters will see', async ({
+  test('confirm: the Confirmed switch is saved with the details, and turning it off asks first', async ({
     page,
     adminContestants,
     adminContestantPage: contestant
   }) => {
     await signInToAdminApp(page, personas.admin);
     await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
-    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.no'));
+    await expect(contestant.confirmed()).not.toBeChecked();
 
-    const confirmDialog = await contestant.openConfirmDialog();
-    await expect(confirmDialog).toContainText(
-      fillMessage(messageOf(MESSAGES, 'dialogs.confirm.body'), { contestant: fixName })
-    );
-    await confirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
-    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.yes'), {
+    await contestant.confirmed().click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await contestant.saveFields();
+    await expect(contestant.fieldsStatus()).toHaveText(messageOf(MESSAGES, 'notices.saved'), {
       timeout: TIMEOUTS.slowPage
     });
-    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(true);
+    await expect
+      .poll(async () => (await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed, {
+        timeout: TIMEOUTS.slowPage
+      })
+      .toBe(true);
+    await expect(contestant.confirmed()).toBeChecked();
 
-    const unconfirmDialog = await contestant.openConfirmDialog();
+    const unconfirmDialog = await contestant.openUnconfirmDialog();
     await expect(unconfirmDialog).toContainText(
       fillMessage(messageOf(MESSAGES, 'dialogs.unconfirm.body'), { contestant: fixName })
     );
     await unconfirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.unconfirm'), exact: true }).click();
-    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.no'), {
-      timeout: TIMEOUTS.slowPage
-    });
-    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(false);
+    await expect(contestant.confirmed()).not.toBeChecked();
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(true);
+    await contestant.saveFields();
+    await expect
+      .poll(async () => (await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed, {
+        timeout: TIMEOUTS.slowPage
+      })
+      .toBe(false);
 
     const [latest, before] = [contestant.historyEntries().nth(0), contestant.historyEntries().nth(1)];
     await expect(latest).toContainText(messageOf(MESSAGES, 'history.actions.entityUnconfirm'));
@@ -796,17 +803,19 @@ test.describe('the contestant page', () => {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       await route.fallback();
     });
-    const staleDialog = await contestant.openConfirmDialog();
-    await staleDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
+    await contestant.confirmed().click();
+    await contestant.saveFields();
+    await expect(contestant.fieldsChanged()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
     endSlowReload();
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(false);
-    const confirmDialog = await contestant.openConfirmDialog();
-    await confirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
-    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.yes'), {
-      timeout: TIMEOUTS.slowPage
-    });
-    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(true);
+    await expect(contestant.confirmed()).not.toBeChecked();
+    await contestant.confirmed().click();
+    await contestant.saveFields();
+    await expect
+      .poll(async () => (await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed, {
+        timeout: TIMEOUTS.slowPage
+      })
+      .toBe(true);
   });
 
   test('address: a changed address is confirmed at once, both addresses get a notice, and only the new one signs in', async ({
@@ -1146,7 +1155,7 @@ test.describe('the contestant page', () => {
       reach: async (page) => {
         const contestant = createAdminContestantPage(page);
         await contestant.expectLoaded();
-        await contestant.openConfirmDialog();
+        await contestant.openUnconfirmDialog();
       },
       proveReach: async (page) => {
         await expect(page.getByTestId(PAGE_TEST_IDS.confirmBody)).toBeVisible();

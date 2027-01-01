@@ -2,9 +2,9 @@
 
 # Admin contestant page
 
-One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there. Both are disabled, as are the buttons that send or copy a link, and a sentence beside the two links says why, when no address was found for the project's Contestant App.
+One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab. It is disabled, as are the buttons that send or copy a link, and a sentence beside the link says why, when no address was found for the project's Contestant App.
 
-- **Details**: the names, edited per locale for a localized name, and the portrait or logo, saved together; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
+- **Details**: the names, edited per locale for a localized name, and the portrait or logo, saved together; and whether the contestant is confirmed, a switch of the same draft that asks before it is turned off and says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
 - **Nominations**: each nomination with its parent's status, symbol and confirmation, added, edited and removed by an admin who may; a nomination whose parent is requested links to the Pending tasks queue narrowed to that request. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor confirms nothing. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
 - **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, remove access. After access is removed, focus moves to the new-invitation address.
 - **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address or by a registration code, where the project lets the contestant register that way. A registration code that is made is kept above the list until the admin dismisses it, whatever else is done on the page, and focus moves to it when it is made.
@@ -22,10 +22,8 @@ Every form calls a Command: a write that landed reloads the page's data, and its
 
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { VisibilityNote } from '#lib/admin/components/visibilityNote/index.ts';
   import {
     AccountSummary,
     ContestantHistory,
@@ -37,11 +35,9 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   import { invitationModes } from '#lib/admin/contestants/invitationModes.ts';
   import { refusalKey } from '#lib/admin/contestants/labels.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
-  import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
   import { confirmedUnderAll } from '#lib/admin/nominations/labels.ts';
   import { PENDING_TASKS_QUERY } from '#lib/admin/pendingTasks/listQuery.ts';
   import { actionRefusal, refusalReason } from '#lib/admin/utils/actionRefusal.ts';
-  import { commandForm } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { ROUTE } from '#lib/routes/index.ts';
@@ -60,9 +56,9 @@ Every form calls a Command: a write that landed reloads the page's data, and its
 
   let { data, params }: PageProps = $props();
 
-  // `t`, `getRoute` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute, commands } = ctx;
+  const { t, getRoute } = ctx;
 
   const uid = $props.id();
   const inviteInputId = `${uid}-invite`;
@@ -71,7 +67,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   /** What is said once each write has landed, for those whose form gives no announcement. */
   const NOTICE_KEYS: Readonly<Partial<Record<ContestantWrite, TranslationKey>>> = {
     saveNames: 'adminApp.contestants.notices.saved',
-    setConfirmed: 'adminApp.contestants.notices.saved',
     detach: 'adminApp.contestants.notices.detached',
     invite: 'adminApp.contestants.notices.invitationCreated'
   };
@@ -105,9 +100,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   /** Whether the last nomination write was refused because a nomination had changed. */
   let nominationsChanged = $state(false);
 
-  /** The writes of the contestant's own fields. */
-  const ENTITY_WRITES: ReadonlySet<ContestantWrite> = new Set(['saveNames', 'setConfirmed']);
-
   /** The writes of the nominations panel's rows. */
   const NOMINATION_WRITES: ReadonlySet<ContestantWrite> = new Set([
     'confirmNomination',
@@ -118,9 +110,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
 
   /** How many nominations lose their confirmation when the contestant loses its. */
   const confirmedUnder = $derived(confirmedUnderAll(data.nominations ?? []));
-
-  let confirmForm = $state<HTMLFormElement | undefined>();
-  let confirmDialog: ConfirmDialog | undefined = $state();
 
   /** The contestant list the page was opened from, with its search, filters and page, or the list's first page when it was opened from anywhere else. */
   let backHref = $state(
@@ -170,7 +159,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
             const announcement = onDone ? onDone(result.data) : noticeOf(write);
             if (announcement?.reload === false) return announce(write, announcement);
             if (NOMINATION_WRITES.has(write)) nominationsChanged = false;
-            if (ENTITY_WRITES.has(write)) fieldsChanged = false;
+            if (write === 'saveNames') fieldsChanged = false;
             try {
               await update({ reset: write !== 'saveNames' && write !== 'saveSymbol' });
             } finally {
@@ -215,17 +204,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
     };
   }
 
-  /** Save fields of the contestant over the version the page shows. */
-  function saveRow(values: Parameters<typeof commands.saveRow>[0]['values']): ReturnType<typeof commands.saveRow> {
-    const { type, entity } = contestant!;
-    return commands.saveRow({
-      collection: CONTESTANTS[type].name,
-      id: entity.id,
-      expectedVersion: entity.version,
-      values
-    });
-  }
-
   ////////////////////////////////////////////////////////////////////
   // The links into the Contestant App
   ////////////////////////////////////////////////////////////////////
@@ -239,7 +217,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
    * The address of one of the contestant's pages in the Contestant App, on the host that serves it.
    * @param route - The page.
    */
-  function contestantAppHref(route: 'ContestantAppNominations' | 'ContestantAppEntityHome'): string | undefined {
+  function contestantAppHref(route: 'ContestantAppEntityHome'): string | undefined {
     if (!contestant || noContestantApp) return undefined;
     const { entityType, id: entityId } = contestant.entity;
     return `${data.contestantAppOrigin ?? ''}${getRoute.current({ route, entityType, entityId })}`;
@@ -251,15 +229,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   back={{ href: backHref, label: t('adminApp.contestants.page.back'), testId: 'admin-contestant-back' }}
   tools={contestant
     ? [
-        {
-          label: t('adminApp.contestants.nominations.editNominations'),
-          icon: 'election',
-          worded: true,
-          href: contestantAppHref('ContestantAppNominations'),
-          disabled: noContestantApp,
-          disabledReason: t('adminApp.contestants.page.noContestantAppHost'),
-          testId: 'admin-contestant-edit-nominations'
-        },
         {
           label: t('adminApp.contestants.page.openInContestantApp'),
           icon: 'previewProfile',
@@ -320,68 +289,15 @@ Every form calls a Command: a write that landed reloads the page's data, and its
         {#key entity.version}
           <EntityFieldsForm
             {entity}
+            name={contestantName}
             changed={fieldsChanged}
+            {confirmedUnder}
+            visibility={data.visibility ?? undefined}
             {send}
             status={fieldsStatus
               ? { message: fieldsStatus.text, tone: fieldsStatus.error ? 'error' : 'success' }
               : undefined} />
         {/key}
-
-        <div class="gap-sm flex flex-wrap items-center">
-          <span data-testid="admin-contestant-confirmed"
-            >{t(entity.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no')}</span>
-          <!-- The form holds no button: the confirmation outside it submits it, so no button of the dialog can. -->
-          <form
-            method="POST"
-            use:commandForm={send('setConfirmed', () => saveRow({ confirmed: !entity.confirmed }))}
-            bind:this={confirmForm}
-            class="hidden">
-          </form>
-          <Button
-            type="button"
-            text={t(
-              entity.confirmed ? 'adminApp.contestants.actions.unconfirm' : 'adminApp.contestants.actions.confirm'
-            )}
-            onclick={() => confirmDialog?.openModal()}
-            data-testid="admin-contestant-confirm" />
-          <!-- bind: keep — confirmDialog is a $state single ref; read in the trigger's handler -->
-          <ConfirmDialog
-            bind:this={confirmDialog}
-            title={t(
-              entity.confirmed
-                ? 'adminApp.contestants.dialogs.unconfirm.title'
-                : 'adminApp.contestants.dialogs.confirm.title'
-            )}
-            confirmLabel={t(
-              entity.confirmed ? 'adminApp.contestants.actions.unconfirm' : 'adminApp.contestants.actions.confirm'
-            )}
-            onConfirm={() => confirmForm?.requestSubmit()}>
-            <p data-testid="admin-contestant-confirm-body">
-              {t(
-                entity.confirmed
-                  ? 'adminApp.contestants.dialogs.unconfirm.body'
-                  : 'adminApp.contestants.dialogs.confirm.body',
-                {
-                  contestant: contestantName
-                }
-              )}
-            </p>
-            {#if entity.confirmed && confirmedUnder > 0}
-              <p class="mt-md" data-testid="admin-contestant-also-unconfirms">
-                {t('adminApp.nominations.alsoUnconfirms', { count: confirmedUnder })}
-              </p>
-            {/if}
-            {#if data.visibility}
-              <VisibilityNote
-                class="mt-md"
-                name={contestantName}
-                visibility={data.visibility}
-                confirmed={!entity.confirmed}
-                prospective
-                data-testid="admin-contestant-visibility" />
-            {/if}
-          </ConfirmDialog>
-        </div>
       </section>
 
       <NominationsPanel

@@ -24,7 +24,6 @@
     },
     "actions": {
       "changeAddress": "Byt adress",
-      "confirm": "Bekräfta",
       "copy": "Kopiera",
       "copyLink": "Kopiera inloggningslänk",
       "copyReset": "Kopiera länk för lösenordsåterställning",
@@ -62,8 +61,7 @@
         "title": "Byt adress"
       },
       "confirm": {
-        "body": "Väljarna ser {contestant} när också en av nomineringarna är bekräftad, och kandidaten kan inte längre ändra sitt namn.",
-        "title": "Bekräfta kandidat"
+        "body": "Väljarna ser {contestant} när också en av nomineringarna är bekräftad, och kandidaten kan inte längre ändra sitt namn."
       },
       "copyLink": {
         "body": "Den som har den här länken kan logga in som {contestant}. Behandla den som ett lösenord: ge den bara till dem, via en kanal du litar på. Den fungerar en gång och bara tills en nyare länk skapas.",
@@ -233,7 +231,6 @@
           "title": "Ta bort bekräftelsen av den här nomineringen?"
         }
       },
-      "editNominations": "Redigera nomineringar",
       "empty": "Den här kandidaten har inga nomineringar.",
       "fields": {
         "constituency": "Valkrets",

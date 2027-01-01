@@ -191,11 +191,6 @@ export function createNominationsPanel(page: Page) {
         await expect(dialog.getByTestId(PANEL_TEST_IDS.confirmAllBody)).toContainText(body);
         await dialog.getByRole('button', { name: contestantsMessage('nominations.actions.confirmAll') }).click();
       }, contestantsMessage('nominations.notices.nominationsConfirmed'));
-    },
-
-    /** Press Edit nominations, which opens the contestant's nominations in the Contestant App. */
-    async editNominations(): Promise<void> {
-      await page.getByTestId(PANEL_TEST_IDS.editNominations).click();
     }
   };
 }
