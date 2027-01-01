@@ -10,7 +10,7 @@
  * 5. **A failed read signs nobody out.** A read that answers nothing, of the user-level data or of the second factor, or user-level data that does not say as a boolean whether the account has a password, asks the request's client whether a session is left: none redirects to the login page with `loginFailed`; one left ends on a 503 in the reader's language.
  * 6. **The preferred locale.** An admitted user whose stored preferred locale differs from the request's is stored the request's, before the gate; one whose stored locale is the request's is written nothing, and nobody is while the project's locales are not known.
  * 7. **The load reads `params.project` and no other part of the URL.** It reads the param first, so SvelteKit reruns it when the URL names another project and not on a navigation within one; the event's getters for `url` and `route`, and for any other param, throw in every case.
- * 8. **The project choices.** The caller's projects are read for an admitted caller alone: the permissions on the request's project are answered as `permissions`, `null` when the read failed. Only with a project selection registered are the projects answered as `projectChoices`: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line. With no selection registered the answer has no `projectChoices`.
+ * 8. **The project choices.** The caller's projects are read for an admitted caller alone: the permissions on the request's project are answered as `permissions`, `null` when the read failed. The projects are answered as `projectChoices`, with or without a downstream's project selection registered: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line.
  * 9. **Three admins of two projects in `host` mode** each see only their own Admin App projects: an admin of A who is a candidate editor in B is offered A alone, an admin of B is offered B alone, and an admin of both is offered both, the request's project marked `current` whichever it is.
  * 10. **The disabled features.** An admitted answer names each feature keyword answered `disabled` for the project, and none that is enabled or whose state could not be read. A refused caller's are not asked for.
  *
@@ -85,7 +85,7 @@ const GLOBAL_ADMIN_GRANT: GrantShape = { scope: 'global', role: 'admin' };
 const CANDIDATE_EDITOR_GRANT: GrantShape = { scope: 'entity', role: 'editor', targetType: 'candidate' };
 const PROJECT_EDITOR_GRANT: GrantShape = { scope: 'project', role: 'editor' };
 
-/** What the load answers an admitted caller beside the user: no gate, nothing disabled or withheld, and no project read. */
+/** What the load answers an admitted caller beside the user: no gate, nothing disabled or withheld, and no project read or offered. */
 const ADMITTED = {
   admitted: true,
   gate: null,
@@ -94,7 +94,8 @@ const ADMITTED = {
   withheldFeatures: [],
   permissions: null,
   projectStatus: null,
-  connectedProgramsEnabled: false
+  connectedProgramsEnabled: false,
+  projectChoices: []
 };
 
 /**
@@ -217,6 +218,7 @@ beforeEach(() => {
   createSessionWriter.mockReturnValue({ isSignedOut });
   getAllowedFeatures.mockResolvedValue({ type: 'success', features: null });
   listCallerProjects.mockResolvedValue({ type: 'success', projects: [] });
+  projectResolution.mockReturnValue({ mode: 'single', pinnedProjectId: 'proj-1' });
   getSecondFactor.mockResolvedValue({ enrolled: false, owed: false, required: false });
 });
 
@@ -267,8 +269,10 @@ describe("the Admin App's protected server load", () => {
       createDataWriter.mockReturnValue({ getSecondFactor });
       getSecondFactor.mockResolvedValue(secondFactor);
 
+      // A request that names no project is offered none.
+      const { projectChoices: _, ...withoutChoices } = ADMITTED;
       await expect(runLoad(makeEvent([grant], undefined, true))).resolves.toEqual({
-        ...ADMITTED,
+        ...withoutChoices,
         gate: 'secondFactor',
         user: null,
         secondFactor
@@ -728,13 +732,15 @@ describe("the Admin App's protected server load: the project choices", () => {
     getBasicUserData.mockResolvedValue(adminWith(true));
   }
 
-  it('answers no projectChoices with no project selection registered', async () => {
+  it('answers the choices whether or not a downstream registers a project selection', async () => {
+    listCallerProjects.mockResolvedValue({ type: 'success', projects: PROJECTS });
     admitted();
-    const data = await runLoad(makeEvent([ADMIN_GRANT]));
-    expect(data).toEqual({
-      ...ADMITTED,
-      user: adminWith(true)
-    });
+    for (const registered of [false, true]) {
+      registry.hasProjectSelection = registered;
+      await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('projectChoices', [
+        { id: 'proj-1', name: 'Alpha', status: 'active', current: true }
+      ]);
+    }
   });
 
   it("answers in host mode every admin-shaped project, archived ones marked, by name then id, the request's current", async () => {

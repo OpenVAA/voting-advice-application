@@ -275,7 +275,9 @@ export const ROUTE = {
   AdminAppExtension: `${ADMIN_PROT}/${EXTENSION_ROUTE_SEGMENT}/[extPage=extPage]/[...extRest]`,
   /** The programs that may act for the signed-in administrator, and a program's request to be one of them. */
   AdminAppPrograms: `${ADMIN_PROT}/programs`,
-  /** The signed-in administrator's two-step sign-in: set up, or turned off. */
+  /** The signed-in administrator's own settings: the address, the password, the two-step sign-in and the deletion of the account. */
+  AdminAppUserSettings: `${ADMIN_PROT}/your-settings`,
+  /** The address the two-step sign-in had as a page of its own: redirects to the user's settings. */
   AdminAppSecondFactor: `${ADMIN_PROT}/second-factor`,
   AdminAppLogin: `${ADMIN}/login`,
   /** Where an administrator of an account that has no project creates the first one, on the central host. */

@@ -60,6 +60,14 @@
       "archived": "Arhiveeritud",
       "hint": "Kes saavad rakendusi kasutada. Muuda seadetes."
     },
-    "ownSettings": "Sinu seaded"
+    "ownSettings": "Sinu seaded",
+    "projects": {
+      "open": "Avatud projekt",
+      "change": "Vaheta projekti",
+      "search": "Otsi projekte",
+      "found": "Leiti {count} projekti",
+      "none": "Ühelgi projektil pole sellist nime.",
+      "list": "Sinu projektid"
+    }
   }
 }

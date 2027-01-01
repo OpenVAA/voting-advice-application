@@ -1,0 +1,22 @@
+{
+  "adminApp.userSettings": {
+    "intro": "Dës Astellunge si Är eegen a gëllen an all Projet.",
+    "emailInfo": "Dir mellt Iech mat dëser Adress un, an E-Maile fir Iech ginn dohi geschéckt.",
+    "password": {
+      "current": "Aktuellt Passwuert",
+      "currentInfo": "Net néideg, wann Dir Iech mat engem Link ageloggt hutt, dee mir Iech per E-Mail geschéckt hunn.",
+      "currentRequired": "Gitt Äert aktuellt Passwuert an, fir et z’änneren.",
+      "currentWrong": "Dat aktuellt Passwuert ass net richteg.",
+      "update": "Passwuert aktualiséieren",
+      "updated": "Passwuert gouf aktualiséiert!"
+    },
+    "deleteAccount": {
+      "title": "Äre Kont läschen",
+      "start": "Mäi Kont läschen",
+      "confirm": "Jo, mäi Kont läschen",
+      "error": "Äre Kont konnt net geläscht ginn. Probéiert nach eng Kéier oder kontaktéiert de Support.",
+      "info": "Dëst läscht Äre Login-Kont an Är Rechter an alle Projeten a Konten. Wat Dir an de Projete gemaach hutt, bleift. Dëst kann net réckgängeg gemaach ginn.",
+      "refused": "Dir sidd deen eenzegen Administrateur vun engem Kont oder engem Projet. Setzt fir d’éischt en aneren Administrateur derbäi a läscht dann Äre Kont."
+    }
+  }
+}

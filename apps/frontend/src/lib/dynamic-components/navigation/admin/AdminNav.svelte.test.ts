@@ -80,14 +80,16 @@ vi.mock('virtual:openvaa/admin-extension', () => {
 const { default: AdminNav } = await import('./AdminNav.svelte');
 const { default: ProjectSelectionProbe } = await import('./__tests__/ProjectSelectionProbe.svelte');
 
-/** The upstream items of the signed-in group, as `[href, text]`, in their order. */
+/** The user's own settings, the last item of the menu. */
+const OWN: [string, string] = ['/admin/your-settings', 'adminApp.common.ownSettings'];
+
+/** The upstream items of the signed-in group before the downstream's, as `[href, text]`, in their order. */
 const UPSTREAM_ITEMS: Array<[string, string]> = [
   ['/admin', 'adminApp.common.home'],
   ...ADMIN_FEATURE_PAGES.filter(({ unlisted }) => !unlisted).map((page): [string, string] => [
     buildRoute(pageRoute(page)),
     page.titleKey
-  ]),
-  ['/admin/second-factor', 'adminApp.secondFactor.page.title']
+  ])
 ];
 
 const ENTRIES: Array<AdminNavEntry> = [
@@ -148,7 +150,7 @@ function precedes(a: Element | null, b: Element | null): boolean {
 describe('AdminNav: with no downstream registry', () => {
   it("draws upstream's items alone, unchanged", () => {
     render();
-    expect(items()).toEqual(UPSTREAM_ITEMS);
+    expect(items()).toEqual([...UPSTREAM_ITEMS, OWN]);
     expect(selection()).toBeNull();
   });
 });
@@ -165,30 +167,31 @@ describe('AdminNav: a feature the project has disabled', () => {
   it('leaves its pages out and keeps the others', () => {
     fake.data = { disabledFeatures: ['llm'] };
     render();
-    expect(items()).toEqual(
-      UPSTREAM_ITEMS.filter(([href]) => !['/admin/question-info', '/admin/argument-condensation'].includes(href))
-    );
+    expect(items()).toEqual([
+      ...UPSTREAM_ITEMS.filter(([href]) => !['/admin/question-info', '/admin/argument-condensation'].includes(href)),
+      OWN
+    ]);
   });
 
   it('draws every page when none is disabled', () => {
     fake.data = { disabledFeatures: [] };
     render();
-    expect(items()).toEqual(UPSTREAM_ITEMS);
+    expect(items()).toEqual([...UPSTREAM_ITEMS, OWN]);
   });
 });
 
 describe('AdminNav: the programs that may act for the admin', () => {
-  it('are linked to, after every other page, when the deployment allows them', () => {
+  it('are linked to, after every page of the project, when the deployment allows them', () => {
     fake.data = { connectedProgramsEnabled: true };
     render();
-    expect(items()).toEqual([...UPSTREAM_ITEMS, ['/admin/programs', 'adminApp.programs.list.title']]);
+    expect(items()).toEqual([...UPSTREAM_ITEMS, ['/admin/programs', 'adminApp.programs.list.title'], OWN]);
   });
 
   it('are linked to inside the project the address names', () => {
     fake.data = { connectedProgramsEnabled: true };
     fake.params = { project: PROJECT };
     render();
-    expect(items().at(-1)).toEqual([`/admin/${PROJECT}/programs`, 'adminApp.programs.list.title']);
+    expect(items().at(-2)).toEqual([`/admin/${PROJECT}/programs`, 'adminApp.programs.list.title']);
   });
 });
 
@@ -230,18 +233,19 @@ describe('AdminNav: the groups', () => {
   it('leave nothing out when the permissions could not be read', () => {
     fake.data = { permissions: null };
     render();
-    expect(items()).toEqual(UPSTREAM_ITEMS);
+    expect(items()).toEqual([...UPSTREAM_ITEMS, OWN]);
   });
 });
 
 describe("AdminNav: a downstream's navigation entries", () => {
-  it("are drawn after upstream's last item and before the language selection, with their label", () => {
+  it("are drawn after the project's pages and before the user's own settings, with their label", () => {
     fake.nav = ENTRIES;
     render();
     expect(items()).toEqual([
       ...UPSTREAM_ITEMS,
       ['/admin/ext/overview', 'downstream:ext.fixture.overview'],
-      ['/admin/ext/people', 'downstream:ext.fixture.people']
+      ['/admin/ext/people', 'downstream:ext.fixture.people'],
+      OWN
     ]);
     const links = document.querySelectorAll('a[data-testid="nav-menu-item"]');
     expect(precedes(links[links.length - 1], document.querySelector('[data-testid="language-selection-stub"]'))).toBe(
@@ -254,7 +258,7 @@ describe("AdminNav: a downstream's navigation entries", () => {
     fake.params = { project: PROJECT, extPage: 'people', extRest: 'a/b' };
     fake.routeId = '/admin/[[project=uuid]]/(protected)/ext/[extPage=extPage]/[...extRest]';
     render();
-    expect(items().slice(-2)).toEqual([
+    expect(items().slice(-3, -1)).toEqual([
       [`/admin/${PROJECT}/ext/overview`, 'downstream:ext.fixture.overview'],
       [`/admin/${PROJECT}/ext/people`, 'downstream:ext.fixture.people']
     ]);
@@ -264,12 +268,12 @@ describe("AdminNav: a downstream's navigation entries", () => {
     ['more than one project', CHOICES, true],
     ['one project', CHOICES.slice(0, 1), false],
     ['no choices that could be read', null, false],
-    ['no project selection', undefined, false]
+    ['no choices', undefined, false]
   ])('with severalProjects are drawn, or not, for a caller with %s', (_label, projectChoices, drawn) => {
     fake.nav = [ENTRIES[0], { ...ENTRIES[1], severalProjects: true }];
     fake.data = { projectChoices, projectId: PROJECT };
     render();
-    expect(items().slice(UPSTREAM_ITEMS.length)).toEqual([
+    expect(items().slice(UPSTREAM_ITEMS.length, -1)).toEqual([
       ['/admin/ext/overview', 'downstream:ext.fixture.overview'],
       ...(drawn ? [['/admin/ext/people', 'downstream:ext.fixture.people']] : [])
     ]);
@@ -314,12 +318,39 @@ describe("AdminNav: a downstream's project selection", () => {
     fake.data = { projectChoices: null, projectId: PROJECT };
     render();
     expect(selection()).toBeNull();
-    expect(items()).toEqual(UPSTREAM_ITEMS);
+    expect(items()).toEqual([...UPSTREAM_ITEMS, OWN]);
   });
 
-  it('is not drawn when no component is registered', () => {
-    fake.ProjectSelection = null;
+  it('stands in place of the project chooser', () => {
     render();
-    expect(selection()).toBeNull();
+    expect(document.querySelector('[data-testid="admin-project-chooser"]')).toBeNull();
+  });
+});
+
+describe('AdminNav: the project chooser', () => {
+  function chooserLinks(): Array<string | null> {
+    return [...document.querySelectorAll('a[data-testid="admin-project-link"]')].map((a) => a.getAttribute('href'));
+  }
+
+  it('is drawn above the pages for a caller with more than one project, each project a link to its Admin home', () => {
+    fake.params = { project: PROJECT };
+    fake.data = { projectChoices: CHOICES, projectId: PROJECT };
+    render();
+    const chooser = document.querySelector('[data-testid="admin-project-chooser"]');
+    expect(precedes(chooser, document.querySelector('a[data-testid="nav-menu-item"]'))).toBe(true);
+    expect(chooserLinks()).toEqual(CHOICES.map(({ id }) => `/admin/${id}`));
+    expect(items()).toEqual(
+      [...UPSTREAM_ITEMS, OWN].map(([href, text]) => [href.replace('/admin', `/admin/${PROJECT}`), text])
+    );
+  });
+
+  it.each([
+    ['one project', CHOICES.slice(0, 1)],
+    ['no choices that could be read', null],
+    ['no choices', undefined]
+  ])('is not drawn for a caller with %s', (_label, projectChoices) => {
+    fake.data = { projectChoices, projectId: PROJECT };
+    render();
+    expect(document.querySelector('[data-testid="admin-project-chooser"]')).toBeNull();
   });
 });

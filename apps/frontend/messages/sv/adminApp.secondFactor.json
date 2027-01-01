@@ -31,7 +31,8 @@
       "requiredInfo": "Ditt konto måste ha tvåstegsinloggning, så den kan inte stängas av. Du kan byta autentiseringsapp: den du använder nu slutar fungera, och du ställer in en ny direkt.",
       "title": "Tvåstegsinloggning",
       "turnedOff": "Tvåstegsinloggning är nu av för ditt konto.",
-      "turnedOn": "Tvåstegsinloggning är nu på för ditt konto."
+      "turnedOn": "Tvåstegsinloggning är nu på för ditt konto.",
+      "setUp": "Ställ in tvåstegsinloggning"
     }
   }
 }

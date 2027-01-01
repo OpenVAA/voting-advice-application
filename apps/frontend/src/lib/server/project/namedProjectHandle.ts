@@ -35,8 +35,12 @@ export type NamedProjectHandleDeps = {
   listCallerProjects: (event: RequestEvent) => Promise<ReadonlyArray<UserProject> | undefined>;
 };
 
-/** The protected Admin App routes that are served to a request with no project: the home, whose layout decides where such a caller goes, and the second-factor page. Every other protected page reads a project. */
-const SERVED_WITHOUT_PROJECT: ReadonlySet<string> = new Set([ROUTE.AdminAppHome, ROUTE.AdminAppSecondFactor]);
+/** The protected Admin App routes that are served to a request with no project: the home, whose layout decides where such a caller goes, and the user's own settings, with the address the two-step sign-in had. Every other protected page reads a project. */
+const SERVED_WITHOUT_PROJECT: ReadonlySet<string> = new Set([
+  ROUTE.AdminAppHome,
+  ROUTE.AdminAppUserSettings,
+  ROUTE.AdminAppSecondFactor
+]);
 
 /**
  * Create the handle that admits a project named in the URL, or refuses the request.

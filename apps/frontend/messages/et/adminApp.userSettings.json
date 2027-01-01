@@ -1,0 +1,22 @@
+{
+  "adminApp.userSettings": {
+    "intro": "Need seaded on sinu omad ja kehtivad igas projektis.",
+    "emailInfo": "Logid sisse selle aadressiga ja sulle mõeldud kirjad saadetakse sellele.",
+    "password": {
+      "current": "Praegune parool",
+      "currentInfo": "Pole vaja, kui logisid sisse meie e-kirjaga saadetud lingi kaudu.",
+      "currentRequired": "Parooli muutmiseks sisesta oma praegune parool.",
+      "currentWrong": "Praegune parool ei ole õige.",
+      "update": "Uuenda parooli",
+      "updated": "Parool on uuendatud!"
+    },
+    "deleteAccount": {
+      "title": "Kustuta oma konto",
+      "start": "Kustuta minu konto",
+      "confirm": "Jah, kustuta minu konto",
+      "error": "Sinu kontot ei õnnestunud kustutada. Proovi uuesti või võta ühendust kasutajatoega.",
+      "info": "See eemaldab sinu sisselogimiskonto ja õigused kõigis projektides ja kontodes. Projektides tehtu jääb alles. Seda ei saa tagasi võtta.",
+      "refused": "Oled konto või projekti ainus administraator. Lisa esmalt teine administraator ja kustuta siis oma konto."
+    }
+  }
+}

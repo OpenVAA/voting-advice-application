@@ -154,6 +154,11 @@ what somebody else changed alone. Never post a whole group.
 The page is `GettingStarted.svelte` (cards are the kit's `FoldSection`, one `SetupStepForm` per setup step). That the languages were chosen is the mark `languages`, because a project that offers every language stores no list.
 Rows made by the setup are known by their external ids alone (`isSetupOnly`): never change those ids.
 
+### Your settings and the project chooser
+
+`lib/dynamic-components/userSettings/UserSettings.svelte` is the user's own settings for both apps: the address, the mail language, the password (with the second factor asked first when the page's data says so) and the deletion of the account. An app passes its texts, the writing functions of its context and, through the `sections` snippet, what only it has. The Admin App's page, `/your-settings`, adds `lib/admin/account/components/SecondFactorSettings.svelte` there; the Contestant App's adds its pending-address panel through `emailExtra`. A change to signing in is made in the shared component, never in one app's page.
+`lib/admin/account/components/ProjectChooser.svelte` is the menu's chooser for a caller with more than one project, drawn from `page.data.projectChoices` unless a downstream registers its own `ProjectSelection`. Its links reload the document, because the target project's locales may differ.
+
 ### Texts
 
 `lib/admin/texts/` holds what the form, the import and the server share about rewording the apps' texts: `textRules.ts` (what makes a text

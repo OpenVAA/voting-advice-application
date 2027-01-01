@@ -60,6 +60,14 @@
       "archived": "Archivé",
       "hint": "Qui peut utiliser les applications. À modifier dans les paramètres."
     },
-    "ownSettings": "Vos paramètres"
+    "ownSettings": "Vos paramètres",
+    "projects": {
+      "open": "Projet ouvert",
+      "change": "Changer de projet",
+      "search": "Rechercher des projets",
+      "found": "{count} projets trouvés",
+      "none": "Aucun projet ne porte ce nom.",
+      "list": "Vos projets"
+    }
   }
 }

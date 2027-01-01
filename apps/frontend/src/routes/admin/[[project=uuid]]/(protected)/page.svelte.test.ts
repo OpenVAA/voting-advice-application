@@ -51,7 +51,7 @@ function linksWith(data: Record<string, unknown>): Array<string | null> {
 /** The pages Home lists. */
 const LISTED = ADMIN_FEATURE_PAGES.filter(({ unlisted }) => !unlisted);
 /** The link below the groups. */
-const OWN = '/AdminAppSecondFactor';
+const OWN = '/AdminAppUserSettings';
 /** The main button. */
 const START = '/AdminAppGettingStarted';
 

@@ -83,13 +83,13 @@ A program finds out where to sign in from the endpoint itself. `unauthorized(eve
 - `page` must be a page directory, and may be listed only once.
 - `label` must be a key of the overlay's `ext.` messages in the default locale's file.
 - `icon` must be an `IconName`.
-- `severalProjects`, which can only be `true`, draws the entry only for a caller to whom the [project selection](#project-selection) offers more than one project. Use it for a page that gathers several projects. The projects are read for the selection alone, so without a `ProjectSelection.svelte` such an entry is never drawn. The page itself stays open to a caller who knows its address.
+- `severalProjects`, which can only be `true`, draws the entry only for a caller to whom the [project selection](#project-selection) offers more than one project. Use it for a page that gathers several projects. The page itself stays open to a caller who knows its address.
 
 The entries are drawn after the Admin App's own entries, inside the signed-in part of the menu, in the order the file lists them. Each entry links to the page in the current project.
 
 ## Project selection
 
-`admin/ProjectSelection.svelte` is optional; upstream ships no project selection UI of its own. When the component is present, the Admin App draws it at the top of the signed-in part of the menu with `ProjectSelectionProps`:
+`admin/ProjectSelection.svelte` is optional. Without it the Admin App draws its own project chooser for a caller with more than one project. When the component is present, the Admin App draws it in the chooser's place, at the top of the signed-in part of the menu, with `ProjectSelectionProps`:
 
 - `projects`: the caller's projects in which they hold an Admin App grant and which the deployment serves, ordered by name then id, each a `ProjectChoice` (`id`, `name`, `status`, `current`). An archived project is offered too, marked by its status. In single mode only the pinned project is offered; in host mode every one is. When the projects cannot be read, the component is not drawn.
 - `currentProjectId`: the project of the current page.

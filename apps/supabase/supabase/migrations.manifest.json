@@ -472,6 +472,10 @@
     {
       "file": "00117_project_step_marks.sql",
       "sha256": "031cdb9bb94d60e4e11e9fbeef39e2dda71f8acca4e762df20d485bff41cc273"
+    },
+    {
+      "file": "00118_delete_own_admin_account.sql",
+      "sha256": "23a1e9f696f6b2243f9d25893e74c5a9d4f4341473c8cf029a82995619ae5649"
     }
   ]
 }

@@ -308,6 +308,13 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
     },
     { why: 'a stored value', input: withAttributes('adminSettings_saved', { value: true }), path: 'attributes.value' }
   ],
+  adminAccount_deleted: [
+    {
+      why: 'an attribute',
+      input: withAttributes('adminAccount_deleted', { email: 'a@example.org' }),
+      path: 'attributes.email'
+    }
+  ],
   adminSecondFactor_changed: [
     {
       why: 'an action outside setUp and remove',
@@ -1196,7 +1203,7 @@ describe('SENSITIVE_EVENTS', () => {
     }
   );
 
-  it.each(['adminSecondFactor_changed', 'contestantAccount_deleted'] as const)(
+  it.each(['adminSecondFactor_changed', 'adminAccount_deleted', 'contestantAccount_deleted'] as const)(
     'does not hold %s, which carries nothing of the account',
     (name) => {
       expect(isSensitiveEvent(name)).toBe(false);

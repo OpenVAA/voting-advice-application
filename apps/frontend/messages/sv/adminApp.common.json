@@ -60,6 +60,14 @@
       "archived": "Arkiverad",
       "hint": "Vem som kan använda apparna. Ändras i inställningarna."
     },
-    "ownSettings": "Dina inställningar"
+    "ownSettings": "Dina inställningar",
+    "projects": {
+      "open": "Öppet projekt",
+      "change": "Byt projekt",
+      "search": "Sök projekt",
+      "found": "{count} projekt hittades",
+      "none": "Inget projekt har det namnet.",
+      "list": "Dina projekt"
+    }
   }
 }

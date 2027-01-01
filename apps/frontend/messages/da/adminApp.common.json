@@ -60,6 +60,14 @@
       "archived": "Arkiveret",
       "hint": "Hvem der kan bruge apps. Ændres i indstillingerne."
     },
-    "ownSettings": "Dine indstillinger"
+    "ownSettings": "Dine indstillinger",
+    "projects": {
+      "open": "Åbent projekt",
+      "change": "Skift projekt",
+      "search": "Søg i projekter",
+      "found": "{count} projekter fundet",
+      "none": "Intet projekt har det navn.",
+      "list": "Dine projekter"
+    }
   }
 }

@@ -60,6 +60,14 @@
       "archived": "Archived",
       "hint": "Who can use the apps. Change it in the settings."
     },
-    "ownSettings": "Your settings"
+    "ownSettings": "Your settings",
+    "projects": {
+      "open": "Open project",
+      "change": "Change project",
+      "search": "Search projects",
+      "found": "{count} projects found",
+      "none": "No project has that name.",
+      "list": "Your projects"
+    }
   }
 }

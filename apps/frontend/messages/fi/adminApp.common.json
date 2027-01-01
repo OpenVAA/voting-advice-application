@@ -60,6 +60,14 @@
       "archived": "Arkistoitu",
       "hint": "Ketkä voivat käyttää sovelluksia. Muuta asetuksista."
     },
-    "ownSettings": "Omat asetukset"
+    "ownSettings": "Omat asetukset",
+    "projects": {
+      "open": "Avoin projekti",
+      "change": "Vaihda projektia",
+      "search": "Hae projekteja",
+      "found": "{count} projektia löytyi",
+      "none": "Yhdelläkään projektilla ei ole tätä nimeä.",
+      "list": "Projektisi"
+    }
   }
 }

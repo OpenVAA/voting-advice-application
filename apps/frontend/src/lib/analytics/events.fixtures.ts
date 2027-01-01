@@ -115,6 +115,7 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { action: 'allow', access: 'read' }
   },
+  adminAccount_deleted: { name: 'adminAccount_deleted', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   adminSecondFactor_changed: {
     name: 'adminSecondFactor_changed',
     ago: 200,

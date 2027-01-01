@@ -34,6 +34,7 @@
       "./messages/{locale}/adminApp.start.json",
       "./messages/{locale}/adminApp.structure.json",
       "./messages/{locale}/adminApp.texts.json",
+      "./messages/{locale}/adminApp.userSettings.json",
       "./messages/{locale}/authConfirm.json",
       "./messages/{locale}/contestantApp.actAs.json",
       "./messages/{locale}/contestantApp.basicInfo.json",

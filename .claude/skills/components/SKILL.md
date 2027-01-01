@@ -400,8 +400,8 @@ fixture that uses every file seam is `tests/downstream-fixture/instance/`. Three
   only registry module it may import, <!-- skill-link-allow: virtual:openvaa/admin-extension-nav --> so no downstream page lands in the navigation's bundle. The
   entries and the component are **module imports, not context values**: NEVER move them into a
   context, and NEVER destructure them (or the `projectChoices` beside them) out of one. The project
-  list is `page.data.projectChoices`, which the protected layout's server load answers only when a
-  `ProjectSelection` is registered; read it through `$derived(page.data.…)`. An entry's label is an
+  list is `page.data.projectChoices`, which the protected layout's server load answers for every request that names a project (upstream's
+  `ProjectChooser` is drawn from it when no `ProjectSelection` is registered); read it through `$derived(page.data.…)`. An entry's label is an
   `ext.` key, translated with `#lib/extension/translate.ts`'s `t` (the same function `$extension`
   re-exports). Every link a downstream selection draws must carry `data-sveltekit-reload`.
 - **The dispatcher page**,

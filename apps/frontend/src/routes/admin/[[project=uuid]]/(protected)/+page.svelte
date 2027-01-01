@@ -95,7 +95,7 @@ The Admin App's landing page: who the project's apps are open to, the way to the
   <div
     class="wide gap-sm border-base-300 pt-lg mx-auto flex w-full max-w-[64rem] flex-col items-center border-t text-center">
     <Button
-      href={getRoute.current('AdminAppSecondFactor')}
+      href={getRoute.current('AdminAppUserSettings')}
       text={t('adminApp.common.ownSettings')}
       icon="profile"
       data-testid="admin-home-own" />

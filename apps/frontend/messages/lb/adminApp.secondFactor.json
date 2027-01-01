@@ -31,7 +31,8 @@
       "requiredInfo": "Äre Kont muss d’Umeldung an zwee Schrëtt hunn, dofir kann se net ausgeschalt ginn. Dir kënnt d’Authentifizéierungs-App ersetzen: déi, déi Dir elo benotzt, fonctionéiert dann net méi, an Dir riicht direkt eng nei an.",
       "title": "Umeldung an zwee Schrëtt",
       "turnedOff": "D’Umeldung an zwee Schrëtt ass elo fir Äre Kont ausgeschalt.",
-      "turnedOn": "D’Umeldung an zwee Schrëtt ass elo fir Äre Kont ageschalt."
+      "turnedOn": "D’Umeldung an zwee Schrëtt ass elo fir Äre Kont ageschalt.",
+      "setUp": "Zwee-Schrëtt-Umeldung ariichten"
     }
   }
 }

@@ -60,6 +60,14 @@
       "archived": "Archivéiert",
       "hint": "Wien d’Appe benotze kann. An den Astellungen z’änneren."
     },
-    "ownSettings": "Är Astellungen"
+    "ownSettings": "Är Astellungen",
+    "projects": {
+      "open": "Oppene Projet",
+      "change": "Projet wiesselen",
+      "search": "Projete sichen",
+      "found": "{count} Projete fonnt",
+      "none": "Kee Projet huet dësen Numm.",
+      "list": "Är Projeten"
+    }
   }
 }

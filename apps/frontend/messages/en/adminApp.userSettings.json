@@ -1,0 +1,22 @@
+{
+  "adminApp.userSettings": {
+    "intro": "These settings are your own and follow you in every project.",
+    "emailInfo": "You sign in with this address, and mail to you is sent to it.",
+    "password": {
+      "current": "Current password",
+      "currentInfo": "Not needed if you signed in with a link we emailed you.",
+      "currentRequired": "Enter your current password to change it.",
+      "currentWrong": "The current password is not right.",
+      "update": "Update Password",
+      "updated": "The password has been updated!"
+    },
+    "deleteAccount": {
+      "title": "Delete your account",
+      "start": "Delete my account",
+      "confirm": "Yes, delete my account",
+      "error": "Your account could not be deleted. Please try again or contact support.",
+      "info": "This removes your sign-in account and your rights in every project and account. What you have made in the projects stays. This cannot be undone.",
+      "refused": "You are the only administrator of an account or a project. Add another administrator first, then delete your account."
+    }
+  }
+}

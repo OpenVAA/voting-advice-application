@@ -31,7 +31,8 @@
       "requiredInfo": "Sinu kontol peab olema kaheastmeline sisselogimine, seega seda ei saa välja lülitada. Saad autentimisrakenduse välja vahetada: praegune lakkab töötamast ja seadistad kohe uue.",
       "title": "Kaheastmeline sisselogimine",
       "turnedOff": "Kaheastmeline sisselogimine on nüüd sinu kontol välja lülitatud.",
-      "turnedOn": "Kaheastmeline sisselogimine on nüüd sinu kontol sisse lülitatud."
+      "turnedOn": "Kaheastmeline sisselogimine on nüüd sinu kontol sisse lülitatud.",
+      "setUp": "Seadista kaheastmeline sisselogimine"
     }
   }
 }

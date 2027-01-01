@@ -7,11 +7,11 @@
  * 4. **User-level data.** `getBasicUserData()`, which carries whether the account has a password and the state of its address. A read that answers nothing, or that does not say as a boolean whether the account has a password, signs nobody out: the request's client is asked whether a session is left, and none redirects to the login page with `loginFailed`, while one left ends on the error page, because the gate sends a live session straight back from the login page. When the request's locale is one of the supported locales and differs from the preferred locale stored with the account, it is stored as the account's preferred locale, the locale the account's mail is sent in, through `storePreferredLocale`, as the Contestant App's protected load does; nothing is stored while the project's locales are not known, because the request's locale is then a guess; a failed store is logged and changes nothing else.
  * 5. **Gate.** The state of the account's second factor is read, and `firstNeededGate` over `ADMIN_GATES` decides whether the user must pass a gate before any protected page is shown. A read that fails is answered as a failed read of the user-level data is.
  *
- * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user, secondFactor, disabledFeatures, withheldFeatures, permissions, projectStatus, connectedProgramsEnabled }`, where `gate` is the id of the first needed gate or `null`, `user` is `null` only in the answer of a request that names no project, and `disabledFeatures` holds the feature keywords known to be disabled for the project, whose pages the Admin App does not link to. A keyword whose state cannot be read is not among them. `withheldFeatures` holds the features the project's plan leaves out, none when they cannot be read. `permissions` holds the caller's permissions on the project, whose lack hides a page's link, or `null` when they cannot be read, which is logged and hides nothing. `projectStatus` holds the project's status, or `null` when that same read fails. None of the answers holds any part of the session.
+ * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user, secondFactor, disabledFeatures, withheldFeatures, permissions, projectStatus, connectedProgramsEnabled, projectChoices }`, where `gate` is the id of the first needed gate or `null`, `user` is `null` only in the answer of a request that names no project, and `disabledFeatures` holds the feature keywords known to be disabled for the project, whose pages the Admin App does not link to. A keyword whose state cannot be read is not among them. `withheldFeatures` holds the features the project's plan leaves out, none when they cannot be read. `permissions` holds the caller's permissions on the project, whose lack hides a page's link, or `null` when they cannot be read, which is logged and hides nothing. `projectStatus` holds the project's status, or `null` when that same read fails. None of the answers holds any part of the session.
  *
  * `connectedProgramsEnabled` says whether `CONNECTED_PROGRAMS` is on; the menu then links to the page of the programs that may act for the user.
  *
- * When a downstream registers a project selection (the overlay's `admin/ProjectSelection.svelte`), an admitted answer also holds `projectChoices`: the caller's projects whose role is an Admin App grant shape and which this deployment serves, the request's project alone in `single` mode and every one in `host` mode, each `{ id, name, status, current }`, ordered by name then id. They come from the same read as `permissions`, and are `null` when it fails.
+ * `projectChoices` holds what the menu's project chooser, or a downstream's project selection, offers: the caller's projects whose role is an Admin App grant shape and which this deployment serves, the request's project alone in `single` mode and every one in `host` mode, each `{ id, name, status, current }`, ordered by name then id. They come from the same read as `permissions`, and are `null` when it fails.
  *
  * It reads `params.project` first and no `url`, `route` or other param, so a client-side change of project reruns it, deciding the admission, the gate and the choices again, while a navigation between one project's pages does not; a rerun of every load, as after a password is saved, does.
  *
@@ -20,7 +20,6 @@
 
 import { FEATURE_KEYWORDS, log, withheldFeatures } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
-import { hasProjectSelection } from 'virtual:openvaa/admin-extension-server';
 import { ADMIN_GATES, SECOND_FACTOR_GATE } from '#lib/admin/gates/adminGates.ts';
 import { createAccountAdminWriter, createAdminWriter, listCallerProjects } from '#lib/api/adminWriter.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
@@ -127,7 +126,7 @@ export async function load({ fetch, locals, params }) {
     callerProjectsOf({ fetch, locals })
   ]);
   const project = projects?.find((project) => project.project_id === projectId);
-  const admitted = {
+  return {
     admitted: true as const,
     gate,
     user,
@@ -136,10 +135,9 @@ export async function load({ fetch, locals, params }) {
     withheldFeatures,
     permissions: project?.permissions ?? null,
     projectStatus: project?.status ?? null,
-    connectedProgramsEnabled: programsSwitchedOn()
+    connectedProgramsEnabled: programsSwitchedOn(),
+    projectChoices: projects && projectChoicesOf(projects, projectId)
   };
-  if (!hasProjectSelection) return admitted;
-  return { ...admitted, projectChoices: projects && projectChoicesOf(projects, projectId) };
 
   /**
    * The state of the caller's second factor, or nothing when it could not be read, which is logged.
@@ -218,7 +216,7 @@ async function callerProjectsOf(
 }
 
 /**
- * The projects a downstream's project selection offers: those whose role is an Admin App grant shape and which this deployment serves, ordered by name then id, the request's project marked `current`.
+ * The projects the menu's project chooser offers: those whose role is an Admin App grant shape and which this deployment serves, ordered by name then id, the request's project marked `current`.
  * @param projects - The caller's projects.
  * @param current - The request's project.
  * @returns The choices.

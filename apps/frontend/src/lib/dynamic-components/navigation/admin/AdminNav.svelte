@@ -24,6 +24,7 @@
 
 <script lang="ts">
   import { nav, ProjectSelection } from 'virtual:openvaa/admin-extension-nav';
+  import { ProjectChooser } from '#lib/admin/account/components/index.ts';
   import { getOfferedPageGroups, pageRoute } from '#lib/admin/features.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -44,9 +45,11 @@
   // `isAuthenticated` is a reactive accessor (CLAUDE.md Context Destructuring Rule); it MUST be read via ctx.X aliased through $derived, never destructured.
   const isAuthenticated = $derived(ctx.isAuthenticated);
 
-  // The protected load's choices, present only while a project selection is registered, and the request's project from the root load.
+  // The protected load's choices and the request's project from the root load.
   const projectChoices = $derived(page.data.projectChoices);
   const currentProjectId = $derived(pageProjectIdOrNull());
+  // A downstream's project selection stands in place of the chooser, which is drawn only when there is another project to change to.
+  const Selection = $derived(ProjectSelection ?? ((projectChoices?.length ?? 0) > 1 ? ProjectChooser : null));
   const navEntries = $derived(nav.filter((entry) => !entry.severalProjects || (projectChoices?.length ?? 0) > 1));
   // The URL names the project on the central host only; with a pinned project the Admin App's URLs carry none.
   const urlNamesProject = $derived(page.params.project !== undefined);
@@ -66,9 +69,9 @@
   <NavItem onclick={navigation.close} icon="close" text={t('common.closeMenu')} class="pt-16" id="drawerCloseButton" />
 
   {#if isAuthenticated && !createsFirstProject}
-    {#if ProjectSelection && projectChoices && currentProjectId}
+    {#if Selection && projectChoices && currentProjectId}
       <div class="pt-md px-16">
-        <ProjectSelection projects={projectChoices} {currentProjectId} {hrefFor} />
+        <Selection projects={projectChoices} {currentProjectId} {hrefFor} />
       </div>
     {/if}
     <NavGroup>
@@ -81,12 +84,6 @@
         {/each}
       </NavGroup>
     {/each}
-    <NavGroup>
-      <NavItem
-        href={getRoute.current('AdminAppSecondFactor')}
-        icon="locked"
-        text={t('adminApp.secondFactor.page.title')} />
-    </NavGroup>
     {#if navEntries.length > 0}
       <NavGroup>
         {#each navEntries as entry (entry.page)}
@@ -102,6 +99,9 @@
         <NavItem href={getRoute.current('AdminAppPrograms')} icon="share" text={t('adminApp.programs.list.title')} />
       </NavGroup>
     {/if}
+    <NavGroup>
+      <NavItem href={getRoute.current('AdminAppUserSettings')} icon="profile" text={t('adminApp.common.ownSettings')} />
+    </NavGroup>
   {:else if !isAuthenticated}
     <NavGroup>
       <NavItem href={getRoute.current('AdminAppLogin')} icon="login" text={t('common.login')} />

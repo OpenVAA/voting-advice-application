@@ -31,7 +31,8 @@
       "requiredInfo": "Your account must have two-step sign-in, so it cannot be turned off. You can replace the authenticator app: the one you use now stops working, and you set up a new one at once.",
       "title": "Two-step sign-in",
       "turnedOff": "Two-step sign-in is now off for your account.",
-      "turnedOn": "Two-step sign-in is now on for your account."
+      "turnedOn": "Two-step sign-in is now on for your account.",
+      "setUp": "Set up two-step sign-in"
     }
   }
 }

@@ -48,7 +48,7 @@ A signed-in candidate changes their password on the settings page. The page has 
 
 ### Deleting the account
 
-The settings page also lets a candidate or a party's user delete their own account. It calls the contestant context's `deleteAccount`, which runs `delete_own_account` in the database: the sign-in account is removed with its grants, its stored identifiers and the invitations that name its address. The candidate or party itself stays, with its answers, as the project's data; an administrator removes those on request. An account that holds a grant wider than one entity, such as an administrator's, is refused. After the deletion the user is signed out. See [Retention and account deletion](/developers-guide/backend/authentication#retention-and-account-deletion).
+The settings page also lets a candidate or a party's user delete their own account. It calls the contestant context's `deleteAccount`, which runs `delete_own_account` in the database: the sign-in account is removed with its grants, its stored identifiers and the invitations that name its address. The candidate or party itself stays, with its answers, as the project's data; an administrator removes those on request. The last administrator of the deployment, of an account or of a project whose account has none is refused. The page is the `UserSettings` component, which the Admin App's own-settings page shares. After the deletion the user is signed out. See [Retention and account deletion](/developers-guide/backend/authentication#retention-and-account-deletion).
 
 ## The confirm page
 
