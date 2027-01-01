@@ -24,8 +24,7 @@
       {#each locales as code (code)}
         <li>
           <span>{nameOf(code)}</span>
-          <!-- One of them is always the default, so these are radio buttons that look like checkboxes. -->
-          {#if locales.length > 1}<label><input type="radio" class="checkbox checkbox-primary" name="{id}-default" value={code} bind:group={defaultLocale} aria-label="{nameOf(code)} is the default language" />Default</label>{/if}
+          {#if locales.length > 1}<label><input type="radio" class="radio radio-primary border" name="{id}-default" value={code} bind:group={defaultLocale} aria-label="{nameOf(code)} is the default language" />Default</label>{/if}
           <button type="button" class="more" aria-label="Remove {nameOf(code)}" title="Remove" onclick={() => remove(code)}><Icon name="close" size="sm" /></button>
         </li>
       {/each}

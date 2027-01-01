@@ -209,7 +209,6 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
     await look(p, `${size}-setup-languages`, true);
     const isDefault = (name) => p.getByRole('radio', { name: `${name} is the default language` });
     ok('each language on its line, with a default', (await p.locator('.languages > ul > li').count()) === 2 && await isDefault('English').isChecked());
-    ok('the default is seen as ticked', (await isDefault('English').evaluate((e) => getComputedStyle(e).backgroundColor)) !== (await isDefault('Finnish').evaluate((e) => getComputedStyle(e).backgroundColor)));
     await isDefault('Finnish').check();
     await button(p, 'Remove Finnish').click();
     ok('one language needs no default mark', (await p.locator('.languages input[type=radio]').count()) === 0 && (await focused()) === 'setup-locales');

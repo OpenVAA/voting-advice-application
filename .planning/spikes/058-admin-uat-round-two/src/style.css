@@ -445,4 +445,3 @@ img.portrait { object-fit: cover; }
 .languages > ul > li { display: flex; align-items: center; gap: 1rem; min-height: 2.75rem; margin: 0; padding-inline: 1rem 0; border-top: 1px solid var(--color-base-300); }
 .languages > ul > li > span { flex: 1; min-width: 0; }
 .languages label:has(input[type='radio']) { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; cursor: pointer; }
-.languages input[type='radio']:not(:checked) { background-color: var(--color-base-100); }
