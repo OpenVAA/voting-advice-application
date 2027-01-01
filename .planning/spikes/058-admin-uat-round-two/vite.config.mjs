@@ -26,20 +26,32 @@ const singleFile = {
   } }
 };
 
-/** The app's image input with the upload icon for choosing another picture, as asked, without changing the app. */
-const uploadIcon = {
-  name: 'upload-icon',
+/** Material's `business`, which the app's icons do not have yet: for the organisation that owns projects. */
+const ACCOUNT_ICON = '<path d="M12 7V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2h-8zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm9 12h-7v-2h2v-2h-2v-2h2v-2h-2V9h7c.55 0 1 .45 1 1v8c0 .55-.45 1-1 1zm-1-8h-2v2h2v-2zm0 4h-2v2h2v-2z"/>';
+
+/** What the round needs of the app's components, without changing the app: the upload icon for choosing another picture, a place at the end of a chosen option's row, and one more icon. */
+const CHANGES = [
+  ['/ImagePart.svelte', "url ? 'sync'", "url ? 'upload'"],
+  ['/SelectMultiplePart.svelte', "import { tick } from 'svelte';", "import { getContext, tick } from 'svelte';\n  const optionAction = getContext('option-action');"],
+  ['/SelectMultiplePart.svelte', '{#if !disabled}\n              <RowButtons', '{#if optionAction}{@render optionAction(option)}{/if}\n            {#if !disabled}\n              <RowButtons'],
+  ['/Icon.svelte', "    // Validate name and split path", `    if (name === 'account') return void (svgElement.innerHTML = '${ACCOUNT_ICON}');\n    // Validate name and split path`]
+];
+const changedComponents = {
+  name: 'changed-components',
   enforce: 'pre',
   transform(code, id) {
-    if (!id.endsWith('/ImagePart.svelte')) return;
-    if (!code.includes("url ? 'sync'")) this.error('The icon of ImagePart has changed.');
-    return code.replace("url ? 'sync'", "url ? 'upload'");
+    let next = code;
+    for (const [, from, to] of CHANGES.filter(([file]) => id.endsWith(file))) {
+      if (!next.includes(from)) this.error(`Not found: ${from}`);
+      next = next.replace(from, to);
+    }
+    return next === code ? undefined : next;
   }
 };
 
 export default defineConfig({
   root: here('.'),
-  plugins: [uploadIcon, tailwindcss(), svelte({ configFile: false, compilerOptions: { runes: true } }), singleFile],
+  plugins: [changedComponents, tailwindcss(), svelte({ configFile: false, compilerOptions: { runes: true } }), singleFile],
   resolve: {
     alias: [
       { find: '#lib/contexts/component/index.ts', replacement: stub('contexts') },

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { data } from './data.svelte';
@@ -33,9 +33,9 @@
 
 {#snippet details()}
   <PictureField id="person-portrait" label="Portrait" tools={bed.knobs.portrait === 'crop' ? ['rotate', 'crop'] : ['rotate']} bind:value={form.draft.picture} />
-  <FormField type="text" id="person-first" label="First name" bind:value={form.draft.first} />
-  <FormField type="text" id="person-last" label="Last name" required bind:value={form.draft.last} error={form.problems[0]?.message} />
-  <FormField type="text" id="person-profession" label="Profession" bind:value={form.draft.profession} />
+  <Input type="text" commitOn="input" id="person-first" label="First name" bind:value={form.draft.first} />
+  <Input type="text" commitOn="input" id="person-last" label="Last name" required bind:value={form.draft.last} error={form.problems[0]?.message} />
+  <Input type="text" commitOn="input" id="person-profession" label="Profession" bind:value={form.draft.profession} />
   <Toggle
     id="person-confirmed"
     label="Details confirmed"
@@ -47,7 +47,7 @@
   <div class="nomination">
     <h3>Parliamentary 2027</h3>
     <dl><dt>Constituency</dt><dd>{c.district}</dd><dt>Party</dt><dd>{c.party}</dd></dl>
-    <FormField type="text" id="nomination-symbol" label="Election symbol" hint="Usually the candidate’s number." bind:value={form.draft.symbol} />
+    <Input type="text" onShadedBg commitOn="input" id="nomination-symbol" label="Election symbol" info="Usually the candidate’s number." bind:value={form.draft.symbol} />
     <Toggle
       id="nomination-confirmed"
       label="Nomination confirmed"
@@ -67,7 +67,7 @@
 {/snippet}
 
 <Page
-  back={{ label: 'Candidates and parties', run: () => go('contestants') }}
+  back={{ label: 'Candidates', run: () => go('contestants') }}
   title={full}
   tools={[{ label: 'Open in the Candidate App', icon: 'login', worded: true, run: () => say('The Candidate App would open here.') }]}>
   {#snippet actions()}{/snippet}

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
   import { bed } from './bed.svelte';
+  import { choicesOf } from './choices';
   import ChoiceList from './ChoiceList.svelte';
   import { data, DISTRICTS, ENTITIES, NO_LIMIT } from './data.svelte';
   import { Form } from './guard.svelte';
@@ -102,8 +103,8 @@
     <MultilingualField id="question-info" label="Background information" multiline hint="Opens from the information button beside the question." bind:value={form.draft.info} />
   {/key}
   <div class="pair">
-    <FormField type="select" label="Category" bind:value={form.draft.category} onchange={recategorize}>{#each data.categories as c (c.id)}<option value={c.id}>{c.name}</option>{/each}</FormField>
-    <FormField type="select" label="Type" bind:value={form.draft.type}>{#each TYPES as type (type)}<option>{type}</option>{/each}</FormField>
+    <Input type="select" id="question-category" label="Category" options={data.categories.map((c) => ({ id: c.id, label: c.name }))} bind:value={() => form.draft.category, (v) => { form.draft.category = v ?? form.stored.category; recategorize(); }} />
+    <Input type="select" id="question-type" label="Type" options={choicesOf(TYPES)} bind:value={form.draft.type} />
   </div>
 {/snippet}
 {#snippet choices()}

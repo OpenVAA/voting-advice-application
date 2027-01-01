@@ -1,19 +1,17 @@
+<!--@component The candidates, or the parties. -->
 <script lang="ts">
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { Tabs } from '#lib/components/tabs/index.ts';
   import Adaptive from './Adaptive.svelte';
-  import { bed } from './bed.svelte';
   import { data } from './data.svelte';
   import DataTable from './DataTable.svelte';
   import Page from './Page.svelte';
   import Portrait from './Portrait.svelte';
-  import Waiting from './Waiting.svelte';
   import type { Contestant, Party } from './data.svelte';
   import type { Go } from './guard.svelte';
   import type { Bulk, Column, Item } from './types';
 
-  let { go, kind }: { go: Go; /** The tab it opens on. */ kind: string } = $props();
+  let { go, kind }: { go: Go; kind: 'candidates' | 'parties' } = $props();
 
   const ACCOUNT = {
     in: { icon: 'login', text: 'Has signed in' },
@@ -21,21 +19,8 @@
     none: { icon: 'uncheckAll', text: 'No account' }
   } as const;
   type Row = Contestant | Party;
-  const TABS = [{ id: 'candidates', label: 'Candidates' }, { id: 'parties', label: 'Parties' }];
-  // svelte-ignore state_referenced_locally
-  let tab = $state(kind);
-  /** The type whose rows are on screen, which follows the tab when its data has come. */
-  // svelte-ignore state_referenced_locally
-  let loaded = $state(kind);
   let done = $state<{ text: string }>();
   const say = (text: string) => (done = { text });
-
-  $effect(() => {
-    if (tab === loaded) return;
-    const next = tab;
-    const timer = setTimeout(() => (loaded = next), Number(bed.knobs.speed));
-    return () => clearTimeout(timer);
-  });
 
   const account: Column<Row> = { id: 'account', header: 'Account', cell: accountCell, value: (c) => c.account, words: (a) => ACCOUNT[a as Contestant['account']].text, filter: 'choice', hideBelow: 'sm' };
   const confirmed: Column<Row> = { id: 'confirmed', header: 'Confirmed', cell: confirmedCell, value: (c) => (c.confirmed ? 'yes' : 'no'), words: (v) => (v === 'yes' ? 'Confirmed' : 'Not confirmed'), filter: 'choice' };
@@ -69,8 +54,14 @@
     { label: 'Write an email', icon: 'mail', run: (ids) => say(`A mail to ${ids.length} would open here.`) },
     { label: 'Delete…', icon: 'trash', danger: true, run: (ids) => say(`A confirmation to delete ${ids.length} would open here.`) }
   ];
+  const TOOLS = [
+    { label: 'Export', icon: 'download', run: () => say('The export would open here.') },
+    { label: 'Import', icon: 'upload', run: () => say('The import would open here.') }
+  ] as const;
 </script>
 
+{#snippet add(text: string)}<Button variant="main" class="w-auto" icon="add" iconPos="left" {text} onclick={() => say('The new page would open here.')} />{/snippet}
+{#snippet message()}<StatusBanner mode="live" tone="success" message={done?.text ?? ''} dismissKey={done} />{/snippet}
 {#snippet portraitCell(c: Contestant)}<Portrait name={c.name} color={c.portrait} src={c.picture} />{/snippet}
 {#snippet logoCell(p: Party)}<Portrait name={p.name} color={p.color} initials={p.short} src={p.picture} />{/snippet}
 {#snippet nameCell(c: Contestant)}<button class="name" onclick={() => go('contestant', c.id)}>{c.name}</button>{/snippet}
@@ -85,29 +76,25 @@
 {#snippet accountCell(c: Row)}<Adaptive icon={ACCOUNT[c.account].icon} text={ACCOUNT[c.account].text} />{/snippet}
 {#snippet confirmedCell(c: Row)}<Adaptive icon={c.confirmed ? 'check' : 'warning'} text={c.confirmed ? 'Confirmed' : 'Not confirmed'} tone={c.confirmed ? 'quiet' : 'warning'} />{/snippet}
 
-<Page
-  back={{ label: 'Home', run: () => go('home') }}
-  title="Candidates and parties"
-  intro="Find a candidate or a party, see the state of their account and help them sign in."
-  tools={[
-    { label: 'Compare with the official list', icon: 'checkAll', run: () => say('The official candidate list would open here.') },
-    { label: 'Export', icon: 'download', run: () => say('The export would open here.') },
-    { label: 'Import', icon: 'upload', run: () => say('The import would open here.') }
-  ]}>
-  {#snippet actions()}
-    <Button variant="main" class="w-auto" icon="add" iconPos="left" text={tab === 'parties' ? 'Add party' : 'Add candidate'} onclick={() => say('The new page would open here.')} />
-  {/snippet}
-  <div class="wide flow">
-    <StatusBanner mode="live" tone="success" message={done?.text ?? ''} dismissKey={done} />
-    <Tabs id="kinds" tabs={TABS} bind:activeTab={tab} aria-label="Candidates or parties" class="kind-tabs" />
-    <div id="kinds-panel" class="kind-panel" role="tabpanel" aria-label={TABS.find((x) => x.id === tab)?.label}>
-      <Waiting waiting={tab !== loaded}>
-        {#if loaded === 'candidates'}
-          <DataTable label="Candidates" noun={['candidate', 'candidates']} rows={data.contestants} rowId={(c) => c.id} rowName={(c) => c.name} columns={candidates} actions={(c) => actions(() => go('contestant', c.id))} {bulk} />
-        {:else}
-          <DataTable label="Parties" noun={['party', 'parties']} rows={data.parties} rowId={(p) => p.id} rowName={(p) => p.name} columns={parties} actions={(p) => actions(() => go('party', p.id))} {bulk} />
-        {/if}
-      </Waiting>
+{#if kind === 'candidates'}
+  <Page
+    view="contestants"
+    back={{ label: 'Home', run: () => go('home') }}
+    title="Candidates"
+    intro="Find a candidate, see the state of their account and help them sign in."
+    tools={[{ label: 'Compare with the official list', icon: 'checkAll', run: () => say('The official candidate list would open here.') }, ...TOOLS]}>
+    {#snippet actions()}{@render add('Add candidate')}{/snippet}
+    <div class="wide flow">
+      {@render message()}
+      <DataTable label="Candidates" noun={['candidate', 'candidates']} rows={data.contestants} rowId={(c) => c.id} rowName={(c) => c.name} columns={candidates} actions={(c) => actions(() => go('contestant', c.id))} {bulk} slow />
     </div>
-  </div>
-</Page>
+  </Page>
+{:else}
+  <Page view="parties" back={{ label: 'Home', run: () => go('home') }} title="Parties" intro="Find a party, see the state of its account and help its editors sign in." tools={TOOLS}>
+    {#snippet actions()}{@render add('Add party')}{/snippet}
+    <div class="wide flow">
+      {@render message()}
+      <DataTable label="Parties" noun={['party', 'parties']} rows={data.parties} rowId={(p) => p.id} rowName={(p) => p.name} columns={parties} actions={(p) => actions(() => go('party', p.id))} {bulk} />
+    </div>
+  </Page>
+{/if}

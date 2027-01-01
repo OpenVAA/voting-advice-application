@@ -1,12 +1,14 @@
 <script lang="ts">
   import { ConfirmDialog, AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import AccountView from './AccountView.svelte';
   import AppMenu from './AppMenu.svelte';
   import AlliancesView from './AlliancesView.svelte';
   import { bed } from './bed.svelte';
   import CategoryView from './CategoryView.svelte';
   import ContestantsView from './ContestantsView.svelte';
   import ContestantView from './ContestantView.svelte';
+  import CustomersView from './CustomersView.svelte';
   import { data } from './data.svelte';
   import { districts } from './districts.svelte';
   import DistrictsView from './DistrictsView.svelte';
@@ -14,32 +16,54 @@
   import HomeView from './HomeView.svelte';
   import { KNOBS } from './knobs';
   import PartyView from './PartyView.svelte';
+  import { ABOVE } from './pages';
+  import { service } from './projects.svelte';
+  import ProjectsView from './ProjectsView.svelte';
   import QuestionsView from './QuestionsView.svelte';
   import QuestionView from './QuestionView.svelte';
+  import ServiceView from './ServiceView.svelte';
+  import SettingsView from './SettingsView.svelte';
   import { setup } from './setup.svelte';
   import StartView from './StartView.svelte';
   import type { View } from './knobs';
 
-  const VIEWS: Array<[View, string, string?]> = [['home', 'Home'], ['start', 'Getting started'], ['districts', 'Constituencies'], ['questions', 'Questions'], ['question', 'A question', 'q1'], ['contestants', 'Candidates'], ['contestant', 'A candidate', 'c7'], ['party', 'A party', 'p0'], ['alliances', 'Alliances']];
+  /** The views of the bar: what it shows, and who the person signed in then is. */
+  const VIEWS: Array<{ view: View; label: string; id?: string; who?: string }> = [
+    { view: 'home', label: 'Home' },
+    { view: 'start', label: 'Getting started' },
+    { view: 'projects', label: 'Several projects', who: 'several' },
+    { view: 'service', label: 'Service admin', who: 'service' },
+    { view: 'settings', label: 'Your settings' },
+    { view: 'districts', label: 'Constituencies' },
+    { view: 'questions', label: 'Questions' },
+    { view: 'question', label: 'A question', id: 'q1' },
+    { view: 'contestants', label: 'Candidates' },
+    { view: 'contestant', label: 'A candidate', id: 'c7' },
+    { view: 'parties', label: 'Parties' },
+    { view: 'party', label: 'A party', id: 'p0' },
+    { view: 'alliances', label: 'Alliances' }
+  ];
   let view = $state<View>('home');
   let id = $state('');
   let options = $state(false);
   let copied = $state('');
-  let leaving = $state<[View, string]>();
+  let leaving = $state<[View, string, string?]>();
   let leaveDialog: AdminDialog | undefined = $state();
   let plainDialog: ConfirmDialog | undefined = $state();
   let saving = $state(false);
 
   /** The one way from a page to another, so that every page has the warning. */
-  function go(to: View, its = '') {
+  function go(to: View, its = '', who?: string) {
     if (guard.dirty) {
-      leaving = [to, its];
+      leaving = [to, its, who];
       (bed.knobs.leaving === '3' ? leaveDialog : plainDialog)?.openModal();
       return;
     }
-    show(to, its);
+    show(to, its, who);
   }
-  function show(to: View, its: string) {
+  function show(to: View, its: string, who?: string) {
+    if (who) bed.knobs.who = who;
+    if (to !== 'settings') service.inside = !ABOVE.includes(to);
     [view, id] = [to, its];
     scrollTo(0, 0);
   }
@@ -65,9 +89,9 @@
 </script>
 
 <header>
-  <AppMenu {go} />
+  <AppMenu {go} {view} />
   <nav aria-label="Views">
-    {#each VIEWS as [v, label, its] (v)}<button aria-current={view === v ? 'page' : undefined} onclick={() => go(v, its)}>{label}</button>{/each}
+    {#each VIEWS as v (v.view)}<button aria-current={view === v.view ? 'page' : undefined} onclick={() => go(v.view, v.id, v.who)}>{v.label}</button>{/each}
   </nav>
   <button class="options" aria-expanded={options} onclick={() => ((options = !options), (copied = ''))}>
     <svg viewBox="0 0 24 24" width="20" aria-hidden="true"><path d="M3 7h10M19 7h2M3 17h2M11 17h10" stroke="currentColor" stroke-width="2" /><circle cx="16" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="2" /><circle cx="8" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2" /></svg>
@@ -84,9 +108,14 @@
   {:else if view === 'questions'}<QuestionsView {go} />
   {:else if view === 'question'}{#key id}<QuestionView {id} {go} />{/key}
   {:else if view === 'category'}{#key id}<CategoryView {id} {go} />{/key}
-  {:else if view === 'contestants'}{#key id}<ContestantsView {go} kind={id || 'candidates'} />{/key}
+  {:else if view === 'contestants' || view === 'parties'}{#key view}<ContestantsView {go} kind={view === 'parties' ? 'parties' : 'candidates'} />{/key}
   {:else if view === 'contestant'}{#key id}<ContestantView {id} {go} />{/key}
   {:else if view === 'party'}{#key id}<PartyView {id} {go} />{/key}
+  {:else if view === 'projects'}{#key bed.knobs.who}<ProjectsView {go} />{/key}
+  {:else if view === 'account'}{#key `${id}${bed.knobs.who}`}<AccountView {id} {go} />{/key}
+  {:else if view === 'customers'}<CustomersView {go} />
+  {:else if view === 'service'}<ServiceView {go} />
+  {:else if view === 'settings'}<SettingsView {go} />
   {:else}<AlliancesView {go} />{/if}
 </main>
 

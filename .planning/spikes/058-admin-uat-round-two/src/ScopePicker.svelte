@@ -1,7 +1,7 @@
 <!--@component What a category or a question is limited to, in one searchable list whose first option is no filter. With one option there is nothing to choose, so the field is closed and shows it. -->
 <script lang="ts">
-  import { untrack } from 'svelte';
-  import { Picker } from '#lib/admin/components/picker/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
+  import { choicesOf } from './choices';
 
   const NONE = 'none';
   let { id, label, options, value = $bindable(), none = 'No filter', note }: {
@@ -14,16 +14,13 @@
     note?: string;
   } = $props();
   const single = $derived(options.length < 2);
-  let picked = $state<Array<string>>(untrack(() => (single ? options : value.length ? [...value] : [NONE])));
 
-  /** No filter and the others rule each other out: the last one chosen stays. */
+  /** No filter takes all the others away. A closed field shows its only option without choosing it. */
   function choose(next: Array<string>) {
-    const cleared = !next.length || (next.includes(NONE) && !picked.includes(NONE));
-    value = cleared ? [] : next.filter((v) => v !== NONE);
-    picked = value.length ? [...value] : [NONE];
+    if (!single) value = next.includes(NONE) ? [] : next;
   }
 </script>
 
-<div class="scope-field" class:quiet={single || !value.length}>
-  <Picker type="multiple" {id} {label} disabled={single} placeholder={single ? options[0] : value.length ? undefined : none} options={[...(single ? [] : [{ value: NONE, label: none }]), ...options.map((o) => ({ value: o, label: o }))]} bind:value={() => picked, (v) => choose(v as Array<string>)} hint={[single && 'The only option.', note].filter(Boolean).join(' ') || undefined} />
+<div class="scope-field" class:quiet={!value.length}>
+  <Input type="select-multiple" {id} {label} disabled={single} placeholder={value.length ? undefined : none} options={[...(value.length && !single ? [{ id: NONE, label: none }] : []), ...choicesOf(options)]} bind:value={() => $state.snapshot(single ? options : value), (next) => choose(next ?? [])} info={[single && 'The only option.', note].filter(Boolean).join(' ') || undefined} />
 </div>

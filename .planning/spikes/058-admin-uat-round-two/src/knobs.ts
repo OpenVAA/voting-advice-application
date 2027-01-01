@@ -1,7 +1,22 @@
 /** Every option of the test bed. The first value of each is the one it starts with. */
-export type View = 'home' | 'start' | 'districts' | 'questions' | 'question' | 'category' | 'contestants' | 'contestant' | 'party' | 'alliances';
+export type View = 'home' | 'start' | 'districts' | 'questions' | 'question' | 'category' | 'contestants' | 'contestant' | 'parties' | 'party' | 'alliances' | 'projects' | 'account' | 'service' | 'customers' | 'settings';
 export type Knob = { id: string; name: string; options: Array<[value: string, label: string]> };
+const EVERY: Array<View> = ['home', 'start', 'districts', 'questions', 'question', 'category', 'contestants', 'contestant', 'parties', 'party', 'alliances', 'projects', 'account', 'service', 'customers', 'settings'];
 export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob> }> = [
+  {
+    title: 'You',
+    views: EVERY,
+    knobs: [{ id: 'who', name: 'To try: you administer', options: [['one', 'One project'], ['several', 'An account with several'], ['service', 'The whole service']] }]
+  },
+  {
+    title: 'Your settings',
+    views: ['settings'],
+    knobs: [
+      { id: 'app', name: 'Shown in', options: [['admin', 'The Admin App'], ['candidate', 'The Candidate App']] },
+      { id: 'twoStep', name: 'To try: two-step sign-in is', options: [['on', 'On'], ['off', 'Off']] },
+      { id: 'passkeys', name: 'Passkeys', options: [['yes', 'Shown'], ['no', 'Left out for now']] }
+    ]
+  },
   {
     title: 'Setup and getting started',
     views: ['home', 'start'],
@@ -39,6 +54,11 @@ export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob
       { id: 'waiting', name: 'While data loads', options: [['old', 'The old rows fade under the spinner'], ['empty', 'The spinner alone']] },
       { id: 'speed', name: 'To try: loading takes', options: [['1500', '1.5 s'], ['200', '0.2 s, so no spinner'], ['5000', '5 s']] }
     ]
+  },
+  {
+    title: 'Titles',
+    views: EVERY,
+    knobs: [{ id: 'titleIcon', name: 'The icon is', options: [['plain', 'In the colour of the title'], ['primary', 'In the main colour']] }]
   },
   {
     title: 'The project',

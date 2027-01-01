@@ -1,7 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
   import { bed } from './bed.svelte';
+  import { choicesOf } from './choices';
   import { data, DISTRICTS, ENTITIES, NO_LIMIT } from './data.svelte';
   import { Form } from './guard.svelte';
   import MultilingualField from './MultilingualField.svelte';
@@ -27,7 +28,7 @@
 
 {#snippet texts()}
   {#key `${form.version}${bed.knobs.languages}`}<MultilingualField id="category-name" label="Name" expected bind:value={form.draft.name} />{/key}
-  <FormField type="select" label="Type" bind:value={form.draft.type}><option>Opinion</option><option>Information</option></FormField>
+  <Input type="select" id="category-type" label="Type" options={choicesOf(['Opinion', 'Information'])} bind:value={form.draft.type} />
   <Toggle id="category-published" label="Published" hint="The questions of a draft category are hidden from voters." bind:checked={form.draft.published} />
 {/snippet}
 {#snippet scope()}

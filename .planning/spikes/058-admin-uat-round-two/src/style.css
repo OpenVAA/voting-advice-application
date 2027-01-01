@@ -110,7 +110,7 @@ tr.cue-bottom > * { box-shadow: inset 0 -3px 0 var(--color-primary); }
 .caret { border: 4px solid transparent; border-top-color: currentColor; border-bottom: 0; opacity: 0.6; margin-inline-start: 0.125rem; }
 .nothing { text-align: center !important; padding: 2rem !important; }
 @container adapts (max-width: 38rem) {
-  .data-table :is(td, th) { padding-inline: 0.375rem; }
+  .data-table :is(td, th) { padding-inline: 0.25rem; }
   .toolbar .search { flex: 1 1 10rem; }
 }
 
@@ -298,9 +298,7 @@ html { scroll-padding: 7.5rem 0 6rem; }
 .toggle-field > label { align-self: start; }
 .scope-field { min-width: 0; }
 /* With no filter, or nothing to choose, the field itself says so. */
-.scope-field.quiet :is(ul, button:nth-last-child(2)) { display: none; }
 .scope-field.quiet input::placeholder { color: var(--color-base-content); opacity: 1; }
-.kind-tabs { margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge) !important; }
 .nomination { display: grid; gap: 1rem; padding: 1rem; background: var(--color-base-200); border-radius: 0.75rem; --inputBgColor: var(--color-base-100); }
 .nomination h3 { margin: 0; font-weight: 700; }
 .nomination dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; }
@@ -327,7 +325,7 @@ html { scroll-padding: 7.5rem 0 6rem; }
 /* The table with pages fills the window: every box from the page down passes the height on. */
 .page:has(.pager.sticks) { grid-template-rows: auto minmax(0, 1fr); }
 .page:has(.pager.sticks) { padding-bottom: 0; }
-:is(.kind-panel, .waits, .waits-content, .data-table.paged) { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
+:is(.waits, .waits-content, .data-table.paged) { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
 .waits { position: relative; }
 .waits-content { transition: opacity 200ms; }
 .waits-content.old.faded { opacity: 0.35; }
@@ -436,12 +434,7 @@ img.portrait { object-fit: cover; }
 .start-import { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1rem; }
 .import { width: 100%; --inputBgColor: var(--color-base-200); }
 .import .found { background: var(--color-base-200); }
-/* The languages chosen are listed on lines of their own in place of the picker's chips. */
-.languages > div > ul { display: none; }
-.languages > ul { list-style: none; margin: 0.75rem 0 0; padding: 0; }
-.languages > ul > li { display: flex; align-items: center; gap: 1rem; min-height: 2.75rem; margin: 0; padding-inline: 1rem 0; border-top: 1px solid var(--color-base-300); }
-.languages > ul > li > span { flex: 1; min-width: 0; }
-.languages label:has(input[type='radio']) { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; cursor: pointer; }
+.default-mark { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; cursor: pointer; }
 
 /* What is saved stands below the fields it is about. */
 .save-bar > * { width: 100%; max-width: 36rem; margin-inline: auto; }
@@ -450,3 +443,43 @@ img.portrait { object-fit: cover; }
 .choices-block > :not(.adapts) { max-width: 36rem; margin-inline: auto; }
 .choices-block > .adapts { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .choices { min-width: min(100%, 36rem); }
+
+/* The icon in a page's title. Its size, spacing and colour are set here alone. */
+.title-icon { width: 2rem; height: 2rem; min-width: 2rem; min-height: 2rem; margin-inline-end: 0.5rem; vertical-align: -0.35em; }
+.title-icon.plain { fill: currentColor; }
+.title-icon.primary { fill: var(--color-primary); }
+
+/* Several projects */
+.project-name { font-weight: 600; margin-bottom: -1rem !important; }
+.home-own { display: flex; justify-content: center; width: 100%; max-width: 64rem; padding-top: 1.25rem; border-top: 1px solid var(--color-base-300); }
+.news small { display: block; color: var(--color-secondary); }
+.home-lists .news > li { padding: 0.375rem 1rem; }
+.news .name { color: var(--color-primary); font-weight: 600; }
+span.access { cursor: default; text-decoration: none; }
+.app-menu hr { margin: 0.75rem 1.25rem; border: 0; border-top: 1px solid var(--color-base-300); }
+.app-menu [aria-current] { font-weight: 700; }
+.menu-project { padding: 0.25rem 1.25rem 0.75rem; }
+.menu-project button { width: auto; padding: 0; }
+.limits { display: grid; gap: 0.5rem; margin: 0; }
+.limits div { display: flex; justify-content: space-between; padding: 0.625rem 1rem; background: var(--color-base-200); border-radius: 0.5rem; }
+.limits dd { margin: 0; font-weight: 600; }
+
+/* Your settings */
+.own { display: grid; margin-top: 1rem; gap: 2rem; grid-template-columns: minmax(0, 1fr); }
+.own > section { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.own > section + section { padding-top: 2rem; border-top: 1px solid var(--color-base-300); }
+.own :is(h2, p) { margin: 0; }
+.own-state { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+.own-state svg { fill: var(--color-warning); }
+.own-state.good svg, .own-said svg { fill: var(--color-success); }
+.own-keys { list-style: none; margin: 0; padding: 0; }
+.own-keys li { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 0.375rem 0.25rem 0.375rem 1rem; background: var(--color-base-200); }
+.own-keys li:first-child { border-radius: 0.5rem 0.5rem 0 0; }
+.own-keys li:last-child { border-end-start-radius: 0.5rem; border-end-end-radius: 0.5rem; }
+.own-keys li + li { border-top: 1px solid var(--color-base-300); }
+.own-keys small { display: block; color: var(--color-secondary); }
+.own-said { position: fixed; inset: auto 0 1.25rem; z-index: 20; width: fit-content; max-width: 90vw; margin-inline: auto !important; display: flex; gap: 0.5rem; padding: 0.625rem 1rem; background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: 0.5rem; box-shadow: 0 2px 16px #0002; }
+.own-said.empty { visibility: hidden; }
+.own-steps { text-align: start; margin: 1rem 0; padding-inline-start: 1.25rem; list-style: decimal; display: grid; gap: 0.625rem; }
+.own-steps svg { display: block; margin: 0.625rem auto; background: #fff; }
+.own-steps code { user-select: all; }

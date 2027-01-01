@@ -40,12 +40,27 @@ Built on spike 050's page: the app's own components and styles, invented data. `
 | Constituencies as one table by group, "Regions & Municipalities" when nested, the smaller ones indented, dragged to another larger one; sorting only the larger ones | `DistrictsView.svelte`, `districts.svelte.ts`, `DataTable.svelte` (`parentOf`, `allows`) | Groups are many-to-many and `constituencies.parent_id` is on the constituency, so two groups are drawn as one when the members of one have their parents in the other. One page in place of Constituencies and Constituency groups. Moving needs a command that sets `parent_id` of several |
 | The setup's questions as steps of the Getting started list: languages, elections (with who is nominated), arrangement of the constituencies (2026-12-31, fifth ask); Home's other items disabled until all three are saved | `SetupForm.svelte`, `setup.svelte.ts`, `StartView.svelte` | Each step is saved on its own, so `lib/admin/setup/` changes from one write at the end to three commands, and the page `(protected)/setup` goes. A step waits for those before it. They can be changed here until the project has content, then on their own pages. Who answers and who is responsible for the data are no longer asked: steps 7 and 8 send to the settings. The list must be upstream for this |
 | A whole project imported at the start, from a button below the introduction | `ImportDialog.svelte` | `PROJECT_TRANSFER`. The button is there until the project has content. The languages need not be set first: the file names them. The import now drops text in a language the project does not offer, so the languages must be set before it imports |
-| Languages chosen listed below the picker, one a line, with Default on each when there are several | `LanguagesField.svelte` | Also in the settings. Default is a radio button (comment 2027-01-01). The picker needs a way to leave its chips out |
+| Languages chosen each on their line, with Default on each when there are several | `LanguagesField.svelte` | Also in the settings. Default is a radio button (comment 2027-01-01). On `Input` with `select-multiple`, which needs an `optionAction` snippet beside `imageAction` for the end of a chosen row. The hint is the `info` of the `Input` (comment 2027-01-01) |
+| This and every other input on `Input`, its several-choices kind where possible, with type to search (comment 2027-01-01) | `LanguagesField.svelte`, `ScopePicker.svelte`, `choices.ts`, every form | `FormField`, `Picker`, `DateField` and `ColorField` of Admin go. `Input` already searches in both kinds of choosing. It clones its value, so a reactive array is given as a snapshot. Texts in several languages are still the test bed's own here; the app's `LocalizedField` is on `Input` already |
+| Another page of a table does not scroll (comment 2027-01-01) | `DataTable.svelte` | `data-sveltekit-noscroll` on the links of the pages, sorting and filters |
+| Candidates and parties as two views, no tabs (comment 2027-01-01) | `ContestantsView.svelte`, `pages.ts` | Two routes with one shared view; old links redirect |
+| The section's icon repeated in the title, its size, distance and colour set once (comment 2027-01-01) | `PageTitle.svelte`, `iconOf` in `pages.ts`, `.title-icon` in `style.css` | The bookmarks page has it only for itself: an `Icon` with `me-8 inline-block align-[-0.35em]` in its own `heading` snippet. Make one title component with an `icon`, drawn by `MainContent` (Voter and Candidate App) and `AdminPage`; Admin takes the icon from `ADMIN_FEATURE_PAGES`. Then the bookmarks page uses it and drops its snippet. Pages of one thing (a candidate, a question) have no icon |
+| An account with several projects (2027-01-01) | `ProjectsView.svelte`, `AccountView.svelte`, `AppMenu.svelte` | A list of the projects, the account's own page, and the open project chosen at the top of the menu, with type to search |
+| The service administrator (2027-01-01) | `ServiceView.svelte`, `CustomersView.svelte`, `AccountView.svelte` | A home of its own in the same blocks; the same projects list with the customer's column; the account page with its limits open to change |
+| Your settings, last in the menu and on Home below a divider, one view for both apps (2027-01-01) | `UserSettings.svelte` (shared), `SettingsView.svelte`, `PageGroups.svelte` | Made from the Candidate App's settings page, in a place both apps import. Admin's page `second-factor` moves into it. See below |
 | Pictures turned (contestants), cropped and freed of their background, with smooth edges (administrators and party editors) (2026-12-31, fourth ask) | `PictureField.svelte`, `PictureEditor.svelte`, `picture.ts` | `ImagePart`, which both apps share, with a `tools` prop. All in the browser, no library: the result is an ordinary new file, so uploading and its limits stay as they are. WebP or PNG when transparent. The original is not kept once saved. Icons (comment 2026-12-31): `screen_rotation_up` for turning, a quarter turn counter-clockwise as the icon shows, `upload` in place of `sync` for choosing another; the first is new in `icons.ts` |
+
+## Your settings: what is new compared with today
+
+- The Candidate App's page has the email, the password and the deletion of the account. Name, two-step sign-in and passkeys are new there; Admin has only its two-step page.
+- No name is stored for an administrator. A candidate's is their entity's, so it is shown locked.
+- Two-step sign-in for candidates is a decision of its own: off, optional or required per project. Administrators also need a way to remove a lost factor for them.
+- Supabase marks passkeys as experimental, so that part may come later.
+- Deleting an administrator's own account is a new rule in the database; the last administrator of an account must not be able to.
 
 ## Options left to the operator
 
-A tab shows its part only, or scrolls to it; the warning has "Save and leave" or not; page numbers or arrows; old rows faded under the spinner or the spinner alone. The first of each is the default. Also: a portrait only turned, or cropped too.
+A tab shows its part only, or scrolls to it; the warning has "Save and leave" or not; page numbers or arrows; old rows faded under the spinner or the spinner alone. The first of each is the default. Also: a portrait only turned, or cropped too; the title's icon in the text's colour or the primary one; what of the two-step sign-in and passkeys comes first.
 
 ## Choices made without asking
 
@@ -58,6 +73,12 @@ A tab shows its part only, or scrolls to it; the warning has "Save and leave" or
 - A larger constituency folds the smaller ones; a search that finds a smaller one shows its larger one too.
 - Importing into a project that already has content stays on the Export project page.
 - A picture is always drawn from the chosen file, so editing again loses nothing until it is saved. The background's colour is the commonest along the edges, or picked from the picture; white inside the logo stays unless asked.
+
+## Choices made without asking, 2027-01-01
+
+- With one project nothing is added to the menu: no list of projects, no chooser.
+- An account's own administrators read the limits and ask the service for more; only the service changes them.
+- Organisations get Material's `business` icon, new in `icons.ts`, so that the flag stays with parties.
 
 ## Found on the way
 

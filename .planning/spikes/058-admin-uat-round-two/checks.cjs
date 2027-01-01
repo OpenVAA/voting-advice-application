@@ -6,7 +6,7 @@ const out = process.argv[2];
 let bad = 0;
 const ok = (n, c, x = '') => (c || bad++, (!c || !/^(axe|fits)/.test(n)) && console.log(c ? 'PASS' : 'FAIL', n, c ? '' : x));
 const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 360, height: 780 };
-const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'A party', 'Alliances'];
+const VIEWS = ['Home', 'Getting started', 'Several projects', 'Service admin', 'Your settings', 'Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'Parties', 'A party', 'Alliances'];
 (async () => {
   const b = await chromium.launch();
   const page = async (viewport, knobs) => {
@@ -38,7 +38,7 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
   const edit = async (p, whom) => { await p.getByRole('tab', { name: 'Choices' }).click(); await button(p, 'Edit choices').click(); await dialog(p, whom); };
 
   const looks = async () => {
-    const other = { sections: 'scroll', pager: 'arrows', sticky: 'no', languages: '5', elections: '2' };
+    const other = { sections: 'scroll', pager: 'arrows', sticky: 'no', languages: '5', elections: '2', titleIcon: 'primary', app: 'candidate', twoStep: 'off', passkeys: 'no' };
     await Promise.all([['desktop', DESKTOP], ['phone', PHONE]].flatMap(([s, v]) => [['a', {}], ['b', other]].map(async ([n, k]) => {
       const p = await page(v, k);
       for (const name of VIEWS) { await view(p, name); await look(p, `${s}-${n}-${name}`, n === 'b'); }
@@ -93,8 +93,8 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
     await view(p, 'A candidate');
     await p.getByRole('tab', { name: 'Nominations' }).click();
     await p.getByLabel('Election symbol').fill('77');
-    await button(p, 'Candidates and parties').click();
-    ok('a symbol holds the leaving', await p.getByRole('dialog', { name: 'Save your changes?' }).isVisible() && (await title(p)) !== 'Candidates and parties');
+    await p.locator('main .back').click();
+    ok('a symbol holds the leaving', await p.getByRole('dialog', { name: 'Save your changes?' }).isVisible() && (await title(p)) !== 'Candidates');
     await look(p, 'leaving');
     await dialog(p, 'Stay on the page');
     await view(p, 'Home');
@@ -135,33 +135,37 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
     ok('portraits', (await p.locator('tbody .portrait').count()) === 25);
     const bottom = () => p.locator('.pager').evaluate((e) => Math.round(innerHeight - e.getBoundingClientRect().bottom));
     ok('pages stand at the bottom', (await bottom()) === 0, await bottom());
-    await button(p, 'Page 4').click();
-    await p.waitForTimeout(80);
-    ok('also on a short last page', (await bottom()) === 0 && (await p.locator('tbody tr').count()) === 9, await bottom());
-    await shot(p, 'last-page');
+    await p.evaluate(() => scrollTo(0, 500));
+    const where = () => p.evaluate(() => scrollY);
     // Timed in the page, since the checks run side by side and a wait outside it may be late.
     await p.evaluate(() => {
-      const tab = [...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.includes('Parties'));
-      tab.addEventListener('click', () => (window.pressed = performance.now()), { capture: true });
+      document.querySelector('[aria-label="Page 3"]').addEventListener('click', () => { window.pressed = performance.now(); window.pressedAt = scrollY; }, { capture: true });
       new MutationObserver(() => { if (window.pressed && document.querySelector('.waits-sign > div')) window.signAfter ??= performance.now() - window.pressed; }).observe(document.body, { subtree: true, childList: true });
     });
-    await p.getByRole('tab', { name: 'Parties' }).click();
+    await button(p, 'Page 3').click();
     const signAfter = await p.waitForFunction(() => window.signAfter).then((h) => h.jsonValue());
     ok('no sign before the grace period is over', signAfter >= 290, signAfter);
     await p.waitForTimeout(500);
     ok('then the sign', await p.locator('.waits-sign .loading').isVisible());
-    await look(p, 'loading');
-    await p.waitForTimeout(1300);
-    ok('then the parties', !(await p.locator('.waits-sign > div').count()) && (await p.locator('tbody tr').count()) === 6);
-    await look(p, 'parties');
+    await shot(p, 'loading');
+    await p.waitForFunction(() => !document.querySelector('.waits-sign > div'));
+    const from = await p.evaluate(() => window.pressedAt);
+    ok('another page leaves the scrolling alone', from > 0 && (await where()) === from && (await p.locator('.pager-range').innerText()).startsWith('51–75'), `${from} ${await where()}`);
+    await button(p, 'Page 4').click();
+    await p.waitForFunction(() => document.querySelectorAll('tbody tr').length === 9);
+    await p.waitForTimeout(300);
+    ok('pages stand at the bottom of a short last page too', (await bottom()) === 0, await bottom());
+    await shot(p, 'last-page');
+    await view(p, 'Parties');
+    ok('parties are a page of their own', (await title(p)) === 'Parties' && !(await p.locator('main [role=tab]').count()) && (await p.locator('tbody tr').count()) === 6);
     await view(p, 'Alliances');
     ok('an empty table has its columns and one row', (await p.locator('thead th').count()) === 5 && (await p.locator('tbody tr').innerText()).includes('No alliances yet'), await p.locator('thead th').count());
     const q = await page(DESKTOP, { speed: '200' });
     await view(q, 'Candidates');
     let seen = 0;
-    await q.getByRole('tab', { name: 'Parties' }).click();
+    await button(q, 'Page 2').click();
     for (let i = 0; i < 12; i++) { seen += await q.locator('.waits-sign > div').count(); await q.waitForTimeout(40); }
-    ok('a quick answer shows no sign', seen === 0 && (await q.locator('tbody tr').count()) === 6);
+    ok('a quick answer shows no sign', seen === 0 && (await q.locator('.pager-range').innerText()).startsWith('26'));
   };
 
   const filters = async () => {
@@ -170,7 +174,7 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
     await button(p, 'Edit Climate and environment').click();
     ok('the heading row opens the category', (await title(p)) === 'Edit category');
     await p.getByRole('tab', { name: 'Filters' }).click();
-    ok('one election: closed', await p.getByRole('combobox', { name: 'Elections' }).isDisabled());
+    ok('one election: closed', !(await p.getByRole('combobox', { name: 'Elections' }).count()) && (await p.locator('.scope-field').first().innerText()).includes('Parliamentary 2027'));
     await look(p, 'category-filters');
     await button(p, 'Questions').last().click();
     await p.locator('.name', { hasText: 'Building a new' }).click();
@@ -180,13 +184,21 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
     const box = p.getByRole('combobox', { name: 'Constituencies' });
     await box.click();
     const names = async () => (await p.getByRole('option').allInnerTexts()).map((t) => t.trim());
-    ok('only the category’s, no filter first', (await names()).join() === 'No filter: all of the category’s,East,Lakeland,North' || (await names()).length === 4, (await names()).join());
+    ok('only the category’s', (await names()).length === 3 && (await box.getAttribute('placeholder')) === 'No filter: all of the category’s', (await names()).join());
     await box.fill('lake');
     await p.getByRole('option', { name: 'Lakeland' }).click();
     await look(p, 'filters-open');
     await p.keyboard.press('Escape');
     ok('choosing one takes no filter away', !(await p.locator('.scope-field').nth(1).innerText()).includes('No filter'), await p.locator('.scope-field').nth(1).innerText());
     ok('and is a change', await button(p, 'Save').isVisible());
+    await box.click();
+    ok('then no filter is first', (await names())[0].startsWith('No filter'), (await names()).join());
+    await p.getByRole('option', { name: /^No filter/ }).click();
+    ok('and takes the others away', !(await p.locator('.scope-field').nth(1).innerText()).includes('Lakeland') || (await p.locator('.scope-field').nth(1).getByTestId('input-option-selected').count()) === 0);
+    await p.getByRole('tab', { name: 'Question' }).click();
+    await p.getByRole('combobox', { name: 'Type' }).fill('numb');
+    await p.getByRole('option', { name: 'Number' }).click();
+    ok('a single choice is searched too', !(await p.getByRole('tab', { name: 'Choices' }).count()));
   };
 
   const setupRun = async (viewport, size) => {
@@ -208,10 +220,11 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
     await button(p, 'Set up the project').click();
     await look(p, `${size}-setup-languages`, true);
     const isDefault = (name) => p.getByRole('radio', { name: `${name} is the default language` });
-    ok('each language on its line, with a default', (await p.locator('.languages > ul > li').count()) === 2 && await isDefault('English').isChecked());
+    ok('the hint belongs to the input', (await p.locator('#setup-locales').getAttribute('aria-describedby')).includes('setup-locales-info') && (await p.locator('#setup-locales-info').innerText()).startsWith('Every name'));
+    ok('each language on its line, with a default', (await p.locator('.languages ul > li').count()) === 2 && await isDefault('English').isChecked());
     await isDefault('Finnish').check();
-    await button(p, 'Remove Finnish').click();
-    ok('one language needs no default mark', (await p.locator('.languages input[type=radio]').count()) === 0 && (await focused()) === 'setup-locales');
+    await p.locator('.languages').getByRole('button', { name: /^Deselect Finnish/ }).click();
+    ok('one language needs no default mark', (await p.locator('.languages input[type=radio]').count()) === 0 && (await p.evaluate(() => document.activeElement.getAttribute('aria-label'))).includes('English'));
     await p.locator('#setup-locales').fill('Swe');
     await p.getByRole('option', { name: 'Swedish' }).click();
     await p.keyboard.press('Escape');
@@ -248,7 +261,7 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
     await button(p, 'Import a whole project').click();
     await look(p, `${size}-import`);
     await button(p, 'Choose a file').click();
-    ok('the file names its languages', (await p.getByRole('dialog').locator('.languages > ul > li').count()) === 3 && await isDefault('Finnish').isChecked());
+    ok('the file names its languages', (await p.getByRole('dialog').locator('.languages ul > li').count()) === 3 && await isDefault('Finnish').isChecked());
     await look(p, `${size}-import-read`);
     await dialog(p, 'Import the project');
     await reached('answers', '6 of 9');
@@ -360,9 +373,9 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
   const others = async () => {
     const p = await page(DESKTOP);
     await view(p, 'Getting started');
-    for (const v of ['Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'A party', 'Alliances', 'Getting started']) {
+    for (const v of ['Several projects', 'Service admin', 'Your settings', 'Parties', 'Constituencies', 'Questions', 'A question', 'Candidates', 'A candidate', 'A party', 'Alliances', 'Getting started']) {
       await view(p, v);
-      const off = await p.evaluate(() => [...document.querySelectorAll('main h1, main h1 ~ p, main h1 ~ div .btn-primary, .page-actions:has(.btn)')].filter((e) => e.checkVisibility()).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = (e.matches('h1, p') ? r : e.closest('.page-actions') ?? e).getBoundingClientRect(); return Math.round(Math.abs(b.left + b.right - document.documentElement.clientWidth) / 2); }));
+      const off = await p.evaluate(() => [...document.querySelectorAll('main h1, main h1 ~ p, main h1 ~ div:not(.home-lists) .btn-primary, .page-actions:has(.btn)')].filter((e) => e.checkVisibility()).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = (e.matches('h1, p') ? r : e.closest('.page-actions') ?? e).getBoundingClientRect(); return Math.round(Math.abs(b.left + b.right - document.documentElement.clientWidth) / 2); }));
       ok(`centred: ${v}`, off.every((d) => d <= 1), off.join());
     }
     ok('only the first step not done is open', (await p.locator('.stage [aria-expanded=true]').count()) === 1 && (await p.locator('#step-people').getAttribute('aria-expanded')) === 'true');
@@ -405,8 +418,76 @@ const VIEWS = ['Home', 'Getting started', 'Constituencies', 'Questions', 'A ques
     }
   };
 
+  const accounts = async (viewport, size) => {
+    const p = await page(viewport);
+    const menu = async () => { await button(p, 'Menu').click(); return p.getByRole('dialog', { name: 'Menu' }); };
+    const last = (m) => m.locator('nav > ul').last().innerText().then((t) => t.trim());
+    let m = await menu();
+    ok('one project: nothing to choose', !(await m.getByRole('combobox').count()) && (await last(m)) === 'Your settings' && (await m.locator('hr').count()) === 1);
+    await button(p, 'Close the menu').click();
+    await view(p, 'Several projects');
+    ok('the account’s projects', (await p.locator('tbody tr').count()) === 4 && (await p.locator('.page-head').innerText()).includes('3 of the 5'));
+    await button(p, 'Regional 2027').click();
+    ok('a project opens', (await title(p)) === 'Home' && (await p.locator('.project-name').innerText()) === 'Regional 2027');
+    m = await menu();
+    await m.getByRole('combobox', { name: 'Open project' }).fill('you');
+    await look(p, `${size}-switcher`);
+    await m.getByRole('option', { name: 'Youth election 2027' }).click();
+    ok('the menu changes the project', (await p.locator('.project-name').innerText()) === 'Youth election 2027' && !(await m.isVisible()));
+    m = await menu();
+    ok('the person’s own page is last', (await last(m)) === 'Your settings');
+    await look(p, `${size}-menu-several`);
+    await m.getByRole('button', { name: 'Account', exact: true }).click();
+    ok('the account’s limits are read', (await p.locator('.limits').innerText()).includes('3 of 5'));
+    await look(p, `${size}-account`, true);
+    await view(p, 'Service admin');
+    await p.locator('.home-lists').getByRole('button', { name: 'Customers' }).click();
+    await look(p, `${size}-customers`);
+    await button(p, 'Campus Union').click();
+    await p.getByLabel('Most projects at a time').fill('6');
+    await p.keyboard.press('Tab');
+    await button(p, 'Save').click();
+    await p.waitForSelector('.save-state .good');
+    await look(p, `${size}-customer`, true);
+    await p.locator('main .back').click();
+    ok('a customer’s limit was changed', (await p.locator('tr', { hasText: 'Campus Union' }).innerText()).includes('2 of 6'));
+    await p.locator('main .back').click();
+    await p.locator('.home-lists').getByRole('button', { name: 'Projects', exact: true }).click();
+    ok('every project', (await p.locator('tbody tr').count()) === 11);
+    await look(p, `${size}-projects-all`);
+    await p.locator('main .back').click();
+    await p.locator('.home-own button').click();
+    ok('home leads to the own page', (await title(p)) === 'Your settings');
+    await p.locator('#own-name').fill('');
+    await button(p, 'Save').click();
+    ok('a name is needed', (await p.locator('.save-bar').innerText()).includes('1 thing'));
+    await p.locator('#own-name').fill('Robin A');
+    await button(p, 'Save').click();
+    await p.waitForSelector('.save-state .good');
+    const fields = p.getByTestId('password-field');
+    for (const i of [0, 1]) await fields.nth(i).fill('a long enough sentence 7');
+    await p.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Update Password') && !b.disabled));
+    await button(p, 'Update Password').click();
+    ok('the current password is asked', (await p.evaluate(() => document.activeElement.id)) === 'own-current-password');
+    await p.keyboard.type('old one');
+    await button(p, 'Update Password').click();
+    await p.getByText('The password has been updated!').waitFor();
+    await button(p, 'Turn off').click();
+    await dialog(p, 'Turn off');
+    await button(p, 'Set up two-step sign-in').click();
+    await look(p, `${size}-two-step`);
+    await p.getByLabel('Six-digit code').fill('123456');
+    await dialog(p, 'Continue');
+    ok('two-step sign-in is on again', await button(p, 'Change to another phone').isVisible());
+    await button(p, 'Remove the passkey Phone').click();
+    await dialog(p, 'Remove');
+    ok('a passkey is removed', !(await p.locator('.own-keys').count()));
+    const sizes = await p.evaluate(() => getComputedStyle(document.querySelector('h1 .title-icon')).width);
+    ok('the title has the icon', sizes === '32px', sizes);
+  };
+
   const run = async (name, f) => f().catch((e) => ok(name + ' ran', false, e.message.slice(0, 600)));
-  await Promise.all([run('looks', looks), run('saving', saving), run('leaving', leaving), run('tables', tables), run('filters', filters), run('others', others), run('constituencies', constituencies), run('pictures', () => pictures(DESKTOP, 'desktop')), run('pictures on a phone', () => pictures(PHONE, 'phone')), run('setup', () => setupRun(DESKTOP, 'desktop')), run('setup on a phone', () => setupRun(PHONE, 'phone'))]);
+  await Promise.all([run('looks', looks), run('saving', saving), run('leaving', leaving), run('tables', tables), run('filters', filters), run('others', others), run('constituencies', constituencies), run('pictures', () => pictures(DESKTOP, 'desktop')), run('pictures on a phone', () => pictures(PHONE, 'phone')), run('accounts', () => accounts(DESKTOP, 'desktop')), run('accounts on a phone', () => accounts(PHONE, 'phone')), run('setup', () => setupRun(DESKTOP, 'desktop')), run('setup on a phone', () => setupRun(PHONE, 'phone'))]);
   await b.close();
   console.log(bad ? `${bad} FAILED` : 'ALL PASS');
   process.exit(bad ? 1 : 0);

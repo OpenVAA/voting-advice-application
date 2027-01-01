@@ -18,7 +18,7 @@
 {#snippet text(a: Alliance)}{a.name}{/snippet}
 {#snippet empty()}No alliances yet. <button class="text-button">Add the first one</button>{/snippet}
 
-<Page back={{ label: 'Home', run: () => go('home') }} title="Alliances" intro="Parties that stand together in a constituency.">
+<Page view="alliances" back={{ label: 'Home', run: () => go('home') }} title="Alliances" intro="Parties that stand together in a constituency.">
   {#snippet actions()}<Button variant="main" class="w-auto" icon="add" iconPos="left" text="Add alliance" />{/snippet}
   <div class="wide flow"><DataTable label="Alliances" noun={['alliance', 'alliances']} rows={[] as Array<Alliance>} rowId={(a) => a.id} rowName={(a) => a.name} {columns} actions={() => []} {empty} /></div>
 </Page>

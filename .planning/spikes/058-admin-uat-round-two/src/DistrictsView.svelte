@@ -75,7 +75,7 @@
   <span class="held"><Adaptive icon="election" text={held} tip="The elections held here: {held}" /></span>
 {/snippet}
 
-<Page
+<Page view="districts"
   back={{ label: 'Home', run: () => go('home') }}
   title="Constituencies"
   intro="Where the elections are held, by constituency group. Where smaller constituencies lie inside larger ones, drag one to move it to another."

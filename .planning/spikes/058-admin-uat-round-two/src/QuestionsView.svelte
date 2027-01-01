@@ -138,7 +138,7 @@
   {#if c?.draft}<Adaptive icon="create" text="Draft" tip="Its questions are hidden from voters" />{/if}
 {/snippet}
 
-<Page
+<Page view="questions"
   back={{ label: 'Home', run: () => go('home') }}
   title="Questions"
   intro="The questions voters answer, grouped by category."

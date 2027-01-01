@@ -6,15 +6,17 @@ One table for every list: search, sorting and filters from the column headers, s
   import { Icon } from '#lib/components/icon/index.ts';
   import { createPointerDrag } from '#lib/utils/pointerSortable.svelte.ts';
   import Adaptive from './Adaptive.svelte';
+  import { bed } from './bed.svelte';
   import ColumnPicker from './ColumnPicker.svelte';
   import HeaderMenu from './HeaderMenu.svelte';
   import More from './More.svelte';
   import Pager from './Pager.svelte';
+  import Waiting from './Waiting.svelte';
   import type { Snippet } from 'svelte';
   import type { Bulk, Column, Group, Item } from './types';
 
   let {
-    label, noun, rows, rowId, rowName, columns: all, actions, bulk = [], plain = false, groups, groupOf, groupHead, groupActions, onDrop, allows, parentOf, empty, groupEdit, pageSize = 25
+    label, noun, rows, rowId, rowName, columns: all, actions, bulk = [], plain = false, selects = !plain, slow = false, groups, groupOf, groupHead, groupActions, onDrop, allows, parentOf, empty, groupEdit, pageSize = 25
   }: {
     label: string;
     noun: [one: string, many: string];
@@ -26,6 +28,10 @@ One table for every list: search, sorting and filters from the column headers, s
     bulk?: Array<Bulk>;
     /** Without selection and actions, for a list that is only read. */
     plain?: boolean;
+    /** Whether rows can be selected. @default not `plain` */
+    selects?: boolean;
+    /** Whether another page takes time to come, as from a server. */
+    slow?: boolean;
     groups?: Array<Group>;
     groupOf?: (row: T) => string;
     groupHead?: Snippet<[Group, number]>;
@@ -91,6 +97,16 @@ One table for every list: search, sorting and filters from the column headers, s
   let sort = $state<{ id: string; direction: 'ascending' | 'descending' }>();
   let filters = $state<Record<string, Array<string>>>({});
   let page = $state(1);
+  /** The page asked for, which is on screen once it has come. */
+  let asked = $state(1);
+  let coming: ReturnType<typeof setTimeout> | undefined;
+  /** The place on the screen stays: only the rows change. */
+  function turn(to: number) {
+    asked = to;
+    clearTimeout(coming);
+    if (slow) coming = setTimeout(() => (page = asked), Number(bed.knobs.speed));
+    else page = to;
+  }
   const selected = new SvelteSet<string>();
   const folded = new SvelteSet<string>();
   let last: string | undefined;
@@ -223,7 +239,7 @@ One table for every list: search, sorting and filters from the column headers, s
       {@render bulkButtons()}
     {:else}
       <span class="total end" role="status">{narrowed ? `${shown.length} of ${rows.length}` : rows.length} {rows.length === 1 ? noun[0] : noun[1]}</span>
-      <label class="search vaa-control-edge"><Icon name="search" size="sm" /><input type="search" placeholder="Search {noun[1]}" aria-label="Search {noun[1]}" bind:value={search} oninput={() => (page = 1)} /></label>
+      <label class="search vaa-control-edge"><Icon name="search" size="sm" /><input type="search" placeholder="Search {noun[1]}" aria-label="Search {noun[1]}" bind:value={search} oninput={() => { clearTimeout(coming); page = asked = 1; }} /></label>
     {/if}
   </div>
   {#if chips.length}
@@ -235,13 +251,14 @@ One table for every list: search, sorting and filters from the column headers, s
     </div>
   {/if}
 
+  <Waiting waiting={asked !== page && asked <= pages}>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="region" role="region" aria-label={label} tabindex="0">
     <table>
       <caption class="sr-only">{label}</caption>
       <thead>
         <tr>
-          {#if !plain}<th scope="col" class="box"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" aria-label="Select all on this page" disabled={!rows.length} checked={allChosen} indeterminate={!allChosen && onPage.some((id) => selected.has(id))} onchange={() => set(onPage, !allChosen)} /></th>{/if}
+          {#if selects}<th scope="col" class="box"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" aria-label="Select all on this page" disabled={!rows.length} checked={allChosen} indeterminate={!allChosen && onPage.some((id) => selected.has(id))} onchange={() => set(onPage, !allChosen)} /></th>{/if}
           {#each columns as column (column.id)}
             {@const direction = sort?.id === column.id ? sort.direction : undefined}
             {@const on = (filters[column.id]?.length ?? 0) > 0}
@@ -285,7 +302,7 @@ One table for every list: search, sorting and filters from the column headers, s
           {:else if entry.row}
             {@const row = entry.row}
             <tr class={cue} class:selected={selected.has(entry.key)} data-entry>
-              {#if !plain}<td class="box"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" aria-label="Select {rowName(row)}" checked={selected.has(entry.key)} onclick={(e) => pick(entry.key, e)} /></td>{/if}
+              {#if selects}<td class="box"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" aria-label="Select {rowName(row)}" checked={selected.has(entry.key)} onclick={(e) => pick(entry.key, e)} /></td>{/if}
               {#each columns as column (column.id)}
                 {#if column.main}
                   <th scope="row"><span class="drag-source" class:inner={entry.inner}>{@render handle(entry.key, rowName(row))}{#if entry.holds}<button class="fold-row" aria-expanded={!folded.has(entry.key)} aria-label="Those in {rowName(row)}" onclick={() => fold(entry.key)}><Icon name={folded.has(entry.key) ? 'expand' : 'collapse'} size="sm" /></button>{/if}{@render column.cell(row)}{#if entry.holds}<small class="holds">{entry.holds}</small>{/if}</span></th>
@@ -302,6 +319,7 @@ One table for every list: search, sorting and filters from the column headers, s
       </tbody>
     </table>
   </div>
+  </Waiting>
 
-  {#if pages > 1}<Pager {at} {pages} from={(at - 1) * pageSize + 1} to={Math.min(at * pageSize, shown.length)} total={shown.length} noun={noun[1]} onGo={(n) => { page = n; scrollTo(0, 0); }} />{/if}
+  {#if pages > 1}<Pager at={Math.min(asked, pages)} {pages} from={(Math.min(asked, pages) - 1) * pageSize + 1} to={Math.min(asked * pageSize, shown.length)} total={shown.length} noun={noun[1]} onGo={turn} />{/if}
 </div>

@@ -1,10 +1,9 @@
 <!--@component One step of Getting started that is answered on the page itself, with a save button of its own. -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { DateField } from '#lib/admin/components/dateField/index.ts';
-  import { Button } from '#lib/components/button/index.ts';
+    import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
-  import { RadioGroup } from '#lib/components/input/index.ts';
+  import { Input, RadioGroup } from '#lib/components/input/index.ts';
   import { LOCALES } from './bed.svelte';
   import LanguagesField from './LanguagesField.svelte';
   import MultilingualField from './MultilingualField.svelte';
@@ -52,14 +51,14 @@
 
 <form class="setup" onsubmit={save} novalidate>
   {#if step === 'languages'}
-    <LanguagesField id="setup-locales" hint="Every name and text you write has a field for each of them." error={problems.locales} bind:locales={setup.answers.locales} bind:defaultLocale={setup.answers.defaultLocale} />
+    <LanguagesField id="setup-locales" onShadedBg info="Every name and text you write has a field for each of them." error={problems.locales} bind:locales={setup.answers.locales} bind:defaultLocale={setup.answers.defaultLocale} />
   {:else if step === 'elections'}
     <p>Add every election that voters find in this application. Many projects have only one.</p>
     {#each a.elections as e, i (e)}
       <section class="setup-part" aria-label="Election {i + 1}">
         {#if several}<div class="setup-part-head"><strong>Election {i + 1}</strong><button type="button" class="more" aria-label="Remove election {i + 1}" title="Remove" onclick={() => a.elections.splice(i, 1)}><Icon name="trash" size="sm" /></button></div>{/if}
         <MultilingualField id="setup-election-{i}" label="Name" expected {locales} error={problems[`election-${i}`]} bind:value={e.name} />
-        <DateField label="Election day" hint="Leave it empty if the day is not known yet." bind:value={e.date} />
+        <Input type="date" onShadedBg label="Election day" info="Leave it empty if the day is not known yet." bind:value={e.date} />
         <RadioGroup legend="Who is nominated" name="shape-{i}" options={SHAPES} bind:selected={e.shape} />
       </section>
     {/each}

@@ -6,6 +6,7 @@
   import { Icon } from '#lib/components/icon/index.ts';
   import { bed } from './bed.svelte';
   import ImportDialog from './ImportDialog.svelte';
+  import PageTitle from './PageTitle.svelte';
   import { SETUP_STEPS, setup } from './setup.svelte';
   import SetupForm from './SetupForm.svelte';
   import type { IconName } from '#lib/components/icon/index.ts';
@@ -26,7 +27,7 @@
     { id: 'arrangement', title: 'Arrange the constituencies', text: MOVED, links: [['Constituencies', 'constituency', 'districts']] },
     ...(setup.answers.arrangement === 'single' ? [] : [{ id: 'districts', title: 'Add the constituencies', text: 'Add them one by one or import a file. For each smaller one, choose the larger one it lies in.', links: [['Constituencies', 'constituency', 'districts']] } as Step]),
     { id: 'questions', title: 'Write the questions', text: 'Add a category of opinion questions and publish at least one question in it.', links: [['Questions', 'opinion', 'questions']] },
-    { id: 'people', title: 'Add the parties and candidates', text: 'Add them one by one or import a file.', links: [['Candidates', 'candidates', 'contestants'], ['Parties', 'organization', 'contestants']] },
+    { id: 'people', title: 'Add the parties and candidates', text: 'Add them one by one or import a file.', links: [['Candidates', 'candidates', 'contestants'], ['Parties', 'organization', 'parties']] },
     { id: 'answers', title: 'Collect the answers', text: 'Choose in the settings who answers and open the Candidate App. Then invite the candidates.', links: [['Emails', 'mail'], ['Settings', 'settings']] },
     { id: 'look', title: 'Check the texts and the look', text: 'Set the colours and the logo, and read the texts through. The privacy pages need to know who is responsible for the personal data: fill that in in the settings.', links: [['Look', 'photo'], ['Texts', 'language'], ['Settings', 'settings']], byHand: true },
     { id: 'open', title: 'Open to voters', text: 'Do this last, in the settings.', links: [['Settings', 'settings']] }
@@ -64,7 +65,7 @@
 
 <div class="home">
   <button class="back" onclick={() => go('home')}><Icon name="previous" size="sm" />Home</button>
-  <h1 tabindex="-1">Getting started</h1>
+  <PageTitle view="start" title="Getting started" />
   <p>Take the steps in order. The page follows what the project holds, so you can leave and come back at any time.</p>
   {#if open}
     <div class="start-import">
@@ -93,7 +94,7 @@
             {:else if open && isSetup(step.id)}<SetupForm step={step.id} saved={finished} onDone={(again) => saved(again ? 'The changes were saved.' : '')} />
             {:else}
             <p>{step.text}</p>
-            <ul class="stage-links">{#each step.links as [label, icon, view] (label)}<li><Button text={label} {icon} iconPos="left" disabled={fresh} onclick={() => view && go(view, label === 'Parties' ? 'parties' : '')} /></li>{/each}</ul>
+            <ul class="stage-links">{#each step.links as [label, icon, view] (label)}<li><Button text={label} {icon} iconPos="left" disabled={fresh} onclick={() => view && go(view)} /></li>{/each}</ul>
             {#if step.byHand && !fresh}<label class="step-check"><input type="checkbox" class="checkbox checkbox-primary" checked={finished} onchange={(e) => mark(step.id, e.currentTarget.checked)} />Mark as completed</label>{/if}
             {/if}
           </div>

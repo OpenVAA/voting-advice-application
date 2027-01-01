@@ -3,16 +3,18 @@
   import { Icon } from '#lib/components/icon/index.ts';
   import Adaptive from './Adaptive.svelte';
   import More from './More.svelte';
+  import PageTitle from './PageTitle.svelte';
   import type { Snippet } from 'svelte';
+  import type { View } from './knobs';
   import type { Item } from './types';
 
-  let { back, title, intro, actions, tools, bar, children }: { back?: { label: string; run: () => void }; title: string; intro?: string; actions?: Snippet; tools?: Array<Item & { icon: NonNullable<Item['icon']>; worded?: boolean }>; bar?: Snippet; children: Snippet } = $props();
+  let { view, back, title, intro, actions, tools, bar, children }: { /** The page whose icon the title repeats. */ view?: View; back?: { label: string; run: () => void }; title: string; intro?: string; actions?: Snippet; tools?: Array<Item & { icon: NonNullable<Item['icon']>; worded?: boolean }>; bar?: Snippet; children: Snippet } = $props();
 </script>
 
 <div class="frame">
   <div class="page">
     <div class="page-head wide">
-      {#if back}<button class="back" onclick={back.run}><Icon name="previous" size="sm" />{back.label}</button>{/if}<h1 tabindex="-1">{title}</h1>{#if intro}<p>{intro}</p>{/if}
+      {#if back}<button class="back" onclick={back.run}><Icon name="previous" size="sm" />{back.label}</button>{/if}<PageTitle {title} {view} />{#if intro}<p>{intro}</p>{/if}
       {#if actions}<div class="page-actions adapts">{@render actions()}
         {#if tools}
           <span class="tools">{#each tools as tool (tool.label)}
