@@ -646,6 +646,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { QuestionInfo } from '#lib/dynamic-components/questionInfo/index.ts';`
 
+- [QuestionOrderMenu](/developers-guide/frontend/components/generated/dynamic-components/opinionQuestions/QuestionOrderMenu)
+
+  `import { QuestionOrderMenu } from '#lib/dynamic-components/opinionQuestions/index.ts';`
+
 - [ResultsPreview](/developers-guide/frontend/components/generated/dynamic-components/resultsPreview/ResultsPreview)
 
   `import { ResultsPreview } from '#lib/dynamic-components/resultsPreview/index.ts';`
@@ -774,4 +778,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 190 components
+Total: 191 components

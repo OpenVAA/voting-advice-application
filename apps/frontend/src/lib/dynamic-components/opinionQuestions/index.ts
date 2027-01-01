@@ -4,3 +4,5 @@ export { default as OpinionQuestionComments } from './OpinionQuestionComments.sv
 export * from './OpinionQuestionComments.type';
 export { default as OpinionQuestionList } from './OpinionQuestionList.svelte';
 export * from './OpinionQuestionList.type';
+export { default as QuestionOrderMenu } from './QuestionOrderMenu.svelte';
+export * from './QuestionOrderMenu.type';

@@ -36,6 +36,7 @@ Those of `filtersDrawer`:
   import { concatClass } from '#lib/utils/components.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import { filtersDrawer } from './filtersDrawer.svelte';
+  import { listStatus } from './helpers';
   import type { EntityListControlsProps } from './EntityListControls.type';
 
   let { entities, filterGroup, searchProperty = 'name', onUpdate, ...restProps }: EntityListControlsProps = $props();
@@ -88,6 +89,15 @@ Those of `filtersDrawer`:
     onUpdate(output);
   }
 
+  const status = $derived(
+    listStatus({
+      numItems: entities.length,
+      numShown: output.length,
+      hasFilters: !!filterGroup?.filters.length,
+      t
+    })
+  );
+
   const filters = filtersDrawer({
     getFilterGroup: () => filterGroup,
     getTargets: () => entities,
@@ -102,6 +112,7 @@ Those of `filtersDrawer`:
         filter={searchFilter}
         label={t('entityList.controls.searchLabel')}
         placeholder={t('entityList.controls.searchPlaceholder')}
+        {status}
         variant="discrete"
         class="grow"
         data-testid="entity-list-search" />
@@ -121,21 +132,9 @@ Those of `filtersDrawer`:
       </Button>
     {/if}
   </div>
-  {#if entities.length > 0}
-    {#if output.length === 0}
-      <div
-        class="my-lg text-secondary flex flex-col items-center text-center"
-        transition:slide={{ duration: DELAY.md }}>
-        {filterGroup?.filters.length
-          ? t('entityList.controls.noFilterResults')
-          : t('entityList.controls.noSearchResults')}
-      </div>
-    {:else if output.length !== entities.length}
-      <div
-        class="my-lg text-secondary flex flex-col items-center text-center"
-        transition:slide={{ duration: DELAY.md }}>
-        {t('entityList.controls.showingNumResults', { numShown: output.length })}
-      </div>
-    {/if}
+  {#if status}
+    <div class="my-lg text-secondary flex flex-col items-center text-center" transition:slide={{ duration: DELAY.md }}>
+      {status}
+    </div>
   {/if}
 </div>

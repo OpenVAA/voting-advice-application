@@ -6,6 +6,7 @@
 - `filter`: The text filter object.
 - `label`: The name of the filter, read to assistive technology as the name of the text field.
 - `placeholder`: The placeholder text. Default: `t('entityFilters.text.placeholder')`
+- `status`: What the text has led to, such as that nothing matches, read to assistive technology once the typing pauses. Show the same text on the page. `undefined` reads nothing.
 - `variant`: The styling variant for the text field. Default: `'default'`
 - Any valid attributes of a `<div>` element.
 
@@ -18,11 +19,12 @@
 
 <script lang="ts">
   import { Icon } from '#lib/components/icon/index.ts';
+  import { createLiveAnnouncer, TYPING_ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { TextEntityFilterProps } from './TextEntityFilter.type';
 
-  let { filter, label, placeholder, variant = 'default', ...restProps }: TextEntityFilterProps = $props();
+  let { filter, label, placeholder, status, variant = 'default', ...restProps }: TextEntityFilterProps = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -47,6 +49,21 @@
   $effect(() => {
     filter.onChange(updateText);
     return () => filter.onChange(updateText, false);
+  });
+
+  ////////////////////////////////////////////////////////////////////
+  // Announcing the status
+  ////////////////////////////////////////////////////////////////////
+
+  const announcer = createLiveAnnouncer(TYPING_ANNOUNCEMENT_DELAY_MS);
+  let hasChanged = false;
+
+  // Each key press starts the wait again, because a screen reader drops what it is reading when the next key is pressed.
+  $effect(() => {
+    void value;
+    const text = status ?? '';
+    if (hasChanged) announcer.announce(text);
+    hasChanged = true;
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -91,4 +108,7 @@
       </button>
     {/if}
   </label>
+  <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="text-filter-status">
+    {announcer.message}
+  </div>
 </div>

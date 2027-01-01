@@ -43,9 +43,10 @@ When voters use the VAA, the process they go through includes the steps below, s
       - answers to statements compared to the voter’s answers
       - other details including name, possible election symbol and answers to non-statement questions
       - in case of parties, a list of their candidates
-   2. Optional: [change the answers](/publishers-guide/app-settings#answerediting) among the statements
-   3. Optional: [pin statements](/publishers-guide/app-settings#questions) to the top
-   4. Optional: [bookmark](/publishers-guide/app-settings#bookmarks) the candidate or party
+   2. Search the statements, and order them by category, by how much the voter disagrees or by their importance to the voter if statement weights are used
+   3. Optional: [change the answers](/publishers-guide/app-settings#answerediting) among the statements
+   4. Optional: [pin statements](/publishers-guide/app-settings#questions) to the top
+   5. Optional: [bookmark](/publishers-guide/app-settings#bookmarks) the candidate or party
 
 In addition to them they may use the application menu at any time to access other content or move back to previous steps:
 

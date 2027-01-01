@@ -18,7 +18,7 @@ export type MenuProps<TItem extends MenuItem = MenuItem> = Omit<SvelteHTMLElemen
   /**
    * Where the menu hangs below its button. @default 'start'
    */
-  align?: 'center' | 'start';
+  align?: 'center' | 'end' | 'start';
   /**
    * The button that opens the menu, which must be given all of the snippet's attributes.
    */

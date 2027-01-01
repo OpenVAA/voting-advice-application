@@ -6,7 +6,7 @@
 - `label`: What the menu is for, as its accessible name.
 - `items`: The items, in order, each `{ id, text, icon?, href? }`.
 - `selected`: The `id` of the item in effect, which makes the menu a choice of one with that item checked. Default: `undefined`
-- `align`: Where the menu hangs below its button, `'start'` or `'center'`. Default: `'start'`
+- `align`: Where the menu hangs below its button, `'start'`, `'center'` or `'end'`. Default: `'start'`
 - Any valid attributes of a `<div>` element, given to the element around the button and the menu
 
 ### Snippet Props
@@ -111,7 +111,7 @@
       aria-label={label}
       class={[
         'bg-base-100 text-base-content border-base-300 absolute top-full mt-8 w-max max-w-[min(80vw,calc(100vw-8.5rem))] overflow-hidden rounded-lg border py-4 shadow-xl',
-        align === 'center' ? 'start-1/2 -translate-x-1/2' : 'start-0'
+        { start: 'start-0', center: 'start-1/2 -translate-x-1/2', end: 'end-0' }[align]
       ]}
       onkeydown={handleKeydown}>
       {#each items as item (item.id)}

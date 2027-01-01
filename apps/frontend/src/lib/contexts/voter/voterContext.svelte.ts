@@ -10,6 +10,7 @@ import { MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { untrack } from 'svelte';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
 import { toDistanceMetric } from '#lib/utils/matching/index.ts';
+import { QUESTION_ORDER } from '#lib/utils/questions/index.ts';
 import { page } from '$app/state';
 import { answerSavingState } from './answerSavingState.svelte';
 import { ANSWER_STORE_KEY, answerState } from './answerState.svelte';
@@ -42,6 +43,7 @@ import { sameRefs } from '../utils/sameRefs';
 import type { Id } from '@openvaa/core';
 import type { Answers, AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
 import type { Frozen } from '#lib/utils/freeze.ts';
+import type { QuestionOrder } from '#lib/utils/questions/index.ts';
 import type { AppContext } from '../app';
 import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { AnswerSavingState } from './answerSavingState.svelte';
@@ -80,6 +82,7 @@ export class VoterContextProvider implements VoterContext {
 
   #firstQuestionId = sessionStorageState('voterContext-firstQuestionId', null as Id | null);
   #resultsPreviewOpen = sessionStorageState('voterContext-resultsPreviewOpen', null as boolean | null);
+  #pickedQuestionOrder = $state<QuestionOrder>(QUESTION_ORDER.Category);
 
   // Param-based collection stores (class instances; read via `.value`).
   #electionId = paramState('electionId');
@@ -510,6 +513,7 @@ export class VoterContextProvider implements VoterContext {
     if (numBookmarks && !keepBookmarks) this.#appContext.track('bookmarks_clear', { numBookmarks });
     this.#firstQuestionId.set(null);
     this.#resultsPreviewOpen.set(null);
+    this.#pickedQuestionOrder = QUESTION_ORDER.Category;
   };
 
   ////////////////////////////////////////////////////////////
@@ -602,6 +606,12 @@ export class VoterContextProvider implements VoterContext {
   }
   get resultsPreviewElection() {
     return this.#resultsPreviewElection;
+  }
+  get pickedQuestionOrder() {
+    return this.#pickedQuestionOrder;
+  }
+  set pickedQuestionOrder(v) {
+    this.#pickedQuestionOrder = v;
   }
   get resultsPreviewOpen() {
     return this.#resultsPreviewOpen.current;

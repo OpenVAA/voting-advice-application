@@ -4,7 +4,7 @@
 
 The voter's answers to all opinion questions of an election and an entity type, open for editing below the best matches, which follow each change. It is the content of the drawer that `resultsAnswerEditor` opens over the results. On a wide screen the results are beside it, and the best matches are left out.
 
-The questions can be searched by their text and narrowed to those without an answer, and all answers cleared, after a question.
+The questions can be searched by their text and narrowed to those without an answer, and all answers cleared, after a question. While a search is on, they stand under no headings, so that none it finds is hidden in a folded category.
 
 On a phone the grip drags the drawer down to one question at a time, so that the results show behind it, and from there down to close it. Pressing the grip switches between one question and all.
 
@@ -32,7 +32,7 @@ Accesses `VoterContext`.
 ### Accessibility
 
 - The grip is a button, so nothing depends on dragging.
-- The position among the questions is announced, and so is the message of an empty list. The changes in the ranking are not.
+- The position among the questions is announced, and so is the message of an empty list or the number of questions a search finds. The changes in the ranking are not.
 - When `Previous` or `Next` becomes disabled by its own press, the focus moves to the other.
 
 ### Usage
@@ -51,10 +51,12 @@ if (editor.isAvailable) editor.open();
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { ClearAnswersModal } from '#lib/dynamic-components/clearAnswers/index.ts';
   import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
+  import { listStatus } from '#lib/dynamic-components/entityList/index.ts';
   import { OpinionQuestionList } from '#lib/dynamic-components/opinionQuestions/index.ts';
   import { TopMatches } from '#lib/dynamic-components/resultsPreview/index.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
   import { currentMatch, topMatches } from '#lib/utils/matches.ts';
+  import { categoriesDisplay } from '#lib/utils/questions/index.ts';
   import { textSearch } from '#lib/utils/textSearch.svelte.ts';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
@@ -91,6 +93,14 @@ if (editor.isAvailable) editor.open();
         (!unansweredIds || unansweredIds.includes(question.id) || !isAnswered(question)) &&
         (search.filter?.testValue(question.text) ?? true)
     )
+  );
+  const isSearching = $derived(!!search.filter?.include);
+  const status = $derived.by(() => {
+    if (isSearching) return listStatus({ numItems: questions.length, numShown: listed.length, hasFilters: false, t });
+    return listed.length ? undefined : t('questions.editing.allAnswered');
+  });
+  const categories = $derived(
+    categoriesDisplay({ showCategories: voterCtx.appSettings.questions.showCategoryTags, isSearching })
   );
 
   function isAnswered(question: AnyQuestionVariant): boolean {
@@ -298,6 +308,7 @@ if (editor.isAvailable) editor.open();
           filter={search.filter}
           label={t('questions.editing.search')}
           placeholder={t('entityList.controls.searchPlaceholder')}
+          {status}
           variant="discrete"
           class="min-w-[10rem] flex-1"
           data-testid="answer-editor-search" />
@@ -305,13 +316,9 @@ if (editor.isAvailable) editor.open();
     </div>
   {/if}
 
-  <div role="status">
-    {#if !listed.length}
-      <p class="text-secondary p-md m-0 text-center" data-testid="answer-editor-none-listed">
-        {search.filter?.include ? t('entityList.controls.noSearchResults') : t('questions.editing.allAnswered')}
-      </p>
-    {/if}
-  </div>
+  {#if status && !(isOne && listed.length)}
+    <p class="text-secondary p-md m-0 text-center" data-testid="answer-editor-status">{status}</p>
+  {/if}
   {#if listed.length && isOne}
     {#key current.id}
       <OpinionQuestionList questions={[current]} {answers} {questionWeights} variant="compact" editable />
@@ -343,7 +350,7 @@ if (editor.isAvailable) editor.open();
       {pinnedQuestions}
       variant="compact"
       editable
-      categories={voterCtx.appSettings.questions.showCategoryTags ? 'headings' : 'none'} />
+      {categories} />
   {/if}
 </div>
 

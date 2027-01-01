@@ -7,7 +7,7 @@ A menu that opens below a button: a few actions or links, or a choice of one.
 - `label`: What the menu is for, as its accessible name.
 - `items`: The items, in order, each `{ id, text, icon?, href? }`.
 - `selected`: The `id` of the item in effect, which makes the menu a choice of one with that item checked. Default: `undefined`
-- `align`: Where the menu hangs below its button, `'start'` or `'center'`. Default: `'start'`
+- `align`: Where the menu hangs below its button, `'start'`, `'center'` or `'end'`. Default: `'start'`
 - Any valid attributes of a `<div>` element, given to the element around the button and the menu
 
 ### Snippet Props

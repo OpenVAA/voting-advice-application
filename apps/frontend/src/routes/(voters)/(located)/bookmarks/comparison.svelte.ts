@@ -4,7 +4,7 @@ import { SvelteSet } from 'svelte/reactivity';
 import { getVoterContext } from '#lib/contexts/voter/index.ts';
 import { nominationOrEntityId, unwrapEntity } from '#lib/utils/entities.ts';
 import { toDistanceMetric } from '#lib/utils/matching/index.ts';
-import { orderQuestions, QUESTION_ORDER } from '#lib/utils/questions/index.ts';
+import { QUESTION_ORDER, questionOrdering } from '#lib/utils/questions/index.ts';
 import { compareMaybeWrappedEntities } from '#lib/utils/sorting.ts';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, EntityType } from '@openvaa/data';
@@ -46,16 +46,6 @@ export function createComparison({
   const compared = $derived(comparable.filter((item) => !leftOut.has(nominationOrEntityId(item))));
 
   let pickedOrder = $state<QuestionOrder>(QUESTION_ORDER.Category);
-  const orders = $derived(
-    Object.values(QUESTION_ORDER).filter(
-      (id) =>
-        // One alone differs from no one.
-        (id !== QUESTION_ORDER.Difference || compared.length > 1) &&
-        (id !== QUESTION_ORDER.Weight || questionWeights.enabled)
-    )
-  );
-  const order = $derived(orders.find((id) => id === pickedOrder) ?? QUESTION_ORDER.Category);
-
   const infoQuestions = $derived.by((): Array<AnyQuestionVariant> => {
     const applicable = compared.flatMap((item) => unwrapEntity(item).nomination?.applicableQuestions ?? []);
     return [...new Set(applicable)].filter((question) => question.category.isInfo && !getCustomData(question).hidden);
@@ -70,22 +60,13 @@ export function createComparison({
       entities.some((entity) => question.isAnswered(entity.answers[question.id]))
     );
   });
-  const comparedIds = $derived(compared.map(nominationOrEntityId).join());
-  const questions = $derived.by(() => {
-    const tracked = {
-      questions: opinionQuestions,
-      order,
-      distanceMetric: toDistanceMetric(voterCtx.appSettings.matching.distanceMetric)
-    };
-    void comparedIds;
-    return untrack(() =>
-      orderQuestions({
-        ...tracked,
-        entities: compared.map((item) => unwrapEntity(item).entity),
-        voter: answers,
-        getWeight: questionWeights.getWeight
-      })
-    );
+  const ordering = questionOrdering({
+    picked: () => pickedOrder,
+    questions: () => opinionQuestions,
+    entities: () => compared.map((item) => unwrapEntity(item).entity),
+    voter: () => answers,
+    questionWeights: () => questionWeights,
+    distanceMetric: () => toDistanceMetric(voterCtx.appSettings.matching.distanceMetric)
   });
 
   return {
@@ -100,19 +81,19 @@ export function createComparison({
       return compared;
     },
     get order() {
-      return order;
+      return ordering.order;
     },
     set order(value) {
       pickedOrder = value;
     },
     get orders() {
-      return orders;
+      return ordering.orders;
     },
     get infoQuestions() {
       return infoQuestions;
     },
     get questions() {
-      return questions;
+      return ordering.questions;
     }
   };
 }

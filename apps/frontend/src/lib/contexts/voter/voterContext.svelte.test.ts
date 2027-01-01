@@ -95,6 +95,13 @@ describe('VoterContextProvider', () => {
     expect(track).not.toHaveBeenCalledWith('bookmarks_clear', expect.anything());
   });
 
+  it('returns the order of the opinions to the default when the data is cleared', () => {
+    const ctx = setup();
+    ctx.pickedQuestionOrder = 'distance';
+    ctx.resetVoterData();
+    expect(ctx.pickedQuestionOrder).toBe('category');
+  });
+
   it('removes them with the bookmarks, and tracks how many bookmarks there were', () => {
     const ctx = setup();
     ctx.bookmarks.toggle(nomination);

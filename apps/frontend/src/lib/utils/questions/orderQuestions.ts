@@ -4,7 +4,7 @@ import type { AnyQuestionVariant } from '@openvaa/data';
 import type { DistanceMetric } from '@openvaa/matching';
 
 /**
- * The orders of the questions in a comparison: by category, as given, by how far the entities are from each other or from the voter, or by how much the questions matter to the voter.
+ * The orders of the questions one or more entities are read by: by category, as given, by how far the entities are from each other or from the voter, or by how much the questions matter to the voter.
  */
 export const QUESTION_ORDER = {
   Category: 'category',
@@ -16,8 +16,8 @@ export const QUESTION_ORDER = {
 export type QuestionOrder = (typeof QUESTION_ORDER)[keyof typeof QUESTION_ORDER];
 
 /**
- * Sort the questions of a comparison, across their categories. Questions the order cannot tell apart stay in the order given, and those it says nothing of, such as ones only one side has answered, come last.
- * @param options.entities - The entities compared.
+ * Sort questions across their categories. Questions the order cannot tell apart stay in the order given, and those it says nothing of, such as ones only one side has answered, come last.
+ * @param options.entities - The entities shown.
  * @param options.voter - The voter's answers.
  * @param options.getWeight - Returns how much a question matters to the voter.
  * @param options.distanceMetric - The metric that tells how far two answers are from each other.
@@ -47,4 +47,23 @@ export function orderQuestions({
     case QUESTION_ORDER.Category:
       return [...questions];
   }
+}
+
+/**
+ * How an `OpinionQuestionList` shows the categories. They have headings only in the order by category, because the other orders go across them, and not during a search, because a folded category would hide what it finds.
+ * @param options.order - The order in effect. @default 'category'
+ * @param options.showCategories - Whether the project shows the categories at all.
+ * @param options.isSearching - Whether the questions are being searched. @default false
+ */
+export function categoriesDisplay({
+  order = QUESTION_ORDER.Category,
+  showCategories,
+  isSearching = false
+}: {
+  order?: QuestionOrder;
+  showCategories: boolean;
+  isSearching?: boolean;
+}): 'none' | 'headings' | 'tags' {
+  if (!showCategories) return 'none';
+  return order === QUESTION_ORDER.Category && !isSearching ? 'headings' : 'tags';
 }
