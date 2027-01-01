@@ -2301,9 +2301,7 @@ test.describe("the Admin App's question list", () => {
       })
       .toBe(true);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const lastSection = page
-      .getByTestId(EDITOR_TEST_IDS.form)
-      .getByRole('region', { name: messageOf(MESSAGES, 'editor.sections.scope'), exact: true });
+    const lastSection = page.getByTestId(`${EDITOR_TEST_IDS.panelPrefix}-answers`);
     await expect
       .poll(async () => {
         const [rowBox, sectionBox] = await Promise.all([row.boundingBox(), lastSection.boundingBox()]);
