@@ -10,8 +10,9 @@ last_updated: "2027-01-01"
 # State
 
 - Asked by the operator 2027-01-01 17:17 Helsinki, after spike 057 (steps 1 to 7, tip 868c6b7d5 on `claude/project-thread-jbgoge`).
-- Planned the same day: requirements and roadmap, phases 370 to 379. Nothing built.
-- Open with the operator: which parts of the spike the milestone takes (selection out of the address, server rendering; short ids proposed for later), and where the spike's branch is kept once the build starts from `akita-ship-wip`.
+- Planned the same day: requirements and roadmap, phases 370 to 381. Nothing built.
+- The operator chose on 2027-01-01 (decision card): everything of the spike, short ids included. Phases are 370 to 381.
+- Open with the operator: where the spike's branch is kept once the build starts from `akita-ship-wip`.
 
 ## Agreements with other workstreams
 

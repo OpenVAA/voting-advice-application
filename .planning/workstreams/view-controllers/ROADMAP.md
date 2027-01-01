@@ -1,13 +1,12 @@
 # Roadmap: OpenVAA
 
-This file is the roadmap of the `view-controllers` workstream (thread "Spike central Voter App controller", branch `claude/project-thread-jbgoge`). Phase numbers are shared across the workstreams; **370 to 379 are reserved for this workstream's v2.30**. 350 to 359 belong to `sign-in-protection`, 360 to 369 to `admin-components`.
+This file is the roadmap of the `view-controllers` workstream (thread "Spike central Voter App controller", branch `claude/project-thread-jbgoge`). Phase numbers are shared across the workstreams; **370 to 381 are reserved for this workstream's v2.30**. 350 to 359 belong to `sign-in-protection`, 360 to 369 to `admin-components`.
 
 The model was spiked first: `.planning/spikes/057-voter-view-controller/README.md` (steps 1 to 7). The spike's code is the reference for every phase and is not merged as it is: each phase builds its part on `akita-ship-wip` with the tests, documents and review a phase has.
 
 ## Milestones
 
-- 📋 **v2.30 View Controllers and Commands** — Phases 370-379 (planned 2027-01-01, nothing built)
-- 💤 **Short ids in addresses** (spike 057 steps 4 and 5) — not in v2.30; a milestone of its own, since it needs a migration on every table an address names
+- 📋 **v2.30 View Controllers and Commands** — Phases 370-381 (planned 2027-01-01, nothing built). The operator chose on 2027-01-01 to build everything of the spike, short ids included.
 
 ## Order
 
@@ -23,8 +22,10 @@ The controller comes first in each app, then its Commands: a move is a Command, 
 - [ ] **Phase 375: Voter App Screens from One Table** — one host draws every view from its parts; the question and the results in the same form
 - [ ] **Phase 376: Voter App Commands** — every act of the voter is a Command; the door for a program
 - [ ] **Phase 377: Server Rendering of the Voter Views** — views drawn on the server, forwards answered with a redirect
-- [ ] **Phase 378: Documents and Skills** — the developers' guide, CLAUDE.md, the component skill, the checklist
-- [ ] **Phase 379: Close** — the new browser tests in the canonical suite, one full run, the audit
+- [ ] **Phase 378: Short Ids in the Database** — every row an address names has a short id, unique within its project
+- [ ] **Phase 379: Short Ids in Addresses** — addresses are written with short ids and read back before the route is matched
+- [ ] **Phase 380: Documents and Skills** — the developers' guide, CLAUDE.md, the component skill, the checklist
+- [ ] **Phase 381: Close** — the new browser tests in the canonical suite, one full run, the audit
 
 ## Phase Details
 
@@ -114,16 +115,38 @@ The controller comes first in each app, then its Commands: a move is a Command, 
   3. No other app's page is drawn earlier than before (the nomination editor's finding of the spike).
 **Plans**: written after 375
 
-### Phase 378: Documents and Skills
+### Phase 378: Short Ids in the Database
+**Goal**: Every row an address can name has a short id that is unique within its project, grows only when it must, and catches a typo.
+**Depends on**: nothing in this milestone; its migration takes the next free number when it lands
+**Requirements**: SID-01 to SID-05
+**Success Criteria**:
+  1. Elections, constituencies, question categories, questions, candidates, organizations, alliances, factions and nominations get a short id on insert, from one counter per project; existing rows are filled by the migration.
+  2. The id is written in an alphabet with no vowels and no lookalike characters, at least two characters and one check character; pgTAP holds that a single wrong character and two swapped neighbours are both refused.
+  3. Reading by short id is scoped to the project and follows the row's own read rule: a short id of a row the caller may not read answers as an unknown one.
+  4. The bulk import and the project copy keep or assign short ids as the rule says, and the generated types are current.
+**Plans**: written after 370
+
+### Phase 379: Short Ids in Addresses
+**Goal**: A voter's address is short enough to read aloud and type.
+**Depends on**: 378, 375
+**Requirements**: SID-06 to SID-10
+**Success Criteria**:
+  1. Every address the Voter App writes carries short ids, `nominationId` included; route params stay ids, so no page or load changes.
+  2. A short id is read with each row the app already reads, in single and host mode alike; no request reads a project's whole list.
+  3. A short id typed in capitals or with a lookalike is read; one with a typo shows the not-found view; an old address with an id still works.
+  4. The browser tests take ids from the page, not from the address, and run with short ids on.
+**Plans**: written after 378
+
+### Phase 380: Documents and Skills
 **Goal**: The next person adds a view or a Command without reading this roadmap.
-**Depends on**: 372, 376
+**Depends on**: 372, 376, 379
 **Requirements**: DOCS-01 to DOCS-04
 **Success Criteria**:
-  1. The developers' guide has a page on the view controllers and one on the two apps' Commands; the routing page and the two README files of the route trees are rewritten.
-  2. CLAUDE.md, the `components` skill and the code review checklist name the rule: a view's condition lives in its controller, an act is a Command.
+  1. The developers' guide has a page on the view controllers, one on the two apps' Commands and one on short ids; the routing page and the two README files of the route trees are rewritten.
+  2. CLAUDE.md, the `components` and `database` skills and the code review checklist name the rules: a view's condition lives in its controller, an act is a Command, an address carries short ids.
 **Plans**: written late
 
-### Phase 379: Close
+### Phase 381: Close
 **Goal**: The milestone is proved as a whole.
 **Depends on**: every phase above
 **Requirements**: CLOSE-01 to CLOSE-03

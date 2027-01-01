@@ -72,6 +72,19 @@ Asked by the operator on 2027-01-01 after spike 057: implement the model, take t
 - **VSSR-03** Forwards the server can decide are redirects.
 - **VSSR-04** No other app is drawn earlier than before.
 
+## Short ids
+
+- **SID-01** A short id on every row an address names, unique within its project.
+- **SID-02** One counter per project; the id grows in length only when the shorter ones are used up.
+- **SID-03** A check character refuses a single wrong character and two swapped neighbours.
+- **SID-04** Reading by short id follows the row's own read rule and the project's scope.
+- **SID-05** Import and project copy handle short ids.
+- **SID-06** Addresses are written with short ids by the route builder.
+- **SID-07** Addresses are read back to ids before the route is matched.
+- **SID-08** Short ids arrive with the rows already read; host mode works.
+- **SID-09** Capitals and lookalikes are read; a typo is not found; an id still works.
+- **SID-10** Browser tests run with short ids on.
+
 ## Documents
 
 - **DOCS-01** Developers' guide: the view controllers.
@@ -87,6 +100,5 @@ Asked by the operator on 2027-01-01 after spike 057: implement the model, take t
 
 ## Out of scope
 
-- Short ids in addresses (spike 057 steps 4 and 5): a later milestone.
 - The Admin App's views: its Commands exist; its controller is not asked for.
 - Customised views built from several parts, and the AI chat itself: the port is their ground.
