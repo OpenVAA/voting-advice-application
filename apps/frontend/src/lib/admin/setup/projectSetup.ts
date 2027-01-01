@@ -2,7 +2,8 @@ import { INTERCHANGE_CLEAR_TOKEN, PROJECT_FORMAT, REGISTRATION_MODES, SERVED_ENT
 import { DEFAULT_NOMINATION_SHAPE, isNominableInShape, NOMINATION_SHAPE } from '@openvaa/data';
 import { z } from 'zod';
 import { MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
-import { servedTypesOf } from '#lib/admin/settings/settingsForm.ts';
+import { CONTROLLER_NAME_MAX_LENGTH } from '#lib/admin/settings/settingsFields.ts';
+import { EmailSchema, servedTypesOf } from '#lib/admin/settings/settingsForm.ts';
 import { defaultLocaleFirst } from '#lib/i18n/projectLocales.ts';
 import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
 import type { LocalizedString, RegistrationMode, ServedEntityType } from '@openvaa/app-shared';
@@ -50,9 +51,6 @@ export type SetupLevel = (typeof SETUP_LEVELS)[number];
 /** The most elections the wizard takes. */
 export const MAX_SETUP_ELECTIONS = 20;
 
-/** The longest name of a controller, as the settings take it. */
-export const MAX_CONTROLLER_NAME_LENGTH = 200;
-
 const NameSchema = z.record(z.string(), z.string().max(2000));
 
 const SetupElectionSchema = z.strictObject({
@@ -83,7 +81,7 @@ export const SetupAnswersSchema = z.strictObject({
   ),
   /** What the privacy pages cannot work out from the settings: who the controller is and where to write about personal data. Either can be left empty. */
   privacy: z.strictObject({
-    controllerName: z.string().max(MAX_CONTROLLER_NAME_LENGTH),
+    controllerName: z.string().max(CONTROLLER_NAME_MAX_LENGTH),
     contactEmail: z.string().max(254)
   })
 });
@@ -172,7 +170,7 @@ export function setupErrors(answers: SetupAnswers, { pool, modes }: SetupOptions
       errors.push({ step: 'registration', field: setupField.modes(type), code: 'missing' });
 
   const contactEmail = answers.privacy.contactEmail.trim();
-  if (contactEmail && !z.email().safeParse(contactEmail).success)
+  if (contactEmail && !EmailSchema.safeParse(contactEmail).success)
     errors.push({ step: 'privacy', field: setupField.contactEmail, code: 'invalid' });
   return errors;
 }

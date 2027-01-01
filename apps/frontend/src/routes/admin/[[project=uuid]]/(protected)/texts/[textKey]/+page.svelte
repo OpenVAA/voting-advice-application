@@ -82,8 +82,7 @@ One text of the apps, reworded in every language of the project. A text that the
       <Button
         type="button"
         icon="trash"
-        iconPos="left"
-        class="w-auto self-start"
+        class="self-start"
         text={t('adminApp.texts.unused.remove')}
         onclick={() => removeDialog?.openModal()}
         data-testid="admin-text-remove" />

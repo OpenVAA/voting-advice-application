@@ -22,12 +22,17 @@
 -- - private.edge_function_request() - queue one request to an Edge Function
 -- - private.storage_object_delete() - ask the Storage API to delete one object
 -- - delete_storage_object() - delete one whitelisted object via the Storage API (pg_net)
+-- - private.upload_slots, request_upload_slot() and private.upload_slot_open() - the paths an entity's own editor may upload to
+-- - referenced_storage_fields() - the object paths a row references, each with the field that names it
 -- - referenced_storage_paths() - the object paths a row still references
 -- - cleanup_entity_storage_files() - AFTER DELETE trigger for entity tables
 -- - private.delete_files_of_deleted_projects() - delete every object left in the folder of a project that is gone
 -- - cleanup_project_storage_files() - AFTER DELETE trigger for projects
 -- - cleanup_old_image_file() - BEFORE UPDATE trigger for image columns
 -- - cleanup_old_answer_files() - BEFORE UPDATE trigger for photos stored in answers
+-- - private.enforce_upload_limits() - the trigger on storage.objects that holds every upload to its limit and its types
+-- - private.validate_upload_slot_field() - the trigger on the entity tables that keeps a slot's file in the field it was uploaded for
+-- - private.validate_question_upload_limit() - the trigger on questions that refuses an upload limit an image question cannot have
 -- - RLS policies on storage.objects for the public-assets and private-assets buckets
 --------------------------------------------------------------------------------
 -- pg_net extension (async HTTP from triggers)
@@ -404,7 +409,6 @@ CREATE TABLE private.upload_slots (
   path text PRIMARY KEY,
   user_id uuid NOT NULL,
   project_id uuid NOT NULL REFERENCES public.projects (id) ON DELETE CASCADE,
-  entity_table text NOT NULL,
   entity_id uuid NOT NULL,
   field text NOT NULL,
   max_bytes bigint NOT NULL CHECK (max_bytes > 0),
@@ -412,7 +416,9 @@ CREATE TABLE private.upload_slots (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX upload_slots_entity_field_idx ON private.upload_slots (entity_id, field);
+CREATE INDEX idx_upload_slots_entity_field ON private.upload_slots (entity_id, field);
+
+CREATE INDEX idx_upload_slots_project_id ON private.upload_slots (project_id);
 
 ALTER TABLE private.upload_slots ENABLE ROW LEVEL SECURITY;
 
@@ -427,9 +433,9 @@ FROM
 --
 -- Answers `{"path": ..., "maxBytes": ...}`: the object path in `public-assets` the caller may upload one image to within ten minutes, and the most bytes it may hold. The path follows the upload convention, `<project>/<table>/<entity>/<uuid>.<ext>`, so the cleanup triggers treat the object like any other.
 --
--- The limit is the field's. The entity's own image (`p_field` = `image`) takes 20 MiB. An answer (`p_field` = the id of an `image` question of the entity's project) takes that question's `settings.maxUploadBytes`, a whole number of bytes from 1 to 524288000 (the bucket's own limit), and 20 MiB when the question sets none or sets something else.
+-- The limit is the field's. The entity's own image (`p_field` = `image`) takes 20 MiB, which is also the most a bucket takes. An answer (`p_field` = the id of an `image` question of the entity's project) takes that question's `custom_data.maxUploadBytes`, a whole number of bytes from 1 to 20971520, and 20 MiB when the question sets none or holds something else; private.validate_question_upload_limit below refuses a question another value.
 --
--- One file per field. A slot issued earlier for the same entity and field is removed, and the object stored under it is deleted unless the entity's row names it, so an editor who uploads again and again keeps one stored file per field beside the one the row names.
+-- One file per field. A slot issued earlier for the same entity and field is removed with the object stored under it, unless the entity's row names its path: that slot's row stays, so that private.validate_upload_slot_field still knows which field the stored file belongs to. An editor who uploads again and again so keeps one stored file per field beside the one the row names.
 --
 -- The caller must hold the entity-scope or the project-scope write that storage_path_can answers. An entity's editor is so refused in a locked project, in a project that is not active and for an entity of another editor. An administrator needs no slot, since the project-scope storage policies admit their uploads, but is issued one when acting through the entity's own editor, and is then held to the field's limit.
 --
@@ -484,7 +490,7 @@ BEGIN
   END IF;
 
   IF p_field IS DISTINCT FROM 'image' THEN
-    SELECT q.settings -> 'maxUploadBytes'
+    SELECT q.custom_data -> 'maxUploadBytes'
     INTO STRICT v_setting
     FROM public.questions q
     WHERE q.id::text = p_field
@@ -492,8 +498,8 @@ BEGIN
       AND q.type = 'image';
 
     IF jsonb_typeof(v_setting) = 'number'
-      AND (v_setting #>> '{}') ~ '^[0-9]{1,9}$'
-      AND (v_setting #>> '{}')::bigint BETWEEN 1 AND 524288000
+      AND (v_setting #>> '{}') ~ '^[0-9]{1,8}$'
+      AND (v_setting #>> '{}')::bigint BETWEEN 1 AND 20971520
     THEN
       v_max := (v_setting #>> '{}')::bigint;
     END IF;
@@ -503,17 +509,16 @@ BEGIN
     DELETE FROM private.upload_slots s
     WHERE s.entity_id = p_entity_id
       AND s.field = p_field
+      AND NOT (s.path = ANY (public.referenced_storage_paths(v_row)))
     RETURNING s.path
   LOOP
-    IF NOT (v_old.path = ANY (public.referenced_storage_paths(v_row))) THEN
-      PERFORM public.delete_storage_object('public-assets', v_old.path);
-    END IF;
+    PERFORM public.delete_storage_object('public-assets', v_old.path);
   END LOOP;
 
   v_path := v_project::text || '/' || v_table || '/' || p_entity_id::text || '/' || gen_random_uuid()::text || '.' || p_extension;
 
-  INSERT INTO private.upload_slots (path, user_id, project_id, entity_table, entity_id, field, max_bytes, expires_at)
-  VALUES (v_path, v_user, v_project, v_table, p_entity_id, p_field, v_max, now() + interval '10 minutes');
+  INSERT INTO private.upload_slots (path, user_id, project_id, entity_id, field, max_bytes, expires_at)
+  VALUES (v_path, v_user, v_project, p_entity_id, p_field, v_max, now() + interval '10 minutes');
 
   RETURN jsonb_build_object('path', v_path, 'maxBytes', v_max);
 EXCEPTION
@@ -1116,29 +1121,37 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- referenced_storage_paths: every object path a row still references
+-- referenced_storage_fields: every object path a row names, with the field that names it
 --
--- The distinct non-empty strings among the row's `image.path` and `image.pathDark` and, for every entry of its `answers` object whose `value` is an object, that value's `path` and `pathDark`; an empty array when there are none. The cleanup triggers never delete a path this returns for the NEW row, which is what keeps a swap of `path` and `pathDark`, an `alt`-only edit or a photo moved into an answer from destroying a file still in use.
+-- One row for each of the row's `image.path` and `image.pathDark`, with the field `image`, and, for every entry of its `answers` object whose `value` is an object, one for each of that value's `path` and `pathDark`, with the entry's key, a question's id, as the field. A path that is absent comes back as NULL. It is the one walk over a row's stored files: referenced_storage_paths below collects its paths, and private.validate_upload_slot_field asks which field names each.
 --
 -- It reads the row as jsonb so one helper serves every table: the image trigger is attached to ten tables and only `candidates` and `organizations` carry an `answers` column, and a missing key reads as no reference.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.referenced_storage_fields (p_row jsonb) RETURNS TABLE (field text, path text) LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT 'image', p_row -> 'image' ->> k.key
+  FROM (VALUES ('path'), ('pathDark')) AS k (key)
+  UNION ALL
+  SELECT a.key, a.value -> 'value' ->> k.key
+  FROM jsonb_each(CASE WHEN jsonb_typeof(p_row -> 'answers') = 'object' THEN p_row -> 'answers' ELSE '{}'::jsonb END) AS a
+  CROSS JOIN (VALUES ('path'), ('pathDark')) AS k (key)
+  WHERE jsonb_typeof(a.value -> 'value') = 'object';
+$$;
+
+--------------------------------------------------------------------------------
+-- referenced_storage_paths: every object path a row still references
+--
+-- The distinct non-empty paths of referenced_storage_fields; an empty array when there are none. The cleanup triggers never delete a path this returns for the NEW row, which is what keeps a swap of `path` and `pathDark`, an `alt`-only edit or a photo moved into an answer from destroying a file still in use.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.referenced_storage_paths (p_row jsonb) RETURNS text[] LANGUAGE sql IMMUTABLE
 SET
   search_path = '' AS $$
-  SELECT coalesce(array_agg(DISTINCT refs.p) FILTER (WHERE refs.p IS NOT NULL AND refs.p <> ''), ARRAY[]::text[])
-  FROM (
-    SELECT p_row -> 'image' ->> 'path' AS p
-    UNION ALL
-    SELECT p_row -> 'image' ->> 'pathDark'
-    UNION ALL
-    SELECT a.value -> 'value' ->> k.key
-    FROM jsonb_each(CASE WHEN jsonb_typeof(p_row -> 'answers') = 'object' THEN p_row -> 'answers' ELSE '{}'::jsonb END) AS a
-    CROSS JOIN (VALUES ('path'), ('pathDark')) AS k (key)
-    WHERE jsonb_typeof(a.value -> 'value') = 'object'
-  ) AS refs (p);
+  SELECT coalesce(array_agg(DISTINCT f.path) FILTER (WHERE f.path IS NOT NULL AND f.path <> ''), ARRAY[]::text[])
+  FROM public.referenced_storage_fields(p_row) f;
 $$;
 
--- Only the SECURITY DEFINER cleanup triggers call these two; the owner keeps EXECUTE.
+-- Only the SECURITY DEFINER functions of this file call these three; the owner keeps EXECUTE.
 REVOKE
 EXECUTE ON FUNCTION public.delete_storage_object (text, text)
 FROM
@@ -1147,7 +1160,8 @@ FROM
   authenticated;
 
 REVOKE
-EXECUTE ON FUNCTION public.referenced_storage_paths (jsonb)
+EXECUTE ON FUNCTION public.referenced_storage_fields (jsonb),
+public.referenced_storage_paths (jsonb)
 FROM
   PUBLIC,
   anon,
@@ -1488,13 +1502,13 @@ FROM
 -- Upload limits: the limits on a stored object and on where a row names it
 -- =====================================================================
 --------------------------------------------------------------------------------
--- private.enforce_upload_slot: BEFORE INSERT OR UPDATE trigger on storage.objects
+-- private.enforce_upload_limits: BEFORE INSERT OR UPDATE trigger on storage.objects
 --
 -- Refuses an object of the two buckets that is larger than its limit or of a type that is not allowed. Storage writes the row as its own role, past the row-level policies: first with the declared `contentLength` and `mimetype`, then with the stored `size`. Each write is judged by the larger figure it carries, so an upload is refused before its bytes are kept wherever Storage declares the length first. The type is the one the uploader declares, without its parameters.
 --
--- At a slot's path the limit is the slot's and the type one of the five raster image types. At every other path, an administrator's upload or the service role's, the type decides the limit: a raster image 20 MiB, an SVG image 1 MiB, a WOFF2 font 2 MiB, WebVTT captions 1 MiB, a PDF 50 MiB, an MP4 or WebM video 500 MiB, and any other type is refused. There a row is judged only when the write sets or changes its metadata, so an object stored earlier can still be moved or read.
+-- At a slot's path the limit is the slot's and the type one of the five raster image types. At every other path, an administrator's upload or the service role's, the type decides the limit: a raster image, a PDF and an MP4 or WebM video 20 MiB, which is the most a bucket takes, an SVG image 1 MiB, a WOFF2 font 2 MiB, WebVTT captions 1 MiB, and any other type is refused. There a row is judged only when the write sets or changes its metadata, so an object stored earlier can still be moved or read.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.enforce_upload_slot () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.enforce_upload_limits () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
@@ -1515,12 +1529,10 @@ BEGIN
       RETURN NEW;
     END IF;
     v_max := CASE
-      WHEN v_raster THEN 20971520
+      WHEN v_raster OR v_type IN ('application/pdf', 'video/mp4', 'video/webm') THEN 20971520
       WHEN v_type = 'image/svg+xml' THEN 1048576
       WHEN v_type = 'font/woff2' THEN 2097152
       WHEN v_type = 'text/vtt' THEN 1048576
-      WHEN v_type = 'application/pdf' THEN 52428800
-      WHEN v_type IN ('video/mp4', 'video/webm') THEN 524288000
     END;
   END IF;
 
@@ -1537,38 +1549,30 @@ END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION private.enforce_upload_slot ()
+EXECUTE ON FUNCTION private.enforce_upload_limits ()
 FROM
   PUBLIC,
   anon,
   authenticated;
 
-CREATE TRIGGER enforce_upload_slot
+CREATE TRIGGER enforce_upload_limits
 BEFORE INSERT OR UPDATE ON storage.objects FOR EACH ROW
-EXECUTE FUNCTION private.enforce_upload_slot ();
+EXECUTE FUNCTION private.enforce_upload_limits ();
 
 --------------------------------------------------------------------------------
--- private.check_upload_slot_field: BEFORE INSERT OR UPDATE trigger on the entity tables
+-- private.validate_upload_slot_field: BEFORE INSERT OR UPDATE trigger on the entity tables
 --
--- Refuses a row that names a slot's path anywhere but in the field the slot was issued for: the image of the slot's entity for an `image` slot, that entity's answer to the slot's question otherwise. Without it a file stored under one question's larger limit could be named as the image. A path with no slot is not judged.
+-- Refuses a row that names a slot's path anywhere but in the field the slot was issued for: the image of the slot's entity for an `image` slot, that entity's answer to the slot's question otherwise. Without it a file stored under one field's limit could be named in another. A path with no slot is not judged.
+--
+-- It fires on an insert and on an update that names `image` or, where the table has the column, `answers`: no other column holds a path.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.check_upload_slot_field () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.validate_upload_slot_field () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
-DECLARE
-  v_row jsonb := to_jsonb(NEW);
 BEGIN
   IF EXISTS (
     SELECT 1
-    FROM (
-      SELECT 'image' AS field, p.path
-      FROM unnest(ARRAY[v_row -> 'image' ->> 'path', v_row -> 'image' ->> 'pathDark']) AS p (path)
-      UNION ALL
-      SELECT a.key, p.path
-      FROM jsonb_each(CASE WHEN jsonb_typeof(v_row -> 'answers') = 'object' THEN v_row -> 'answers' ELSE '{}'::jsonb END) AS a (key, value),
-        LATERAL unnest(ARRAY[a.value -> 'value' ->> 'path', a.value -> 'value' ->> 'pathDark']) AS p (path)
-      WHERE jsonb_typeof(a.value) = 'object' AND jsonb_typeof(a.value -> 'value') = 'object'
-    ) AS named
+    FROM public.referenced_storage_fields(to_jsonb(NEW)) AS named
     JOIN private.upload_slots s ON s.path = named.path
     WHERE s.entity_id <> NEW.id OR s.field <> named.field
   ) THEN
@@ -1580,24 +1584,69 @@ END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION private.check_upload_slot_field ()
+EXECUTE ON FUNCTION private.validate_upload_slot_field ()
 FROM
   PUBLIC,
   anon,
   authenticated;
 
-CREATE TRIGGER check_upload_slot_field
-BEFORE INSERT OR UPDATE ON public.candidates FOR EACH ROW
-EXECUTE FUNCTION private.check_upload_slot_field ();
+CREATE TRIGGER validate_upload_slot_field
+BEFORE INSERT OR UPDATE OF image,
+answers ON public.candidates FOR EACH ROW
+EXECUTE FUNCTION private.validate_upload_slot_field ();
 
-CREATE TRIGGER check_upload_slot_field
-BEFORE INSERT OR UPDATE ON public.organizations FOR EACH ROW
-EXECUTE FUNCTION private.check_upload_slot_field ();
+CREATE TRIGGER validate_upload_slot_field
+BEFORE INSERT OR UPDATE OF image,
+answers ON public.organizations FOR EACH ROW
+EXECUTE FUNCTION private.validate_upload_slot_field ();
 
-CREATE TRIGGER check_upload_slot_field
-BEFORE INSERT OR UPDATE ON public.factions FOR EACH ROW
-EXECUTE FUNCTION private.check_upload_slot_field ();
+CREATE TRIGGER validate_upload_slot_field
+BEFORE INSERT OR UPDATE OF image ON public.factions FOR EACH ROW
+EXECUTE FUNCTION private.validate_upload_slot_field ();
 
-CREATE TRIGGER check_upload_slot_field
-BEFORE INSERT OR UPDATE ON public.alliances FOR EACH ROW
-EXECUTE FUNCTION private.check_upload_slot_field ();
+CREATE TRIGGER validate_upload_slot_field
+BEFORE INSERT OR UPDATE OF image ON public.alliances FOR EACH ROW
+EXECUTE FUNCTION private.validate_upload_slot_field ();
+
+--------------------------------------------------------------------------------
+-- private.validate_question_upload_limit: BEFORE INSERT OR UPDATE trigger on public.questions
+--
+-- An image question may lower the most bytes of an upload to its answers in `custom_data.maxUploadBytes`. The value is absent, null or a whole number from 1 to 20971520, the most a bucket takes; any other is refused with 22023, for every writer. It is judged on an insert and when the type or the value changes, so a question stored with another value stays editable until that value is edited. public.request_upload_slot reads it.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.validate_question_upload_limit () RETURNS TRIGGER LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+DECLARE
+  v_limit jsonb := NEW.custom_data -> 'maxUploadBytes';
+BEGIN
+  IF NEW.type <> 'image' OR v_limit IS NULL OR v_limit = 'null'::jsonb THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND OLD.type = NEW.type AND OLD.custom_data -> 'maxUploadBytes' IS NOT DISTINCT FROM v_limit THEN
+    RETURN NEW;
+  END IF;
+
+  IF jsonb_typeof(v_limit) <> 'number' OR (v_limit #>> '{}') !~ '^[0-9]{1,8}$' THEN
+    RAISE EXCEPTION 'An image question''s maxUploadBytes must be a whole number of bytes from 1 to 20971520' USING ERRCODE = '22023';
+  END IF;
+
+  IF (v_limit #>> '{}')::bigint NOT BETWEEN 1 AND 20971520 THEN
+    RAISE EXCEPTION 'An image question''s maxUploadBytes must be a whole number of bytes from 1 to 20971520' USING ERRCODE = '22023';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.validate_question_upload_limit ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+CREATE TRIGGER validate_question_upload_limit
+BEFORE INSERT OR UPDATE OF custom_data,
+type ON public.questions FOR EACH ROW
+EXECUTE FUNCTION private.validate_question_upload_limit ();

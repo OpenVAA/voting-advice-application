@@ -15,6 +15,10 @@ export type ScoreGaugeProps = Omit<SvelteHTMLElements['div'], 'color'> & {
    */
   label: string;
   /**
+   * Whether to show the label. Hidden, it still names the gauge. @default true
+   */
+  showLabel?: boolean;
+  /**
    * The format of the gauge. @default 'radial'
    */
   variant?: 'linear' | 'radial';

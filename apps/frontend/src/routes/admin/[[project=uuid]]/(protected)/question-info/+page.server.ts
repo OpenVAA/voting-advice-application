@@ -1,5 +1,4 @@
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { getLocale } from '#lib/paraglide/runtime.js';
 import { readAiDrafts } from '#lib/server/admin/features/aiDrafts.ts';
 import { requireFeaturePage } from '#lib/server/admin/requireFeature.ts';
 
@@ -9,8 +8,6 @@ import { requireFeaturePage } from '#lib/server/admin/requireFeature.ts';
 export async function load({ fetch, locals, parent }) {
   const admitted = await requireFeaturePage({ fetch, locals, parent }, 'llm');
   return {
-    drafts: admitted
-      ? await readAiDrafts(createAdminWriter({ fetch, locals }), getLocale(), ['infoSections', 'terms'])
-      : []
+    drafts: admitted ? await readAiDrafts(createAdminWriter({ fetch, locals }), ['infoSections', 'terms']) : []
   };
 }

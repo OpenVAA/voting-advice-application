@@ -165,7 +165,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
     return new SupabaseAdminWriter({ fetch, client, projectId });
   }
 
-  async function createProject(name: string): Promise<string> {
+  async function createProject(name: string, locales: Array<string> = LOCALES): Promise<string> {
     const { data: home } = await service.from('projects').select('account_id').eq('id', DEFAULT_PROJECT_ID).single();
     const { data, error } = await service
       .from('projects')
@@ -173,7 +173,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
         account_id: home!.account_id,
         name: `${name} ${RUN_ID}`,
         default_locale: 'en',
-        locales: LOCALES,
+        locales,
         open_for_voters: true
       })
       .select('id')
@@ -276,7 +276,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
     B = await createProject('Transfer B');
     C = await createProject('Transfer C');
     D = await createProject('Transfer D');
-    withoutFinnish = await createProject('Transfer drafts from');
+    withoutFinnish = await createProject('Transfer drafts from', ['en']);
     withFinnish = await createProject('Transfer drafts to');
     client = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, { auth });
     const { error: signInError } = await client.auth.signInWithPassword({ email, password: PASSWORD });

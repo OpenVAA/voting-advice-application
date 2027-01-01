@@ -331,6 +331,8 @@
         "longText": "Réponse longue",
         "longTextHint": "Afficher une zone de plusieurs lignes pour la réponse.",
         "maxlength": "Longueur maximale (caractères)",
+        "maxUploadBytes": "Taille maximale du fichier (octets)",
+        "maxUploadBytesHint": "Un nombre entier de 1048576 (1 Mo) à 20971520 (20 Mo). Laissez vide pour accepter les fichiers jusqu’à 20 Mo.",
         "min": "Valeur minimale",
         "max": "Valeur maximale",
         "rangeHint": "Définissez les deux pour utiliser la question dans la correspondance.",

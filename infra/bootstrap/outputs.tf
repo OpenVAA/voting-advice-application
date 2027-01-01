@@ -15,12 +15,12 @@ output "budget_name" {
   value       = module.budget.budget_name
 }
 
-output "audit_logging" {
-  description = "The account's log bucket, the value a deployment's AWS root takes as log_bucket, its trail and the role of the log copy job; null without var.audit_logging, and the role null without log_copy_subjects."
-  value = var.audit_logging == null ? null : {
-    bucket_name       = module.audit_logging[0].bucket_name
-    trail_arn         = module.audit_logging[0].trail_arn
-    log_copy_role_arn = module.audit_logging[0].log_copy_role_arn
+output "account_logs" {
+  description = "The account's log bucket, the value a deployment's AWS root takes as log_bucket, its trail and the role of the log copy job; null without var.account_logs, and the role null without log_copy_subjects."
+  value = var.account_logs == null ? null : {
+    bucket_name       = module.account_logs[0].bucket_name
+    trail_arn         = module.account_logs[0].trail_arn
+    log_copy_role_arn = module.account_logs[0].log_copy_role_arn
   }
 }
 

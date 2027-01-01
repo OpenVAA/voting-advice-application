@@ -1,4 +1,4 @@
-import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { SetPasswordResult } from '#lib/api/base/dataWriter.type.ts';
 import type { LogoutButtonProps } from '#lib/dynamic-components/logoutButton/index.ts';
 
 export type SetPasswordGateProps = {
@@ -9,7 +9,7 @@ export type SetPasswordGateProps = {
   /**
    * The app's own store of a new password for the signed-in account.
    */
-  setPassword: (opts: { password: string }) => Promise<DataApiActionResult>;
+  setPassword: (opts: { password: string }) => Promise<SetPasswordResult>;
   /**
    * The app's own sign-out, as the shared `LogoutButton` takes it. A rejection is logged and the view stays.
    */

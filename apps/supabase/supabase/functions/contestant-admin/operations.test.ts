@@ -518,7 +518,7 @@ describe('send-link and copy-link', () => {
     const link = new URL(mails[0].text.split('\n').find((line) => line.startsWith('https://'))!);
     expect(link.pathname).toBe('/da/auth/confirm');
     expect(link.searchParams.get('type')).toBe('recovery');
-    expect(link.searchParams.get('token_hash')).toBe(TOKEN);
+    expect(new URLSearchParams(link.hash.slice(1)).get('token_hash')).toBe(TOKEN);
     expect(link.searchParams.has('next')).toBe(false);
   });
 
@@ -576,7 +576,7 @@ describe('send-link and copy-link', () => {
     const answer = await runContestantAdminOperation(linkRequest({ operation: 'copy-link' }), ACTOR, deps);
     expect(answer).toMatchObject({ ok: true, result: { mail: 'recovery' } });
     const { link } = (answer as { result: { link: string } }).result;
-    expect(new URL(link).searchParams.get('token_hash')).toBe(TOKEN);
+    expect(new URLSearchParams(new URL(link).hash.slice(1)).get('token_hash')).toBe(TOKEN);
     expect(rpcArgs(calls, 'admin_link_request')?.p_kind).toBe('copy');
     expect(rpcArgs(calls, 'admin_audit_record')).toStrictEqual({
       p_project_id: PROJECT,
@@ -789,7 +789,7 @@ describe('the origin every link starts with', () => {
       'redirectAdmitted',
       `${origin}/fi/auth/confirm`
     ]);
-    expect(sent.mails[0].text).toContain(`${origin}/fi/auth/confirm?token_hash=${TOKEN}&type=recovery`);
+    expect(sent.mails[0].text).toContain(`${origin}/fi/auth/confirm?type=recovery#token_hash=${TOKEN}`);
 
     const copied = fake(options);
     const answer = await runContestantAdminOperation(linkRequest({ operation: 'copy-link' }), ACTOR, copied.deps);

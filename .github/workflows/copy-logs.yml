@@ -3,7 +3,7 @@ name: "Copy Supabase logs"
 # Copies the previous UTC day of the deployment's hosted Supabase logs into the deployment's log bucket, once a day,
 # because the platform keeps them for a few days only. infra/scripts/copy-supabase-logs.mjs reads them through the
 # Management API and writes hourly files; this workflow uploads them under supabase/ in the bucket of
-# infra/modules/audit-logging, with the role that module makes for it.
+# infra/modules/account-logs, with the role that module makes for it.
 #
 # The job runs only in a repository that sets the variable LOG_COPY_ROLE_ARN, so a repository with no log bucket
 # skips it. It reads:

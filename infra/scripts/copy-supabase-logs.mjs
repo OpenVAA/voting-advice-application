@@ -12,7 +12,6 @@
  * Environment:
  *
  * - `SUPABASE_ACCESS_TOKEN`: the Management API access token, sent as a bearer token and never printed.
- * - `COPY_LOGS_API_URL`: test seam: the base address of the Management API (default https://api.supabase.com).
  *
  * Usage:
  *
@@ -59,21 +58,89 @@ const COLUMNS = ['id', 'timestamp', 'event_message', 'log_attributes'];
 const REQUEST_INTERVAL_MS = 2100;
 
 /**
- * Read one window of one table, splitting it while it comes back full.
- * @param query - Reads one window: resolves to the rows the API returned.
- * @param start - Start of the window, in milliseconds.
- * @param end - End of the window, in milliseconds.
- * @param limit - The most rows one request returns.
- * @returns The rows of the window and the number of one-second windows that were still full.
+ * Run the script.
+ * @param argv - The arguments after the script's name.
+ * @param env - The environment.
+ * @param deps - Test seams: the fetch, the clock and the wait between requests.
+ * @returns The exit code.
  */
-export async function readWindow(query, start, end, limit) {
-  const rows = await query(start, end);
-  if (rows.length < limit) return { rows, truncated: 0 };
-  if (end - start <= MIN_WINDOW_MS) return { rows, truncated: 1 };
-  const middle = start + Math.floor((end - start) / 2);
-  const first = await readWindow(query, start, middle, limit);
-  const second = await readWindow(query, middle, end, limit);
-  return { rows: [...first.rows, ...second.rows], truncated: first.truncated + second.truncated };
+export async function main(argv, env, deps = {}) {
+  const fetchFn = deps.fetchFn ?? fetch;
+  const now = deps.now ?? Date.now;
+  const options = { tables: [], limit: 1000, dryRun: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--dry-run') options.dryRun = true;
+    else if (['--ref', '--out', '--date', '--table', '--limit'].includes(arg)) {
+      const value = argv[++i];
+      if (value === undefined) return usage(`${arg} needs a value`);
+      if (arg === '--table') options.tables.push(value);
+      else options[arg.slice(2)] = value;
+    } else return usage(`unknown argument ${arg}`);
+  }
+  if (!/^[a-z]{20}$/.test(options.ref ?? '')) return usage('--ref must be a project ref of 20 lower-case letters');
+  if (options.tables.some((table) => !/^[a-z_]+$/.test(table)))
+    return usage('--table takes lower-case letters and underscores');
+  const limit = Number(options.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 10000)
+    return usage('--limit must be a whole number from 1 to 10000');
+  if (options.dryRun === Boolean(options.out)) return usage('give either --out or --dry-run');
+  const token = env.SUPABASE_ACCESS_TOKEN;
+  if (!token) return usage('SUPABASE_ACCESS_TOKEN is not set');
+
+  let dayStart;
+  if (options.date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(options.date) || Number.isNaN(Date.parse(`${options.date}T00:00:00Z`)))
+      return usage('--date must be YYYY-MM-DD');
+    dayStart = Date.parse(`${options.date}T00:00:00Z`);
+  } else {
+    dayStart = Math.floor(now() / (24 * HOUR_MS)) * 24 * HOUR_MS - 24 * HOUR_MS;
+  }
+  const day = new Date(dayStart).toISOString().slice(0, 10);
+
+  let last = 0;
+  const wait =
+    deps.wait ??
+    (async () => {
+      const due = last + REQUEST_INTERVAL_MS - Date.now();
+      if (due > 0) await new Promise((resolve) => setTimeout(resolve, due));
+      last = Date.now();
+    });
+
+  let failed = false;
+  for (const table of options.tables.length ? options.tables : DEFAULT_TABLES) {
+    const query = windowQuery({
+      apiUrl: 'https://api.supabase.com',
+      ref: options.ref,
+      token,
+      table,
+      limit,
+      fetchFn,
+      wait
+    });
+    try {
+      if (options.dryRun) {
+        const rows = await query(now() - HOUR_MS, now());
+        console.info(`${table} rows ${rows.length} fields ${Object.keys(rows[0] ?? {}).join(',') || '-'}`);
+      } else {
+        const counts = await copyDay({ query, dayStart, limit, dir: path.join(options.out, options.ref, table, day) });
+        console.info(`${table} rows ${counts.rows} files ${counts.files} truncated ${counts.truncated}`);
+        if (counts.truncated) failed = true;
+      }
+    } catch (e) {
+      failed = true;
+      console.info(`${table} could not be read: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  return failed ? 1 : 0;
+}
+
+function usage(message) {
+  console.error(`copy-supabase-logs.mjs: ${message}`);
+  console.error(
+    'usage: copy-supabase-logs.mjs --ref <ref> (--out <dir> [--date <YYYY-MM-DD>] | --dry-run) [--table <name>]... [--limit <n>]'
+  );
+  return 2;
 }
 
 /**
@@ -139,90 +206,22 @@ export async function copyDay({ query, dayStart, limit, dir }) {
   return counts;
 }
 
-function usage(message) {
-  console.error(`copy-supabase-logs.mjs: ${message}`);
-  console.error(
-    'usage: copy-supabase-logs.mjs --ref <ref> (--out <dir> [--date <YYYY-MM-DD>] | --dry-run) [--table <name>]... [--limit <n>]'
-  );
-  return 2;
-}
-
 /**
- * Run the script.
- * @param argv - The arguments after the script's name.
- * @param env - The environment.
- * @param deps - Test seams: the fetch, the clock and the wait between requests.
- * @returns The exit code.
+ * Read one window of one table, splitting it while it comes back full.
+ * @param query - Reads one window: resolves to the rows the API returned.
+ * @param start - Start of the window, in milliseconds.
+ * @param end - End of the window, in milliseconds.
+ * @param limit - The most rows one request returns.
+ * @returns The rows of the window and the number of one-second windows that were still full.
  */
-export async function main(argv, env, deps = {}) {
-  const fetchFn = deps.fetchFn ?? fetch;
-  const now = deps.now ?? Date.now;
-  const options = { tables: [], limit: 1000, dryRun: false };
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === '--dry-run') options.dryRun = true;
-    else if (['--ref', '--out', '--date', '--table', '--limit'].includes(arg)) {
-      const value = argv[++i];
-      if (value === undefined) return usage(`${arg} needs a value`);
-      if (arg === '--table') options.tables.push(value);
-      else options[arg.slice(2)] = value;
-    } else return usage(`unknown argument ${arg}`);
-  }
-  if (!/^[a-z]{20}$/.test(options.ref ?? '')) return usage('--ref must be a project ref of 20 lower-case letters');
-  if (options.tables.some((table) => !/^[a-z_]+$/.test(table)))
-    return usage('--table takes lower-case letters and underscores');
-  const limit = Number(options.limit);
-  if (!Number.isInteger(limit) || limit < 1 || limit > 10000)
-    return usage('--limit must be a whole number from 1 to 10000');
-  if (options.dryRun === Boolean(options.out)) return usage('give either --out or --dry-run');
-  const token = env.SUPABASE_ACCESS_TOKEN;
-  if (!token) return usage('SUPABASE_ACCESS_TOKEN is not set');
-
-  let dayStart;
-  if (options.date) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(options.date) || Number.isNaN(Date.parse(`${options.date}T00:00:00Z`)))
-      return usage('--date must be YYYY-MM-DD');
-    dayStart = Date.parse(`${options.date}T00:00:00Z`);
-  } else {
-    dayStart = Math.floor(now() / (24 * HOUR_MS)) * 24 * HOUR_MS - 24 * HOUR_MS;
-  }
-  const day = new Date(dayStart).toISOString().slice(0, 10);
-
-  let last = 0;
-  const wait =
-    deps.wait ??
-    (async () => {
-      const due = last + REQUEST_INTERVAL_MS - Date.now();
-      if (due > 0) await new Promise((resolve) => setTimeout(resolve, due));
-      last = Date.now();
-    });
-
-  let failed = false;
-  for (const table of options.tables.length ? options.tables : DEFAULT_TABLES) {
-    const query = windowQuery({
-      apiUrl: env.COPY_LOGS_API_URL ?? 'https://api.supabase.com',
-      ref: options.ref,
-      token,
-      table,
-      limit,
-      fetchFn,
-      wait
-    });
-    try {
-      if (options.dryRun) {
-        const rows = await query(now() - HOUR_MS, now());
-        console.info(`${table} rows ${rows.length} fields ${Object.keys(rows[0] ?? {}).join(',') || '-'}`);
-      } else {
-        const counts = await copyDay({ query, dayStart, limit, dir: path.join(options.out, options.ref, table, day) });
-        console.info(`${table} rows ${counts.rows} files ${counts.files} truncated ${counts.truncated}`);
-        if (counts.truncated) failed = true;
-      }
-    } catch (e) {
-      failed = true;
-      console.info(`${table} could not be read: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  }
-  return failed ? 1 : 0;
+export async function readWindow(query, start, end, limit) {
+  const rows = await query(start, end);
+  if (rows.length < limit) return { rows, truncated: 0 };
+  if (end - start <= MIN_WINDOW_MS) return { rows, truncated: 1 };
+  const middle = start + Math.floor((end - start) / 2);
+  const first = await readWindow(query, start, middle, limit);
+  const second = await readWindow(query, middle, end, limit);
+  return { rows: [...first.rows, ...second.rows], truncated: first.truncated + second.truncated };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

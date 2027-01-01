@@ -52,7 +52,8 @@
       ]
     },
     "clearAnswers": {
-      "question": "Kas tühjendada kõik sinu vastused? Neid ei saa taastada."
+      "question": "Kas tühjendada kõik sinu vastused? Neid ei saa taastada.",
+      "pinsToo": "Ka sinu kinnitatud küsimused tühjendatakse."
     },
     "faction": {
       "numShown": [

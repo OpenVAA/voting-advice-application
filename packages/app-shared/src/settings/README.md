@@ -20,6 +20,7 @@ This directory contains the configuration system for OpenVAA, including both sta
 - `cssSafe.schema.ts` - `AssetUrlSchema` and `FontNameSchema`, the checks of the URLs and font names that are written into CSS and HTML, used by the static settings' `font` and by the stored customization
 - `contestantAppSettings.ts` - The entity types, registration modes and editing levels of the Contestant App (`contestantApp.servedEntityTypes` and `access.contestantEditing`), and the accessors that read them, such as `getServedEntityTypes` and `isRegistrationModeAllowed`
 - `answerSavingSettings.ts` - `ANSWER_SAVING_PROMPT_MODES`, the values of `answerSaving.prompt`, `ANSWER_EXPIRY_STARTS`, the values of `answerSaving.expireFrom`, and the rule for when saved answers expire: `answerExpiry`, `answerExpiryTime` and `isAnswerExpired`
+- `voterTools.ts` - `resolveVoterTools`, which tells from `bookmarks`, `answerEditing` and `questions.allowPinning` what the voter can do besides answering, with the settings that depend on another one off while that one is
 - `headerSettings.ts` - `HEADER_BACKGROUNDS`, the values of `header.background`
 - `videoSettings.ts` - `VIDEO_START_MODES`, the values of `video.startMode`, and `VIDEO_ALIGNMENTS`, the part of a cropped video that stays visible
 - `questionWeights.ts` - `QuestionWeightsSettingSchema` and `getQuestionWeightOptions`, the weights `matching.questionWeights` offers the voter, and `resolveAutoAdvance`, which decides `questions.autoAdvance` when it is unset

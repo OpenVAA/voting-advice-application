@@ -8,19 +8,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => {
   const listQuestionsAndCategories = vi.fn();
   const getQuestionAnswerCounts = vi.fn();
-  const listQuestionInterchangeRows = vi.fn();
+  const listQuestionAiDrafts = vi.fn();
   const getElectionData = vi.fn();
   const getConstituencyData = vi.fn();
   return {
     listQuestionsAndCategories,
     getQuestionAnswerCounts,
-    listQuestionInterchangeRows,
+    listQuestionAiDrafts,
     getElectionData,
     getConstituencyData,
     createAdminWriter: vi.fn(() => ({
       listQuestionsAndCategories,
       getQuestionAnswerCounts,
-      listQuestionInterchangeRows
+      listQuestionAiDrafts
     })),
     createDataProvider: vi.fn(() => ({ getElectionData, getConstituencyData }))
   };
@@ -62,7 +62,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.listQuestionsAndCategories.mockResolvedValue({ type: 'success', categories: CATEGORIES, questions: QUESTIONS });
   mocks.getQuestionAnswerCounts.mockResolvedValue({ type: 'success', counts: COUNTS });
-  mocks.listQuestionInterchangeRows.mockResolvedValue({ type: 'success', questions: [] });
+  mocks.listQuestionAiDrafts.mockResolvedValue({ type: 'success', questions: [] });
 });
 
 describe('questions list load', () => {
@@ -100,12 +100,14 @@ describe('questions list load', () => {
 
   it('answers the drafts of every kind, and undefined when they cannot be read', async () => {
     const ai = { approved: false };
-    mocks.listQuestionInterchangeRows.mockResolvedValue({
+    mocks.listQuestionAiDrafts.mockResolvedValue({
       type: 'success',
       questions: [
         {
-          ...QUESTIONS[0],
-          custom_data: {
+          questionId: QUESTION_ID,
+          name: QUESTIONS[0].name,
+          version: VERSION,
+          drafts: {
             arguments: { en: [{ type: 'likertPros', arguments: [{ id: '1', content: 'For' }], ai }] },
             infoSections: { en: [{ title: 'Info', content: 'Text', ai }] },
             terms: { en: [{ triggers: ['tax'], content: 'A payment', ai }] }
@@ -114,7 +116,7 @@ describe('questions list load', () => {
       ]
     });
     expect((await runLoad()).drafts?.map(({ kind }) => kind)).toEqual(['arguments', 'infoSections', 'terms']);
-    mocks.listQuestionInterchangeRows.mockResolvedValue({ type: 'failure' });
+    mocks.listQuestionAiDrafts.mockResolvedValue({ type: 'failure' });
     const data = await runLoad();
     expect(data.drafts).toBeUndefined();
     expect(data.error).toBe(false);

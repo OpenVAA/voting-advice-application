@@ -8,7 +8,6 @@
       "ask": {
         "content": "Jos tallennat ne, voit jatkaa myöhemmin ja palata tuloksiisi. Muut tämän selaimen käyttäjät voivat silloin nähdä ne.",
         "dontSave": "Älä tallenna",
-        "heroEmoji": "💾",
         "save": "Tallenna tälle laitteelle",
         "sharedDevice": "Valitse ”Älä tallenna”, jos käytät yhteistä tietokonetta esimerkiksi koulussa tai kirjastossa. Vastauksesi poistetaan silloin, kun suljet välilehden.",
         "title": "Tallennetaanko vastauksesi tälle laitteelle?"
@@ -97,7 +96,8 @@
     },
     "matchScore": {
       "label": "sopivuus",
-      "score": "{score}%"
+      "score": "{score}%",
+      "scoreAndLabel": "{score}% sopivuus"
     },
     "multipleTextInput": {
       "add": "Lisää kohde",
@@ -154,7 +154,6 @@
       "moveOptionDown": "Siirrä {option} alas",
       "moveOptionUp": "Siirrä {option} ylös",
       "moved": "{option} siirretty sijalle {rank}/{count}.",
-      "notRanked": "Ei järjestetty",
       "notRankedList": "Ei järjestetty: {options}",
       "poolLabel": "Ei vielä järjestetty",
       "rankAll": [

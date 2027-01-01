@@ -1,10 +1,31 @@
 {
   "questions": {
     "additionalActions": "Actions supplémentaires pour cette question",
-    "aiGenerated": "Rédigé avec l’aide de l’IA et vérifié par la rédaction.",
+    "aiGenerated": "Rédigé avec l’aide de l’IA et vérifié par l’éditeur.",
     "answers": {
       "bothHaventAnswered": "Ni vous ni {entity} n’avez répondu à cette question",
       "entityHasntAnswered": "{entity} n’a pas répondu à cette question",
+      "hideComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Masquer 1 commentaire",
+            "numComments=*": "Masquer {numComments} commentaires"
+          }
+        }
+      ],
+      "noAnswer": "Pas de réponse",
+      "showComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Afficher 1 commentaire",
+            "numComments=*": "Afficher {numComments} commentaires"
+          }
+        }
+      ],
       "youHaventAnswered": "Vous n’avez pas répondu à cette question",
       "yourAndOtherAnswer": "Vous & {other}",
       "yourAnswer": "Vous"
@@ -28,6 +49,22 @@
         }
       ],
       "skip": "Passer cette catégorie"
+    },
+    "editing": {
+      "allAnswered": "Vous avez répondu à toutes les questions.",
+      "answer": "Répondre à cette question",
+      "clearAll": "Tout effacer",
+      "done": "Terminé",
+      "edit": "Modifier votre réponse",
+      "editAll": "Modifier vos réponses",
+      "pin": "Épingler en haut",
+      "position": "{position} sur {numQuestions}",
+      "progress": "{numAnswered} sur {numQuestions}",
+      "search": "Rechercher dans les questions",
+      "showAll": "Afficher toutes les questions",
+      "showOne": "Afficher une seule question",
+      "title": "Vos réponses",
+      "unansweredOnly": "Sans réponse uniquement"
     },
     "intro": {
       "ingress": {
@@ -83,6 +120,31 @@
     "next": "Question suivante",
     "previous": "Précédente",
     "remove": "Supprimer la réponse",
+    "savedAnswers": {
+      "title": "Vos réponses précédentes sont utilisées",
+      "content": [
+        {
+          "declarations": ["input numAnswers"],
+          "selectors": ["numAnswers"],
+          "match": {
+            "numAnswers=1": "Vous avez déjà répondu à 1 question.",
+            "numAnswers=*": "Vous avez déjà répondu à {numAnswers} questions."
+          }
+        }
+      ],
+      "constituencies": [
+        {
+          "declarations": ["input numConstituencies", "input names"],
+          "selectors": ["numConstituencies"],
+          "match": {
+            "numConstituencies=1": "Circonscription : {names}",
+            "numConstituencies=*": "Circonscriptions : {names}"
+          }
+        }
+      ],
+      "results": "Voir les résultats",
+      "questions": "Continuer vers les questions"
+    },
     "skip": "Passer",
     "skipToResults": "Passer aux résultats",
     "title": "Opinions",

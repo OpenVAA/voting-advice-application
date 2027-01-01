@@ -55,7 +55,7 @@ SELECT
       'validate_answer_value',
       'validate_image'
     ],
-    'anon may run exactly the functions the Voter App, a policy or a constraint calls'
+    'census: anon may run exactly the listed public functions. Revoke EXECUTE from PUBLIC and anon in the schema file and the migration of a new function, or add it here only when the Voter App, a policy or a constraint calls it'
   );
 
 SELECT

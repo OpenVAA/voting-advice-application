@@ -113,7 +113,10 @@ export const LIST_TEST_IDS = Object.freeze({
   deleteConfirm: 'admin-questions-delete-confirm',
   publishCategoryConfirm: 'admin-questions-publish-category-confirm',
   unpublishCategoryConfirm: 'admin-questions-unpublish-category-confirm',
-  deleteCategoryConfirm: 'admin-questions-delete-category-confirm'
+  deleteCategoryConfirm: 'admin-questions-delete-category-confirm',
+  aiDrafts: 'admin-questions-drafts',
+  aiDraft: 'admin-ai-draft',
+  aiDraftApprove: 'admin-ai-draft-approve'
 });
 
 /** What comes before a category's id in the `data-entry` of its heading in the question list. */

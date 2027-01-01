@@ -107,7 +107,6 @@ The selection bar of the contestant list: write a mail to the selected contestan
   {#if all || total > selection.rows.length}
     <Button
       type="button"
-      class="w-auto"
       icon="checkAll"
       text={t('adminApp.invitations.bulk.selectAll', { count: total })}
       disabled={collecting || !!all}
@@ -117,7 +116,6 @@ The selection bar of the contestant list: write a mail to the selected contestan
   {/if}
   <Button
     type="button"
-    class="w-auto"
     icon="mail"
     text={t('adminApp.mailings.write')}
     loading={writing}
@@ -126,7 +124,6 @@ The selection bar of the contestant list: write a mail to the selected contestan
   {#if modes.includes('code')}
     <Button
       type="button"
-      class="w-auto"
       icon="locked"
       text={t('adminApp.invitations.codes.action')}
       disabled={ids.length === 0}
@@ -137,7 +134,6 @@ The selection bar of the contestant list: write a mail to the selected contestan
   {#if modes.includes('email')}
     <Button
       type="button"
-      class="w-auto"
       icon="share"
       text={t('adminApp.invitations.announce.action')}
       disabled={ids.length === 0}

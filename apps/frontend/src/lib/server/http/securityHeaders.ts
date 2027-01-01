@@ -1,17 +1,36 @@
+import { isAdminRoute, isApiRoute, isContestantRoute, ROUTE } from '#lib/routes/index.ts';
 import type { Handle } from '@sveltejs/kit/hooks';
 
-/** The path prefixes of the apps people sign in to and of the API. No other site may frame them. The Voter App stays frameable, so that a publisher can embed it. */
-const UNFRAMEABLE_PATH = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?(?:admin|contestant|api|auth)(?:\/|$)/;
+/**
+ * Set {@link securityHeaders} on every response the server gives. A response whose headers cannot be changed is answered as a copy that carries them.
+ * @param supabaseUrl - Reads `PUBLIC_SUPABASE_URL` at request time.
+ */
+export function securityHeadersHandle(supabaseUrl: () => string): Handle {
+  return async ({ event, resolve }) => {
+    const response = await resolve(event);
+    const pairs = securityHeaders({
+      url: event.url,
+      routeId: event.route.id,
+      headers: response.headers,
+      supabaseUrl: supabaseUrl()
+    });
+    try {
+      for (const [name, value] of pairs) response.headers.set(name, value);
+      return response;
+    } catch {
+      const headers = new Headers(response.headers);
+      for (const [name, value] of pairs) headers.set(name, value);
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    }
+  };
+}
 
-/** The policy's directives that must name the Supabase origin: the browser reads data, images, media and uploaded fonts and stylesheets from it. */
-const SUPABASE_DIRECTIVES = ['connect-src', 'img-src', 'media-src', 'font-src', 'style-src'];
-
-/** One year, in seconds. */
-const HSTS_MAX_AGE = 31536000;
-
+/** What {@link securityHeaders} decides a response's headers from. */
 export type SecurityHeadersInput = {
   /** The request's URL. */
   url: URL;
+  /** The id of the route the request matched, `event.route.id`: `null` when it matched none. */
+  routeId: string | null;
   /** The response's headers, as the application produced them. */
   headers: Headers;
   /** `PUBLIC_SUPABASE_URL`. */
@@ -25,9 +44,9 @@ export type SecurityHeadersInput = {
  * - `strict-transport-security` for a year on every response to an `https:` request. Subdomains are not included: the site's name may be a domain whose other subdomains this deployment does not serve.
  * - A `content-type` of `text/html` gets `charset=utf-8`.
  * - A response that carries the `content-security-policy` SvelteKit builds from `kit.csp` gets the Supabase origin added to the directives that load from it, and its WebSocket form to `connect-src`, since that origin is known only at run time.
- * - A path of the Admin App, the Contestant App, the confirm page or the API gets `frame-ancestors 'none'`, in the policy or as a policy of its own, and `x-frame-options: DENY`. It also gets `cache-control: no-store` unless the response states its own caching, so that no browser or proxy keeps a page shown to a signed-in user.
+ * - A route of the Admin App, the Contestant App or the API, the confirm page, and a request that matched no route get `frame-ancestors 'none'`, in the policy or as a policy of its own, and `x-frame-options: DENY`: no other site may frame the apps people sign in to. They also get `cache-control: no-store` unless the response states its own caching, so that no browser or proxy keeps a page shown to a signed-in user. Every other route, the Voter App's, stays frameable, so that a publisher can embed it.
  */
-export function securityHeaders({ url, headers, supabaseUrl }: SecurityHeadersInput): Array<[string, string]> {
+export function securityHeaders({ url, routeId, headers, supabaseUrl }: SecurityHeadersInput): Array<[string, string]> {
   const out: Array<[string, string]> = [
     ['x-content-type-options', 'nosniff'],
     ['referrer-policy', 'strict-origin-when-cross-origin']
@@ -37,7 +56,12 @@ export function securityHeaders({ url, headers, supabaseUrl }: SecurityHeadersIn
   const contentType = headers.get('content-type');
   if (contentType && /^text\/html\s*$/i.test(contentType)) out.push(['content-type', 'text/html; charset=utf-8']);
 
-  const unframeable = UNFRAMEABLE_PATH.test(url.pathname);
+  const unframeable =
+    routeId === null ||
+    isAdminRoute(routeId) ||
+    isContestantRoute(routeId) ||
+    isApiRoute(routeId) ||
+    routeId === ROUTE.AuthConfirm;
   let policy = headers.get('content-security-policy');
   if (policy) {
     const origin = supabaseOrigin(supabaseUrl);
@@ -54,6 +78,12 @@ export function securityHeaders({ url, headers, supabaseUrl }: SecurityHeadersIn
   if (policy) out.push(['content-security-policy', policy]);
   return out;
 }
+
+/** The policy's directives that must name the Supabase origin: the browser reads data, images, media and uploaded fonts and stylesheets from it. */
+const SUPABASE_DIRECTIVES = ['connect-src', 'img-src', 'media-src', 'font-src', 'style-src'];
+
+/** One year, in seconds. */
+const HSTS_MAX_AGE = 31536000;
 
 /**
  * The origin of the Supabase API, or nothing when the address is not an `http(s)` URL.
@@ -83,29 +113,11 @@ function withSources(policy: string, directives: Array<string>, sources: Array<s
     .join('; ');
 }
 
+/** The policy with `frame-ancestors 'none'` as its only `frame-ancestors` directive; no policy becomes one that holds only it. */
 function withFrameAncestorsNone(policy: string | null): string {
   const kept = (policy ?? '')
     .split(';')
     .map((part) => part.trim())
     .filter((part) => part && !/^frame-ancestors(\s|$)/i.test(part));
   return [...kept, "frame-ancestors 'none'"].join('; ');
-}
-
-/**
- * Set {@link securityHeaders} on every response the server gives. A response whose headers cannot be changed is answered as a copy that carries them.
- * @param supabaseUrl - Reads `PUBLIC_SUPABASE_URL` at request time.
- */
-export function securityHeadersHandle(supabaseUrl: () => string): Handle {
-  return async ({ event, resolve }) => {
-    const response = await resolve(event);
-    const pairs = securityHeaders({ url: event.url, headers: response.headers, supabaseUrl: supabaseUrl() });
-    try {
-      for (const [name, value] of pairs) response.headers.set(name, value);
-      return response;
-    } catch {
-      const headers = new Headers(response.headers);
-      for (const [name, value] of pairs) headers.set(name, value);
-      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-    }
-  };
 }

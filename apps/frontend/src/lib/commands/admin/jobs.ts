@@ -48,7 +48,7 @@ export const JOB_COMMANDS = {
       /** The language the texts are in. */
       language: z.string().min(1),
       kind: z.enum(AI_WRITTEN_LISTS),
-      /** The question's version the texts were read at. */
+      /** The version of the question's drafts the texts were read at. */
       expectedVersion: VersionSchema,
       decision: z.enum(['approve', 'discard'])
     }),

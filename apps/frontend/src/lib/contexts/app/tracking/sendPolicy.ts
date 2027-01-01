@@ -33,12 +33,12 @@ export function applicableConsent({
   key,
   choice,
   holdsTrackingId,
-  priorConsent = false
+  priorConsent
 }: {
   key: ConsentPreferenceKey;
   choice: ConsentChoice | undefined;
   holdsTrackingId: boolean;
-  priorConsent?: boolean;
+  priorConsent: boolean;
 }): ConsentStatus | undefined {
   if (key === 'dataCollection' && holdsTrackingId && priorConsent && choice?.consent !== 'denied') return 'granted';
   if (key === 'dataCollection' && holdsTrackingId && choice?.consent === 'granted' && !choice.coversTrackingId)
@@ -81,8 +81,9 @@ export function maySendPageview(input: SendPolicyInput): boolean {
   return relayUsable(input);
 }
 
-/** Every other event needs a usable relay, `trackEvents`, and either consent-free mode or a granted consent. */
+/** Every other event needs a usable relay, `trackEvents`, and either consent-free mode or a granted consent. A holder of a research tracking id who was asked and refused has none sent, in consent-free mode too. */
 export function maySendEvents(input: SendPolicyInput): boolean {
+  if (input.holdsTrackingId === true && input.consent === 'denied') return false;
   return (
     relayUsable(input) && input.trackEvents && (input.projection.consentMode === 'free' || input.consent === 'granted')
   );

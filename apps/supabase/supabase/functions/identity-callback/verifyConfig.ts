@@ -1,5 +1,5 @@
 /**
- * ID-token claim-binding configuration for the identity-callback Edge Function.
+ * ID-token claim-binding configuration for the identity-callback Edge Function, and the algorithms an ID token may use.
  *
  * Pure functions extracted from the identity-callback Edge Function for testability. This module has NO Deno imports (no Deno.env, no Deno.serve, no URL imports from deno.land) so it can be imported by both the Edge Function and vitest.
  *
@@ -7,9 +7,6 @@
  *
  * The throw messages are opaque by design: they name the failure class and never the configured audience or issuer, because the caller who triggers them is unauthenticated.
  */
-
-/** The key-wrap algorithms an encrypted ID token may name. `jose.compactDecrypt` refuses any other, so the token's own header cannot choose a weaker one. */
-export const ID_TOKEN_KEY_WRAP_ALGORITHMS = ['RSA-OAEP-256'];
 
 /** The two claim bindings `jose.jwtVerify` must always receive. Both are non-optional on purpose. */
 export interface VerifyClaimBinding {
@@ -44,3 +41,9 @@ export function requireVerifyClaimBinding(clientId?: string, issuer?: string): V
 
   return { audience: clientId, issuer };
 }
+
+/** The one key-management algorithm (the `alg` header) an encrypted ID token may name. `jose.compactDecrypt` refuses any other, so the token's own header cannot choose a weaker one. */
+export const ID_TOKEN_KEY_MANAGEMENT_ALGORITHM = 'RSA-OAEP-256';
+
+/** The one signature algorithm an ID token may use; a token signed any other way is refused, whatever the key set offers. */
+export const ID_TOKEN_SIGNATURE_ALGORITHM = 'RS256';

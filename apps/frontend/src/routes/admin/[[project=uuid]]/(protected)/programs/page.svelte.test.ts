@@ -42,18 +42,18 @@ const REQUEST = {
   program: { id: 'c-1', name: 'Helper' },
   returnsTo: 'program.example.com'
 };
-const FIRST = { id: 'p-1', name: 'First', programs_on: true, can_change: true, allow_again: false };
-const SECOND = { id: 'p-2', name: 'Second', programs_on: true, can_change: true, allow_again: false };
-const CLOSED = { id: 'p-3', name: 'Third', programs_on: false, can_change: true, allow_again: false };
+const FIRST = { id: 'p-1', name: 'First', programs_on: true, can_change: true, must_allow_again: false };
+const SECOND = { id: 'p-2', name: 'Second', programs_on: true, can_change: true, must_allow_again: false };
+const CLOSED = { id: 'p-3', name: 'Third', programs_on: false, can_change: true, must_allow_again: false };
 const ASKED = { request: REQUEST, choice: { type: 'projects', projects: [FIRST, SECOND] } };
 const PROGRAMS = [
-  { id: 'c-1', name: 'Helper', access: { projects: [FIRST, SECOND], canChange: true, allowAgain: false } },
+  { id: 'c-1', name: 'Helper', access: { projects: [FIRST, SECOND], canChange: true, mustAllowAgain: false } },
   { id: 'c-2', name: 'Other', access: null }
 ];
 
 /** An allowed program with some projects chosen for it. */
-function allowed(projects: Array<typeof FIRST>, allowAgain = false): object {
-  return { id: 'c-1', name: 'Helper', access: { projects, canChange: true, allowAgain } };
+function allowed(projects: Array<typeof FIRST>, mustAllowAgain = false): object {
+  return { id: 'c-1', name: 'Helper', access: { projects, canChange: true, mustAllowAgain } };
 }
 
 type Props = { data: Record<string, unknown> };
@@ -334,7 +334,7 @@ describe('the list', () => {
   it('says that a program must be allowed again in place of what it may do', async () => {
     render({ programs: [allowed([FIRST, CLOSED], true)] });
     const { textContent } = byTestId('programs-list')!;
-    expect(textContent).toContain('adminApp.programs.list.allowAgain');
+    expect(textContent).toContain('adminApp.programs.list.mustAllowAgain');
     expect(textContent).not.toContain('adminApp.programs.list.canChange');
     expect(textContent).toContain('adminApp.programs.request.closed{"projects":"Third"}');
     await expectNoAxeViolations(document.body);

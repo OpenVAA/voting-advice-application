@@ -146,7 +146,7 @@ export class TrackingServiceImpl implements TrackingService {
           key,
           choice: this.#userPreferences.current[key],
           holdsTrackingId,
-          priorConsent: projection.researchPriorConsent === true
+          priorConsent: projection.researchPriorConsent
         }),
         holdsTrackingId
       };

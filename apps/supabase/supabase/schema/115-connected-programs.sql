@@ -28,7 +28,7 @@ GRANT connected_program TO authenticator;
 --------------------------------------------------------------------------------
 -- program_access, program_access_projects: which programs a user allows, how far and in which projects
 --
--- One row of private.program_access per user and program. `name` is the name the program had registered with when it was allowed. `can_change` says whether it may change content or only read it. `second_factor` says whether the user allowed it in a session that gave a second factor, which private.second_factor_owed (301-auth-functions.sql) asks. The projects are the rows of private.program_access_projects; a program with none reaches nothing.
+-- One row of private.program_access per user and program. `name` is the name the program had registered with when it was allowed. `can_change` says whether it may change content or only read it. `allowed_with_second_factor` says whether the user allowed it in a session that gave a second factor, which private.second_factor_owed (301-auth-functions.sql) asks. The projects are the rows of private.program_access_projects; a program with none reaches nothing.
 --
 -- A choice adds no right: what a program may do in a chosen project is what the user may do there at that moment, less what the path list leaves out.
 --
@@ -42,7 +42,7 @@ CREATE TABLE private.program_access (
   name text NOT NULL,
   can_change boolean NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  second_factor boolean NOT NULL DEFAULT false,
+  allowed_with_second_factor boolean NOT NULL DEFAULT false,
   PRIMARY KEY (user_id, client_id)
 );
 

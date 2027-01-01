@@ -11,6 +11,7 @@
       "stepApp": "Ouvrez une application d’authentification sur votre téléphone, par exemple Google Authenticator, Microsoft Authenticator ou 1Password.",
       "stepCode": "Saisissez le code à six chiffres affiché par l’application.",
       "stepScan": "Ajoutez un compte dans l’application en scannant ce code QR.",
+      "throttled": "Trop de codes ont été essayés. Patientez un instant, puis saisissez le code affiché par l’application.",
       "tryAgain": "Réessayer",
       "wrongCode": "Ce code est incorrect ou trop ancien. Saisissez le code que l’application affiche maintenant."
     },
@@ -26,7 +27,11 @@
       "on": "La connexion en deux étapes est activée pour votre compte.",
       "remove": "Désactiver la connexion en deux étapes",
       "removeFailed": "La connexion en deux étapes n’a pas pu être désactivée. Réessayez.",
-      "title": "Connexion en deux étapes"
+      "replace": "Configurer une nouvelle application d’authentification",
+      "requiredInfo": "Votre compte doit avoir la connexion en deux étapes : elle ne peut donc pas être désactivée. Vous pouvez remplacer l’application d’authentification : celle que vous utilisez cesse de fonctionner et vous en configurez une nouvelle aussitôt.",
+      "title": "Connexion en deux étapes",
+      "turnedOff": "La connexion en deux étapes est maintenant désactivée pour votre compte.",
+      "turnedOn": "La connexion en deux étapes est maintenant activée pour votre compte."
     }
   }
 }

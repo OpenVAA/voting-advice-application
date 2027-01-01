@@ -1079,7 +1079,7 @@ service_role;
 --
 -- Limits, in bytes of the value's text form: `first_name` and `last_name` 400 each; `name`, `short_name`, `color`, `image` and `subtype` 4096 each; `info` and `custom_data` 65536 each; `answers` 1048576 in all and 65536 for one answer. A column is judged only when the write changes it, so a row stored before the limits can still be written elsewhere. A table that lacks a column is not judged for it.
 --
--- Each refusal starts with `entity_too_large:` and names the table, the column, the answer's question where there is one, and the limit; SQLSTATE 22001. 69-entity-size.test.sql asserts each limit beside an accepted value.
+-- Each refusal starts with `entity_too_large:` and names the table, the column, the answer's question where there is one, and the limit; SQLSTATE 22001. 69-entity-size.test.sql asserts the limits of the names, the info, the custom data and one answer.
 --
 -- SECURITY INVOKER with an empty search_path: the body reads only NEW and OLD.
 --------------------------------------------------------------------------------

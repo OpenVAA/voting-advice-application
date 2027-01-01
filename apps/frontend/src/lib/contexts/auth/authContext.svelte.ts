@@ -4,7 +4,12 @@ import { page } from '$app/state';
 import { defineContext } from '../utils/defineContext';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
-import type { SetPasswordOptions, SetPasswordResult } from '#lib/api/base/dataWriter.type.ts';
+import type {
+  SecondFactorEnrollment,
+  SecondFactorVerifyResult,
+  SetPasswordOptions,
+  SetPasswordResult
+} from '#lib/api/base/dataWriter.type.ts';
 import type { AuthContext } from './authContext.type';
 
 const context = defineContext<AuthContext>('Auth');
@@ -17,7 +22,7 @@ const context = defineContext<AuthContext>('Auth');
  *
  * NB. A bare public `$derived` class field would NOT survive the `{ ...authContext }` spread in contestantContext: Svelte 5 compiles `$state`/ `$derived` class fields to PRIVATE backing fields + PROTOTYPE accessors, which are NOT own-enumerable and are therefore dropped by object spread (verified headlessly). An own-enumerable accessor IS copied by the spread — as a snapshot, which is the documented spread-of-context trap. For the consumer to see the member at all, `isAuthenticated` MUST remain own-enumerable. Hence the constructor-assigned accessor rather than a bare `$derived` field.
  *
- * The two DataWriter wrappers (`logout` / `setPassword`) and `clearLogoutFailure` are ARROW-FUNCTION FIELDS (they survive detach: contestantContext does `const { logout: _logout } = authContext`) so they capture `this`. Each body builds its own writer with `prepareDataWriter()` for the one call it makes; authorisation is carried by the Supabase session cookie.
+ * The DataWriter wrappers (`logout`, `setPassword`, `deleteAccount` and the three of the second factor) and `clearLogoutFailure` are ARROW-FUNCTION FIELDS (they survive detach: contestantContext does `const { logout: _logout } = authContext`) so they capture `this`. Each body builds its own writer with `prepareDataWriter()` for the one call it makes; authorisation is carried by the Supabase session cookie.
  *
  * `logoutFailed` is whether the last Log out's sign-out failed, which each app's layout tells the user. It is backed by a private `#logoutFailed = $state(...)` and installed as an own-enumerable accessor as `isAuthenticated` is, so an app context forwards it rather than copying it. `logout` clears it as it starts and sets it when the sign-out rejects, and `clearLogoutFailure` clears it.
  *
@@ -80,12 +85,16 @@ export class AuthContextProvider implements AuthContext {
     this.#logoutFailed = false;
   };
 
-  setPassword = async (opts: SetPasswordOptions): Promise<SetPasswordResult> => {
-    const dw = prepareDataWriter();
-    return dw.setPassword({ password: opts.password, currentPassword: opts.currentPassword });
-  };
+  setPassword = async (opts: SetPasswordOptions): Promise<SetPasswordResult> => prepareDataWriter().setPassword(opts);
 
   deleteAccount = async (): Promise<DataApiActionResult> => prepareDataWriter().deleteAccount();
+
+  enrollSecondFactor = async (): Promise<SecondFactorEnrollment> => prepareDataWriter().enrollSecondFactor();
+
+  verifySecondFactor = async (opts: { code: string; factorId?: string }): Promise<SecondFactorVerifyResult> =>
+    prepareDataWriter().verifySecondFactor(opts);
+
+  removeSecondFactor = async (): Promise<DataApiActionResult> => prepareDataWriter().removeSecondFactor();
 }
 
 export function getAuthContext(): AuthContext {

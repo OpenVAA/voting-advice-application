@@ -369,9 +369,8 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
       <Button
         type="button"
         icon="trash"
-        iconPos="left"
         color="warning"
-        class="w-auto self-start"
+        class="self-start"
         text={t('adminApp.collections.editor.delete')}
         onclick={() => deletion?.ask()}
         data-testid="{collection.testId}-delete" />

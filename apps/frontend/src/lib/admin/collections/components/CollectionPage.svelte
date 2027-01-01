@@ -119,7 +119,6 @@ The list page of a described collection: its title, its rows with a search, sort
         href={newHref}
         variant="main"
         icon="add"
-        iconPos="left"
         class="w-auto"
         text={t('adminApp.collections.list.add')}
         data-testid="{collection.testId}-add" />

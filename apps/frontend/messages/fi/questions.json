@@ -1,10 +1,31 @@
 {
   "questions": {
     "additionalActions": "Lisää toimintoja tähän väittämään liittyen",
-    "aiGenerated": "Tekoälyn avulla kirjoitettu ja toimituksen tarkistama.",
+    "aiGenerated": "Tekoälyn avulla kirjoitettu ja julkaisijan tarkistama.",
     "answers": {
       "bothHaventAnswered": "Sinä ja {entity} ette ole vastanneet tähän väittämään",
       "entityHasntAnswered": "{entity} ei ole vastannut tähän väittämään",
+      "hideComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Piilota 1 kommentti",
+            "numComments=*": "Piilota {numComments} kommenttia"
+          }
+        }
+      ],
+      "noAnswer": "Ei vastausta",
+      "showComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Näytä 1 kommentti",
+            "numComments=*": "Näytä {numComments} kommenttia"
+          }
+        }
+      ],
       "youHaventAnswered": "Et ole vastannut tähän väittämään",
       "yourAndOtherAnswer": "Sinä & {other}",
       "yourAnswer": "Sinä"
@@ -28,6 +49,22 @@
         }
       ],
       "skip": "Ohita tämä teema"
+    },
+    "editing": {
+      "allAnswered": "Olet vastannut kaikkiin väittämiin.",
+      "answer": "Vastaa tähän väittämään",
+      "clearAll": "Tyhjennä kaikki",
+      "done": "Valmis",
+      "edit": "Muokkaa vastaustasi",
+      "editAll": "Muokkaa vastauksiasi",
+      "pin": "Kiinnitä ylimmäksi",
+      "position": "{position}/{numQuestions}",
+      "progress": "{numAnswered}/{numQuestions}",
+      "search": "Etsi väittämistä",
+      "showAll": "Näytä kaikki väittämät",
+      "showOne": "Näytä yksi väittämä",
+      "title": "Vastauksesi",
+      "unansweredOnly": "Vain vastaamattomat"
     },
     "intro": {
       "ingress": {
@@ -83,6 +120,31 @@
     "next": "Seuraava",
     "previous": "Edellinen",
     "remove": "Poista vastaus",
+    "savedAnswers": {
+      "title": "Aiemmat vastauksesi ovat käytössä",
+      "content": [
+        {
+          "declarations": ["input numAnswers"],
+          "selectors": ["numAnswers"],
+          "match": {
+            "numAnswers=1": "Olet jo vastannut 1 väittämään.",
+            "numAnswers=*": "Olet jo vastannut {numAnswers} väittämään."
+          }
+        }
+      ],
+      "constituencies": [
+        {
+          "declarations": ["input numConstituencies", "input names"],
+          "selectors": ["numConstituencies"],
+          "match": {
+            "numConstituencies=1": "Vaalipiiri: {names}",
+            "numConstituencies=*": "Vaalipiirit: {names}"
+          }
+        }
+      ],
+      "results": "Katso tulokset",
+      "questions": "Jatka väittämiin"
+    },
     "skip": "Ohita",
     "skipToResults": "Hyppää tuloksiin",
     "title": "Mielipiteesi",

@@ -95,7 +95,7 @@ SELECT
 SELECT
   is (
     pg_temp.told (),
-    '[{"programs_on": true, "can_change": false, "allow_again": false}]'::jsonb,
+    '[{"programs_on": true, "can_change": false, "must_allow_again": false}]'::jsonb,
     'and is told that it need not be allowed again'
   );
 
@@ -122,7 +122,7 @@ SELECT
 SELECT
   is (
     pg_temp.told (),
-    '[{"programs_on": true, "can_change": false, "allow_again": true}]'::jsonb,
+    '[{"programs_on": true, "can_change": false, "must_allow_again": true}]'::jsonb,
     'it is still told the project, and that it must be allowed again'
   );
 
@@ -131,14 +131,14 @@ SELECT
 
 SELECT
   is (
-    public.list_allowed_programs () #> '{0,allow_again}',
+    public.list_allowed_programs () #> '{0,must_allow_again}',
     'true'::jsonb,
     'its user is told so too'
   );
 
 SELECT
   is (
-    pg_temp.told () #> '{0,allow_again}',
+    pg_temp.told () #> '{0,must_allow_again}',
     'false'::jsonb,
     'and of their own projects, that nothing need be allowed again'
   );
@@ -178,7 +178,7 @@ SELECT
 
 SELECT
   is (
-    pg_temp.told () #> '{0,allow_again}',
+    pg_temp.told () #> '{0,must_allow_again}',
     'false'::jsonb,
     'and is no longer told that it must be allowed again'
   );
@@ -188,7 +188,7 @@ SELECT
 
 SELECT
   is (
-    public.list_allowed_programs () #> '{0,allow_again}',
+    public.list_allowed_programs () #> '{0,must_allow_again}',
     'false'::jsonb,
     'nor is its user'
   );

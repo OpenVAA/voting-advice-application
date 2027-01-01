@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LLM_JOB_TOKEN_BUDGET, selectJobTokenBudget, selectLlm } from './llmProvider';
+import { DEFAULT_LLM_JOB_TOKEN_BUDGET, DEFAULT_LLM_MODELS, selectJobTokenBudget, selectLlm } from './llmProvider';
 
 describe('selectLlm', () => {
   it('defaults to Amazon Bedrock with the EU inference profile', () => {
     expect(selectLlm({ LLM_PROVIDER: '', LLM_MODEL: '' })).toEqual({
       provider: 'bedrock',
-      model: 'eu.anthropic.claude-haiku-5-5'
+      model: DEFAULT_LLM_MODELS.bedrock
     });
+    expect(DEFAULT_LLM_MODELS.bedrock).toMatch(/^eu\./);
   });
 
   it("takes the named provider with that provider's default model", () => {
     expect(selectLlm({ LLM_PROVIDER: ' OpenAI ', LLM_MODEL: '' })).toEqual({
       provider: 'openai',
-      model: 'gpt-4o-mini'
+      model: DEFAULT_LLM_MODELS.openai
     });
   });
 

@@ -6,6 +6,7 @@ Show a radial or a linear score gauge for a sub-match.
 - `score`: The score of the gauge in the range from 0 to `max`, usually 100.
 - `max`: The maximum value of the gauge. @default 100
 - `label`: The text label for the gauge, e.g. the name of the category.
+- `showLabel`: Whether to show the label. Hidden, it still names the gauge. @default true
 - `variant`: The format of the gauge. @default 'radial'
 - `showScore`: Whether to also show the score as numbers. @default true
 - `unit`: The string to add to the score if it's shown, e.g. '%'. @default ''
@@ -27,6 +28,7 @@ Show a radial or a linear score gauge for a sub-match.
   let {
     score,
     label,
+    showLabel = true,
     max = 100,
     showScore = true,
     unit = '',
@@ -47,7 +49,7 @@ Show a radial or a linear score gauge for a sub-match.
         classes += ' grid-rows-[fit-content(100%)_minmax(0,_1fr)] justify-items-start';
         break;
       default:
-        classes += ' grid-cols-[fit-content(100%)_minmax(0,_1fr)] items-center';
+        classes += showLabel ? ' grid-cols-[fit-content(100%)_minmax(0,_1fr)] items-center' : '';
     }
     let styles = `--meter-color: ${normal}; --meter-color-dark: ${dark ?? normal};`;
     const radSize = radialGaugeSize({ max, unit, showScore });
@@ -68,19 +70,23 @@ Show a radial or a linear score gauge for a sub-match.
       value={score}
       {max}></progress>
   {:else}
-    <div
-      role="meter"
-      aria-valuemax={max}
-      aria-valuenow={score}
-      aria-labelledby={labelId}
-      class="radial-progress flex-shrink-0 self-center text-(--progress-color) [--size:var(--radial-size)] [--thickness:calc(var(--radial-size)*0.12)] lg:[--size:var(--radial-size-lg)] lg:[--thickness:calc(var(--radial-size-lg)*0.12)]"
-      style="--value:{(score / (max ?? 100)) * 100};">
+    <!-- The number lies over the meter, not in it, so that its background is that of the surface. -->
+    <div class="grid flex-shrink-0 place-items-center self-center *:[grid-area:1/1]">
+      <div
+        role="meter"
+        aria-valuemax={max}
+        aria-valuenow={score}
+        aria-labelledby={labelId}
+        class="radial-progress text-(--progress-color) [--size:var(--radial-size)] [--thickness:calc(var(--radial-size)*0.12)] lg:[--size:var(--radial-size-lg)] lg:[--thickness:calc(var(--radial-size-lg)*0.12)]"
+        style="--value:{(score / (max ?? 100)) * 100};">
+      </div>
       {#if showScore}
-        <span class="small-info" aria-hidden="true">{score}{unit}</span>
+        <span class="small-info relative" aria-hidden="true">{score}{unit}</span>
       {/if}
     </div>
   {/if}
-  <div class="gap-sm grid grid-cols-[minmax(0,_1fr)_fit-content(100%)] justify-self-stretch">
+  <div
+    class={['gap-sm grid-cols-[minmax(0,_1fr)_fit-content(100%)] justify-self-stretch', showLabel ? 'grid' : 'hidden']}>
     <span id={labelId} class="small-info line-clamp-3 min-w-0 break-words hyphens-auto" title={label} aria-hidden="true"
       >{label}</span>
     {#if variant === 'linear' && showScore}
@@ -102,11 +108,11 @@ Show a radial or a linear score gauge for a sub-match.
     background: var(--progress-color);
   }
 
-  /* DaisyUI's radial-progress gradient with a base-300 layer added, which draws the full circle behind the value. */
+  /* DaisyUI's radial-progress gradient with a layer added, which draws the full circle behind the value in the base shade that shows on the surface. */
   .radial-progress:before {
     background:
       radial-gradient(farthest-side, currentColor 98%, #0000) top/var(--thickness) var(--thickness) no-repeat,
       conic-gradient(currentColor calc(var(--value) * 1%), #0000 0),
-      var(--color-base-300);
+      var(--ghost-fill, var(--color-base-300));
   }
 </style>

@@ -1,6 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { MainContentProps } from '#layouts/main/index.ts';
-import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { SetPasswordResult } from '#lib/api/base/dataWriter.type.ts';
 
 /**
  * Where a save stands: none running, one running, or the last one failed.
@@ -30,7 +30,7 @@ export type PasswordSaveFormProps = Omit<MainContentProps, 'title' | 'heading' |
   /**
    * The app's own store of a new password for the signed-in account.
    */
-  setPassword: (opts: { password: string }) => Promise<DataApiActionResult>;
+  setPassword: (opts: { password: string }) => Promise<SetPasswordResult>;
   /**
    * Run once a password has been saved. It is awaited, and the main button keeps its saving state until it settles. A rejection is logged.
    */

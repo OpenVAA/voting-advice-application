@@ -278,7 +278,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
         })}
         variant="main"
         icon="create"
-        iconPos="left"
         text={t('adminApp.entities.editAll')}
         class="w-auto"
         data-testid="admin-contestant-edit-all" />
@@ -340,7 +339,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
             text={t(
               entity.confirmed ? 'adminApp.contestants.actions.unconfirm' : 'adminApp.contestants.actions.confirm'
             )}
-            class="w-auto"
             onclick={() => confirmDialog?.openModal()}
             data-testid="admin-contestant-confirm" />
           <!-- bind: keep — confirmDialog is a $state single ref; read in the trigger's handler -->

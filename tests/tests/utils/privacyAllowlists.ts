@@ -55,6 +55,11 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
       'VoterContext-answersChangedAt',
       // The weights the voter gave the questions.
       'VoterContext-questionWeights',
+      // The elections and constituencies the answers were given for, the pinned questions, the deselected categories and the bookmarks.
+      'VoterContext-selection',
+      'VoterContext-pinnedQuestions',
+      'VoterContext-deselectedCategories',
+      'VoterContext-bookmarks',
       // The viewer's caption style and playback speed in the video player.
       'video-viewerPreferences'
     ],
@@ -69,6 +74,12 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
       'VoterContext-answerSaving',
       'VoterContext-answerStore',
       'VoterContext-questionWeights',
+      'VoterContext-selection',
+      'VoterContext-pinnedQuestions',
+      'VoterContext-deselectedCategories',
+      'VoterContext-bookmarks',
+      // Whether the Voter App was already opened in this tab.
+      'voterContext-hasVisited',
       // Whether the voter opened or closed the preview of their top matches on the question pages.
       'voterContext-resultsPreviewOpen',
       // Whether the voter paused the video player's waiting loop.

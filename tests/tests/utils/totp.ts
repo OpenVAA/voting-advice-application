@@ -20,8 +20,3 @@ export function totpCode(secret: string, at: number = Date.now()): string {
   const offset = digest[digest.length - 1] & 0xf;
   return ((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).toString().padStart(6, '0');
 }
-
-/** The milliseconds until the code changes. */
-export function untilNextTotpCode(at: number = Date.now()): number {
-  return STEP_MS - (at % STEP_MS);
-}

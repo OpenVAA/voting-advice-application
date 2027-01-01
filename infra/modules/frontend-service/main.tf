@@ -20,6 +20,8 @@ terraform {
 #
 # An entry with a `project_resolution` belongs to one way of choosing a request's project: "host" is part of the task only when tenant_zone is set, and its value comes from host_mode_entries below, never from the root; "single" is part of the task only when tenant_zone is null, and a value the root still gives it with a tenant zone is ignored. An entry without the field is part of the task either way.
 #
+# An entry with a `module_input` belongs to one optional input of this module, "llm": it is part of the task only when that input is set, and its value comes from module_input_values below, never from the root.
+#
 # An entry with a `switched_on_by` is part of the task only while the root's value of the entry it names is "true", so a deployment that leaves the switch off needs no parameter for it.
 #
 # The lists are filtered entry by entry with `for` expressions, never with a conditional whose other branch is empty, so that every element keeps the same object type.
@@ -36,6 +38,15 @@ locals {
   host_mode_values  = { for name, value in local.host_mode_entries : name => value if var.tenant_zone != null }
   host_mode_omitted = [for v in local.task_environment : v.name if try(v.project_resolution, null) == "single" && var.tenant_zone != null]
 
+  # The AI features' settings come with the task role of the llm input, not from the root's values.
+  module_input_entries = {
+    LLM_PROVIDER       = "bedrock"
+    LLM_MODEL          = try(var.llm.model, null)
+    LLM_BEDROCK_REGION = var.aws_region
+  }
+  module_input_names  = [for v in local.task_environment : v.name if try(v.module_input, null) != null]
+  module_input_values = { for name, value in local.module_input_entries : name => value if var.llm != null }
+
   provider_active = [
     for v in local.task_environment : v
     if try(v.identity_providers, null) == null || contains(try(v.identity_providers, []), coalesce(var.identity_provider_type, "none"))
@@ -46,12 +57,13 @@ locals {
   ]
   active = [
     for v in local.provider_active : v
-    if(var.tenant_zone != null || !contains(local.host_mode_names, v.name)) && !contains(local.switched_off, v.name)
+    if(var.tenant_zone != null || !contains(local.host_mode_names, v.name)) && (var.llm != null || !contains(local.module_input_names, v.name)) && !contains(local.switched_off, v.name)
   ]
 
   derived_values = merge(
     { for t in [var.identity_provider_type] : "PUBLIC_IDENTITY_PROVIDER_TYPE" => t if t != null },
     local.host_mode_values,
+    local.module_input_values,
   )
 
   value_names     = [for v in local.active : v.name if v.source == "value"]
@@ -91,7 +103,7 @@ locals {
   ]
 
   missing_values  = [for n in local.value_names : n if !contains(local.omitted, n) && !contains(keys(local.environment_values), n)]
-  unknown_values  = [for k in keys(local.root_values) : k if !contains(local.value_names, k) || contains(concat(["PUBLIC_IDENTITY_PROVIDER_TYPE"], local.host_mode_names), k)]
+  unknown_values  = [for k in keys(local.root_values) : k if !contains(local.value_names, k) || contains(concat(["PUBLIC_IDENTITY_PROVIDER_TYPE"], local.host_mode_names, local.module_input_names), k)]
   unknown_omitted = [for n in var.omit_environment : n if !contains(local.all_names, n)]
 
   name               = "${var.name_prefix}-${var.environment}"

@@ -63,5 +63,5 @@ Accesses `ContestantContext`.
 <Warning {...restProps} data-reason={reason}>
   {t(REASON_MESSAGE[reason])}
   {@render children?.()}
-  <ContactSupport variant="normal" iconPos="left" class="mt-sm" />
+  <ContactSupport variant="normal" class="mt-sm" />
 </Warning>

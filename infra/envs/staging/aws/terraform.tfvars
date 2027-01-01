@@ -20,10 +20,13 @@ log_retention_days = 90
 # SHUTDOWN_TIMEOUT 25, plus the 10-second analytics forward, plus 5: enough for the analytics shutdown flush, which forwards the whole queue in one request bounded by the analytics forward timeout, to complete or time out before the kill.
 stop_timeout_seconds = 40
 
-# The hardening inputs, which need hardening in this deployment's entry of the bootstrap root's map, applied first. The managed rules only count until their metrics have been read. Deletion protection stays off: this deployment is destroyed and rebuilt for evidence runs.
-managed_rules        = "count"
-security_event_alarm = 20
-log_bucket           = "openvaa-audit-logs-471112560111"
+# The inputs that need `hardening` in this deployment's entry of the bootstrap root's map, applied first. The managed rules only count until their metrics have been read.
+managed_rules                  = "count"
+security_event_alarm_threshold = 20
+log_bucket                     = "openvaa-audit-logs-471112560111"
+
+# Deletion protection stays off: this deployment is destroyed and rebuilt for evidence runs.
+deletion_protection = false
 
 # The AI features of the Admin App call this EU inference profile of Amazon Bedrock with the task role the bootstrap root makes for the same llm_model in this deployment's entry of its map, applied first.
 llm = {

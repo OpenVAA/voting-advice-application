@@ -1,5 +1,6 @@
 # The reviewers a change needs before it merges, by path. The last matching line wins.
 # Branch protection on `main` requires a code owner's review.
+# There is one owner for now; a second is added to the security-sensitive paths when there is one.
 
 *                                   @kaljarv
 

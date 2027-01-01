@@ -62,16 +62,12 @@ A page that has them among the tools of its `AdminPage` mounts this with `dialog
   <Button
     type="button"
     icon="upload"
-    iconPos="left"
-    class="w-auto"
     text={t('adminApp.collections.list.import')}
     onclick={openImport}
     data-testid="{testId}-import" />
   <Button
     type="button"
     icon="download"
-    iconPos="left"
-    class="w-auto"
     text={t('adminApp.collections.list.export')}
     onclick={openExport}
     data-testid="{testId}-export" />

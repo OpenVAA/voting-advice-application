@@ -395,7 +395,6 @@ The project's colours, font, images, content page heroes and partner logos, in f
         disabled={!!blockedReasonOf(group)}
         disabledReasonId={blockedReasonOf(group)}
         onclick={() => resetDialogs[group]?.openModal()}
-        class="w-auto max-w-full"
         data-testid="branding-reset-{group}" />
       <!-- bind: keep — resetDialogs holds one ref per group; read in the trigger's handler -->
       <ConfirmDialog

@@ -21,7 +21,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
 
 ### Deleting the account
 
-- "Delete my account" shows a second button that confirms it, which takes focus, and Cancel. A confirmed deletion removes the account and signs the user out; a refusal is announced as an alert and the buttons stay.
+- "Delete my account" shows a second button that confirms it, which takes focus, and Cancel. Cancel returns focus to Delete my account. A confirmed deletion removes the account and signs the user out; a refusal, which an account that also administers the service meets, and a deletion that failed are each announced as an alert in their own words, and the buttons stay.
 -->
 
 <script lang="ts">
@@ -44,7 +44,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
   ////////////////////////////////////////////////////////////////////
 
   const contestantCtx = getContestantContext();
-  const { deleteAccount, getRoute, logout, registerIdentityProviderAccount, setPassword, t } = contestantCtx;
+  const { deleteAccount, getRoute, logout, registerIdentityProviderAccount, setPassword, t, track } = contestantCtx;
   const { pageStyles } = getLayoutContext();
 
   ////////////////////////////////////////////////////////////////////
@@ -77,7 +77,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
     });
 
     if (result?.type !== 'success') {
-      if (result?.reason) {
+      if (result?.type === 'refused') {
         status = 'idle';
         currentPasswordError = t(
           result.reason === 'current-password-wrong'
@@ -102,12 +102,18 @@ The signed-in user's own settings page: the account's address, which cannot be e
   // Handle account deletion
   ////////////////////////////////////////////////////////////////////
 
-  let deleteStatus = $state<'idle' | 'confirming' | 'deleting' | 'failed'>('idle');
+  let deleteStatus = $state<'idle' | 'confirming' | 'deleting' | 'refused' | 'failed'>('idle');
 
   async function handleStartDelete(): Promise<void> {
     deleteStatus = 'confirming';
     await tick();
     document.getElementById(deleteConfirmId)?.focus();
+  }
+
+  async function handleCancelDelete(): Promise<void> {
+    deleteStatus = 'idle';
+    await tick();
+    document.getElementById(deleteStartId)?.focus();
   }
 
   async function handleDelete(): Promise<void> {
@@ -117,9 +123,10 @@ The signed-in user's own settings page: the account's address, which cannot be e
       return undefined;
     });
     if (result?.type !== 'success') {
-      deleteStatus = 'failed';
+      deleteStatus = result ? 'refused' : 'failed';
       return;
     }
+    track('contestantAccount_deleted');
     // The account is gone, so the sign-out's request may fail: the page leaves for the entry either way.
     await logout().catch(() => undefined);
   }
@@ -138,6 +145,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
   const uid = $props.id();
   const emailFormId = `${uid}-email-form`;
   const currentPasswordId = `${uid}-current-password`;
+  const deleteStartId = `${uid}-delete-start`;
   const deleteConfirmId = `${uid}-delete-confirm`;
   const emailEntryId = `${uid}-email-entry`;
   /** Whether the user chose to give another address in place of the pending one. */
@@ -321,6 +329,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
     <div class="mt-md flex flex-col items-center">
       {#if deleteStatus === 'idle'}
         <Button
+          id={deleteStartId}
           onclick={handleStartDelete}
           color="warning"
           text={t('contestantApp.settings.deleteAccount.start')}
@@ -335,14 +344,18 @@ The signed-in user's own settings page: the account's address, which cannot be e
           loading={deleteStatus === 'deleting'}
           data-testid="settings-delete-account-confirm" />
         <Button
-          onclick={() => (deleteStatus = 'idle')}
+          onclick={handleCancelDelete}
           disabled={deleteStatus === 'deleting'}
           text={t('common.cancel')}
           data-testid="settings-delete-account-cancel" />
       {/if}
       <LiveErrorMessage
         class="my-md"
-        message={deleteStatus === 'failed' ? t('contestantApp.settings.deleteAccount.error') : undefined}
+        message={deleteStatus === 'refused'
+          ? t('contestantApp.settings.deleteAccount.refused')
+          : deleteStatus === 'failed'
+            ? t('contestantApp.settings.deleteAccount.error')
+            : undefined}
         data-testid="settings-delete-account-error" />
     </div>
   </section>
@@ -355,7 +368,6 @@ The signed-in user's own settings page: the account's address, which cannot be e
         text={t('common.return')}
         href={getRoute.current('ContestantAppHome')}
         icon="previous"
-        iconPos="left"
         variant="prominent"
         data-testid="settings-return" />
     </div>

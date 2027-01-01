@@ -2,7 +2,7 @@
 
 A button which asks the user to confirm before the action is executed, inline, in place of the button.
 
-Use it where the question should stay beside what it concerns and the rest of the page in view: for a destructive action on one item among several shown together, such as a card in a list, and, in the Voter and Contestant Apps, for one on the user's own data, such as clearing the voter's answers on the results page.
+Use it where the question should stay beside what it concerns and the rest of the page in view: for a destructive action on one item among several shown together, such as a card in a list, and, in the Voter and Contestant Apps, for one on the user's own data, such as clearing the voter's bookmarks on the bookmarks page.
 
 ### Properties
 

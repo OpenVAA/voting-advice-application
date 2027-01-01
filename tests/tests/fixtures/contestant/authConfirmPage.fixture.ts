@@ -7,7 +7,7 @@
  *  - open(url)                 — go to a confirm page's address, such as a mailed link. It waits for nothing.
  *  - waitUntilShown()          — wait until the page is shown, for a link of any type.
  *  - fetchWithoutOpening(url)  — fetch a mailed link with the browser context's request client, following its redirect, as a mail scanner or a prefetcher does, and assert that the fetch ended on the page.
- *  - expectAtConfirmAddress(type) — the browser is on the page's address, whose query holds a token and that type and nothing else.
+ *  - expectAtConfirmAddress(type) — the browser is on the page's address, whose query holds that type and nothing else, and whose fragment holds a token.
  *  - expectShown(type)         — the page is shown for a link of that type, with its Continue button.
  *  - expectFillsViewport()     — the page's main landmark starts at the viewport's left edge and is as wide as the document's client width.
  *  - expectSignedInNotice(shown) — the notice that the browser is signed in, and the Cancel link beside it, are both shown or both absent.
@@ -66,7 +66,7 @@ export function createAuthConfirmPage(page: Page) {
     },
 
     /**
-     * Assert that the browser is on the confirm page's address, whose query holds exactly a `token_hash` and a `type`, with a token and the given type.
+     * Assert that the browser is on the confirm page's address, whose query holds exactly the given `type`, and whose fragment holds a token.
      *
      * @param type - The type of the link the browser followed.
      */
@@ -77,10 +77,11 @@ export function createAuthConfirmPage(page: Page) {
           timeout: TIMEOUTS.slowPage
         })
         .toBe(true);
-      const query = new URL(page.url()).searchParams;
-      expect([...query.keys()].sort(), 'the parameters of the confirm page address').toEqual(['token_hash', 'type']);
-      expect(query.get('type'), 'the type in the confirm page address').toBe(type);
-      expect(query.get('token_hash') ? 'present' : 'absent', 'the token in the confirm page address').toBe('present');
+      const address = new URL(page.url());
+      expect([...address.searchParams.keys()], 'the parameters of the confirm page address').toEqual(['type']);
+      expect(address.searchParams.get('type'), 'the type in the confirm page address').toBe(type);
+      const token = new URLSearchParams(address.hash.slice(1)).get('token_hash');
+      expect(token ? 'present' : 'absent', 'the token in the confirm page address').toBe('present');
     },
 
     /**

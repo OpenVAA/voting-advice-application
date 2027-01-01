@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isOverlayNavigation, startViewTransition, VT_NO_NAMES_CLASS } from './viewTransition';
+import { pushOpenDialog, removeOpenDialog } from '#lib/components/modal/openDialogs.ts';
+import { isOverlayNavigation, startViewTransition, staysOnOverlayPage, VT_NO_NAMES_CLASS } from './viewTransition';
 import type { NavigationEnd } from './viewTransition';
 
 /**
@@ -51,11 +52,30 @@ describe('isOverlayNavigation', () => {
   });
 });
 
+describe('staysOnOverlayPage', () => {
+  const list = { route: { id: '/results' }, params: {} };
+  const open = { route: { id: '/results' }, params: { entity: 'candidate', id: 'c-1' } };
+  const other = { route: { id: '/questions' }, params: {} };
+
+  it.each([
+    ['opening the overlay', list, open, true],
+    ['another entity in the overlay', open, { ...open, params: { entity: 'candidate', id: 'c-2' } }, true],
+    ['closing the overlay', open, list, true],
+    ['another tab of the list', list, list, false],
+    ['leaving the page from the overlay', open, other, false],
+    ['a first load', null, open, false]
+  ])('%s', (_label, from, to, expected) => {
+    expect(staysOnOverlayPage(from, to)).toBe(expected);
+  });
+});
+
 describe('startViewTransition', () => {
+  const dialog = document.createElement('dialog');
+
   afterEach(() => {
+    removeOpenDialog(dialog);
     Reflect.deleteProperty(document, 'startViewTransition');
     document.documentElement.classList.remove(VT_NO_NAMES_CLASS);
-    document.body.innerHTML = '';
   });
 
   function stubTransition(finished: Promise<void>): void {
@@ -67,7 +87,7 @@ describe('startViewTransition', () => {
   }
 
   it('removes the name-strip class when the transition finishes', async () => {
-    document.body.innerHTML = '<dialog open></dialog>';
+    pushOpenDialog(dialog);
     stubTransition(Promise.resolve());
     startViewTransition(() => undefined);
     expect(document.documentElement.classList.contains(VT_NO_NAMES_CLASS)).toBe(true);
@@ -76,11 +96,19 @@ describe('startViewTransition', () => {
     expect(document.documentElement.classList.contains(VT_NO_NAMES_CLASS)).toBe(false);
   });
 
+  it('keeps the names beside a dialog that is not modal, as a drawer in a column', async () => {
+    document.body.innerHTML = '<dialog open></dialog>';
+    stubTransition(Promise.resolve());
+    startViewTransition(() => undefined);
+    expect(document.documentElement.classList.contains(VT_NO_NAMES_CLASS)).toBe(false);
+    document.body.innerHTML = '';
+  });
+
   it('removes the class without an unhandled rejection when the transition is skipped', async () => {
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
     try {
-      document.body.innerHTML = '<dialog open></dialog>';
+      pushOpenDialog(dialog);
       stubTransition(Promise.reject(new DOMException('Transition was skipped', 'AbortError')));
       startViewTransition(() => undefined);
       await new Promise((resolve) => setTimeout(resolve, 0));

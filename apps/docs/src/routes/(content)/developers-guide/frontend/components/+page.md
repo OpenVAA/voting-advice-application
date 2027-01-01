@@ -22,6 +22,22 @@ All components are Svelte 5 components in runes mode (see [Frontend overview](/d
 - **State** uses `$state` and `$derived`. Components read data through the [contexts](/developers-guide/frontend/contexts), not through module-level state, and an ESLint rule bans importing `svelte/store`.
 - **Documentation** is an `@component` comment at the top of the `.svelte` file. The component documentation generator reads it, so a component without one is missing from the generated list.
 
+## Dialogs, drawers and the second column
+
+What opens over a page is one of two things:
+
+- **A dialog** asks for a decision before anything else, such as a confirmation or the data consent. Use a component of [`#lib/components/modal`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/components/modal). It is always over the page.
+- **A drawer** shows something to read or use beside the page, such as an entity's details, the voter's answers or the filters. Call `drawerHost.open({ key, title, component, props, onDismiss })` from `#lib/components/modal/drawerHost/index.ts`. The component is rendered below the app's contexts, so it can read them. That call is for a drawer whose state is in the URL, and its opener closes it when the URL does. Prepare any other drawer once, at component init, with `unroutedDrawer('prefix')` from the same module, and open it with its `open({ title, component, props })`: it makes the key, and closes the drawer on navigation and with the component that opened it.
+
+A drawer is over the page on a narrow screen. From 900 px it is a column beside the page, and the page stays in use. The opener does not need to know which, except for these:
+
+- `side: 'start'` puts the column before the page instead of after it. Only one column is open at a time.
+- `over: true` opens the drawer on top of the one that is open, which comes back when it closes.
+- `drawerHost.hasRoom` tells whether the drawer is a column. Read it to leave out what the page beside the drawer already shows.
+- `usePageStyles({ main: { minWidth, maxWidth } })` of the layout context sets the widths, in rem, that a page's content needs beside a column. Where there is less room, the drawer opens over the page.
+
+An app offers drawers when its root layout sets `drawers` on `<Layout>`. The Voter App and the Contestant App do.
+
 ## Available components
 
 See the [auto-generated component documentation](/developers-guide/frontend/components/generated).

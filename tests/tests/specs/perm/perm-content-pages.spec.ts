@@ -6,6 +6,7 @@
  * What it pins:
  * - An About image hero shows the default files and the English alt under `en`, and the Finnish replacement file with the Finnish alt under `fi`.
  * - `about.showOrganizationMatching: false` and `about.showSource: false` trim About, and a translation override with raw HTML and a `javascript:` link renders inert, with `rel="noopener noreferrer"` on a normal link.
+ * - The privacy page names who is responsible for the data as the settings do, and shows a statement written in Finnish alone as Finnish on the English page.
  * - A `none` hero on Info shows no hero, and `info.showElectionDate: false` hides the date line.
  * - An intro video hero is loaded in the layout's player with its caption track while the steps stay listed; `intro.showSteps: false` hides them.
  * - At 320 px the toast of a copied link is painted above the video hero on About.
@@ -199,6 +200,29 @@ test.describe('perm-content-pages: page heroes and trimmed sections', () => {
       await expect(ok).toHaveAttribute('href', 'https://example.org');
       await expect(ok).toHaveAttribute('rel', 'noopener noreferrer');
       await expect(ok).toHaveAttribute('target', '_blank');
+    } finally {
+      await restore();
+    }
+  });
+
+  test('the privacy page shows the project’s own statement and who is responsible', async ({ page }) => {
+    try {
+      const url = buildRoute({ route: 'Privacy', locale: 'en' });
+      await page.goto(url);
+      await expect(page.getByTestId(testIds.voter.privacy.content)).toBeVisible();
+      await expect(page.getByTestId(testIds.voter.privacy.controller)).not.toContainText('Lakeside Foundation');
+
+      await client.updateAppSettings({ privacy: { controllerName: 'Lakeside Foundation' } });
+      await client.replaceAppCustomization({
+        ...stored,
+        translationOverrides: { 'dynamic.privacy.content': { fi: 'Järvisäätiön seloste' } }
+      });
+      await page.goto(url);
+      await expect(page.getByTestId(testIds.voter.privacy.controller)).toContainText('Lakeside Foundation');
+      const statement = page.getByTestId(testIds.voter.privacy.content);
+      await expect(statement).toContainText('Järvisäätiön seloste');
+      // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+      await expect(statement.locator('[lang="fi"]')).toContainText('Järvisäätiön seloste');
     } finally {
       await restore();
     }

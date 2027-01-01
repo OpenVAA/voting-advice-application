@@ -59,7 +59,8 @@ const LOG_CONFIG: AnalyticsConfig = {
   provider: 'log',
   consentMode: 'gated',
   visitIdMode: 'memory',
-  flushIntervalMs: 2000
+  flushIntervalMs: 2000,
+  researchPriorConsent: false
 };
 
 /** The project settings of every case that does not give its own: a project that stores no analytics setting. */

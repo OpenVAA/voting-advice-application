@@ -23,7 +23,7 @@ vi.mock('#lib/contexts/voter/index.ts', () => ({
         return openSupportModal.fn;
       }
     },
-    resetVoterData: () => undefined,
+    voterTools: { bookmarks: true },
     surveyLink: { current: '' },
     answerSaving,
     appSettings: {
@@ -63,7 +63,7 @@ afterEach(() => {
 
 function render(): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
-  const component = mount(VoterNav, { target, props: {} as never });
+  const component = mount(VoterNav, { target, props: { onClearAnswers: () => undefined } });
   flushSync();
   teardown.push(() => {
     unmount(component);

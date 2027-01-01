@@ -10,7 +10,8 @@
       "reasons": {
         "noLanguage": "Cet outil ne prend en charge aucune des langues du projet.",
         "noElection": "Sélectionnez d’abord une élection.",
-        "noQuestions": "Sélectionnez au moins une question."
+        "noQuestions": "Sélectionnez au moins une question.",
+        "aiProcessingOff": "Activez d’abord « Des outils d’IA traitent les textes des candidats » dans les paramètres. Les candidats sont alors informés que leurs textes sont traités."
       }
     },
     "review": {
@@ -20,11 +21,14 @@
       "loadingFailed": "Les brouillons n’ont pas pu être chargés. Rechargez la page pour réessayer.",
       "approve": "Approuver",
       "discard": "Rejeter",
+      "approveNamed": "Approuver : {name}",
+      "discardNamed": "Rejeter : {name}",
       "approved": "Les textes ont été approuvés et sont maintenant publiés.",
       "discarded": "Les brouillons ont été rejetés.",
       "changed": "Ces brouillons ont changé depuis que vous avez ouvert la page. Lisez les versions actuelles et décidez à nouveau.",
       "failed": "La modification n’a pas pu être enregistrée. Réessayez.",
       "generated": "Généré {time} avec {model}",
+      "generatedAt": "Généré {time}",
       "kind": {
         "arguments": "Arguments",
         "infoSections": "Sections d’information",

@@ -10,9 +10,23 @@ You need an account that administers the project. An editor of the project can d
 <figcaption>The home page lists every tool. The same links are in the menu.</figcaption>
 </figure>
 
+## Signing in
+
+Sign in with your email address and your password, or with the link the service mails you. The Admin App then asks most administrators for a second step: see [Two-step sign-in](#two-step-sign-in).
+
+## Two-step sign-in
+
+After you sign in, the Admin App asks for a six-digit code from an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 1Password. Until you give the code, you can open no project and create none.
+
+- **Who is asked.** Every administrator, unless whoever runs the service has chosen to ask only its own staff. If you have set two-step sign-in up yourself, you are asked in either case. Candidates and parties are not asked.
+- **Setting it up.** The first time you are asked, the Admin App shows a QR code: add an account in the authenticator app by scanning it, and enter the code the app then shows. From then on you only enter the code. If the service does not ask you, you can still set it up on the **Two-step sign-in** page in the menu.
+- **Turning it off.** The **Two-step sign-in** page shows whether it is on for your account. Where the service does not ask you for the code, you can turn it off there. Where it does, two-step sign-in stays on: the page says so and offers **Set up a new authenticator** in place of **Turn off two-step sign-in**, which removes the old authenticator app and asks you at once to set up a new one.
+- **Connected programs.** A program you [connected](/publishers-guide/data-collection/filling-with-an-ai-agent#let-a-program-work-in-the-project) before you had two-step sign-in stops working once you are asked for the code. Remove it on the **Connected programs** page and connect it again.
+- **A lost phone.** There are no recovery codes. Ask whoever runs the service to reset two-step sign-in for your account; you then set it up again the next time you sign in.
+
 ## Start with the setup
 
-While the project is empty, the home page offers **Set up the project**. It asks for the languages, the elections, who is nominated in each, how the constituencies are arranged and who answers in the Contestant App, and then does steps 1 and 2 below for you. Nothing is saved before its last step, and it never opens the application to voters.
+While the project is empty, the home page offers **Set up the project**. It asks for the languages, the elections, who is nominated in each, how the constituencies are arranged, who answers in the Contestant App, and the organisation responsible for the data with the address for privacy questions, and then does steps 1 and 2 below for you. Nothing is saved before its last step, and it never opens the application to voters.
 
 What is left of step 2 is the constituencies themselves, unless the whole area is one: add them and choose the ones of each constituency group.
 
@@ -115,6 +129,7 @@ When the authority publishes a corrected list, compare it in the same way. Rows 
 
 - **Settings** holds what voters see and how matching works, such as how many questions a voter has to answer before the results.
 - **Texts** holds every text of the application in every language. Search for the words you want to change and write your own. You can always go back to the original.
+- **Settings**, **Privacy** holds who is responsible for the personal data and the day the candidates' accounts are deleted. Fill it in before you open the application: the privacy pages show it. See [`privacy`](/publishers-guide/app-settings#privacy).
 
 When all is ready, open **Settings**, choose **Project** and tick **Open to voters**. Then walk through the application yourself as a voter. Only candidates who are confirmed, and whose nomination is, are in the results.
 

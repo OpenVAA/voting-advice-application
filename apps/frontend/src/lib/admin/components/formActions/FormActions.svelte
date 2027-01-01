@@ -158,7 +158,7 @@ Make it the last child of the form or section it acts for. With `sticky` it span
           href={cancelHref}
           type={cancelHref ? undefined : 'button'}
           text={cancelLabel ?? t('common.cancel')}
-          class="py-xs w-auto max-w-full"
+          class="py-xs"
           disabled={pending}
           onclick={cancelHref ? undefined : onCancel}
           data-testid={cancelTestId} />

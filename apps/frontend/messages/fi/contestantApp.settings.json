@@ -3,7 +3,8 @@
     "deleteAccount": {
       "confirm": "Kyllä, poista tilini",
       "error": "Tiliäsi ei voitu poistaa. Yritä uudelleen tai ota yhteyttä tukeen.",
-      "info": "Tämä poistaa kirjautumistilisi ja kaiken sen yhteyteen tallennetun. Julkinen profiilisi ja vastauksesi säilyvät, kunnes tämän vaalikoneen ylläpitäjä poistaa ne: pyydä sitä tuen kautta. Tätä ei voi perua.",
+      "info": "Tämä poistaa kirjautumistilisi ja kaiken sen yhteyteen tallennetun. Julkinen profiilisi ja vastauksesi säilyvät, kunnes tämän vaalikoneen julkaisija poistaa ne: pyydä sitä tuen kautta. Tätä ei voi perua.",
+      "refused": "Tämä tili on myös palvelun ylläpitäjän tili, joten sitä ei voi poistaa täällä. Ota yhteyttä tukeen.",
       "start": "Poista tilini",
       "title": "Poista tilisi"
     },

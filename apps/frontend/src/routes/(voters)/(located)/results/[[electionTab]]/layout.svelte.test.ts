@@ -1,13 +1,15 @@
 /**
  * The results election-tab layout, mounted for real against a fake voter context, with the real `MainContent`, `PageHero` and `Markdown` below it.
  *
- * What this file holds: the hero follows `customization.pages.results.hero` (the emoji by default, the image with its alt, nothing for `none`), and a video hero renders no figure and is loaded once into the layout player, kept within the results routes; the ingress renders as Markdown in `voter-results-ingress`, and the browse ingress's questions link is a Markdown link to the Questions route; the election picker lists only the selected elections that have nominations, is shown only when more than one has them, and without an election in the address the only one with nominations is the active one; when the project has several elections and only one of the selected has nominations, the shown election's name is plain text in the picker's place; the info text of the election in view follows the picker or the name; the button that clears the answers is shown only while there are any, asks first, and moves focus to the heading once they are cleared.
+ * What this file holds: the hero follows `customization.pages.results.hero` (the emoji by default, the image with its alt, nothing for `none`), and a video hero renders no figure and is loaded once into the layout player, kept within the results routes; the ingress renders as Markdown in `voter-results-ingress`, and the browse ingress's questions link is a Markdown link to the Questions route; the election picker lists only the selected elections that have nominations, is shown only when more than one has them, and without an election in the address the only one with nominations is the active one; when the project has several elections and only one of the selected has nominations, the shown election's name is plain text in the picker's place; the info text of the election in view follows the picker or the name; the hint to bookmark and the button to the bookmarks follow the settings for bookmarks and comparing; the button that opens the answers for editing is shown only while there are any; with that setting off, the button in its place clears them, asks first in a dialog, and moves focus to the heading once they are cleared.
  *
  * The fake context's members are getters over one box. Messages are their keys unless a test sets a text, and a route is its name.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { drawerHost } from '#lib/components/modal/drawerHost/index.ts';
 import { currentResultsElectionOf } from '#lib/contexts/voter/nominationAndQuestionState.svelte.ts';
 import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import type { ResolvedPageHero } from '#lib/contexts/app/appCustomization.type.ts';
@@ -26,7 +28,13 @@ const ELECTION_2: FakeElection = { id: 'e2', name: 'Election 2', info: '' };
 const ELECTION_WITH_INFO: FakeElection = { id: 'e1', name: 'Election', info: 'About <b>the election</b>' };
 const ELECTION_2_WITH_INFO: FakeElection = { id: 'e2', name: 'Election 2', info: 'About election 2' };
 
+const revertTopBar = vi.fn();
+const pushTopBar = vi.fn((_overlay: unknown) => revertTopBar);
+
 const box = {
+  bookmarks: true,
+  comparison: true,
+  editInResults: true,
   resultsAvailable: true,
   hero: undefined as ResolvedPageHero | undefined,
   texts: {} as Record<string, string>,
@@ -54,7 +62,7 @@ const context = {
   resetVoterData: () => {
     answers.current = {};
   },
-  track: () => undefined,
+  track: vi.fn(),
   startFeedbackPopupCountdown: () => undefined,
   startSurveyPopupCountdown: () => undefined,
   get appSettings() {
@@ -63,6 +71,11 @@ const context = {
   get resultsAvailable() {
     return box.resultsAvailable;
   },
+  get voterTools() {
+    return { bookmarks: box.bookmarks, comparison: box.comparison, editInResults: box.editInResults };
+  },
+  bookmarks: { items: [] },
+  pinnedQuestions: { ids: [] },
   get nominationsAvailable() {
     return { candidate: true };
   },
@@ -107,7 +120,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
     video: { hasContent: false, load: videoLoad },
     setRouteTitle: () => undefined,
     pageStyles: { push: () => () => undefined, use: () => undefined },
-    topBarSettings: { use: () => undefined }
+    topBarSettings: { push: pushTopBar, use: () => undefined }
   })
 }));
 vi.mock('$app/state', () => ({
@@ -120,7 +133,7 @@ vi.mock('$app/state', () => ({
     url: new URL('http://localhost/results')
   }
 }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({ afterNavigate: () => undefined, beforeNavigate: () => undefined, goto: vi.fn() }));
 
 stubMatchMedia();
 
@@ -132,6 +145,9 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   answers.current = {};
+  box.bookmarks = true;
+  box.comparison = true;
+  box.editInResults = true;
   box.resultsAvailable = true;
   box.hero = undefined;
   box.texts = {};
@@ -158,6 +174,46 @@ function render(): HTMLElement {
 function byTestId(root: ParentNode, id: string): HTMLElement | null {
   return root.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 }
+
+describe('the button for the bookmarks', () => {
+  it('is in the top bar while the results are shown', () => {
+    pushTopBar.mockClear();
+    render();
+    expect(pushTopBar).toHaveBeenCalledWith({ actions: { bookmarks: 'show' } });
+    teardown.pop()!();
+    expect(revertTopBar).toHaveBeenCalled();
+  });
+
+  it('is hidden while bookmarks are off', () => {
+    pushTopBar.mockClear();
+    Object.assign(box, { bookmarks: false });
+    render();
+    expect(pushTopBar).toHaveBeenCalledWith({ actions: { bookmarks: 'hide' } });
+  });
+});
+
+describe('the way to the bookmarks below the ingress', () => {
+  it.each([
+    ['compare', 'compare', true],
+    ['view', 'list', false]
+  ])('tells to bookmark and leads to the page, by the setting for comparing: %s', (hint, view, comparison) => {
+    Object.assign(box, { comparison });
+    const root = render();
+    const paragraph = byTestId(root, 'voter-results-bookmark-hint');
+    expect(paragraph?.textContent?.trim()).toBe(`bookmarks.hint.${hint}`);
+    expect(paragraph?.querySelector('svg')).not.toBeNull();
+    const link = byTestId(root, 'voter-results-bookmarks');
+    expect(link?.textContent).toContain(`bookmarks.view.${view}`);
+    expect(link?.getAttribute('href')).toBe('/bookmarks');
+  });
+
+  it('is not shown while bookmarks are off', () => {
+    Object.assign(box, { bookmarks: false });
+    const root = render();
+    expect(byTestId(root, 'voter-results-bookmark-hint')).toBeNull();
+    expect(byTestId(root, 'voter-results-bookmarks')).toBeNull();
+  });
+});
 
 describe('the results hero', () => {
   it('is the emoji by default', () => {
@@ -201,6 +257,7 @@ describe('the results ingress', () => {
     box.resultsAvailable = false;
     box.texts['dynamic.results.ingress.browse'] = 'Answer {questionsLink} to see matches.';
     box.texts['results.ingress.questionsLinkText'] = 'at least [5] questions';
+    Object.assign(box, { bookmarks: false });
     const ingress = byTestId(render(), 'voter-results-ingress');
     const links = ingress?.querySelectorAll('a') ?? [];
     expect(links).toHaveLength(1);
@@ -210,8 +267,37 @@ describe('the results ingress', () => {
   });
 });
 
+describe('the edit button', () => {
+  const BUTTON = 'voter-results-edit-answers';
+
+  it('is not shown without answers', () => {
+    expect(byTestId(render(), BUTTON)).toBeNull();
+  });
+
+  it('opens the answers, in the place of the clear button', () => {
+    const open = vi.spyOn(drawerHost, 'open').mockReturnValue(undefined);
+    answers.current = { q1: { value: 1 } };
+    const root = render();
+    expect(byTestId(root, 'voter-results-clear-answers')).toBeNull();
+    byTestId(root, BUTTON)?.click();
+    flushSync();
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ testId: 'answer-editor-drawer' }));
+    expect(context.track).toHaveBeenCalledWith('answerEditor_open', {
+      electionId: 'e1',
+      entityType: 'candidate',
+      numAnswers: 1
+    });
+  });
+});
+
 describe('the clear button', () => {
+  beforeEach(() => {
+    teardown.push(polyfillDialogs());
+    box.editInResults = false;
+  });
+
   const BUTTON = 'voter-results-clear-answers';
+  const DIALOG = 'voter-clear-answers-modal';
 
   function click(root: ParentNode, id: string): void {
     byTestId(root, id)?.click();
@@ -226,8 +312,12 @@ describe('the clear button', () => {
     answers.current = { q1: { value: 1 } };
     const root = render();
     click(root, BUTTON);
-    expect(byTestId(root, `${BUTTON}-prompt`)?.textContent).toContain('results.clearAnswers.question');
-    click(root, `${BUTTON}-cancel`);
+    const dialog = byTestId(root, DIALOG) as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    expect(dialog.textContent).toContain('results.clearAnswers.question');
+    [...dialog.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'common.cancel')!.click();
+    flushSync();
+    expect(dialog.open).toBe(false);
     expect(answers.current).toEqual({ q1: { value: 1 } });
     expect(byTestId(root, BUTTON)).not.toBeNull();
   });
@@ -237,11 +327,11 @@ describe('the clear button', () => {
     const root = render();
     const list = byTestId(root, 'results-children');
     click(root, BUTTON);
-    click(root, `${BUTTON}-confirm`);
+    click(root, 'voter-clear-answers-confirm');
     expect(answers.current).toEqual({});
     await vi.waitFor(() => expect(document.activeElement).toBe(root.querySelector('h1')));
     expect(byTestId(root, BUTTON)).toBeNull();
-    expect(byTestId(root, `${BUTTON}-prompt`)).toBeNull();
+    expect((byTestId(root, DIALOG) as HTMLDialogElement).open).toBe(false);
     expect(byTestId(root, 'results-children')).toBe(list);
   });
 });

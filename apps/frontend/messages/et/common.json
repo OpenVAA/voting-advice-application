@@ -98,6 +98,7 @@
     "firstName": "Eesnimi",
     "home": "Avaleht",
     "info": "Lisateave",
+    "labelAndValue": "{label}: {value}",
     "language": {
       "select": "Vali keel"
     },
@@ -113,7 +114,7 @@
     "madeWithPrefix": "Ehitatud",
     "madeWithSuffix": "abil",
     "missingAnswer": "—",
-    "multipleAnswerSeparator": " •",
+    "multipleAnswerSeparator": " • ",
     "name": "Nimi",
     "openCloseMenu": "Ava või sulge menüü",
     "openMenu": "Ava menüü",
@@ -129,8 +130,8 @@
     "primaryActions": "Esmaseid toiminguid",
     "privacy": {
       "dataCollection": {
-        "content": "Soovime koguda kasutusandmeid täiesti anonüümselt uurimistöö ja rakenduse arendamise eesmärgil. Kogutavad andmed hõlmavad muu hulgas sinu vastuseid küsimustele, küsimusele antud võimalikku olulisust, vastamisele kulunud aega ja vaadatud tulemusi, kuid andmeid ei saa sinu isikuga seostada.",
-        "contentTracked": "Soovime koguda kasutusandmeid uurimistöö ja rakenduse arendamise eesmärgil. Kogutavad andmed hõlmavad muu hulgas sinu vastuseid küsimustele, küsimusele antud võimalikku olulisust, vastamisele kulunud aega ja vaadatud tulemusi. Andmetele lisatakse uurimistunnus lingist, millega rakendus avati.",
+        "content": "Soovime koguda kasutusandmeid täiesti anonüümselt uurimistöö ja rakenduse arendamise eesmärgil. Kogutavad andmed hõlmavad muu hulgas sinu vastuseid küsimustele, küsimusele antud võimalikku olulisust, sinu kinnitatud küsimusi, järjehoidjate kasutamist, vastamisele kulunud aega ja vaadatud tulemusi, kuid andmeid ei saa sinu isikuga seostada.",
+        "contentTracked": "Soovime koguda kasutusandmeid uurimistöö ja rakenduse arendamise eesmärgil. Kogutavad andmed hõlmavad muu hulgas sinu vastuseid küsimustele, küsimusele antud võimalikku olulisust, sinu kinnitatud küsimusi, järjehoidjate kasutamist, vastamisele kulunud aega ja vaadatud tulemusi. Andmetele lisatakse uurimistunnus lingist, millega rakendus avati.",
         "title": "Vastuste ja kasutusandmete kogumine"
       }
     },

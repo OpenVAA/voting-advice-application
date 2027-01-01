@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Entity size limits: the most one row of an entity table may store
 --
--- validate_entity_size bounds the names, info, custom data and answers of organizations, candidates, factions and alliances for every writer, judges only a column the write changes, and names the table, the column and the limit in its refusal. Each limit is asserted beside a value it accepts.
+-- validate_entity_size bounds the names, info, custom data and answers of organizations, candidates, factions and alliances for every writer, judges only a column the write changes, and names the table, the column and the limit in its refusal. The limits of the names, the info, the custom data and one answer are asserted.
 --
 -- Schema under test: 011-validation-functions.sql (the function), 102-entities.sql (the four registrations).
 -- =====================================================================

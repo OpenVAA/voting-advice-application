@@ -35,8 +35,4 @@ export type ContactSupportProps = SvelteHTMLElements['div'] & {
    * The icon of the button, or `null` for a button with no icon. @default 'help' for the `'help'` action, 'feedback' for the `'form'` action
    */
   icon?: IconName | null;
-  /**
-   * The position of the icon in the button. Passed to the `Button`. @default the `Button`’s own default for its variant
-   */
-  iconPos?: ButtonProps['iconPos'];
 };

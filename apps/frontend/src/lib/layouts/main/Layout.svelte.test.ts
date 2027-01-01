@@ -12,12 +12,16 @@
 
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Button } from '#lib/components/button/index.ts';
 import { polyfillDialogs, pressEscape } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { drawerHost } from '#lib/components/modal/drawerHost/index.ts';
 import { pushOpenDialog, removeOpenDialog } from '#lib/components/modal/openDialogs.ts';
 import { stubMediaPlayback } from '#lib/testing/media.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import { DELAY } from '#lib/utils/timing.ts';
+import type { DrawerSide } from '#lib/components/modal/drawerHost/index.ts';
 
-/** The layout context's `navigation` object. `Layout` assigns its `closeDrawer` to `close`. */
+/** The layout context's `navigation` object. `Layout` assigns its `closeMenu` to `close`. */
 const navigation: { close?: () => void } = {};
 
 /** The layout context's `video` state. Reactive like the real one, because `Layout` binds `video.player` and `video.mode` to it. */
@@ -34,6 +38,8 @@ const appSettings = vi.hoisted(() => ({
   video: { waitingLoop: true, startMode: 'autoplay' as 'autoplay' | 'click' }
 }));
 
+vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
+
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
@@ -49,7 +55,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
-    pageStyles: { current: { drawer: { background: '' } } },
+    pageStyles: { current: { drawer: { background: '' }, main: { minWidth: 22, maxWidth: 36 } } },
     navigation,
     navigationSettings: { current: { hide: false } },
     progress: { current: { current: 0 }, max: 1 },
@@ -78,6 +84,8 @@ if (typeof window.matchMedia !== 'function') {
     })
   });
 }
+
+installResizeObserver();
 
 const Layout = (await import('./Layout.svelte')).default;
 
@@ -293,5 +301,54 @@ describe('Layout video settings', () => {
     expect(target.querySelector('[data-testid="video-play-button"]')).not.toBeNull();
     expect(play).not.toHaveBeenCalled();
     play.mockRestore();
+  });
+});
+
+describe('Layout columns', () => {
+  /** Mount the layout again in an app of the given width, open a drawer in it and return its dialog. */
+  async function openAt(width: number, { side, drawers = true }: { side: DrawerSide; drawers?: boolean }) {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+    vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }));
+    unmount(component!);
+    component = mount(Layout, { target, props: { menuId: 'testMenu', menu, drawers } });
+    flushSync();
+    drawerHost.open({ key: 'test', title: () => 'Drawer', component: Button, props: () => ({ text: 'In' }), side });
+    flushSync();
+    await tick();
+    return target.querySelector<HTMLDialogElement>('dialog[aria-label="Drawer"]');
+  }
+
+  beforeEach(() => vi.stubGlobal('scrollBy', vi.fn()));
+
+  afterEach(() => {
+    drawerHost.close();
+    flushSync();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it.each(['start', 'end'] as const)('shows a drawer in a column at its side of the page: %s', async (side) => {
+    const dialog = (await openAt(900, { side }))!;
+    expect(dialog.hasAttribute('aria-modal')).toBe(false);
+    const main = target.querySelector('main')!;
+    const following = dialog.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(!!following).toBe(side === 'start');
+    expect(main.parentElement!.classList.contains('grid')).toBe(true);
+    drawerHost.close();
+    flushSync();
+    await tick();
+    await tick();
+    expect(main.parentElement!.classList.contains('grid')).toBe(false);
+  });
+
+  it('shows it over the page where two columns have no room', async () => {
+    const dialog = (await openAt(899, { side: 'end' }))!;
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(target.querySelector('main')!.parentElement!.classList.contains('grid')).toBe(false);
+  });
+
+  it('has no drawers in an app that does not offer them', async () => {
+    expect(await openAt(1280, { side: 'end', drawers: false })).toBeNull();
+    expect(drawerHost.hasRoom).toBe(false);
   });
 });

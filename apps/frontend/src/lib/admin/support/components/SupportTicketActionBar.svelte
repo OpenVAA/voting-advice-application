@@ -65,21 +65,18 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
     data-testid="{TEST_ID}-note" />
   <Button
     type="button"
-    class="w-auto"
     icon="check"
     text={t('adminApp.support.bulk.resolve')}
     onclick={() => onResolve('resolved')}
     data-testid="{TEST_ID}-resolve" />
   <Button
     type="button"
-    class="w-auto"
     icon="replay"
     text={t('adminApp.support.bulk.reopen')}
     onclick={() => onResolve('open')}
     data-testid="{TEST_ID}-reopen" />
   <Button
     type="button"
-    class="w-auto"
     icon="hide"
     text={t('adminApp.support.bulk.spam')}
     onclick={() => onResolve('spam')}
@@ -87,7 +84,6 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
   <Button
     type="button"
     color="warning"
-    class="w-auto"
     icon="trash"
     text={t('adminApp.support.bulk.delete')}
     onclick={() => {

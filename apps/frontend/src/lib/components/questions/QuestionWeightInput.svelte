@@ -1,7 +1,7 @@
 <!--
 @component The voter's control for how much a question matters to them, or a line showing the weight they chose.
 
-In answer mode the options are a row of segments, one native radio each, under the visible legend "Importance". Picking an option calls `onChange` at once with its weight; the control does not store anything itself and shows as chosen the option whose weight is `selected`.
+In answer mode the options are the joined segments of one control, one native radio each, under the visible legend "Importance". A segment is as tall as the ring of a selected answer and takes presses over a full touch target's height. Picking an option calls `onChange` at once with its weight; the control does not store anything itself and shows as chosen the option whose weight is `selected`.
 
 In display mode the chosen weight is one line, "Your importance: 2×", with the same explanation.
 
@@ -12,6 +12,7 @@ Each option's label is its configured `label` or the weight formatted for the lo
 - `options`: The weight options, one of which has the default weight 1.
 - `selected`: The weight currently chosen.
 - `mode`: `'answer'` to pick a weight, `'display'` to show the chosen one. Default: `'answer'`
+- `onShadedBg`: Set to `true` on a dark (`base-300`) background, where the segments are filled with `base-100`. @default `false`
 - Any valid attributes of the root element, a `<fieldset>` in answer mode and a `<div>` in display mode.
 
 ### Callbacks
@@ -37,11 +38,18 @@ Each option's label is its configured `label` or the weight formatted for the lo
 <script lang="ts">
   import { handleRadioGroupKeydown } from '#lib/components/input/radioGroupKeys.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { concatClass } from '#lib/utils/components.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import { questionWeightDescription, questionWeightLabel } from '#lib/utils/questionWeights.ts';
   import type { QuestionWeightInputProps } from './QuestionWeightInput.type';
 
-  let { options, selected, mode = 'answer', onChange, ...restProps }: QuestionWeightInputProps = $props();
+  let {
+    options,
+    selected,
+    mode = 'answer',
+    onShadedBg = false,
+    onChange,
+    ...restProps
+  }: QuestionWeightInputProps = $props();
 
   const ctx = getComponentContext();
   const uid = $props.id();
@@ -125,7 +133,7 @@ Each option's label is its configured `label` or the weight formatted for the lo
 {#if mode === 'answer'}
   <fieldset onkeydown={handleKeydown} {...concatClass(restProps, 'flex w-full flex-col items-center')}>
     <legend class="small-label mb-sm text-center">{ctx.t('questions.weights.legend')}</legend>
-    <div class="gap-xs relative flex w-full flex-wrap justify-center">
+    <div class="relative my-6 flex w-full flex-wrap justify-center gap-y-12">
       {#each items as { weight, label, description, descriptionId } (weight)}
         <!-- svelte-warning: accepted — the focus and pointer handlers only track whether the tooltip is showing; the radio inside is the interactive element. -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -136,7 +144,10 @@ Each option's label is its configured `label` or the weight formatted for the lo
           onpointerenter={() => (hovered = true)}
           onpointerleave={handlePointerLeave}>
           <label
-            class="btn btn-sm min-h-touch min-w-touch border-base-300 not-has-[:checked]:btn-ghost has-[:checked]:btn-primary has-[:checked]:border-primary has-[:focus-visible]:outline-primary h-auto max-w-full border whitespace-normal has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
+            class={cn(
+              'small-label min-w-touch px-md hover:not-has-[:checked]:bg-base-200 has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-content has-[:focus-visible]:outline-primary border-base-300 relative -me-px flex min-h-32 max-w-full cursor-pointer items-center justify-center border text-center group-first/weight:rounded-s-full group-last/weight:rounded-e-full before:absolute before:inset-x-0 before:-inset-y-6 has-[:checked]:z-1 has-[:focus-visible]:z-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2',
+              onShadedBg && 'bg-base-100'
+            )}>
             <input
               type="radio"
               class="sr-only"

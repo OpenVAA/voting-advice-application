@@ -1,7 +1,11 @@
 <!--
 @component The review of what a language model wrote: each question's drafts in one language, as plain text, with a button to approve them and one to discard them.
 
-Each button runs the Command `reviewAiDrafts` for the drafts as they are shown, and the page's load is rerun after it. When the question has changed since, nothing is approved or discarded, and the status says to read the current drafts. Focus lost with a reviewed draft moves to the heading.
+Each button runs the Command `reviewAiDrafts` for the drafts as they are shown, and the page's load is rerun after it. Approved drafts take the place of the texts a language model wrote earlier for the same question, kind and language. When the question's drafts have changed since, nothing is approved or discarded, and the status says to read the current drafts. Focus lost with a reviewed draft moves to the heading. Each button is named by the question and described by the draft's kind, language and time.
+
+### Tracking events
+
+- `adminAiDrafts_reviewed`: an approval or a discard that landed, with the decision and the kind of text.
 
 ### Properties
 
@@ -18,19 +22,22 @@ Each button runs the Command `reviewAiDrafts` for the drafts as they are shown, 
 <script lang="ts">
   import { tick } from 'svelte';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { questionTitle } from '#lib/admin/questions/labels.ts';
   import { formatDateTime } from '#lib/admin/utils/formatDateTime.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { translate } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { ARGUMENT_TITLE_KEYS } from '#lib/utils/questions/argumentTitle.ts';
   import { refreshAll } from '$app/navigation';
-  import type { AiDraftDecision, AiDraftGroup } from '#lib/server/admin/features/aiDrafts.ts';
+  import type { AiDraftDecision, AiDraftGroup, AiDraftItem } from '#lib/server/admin/features/aiDrafts.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { AiDraftReviewProps } from './AiDraftReview.type';
 
   let { drafts, ...restProps }: AiDraftReviewProps = $props();
 
   const ctx = getAdminContext();
-  const { t, commands } = ctx;
+  const { t, commands, track } = ctx;
 
   const uid = $props.id();
 
@@ -50,6 +57,7 @@ Each button runs the Command `reviewAiDrafts` for the drafts as they are shown, 
       decision
     });
     const changed = result.type === 'failure' && result.data.type === 'changed';
+    if (result.type === 'success') track('adminAiDrafts_reviewed', { decision, kind });
     if (result.type === 'success' || changed) await refreshAll();
     pending = false;
     outcome =
@@ -69,12 +77,16 @@ Each button runs the Command `reviewAiDrafts` for the drafts as they are shown, 
     if (!document.activeElement || document.activeElement === document.body) heading?.focus();
   }
 
-  function generated(time: string | undefined, model: string | undefined): string {
-    if (!time) return '';
-    return t('adminApp.languageFeatures.review.generated', {
-      time: formatDateTime(time, ctx.locale),
-      model: model ?? ''
-    });
+  function generated(generatedAt: string, model: string | undefined): string {
+    const time = formatDateTime(generatedAt, ctx.locale);
+    return model
+      ? t('adminApp.languageFeatures.review.generated', { time, model })
+      : t('adminApp.languageFeatures.review.generatedAt', { time });
+  }
+
+  /** The title of a group of arguments, as the Voter App titles it, with the choice's label in the drafts' language. */
+  function argumentTitle({ argumentType, option }: AiDraftItem, locale: string): string | undefined {
+    return argumentType && t(ARGUMENT_TITLE_KEYS[argumentType], { option: translate(option, locale) });
   }
 </script>
 
@@ -93,16 +105,23 @@ Each button runs the Command `reviewAiDrafts` for the drafts as they are shown, 
     <p data-testid="admin-ai-drafts-none">{t('adminApp.languageFeatures.review.none')}</p>
   {:else}
     <ul class="gap-md flex flex-col">
-      {#each drafts as group (`${group.questionId}:${group.locale}:${group.kind}`)}
+      {#each drafts as group, index (`${group.questionId}:${group.locale}:${group.kind}`)}
+        {@const name = questionTitle(group, ctx.locale, t)}
+        {@const metaId = `${uid}-meta-${index}`}
         <li class="border-base-300 p-md gap-sm flex flex-col rounded-md border" data-testid="admin-ai-draft">
-          <h3>{group.questionName}</h3>
-          <p class="small-info text-secondary">
+          <h3>{name}</h3>
+          <p id={metaId} class="small-info">
             {t(`adminApp.languageFeatures.review.kind.${group.kind}`)} · {t(`lang.${group.locale}` as TranslationKey)}
             {#if group.generatedAt}· {generated(group.generatedAt, group.model)}{/if}
           </p>
           <div lang={group.locale}>
             {#each group.items as item}
-              {#if item.heading}<h4 class="mt-sm font-bold">{item.heading}</h4>{/if}
+              {@const title = argumentTitle(item, group.locale)}
+              {#if title}
+                <h4 class="mt-sm font-bold" lang={ctx.locale}>{title}</h4>
+              {:else if item.heading}
+                <h4 class="mt-sm font-bold">{item.heading}</h4>
+              {/if}
               <ul class="ps-lg list-disc">
                 {#each item.lines as line}
                   <li class="whitespace-pre-line">{line}</li>
@@ -117,14 +136,16 @@ Each button runs the Command `reviewAiDrafts` for the drafts as they are shown, 
               class="py-xs w-auto max-w-full"
               disabled={pending}
               text={t('adminApp.languageFeatures.review.approve')}
-              aria-label="{t('adminApp.languageFeatures.review.approve')}: {group.questionName}"
+              aria-label={t('adminApp.languageFeatures.review.approveNamed', { name })}
+              aria-describedby={metaId}
               data-testid="admin-ai-draft-approve" />
             <Button
               onclick={() => review(group, 'discard')}
-              class="py-xs w-auto max-w-full"
+              class="py-xs"
               disabled={pending}
               text={t('adminApp.languageFeatures.review.discard')}
-              aria-label="{t('adminApp.languageFeatures.review.discard')}: {group.questionName}"
+              aria-label={t('adminApp.languageFeatures.review.discardNamed', { name })}
+              aria-describedby={metaId}
               data-testid="admin-ai-draft-discard" />
           </div>
         </li>

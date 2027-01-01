@@ -667,3 +667,10 @@ These held across all four spikes and apply to any future spike that measures po
 - **Lists the user reorders are rendered by position, not keyed** (041): a keyed reorder can move the focused node, which blurs it.
 - **Controlled behaviour classes** take getters (`items`, `value`, `options`) and an `onChange`, and expose `$derived` class fields (043).
 
+## Test beds of the app's own components (048, 052 to 056)
+
+- **One Vite page beside the README** on the app's real components, with contexts and `$app/*` stubbed by aliases. `run.sh` serves it, `build.sh` makes one HTML file, `checks.cjs` drives that file. Copy the newest bed.
+- **`src/knobs.ts` lists every option**, the first value being the default, kept in `localStorage`, so that a check sets them with `addInitScript`.
+- **Swapping one component for all its users**: a `resolveId` plugin sends the component's file to a switch that reads a Svelte context, so that today's and the new one stand side by side (053).
+- **Trying a change on the real page without editing it**: `page.route` on the served module in the test browser (054).
+- **Whether something moves is measured on frames** (`getAnimations()`, positions), not on the final order: a list that jumps ends in the right order too (054).

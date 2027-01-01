@@ -89,7 +89,6 @@ A button that opens a dialog in which an admin copies a password reset or sign-i
   type="button"
   disabled={!!noLinkReasonId}
   disabledReasonId={noLinkReasonId}
-  class="w-auto"
   data-testid={testId} />
 
 <!-- bind: keep — modalRef is a $state single ref; read in event handlers -->

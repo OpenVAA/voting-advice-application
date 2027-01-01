@@ -187,7 +187,7 @@ variable "tenant_zone" {
 }
 
 variable "hardening" {
-  description = "Whether the deploy role may create the web ACL, the flow log and the security event alarm that the frontend root's inputs managed_rules, relay_rate_limit, log_bucket and security_event_alarm ask for. False grants none of them."
+  description = "Whether the deploy role may create the web ACL, the flow log and the security event alarm that the frontend root's inputs managed_rules, relay_rate_limit, log_bucket and security_event_alarm_threshold ask for. False grants none of them."
   type        = bool
   default     = false
 }

@@ -1,7 +1,7 @@
 /**
  * The top-bar actions of each app, mounted for real against fake contexts and a fake `page`, with the real `Button` and the one `LogoutButton` below them, given each app's sign-out.
  *
- * What this file holds: when the header shows Log out. The action must be on and the user signed in, in either app that has one. Signed in means that `page.data` holds the session the app's outermost load provides. In the Voter App, the link to the results is disabled until results are available, and feedback, help and share follow their actions.
+ * What this file holds: when the header shows Log out. The action must be on and the user signed in, in either app that has one. Signed in means that `page.data` holds the session the app's outermost load provides. In the Voter App, the link to the results is disabled until results are available, unless the page leads there without them, the link to the bookmarks tells their number, and feedback, help and share follow their actions.
  *
  * It also holds what the Admin App's button does with the answer of its sign-out. After one that failed it logs, stays and shows nothing of its own, because the message comes from the Admin App's layout. It navigates nowhere itself: the Admin App's `logout` goes to the login page, and that is the admin context's to test. Two presses are one sign-out.
  */
@@ -23,7 +23,9 @@ const fake: {
   logoutAction: Toggle;
   feedbackAction: Toggle;
   helpAction: Toggle;
-  resultsAction: Toggle;
+  resultsAction: Toggle | 'showAlways';
+  bookmarksAction: Toggle;
+  numBookmarks: number;
   shareAction: Toggle;
   resultsAvailable: boolean;
   data: { session?: { userId: string; expiresAt: number | null } | null };
@@ -33,6 +35,8 @@ const fake: {
   feedbackAction: 'hide',
   helpAction: 'hide',
   resultsAction: 'hide',
+  bookmarksAction: 'hide',
+  numBookmarks: 0,
   shareAction: 'hide',
   resultsAvailable: false,
   data: {},
@@ -83,6 +87,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
             feedback: fake.feedbackAction,
             help: fake.helpAction,
             results: fake.resultsAction,
+            bookmarks: fake.bookmarksAction,
             share: fake.shareAction,
             return: 'hide',
             cancel: 'hide'
@@ -98,6 +103,11 @@ vi.mock('#lib/contexts/voter/index.ts', () => ({
   getVoterContext: () => ({
     getRoute: { current: (route: string) => `/route/${route}` },
     t: (key: string) => key,
+    bookmarks: {
+      get items() {
+        return Array(fake.numBookmarks);
+      }
+    },
     get resultsAvailable() {
       return fake.resultsAvailable;
     }
@@ -165,6 +175,8 @@ afterEach(() => {
   fake.feedbackAction = 'hide';
   fake.helpAction = 'hide';
   fake.resultsAction = 'hide';
+  fake.bookmarksAction = 'hide';
+  fake.numBookmarks = 0;
   fake.shareAction = 'hide';
   fake.resultsAvailable = false;
   fake.data = {};
@@ -315,6 +327,28 @@ describe('the top-bar actions — the Voter App', () => {
 
     expect(link).not.toBeNull();
     expect(link!.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('the link to the results is enabled without results on a page that leads there without them', () => {
+    fake.resultsAction = 'showAlways';
+
+    const link = mountActions(VoterTopBarActions).querySelector('[data-testid="voter-banner-results"]');
+
+    expect(link?.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it.each([
+    [0, 'bookmarks.title'],
+    [3, 'bookmarks.openList']
+  ])('the link to the bookmarks, with %i of them, is named %s', (numBookmarks, name) => {
+    fake.bookmarksAction = 'show';
+    fake.numBookmarks = numBookmarks;
+
+    const link = mountActions(VoterTopBarActions).querySelector('[data-testid="voter-banner-bookmarks"]');
+
+    expect(link?.getAttribute('href')).toBe('/route/Bookmarks');
+    expect(link?.getAttribute('aria-label') ?? link?.textContent).toContain(name);
+    expect(link?.textContent?.includes('3')).toBe(numBookmarks === 3);
   });
 
   it('the link to the results is enabled once results are available', () => {

@@ -30,7 +30,7 @@ import type { AdminContext } from './adminContext.type';
  * authContext is NOT spread/assigned at all: its members arrive ONLY via the individual forwards below (see next block).
  *
  * ── Auth forwarding — the ONLY sharp edge ────────────────────────────────────
- * `isAuthenticated` and `logoutFailed` are PROTOTYPE GETTERS re-reading the LIVE authContext accessors on every access (NOT spread-captured booleans); the authContext's `logout` keeps the failure flag. `setPassword` and `clearLogoutFailure` are plain non-reactive fns forwarded by reference as arrow fields. `logout` is an arrow field of this class: it awaits the authContext's `logout`, and a rejection passes through it with nothing else done. After a sign-out that worked it lets the entry flow go, removes the Contestant App's drafts from the browser and goes to the login page, carrying the reason it was given, such as `loggedOutAutomatically` at the end of a logout count, as the page's `errorMessage`; the browser always leaves, by a full load of the login page when the navigation did not move it. One that failed leaves all of it.
+ * `isAuthenticated` and `logoutFailed` are PROTOTYPE GETTERS re-reading the LIVE authContext accessors on every access (NOT spread-captured booleans); the authContext's `logout` keeps the failure flag. `setPassword`, `deleteAccount`, the three functions of the second factor and `clearLogoutFailure` are plain non-reactive fns forwarded by reference as arrow fields. `logout` is an arrow field of this class: it awaits the authContext's `logout`, and a rejection passes through it with nothing else done. After a sign-out that worked it lets the entry flow go, removes the Contestant App's drafts from the browser and goes to the login page, carrying the reason it was given, such as `loggedOutAutomatically` at the end of a logout count, as the page's `errorMessage`; the browser always leaves, by a full load of the login page when the navigation did not move it. One that failed leaves all of it.
  * See the inline comment on the getter for the why.
  *
  * ── The entry flow ───────────────────────────────────────────────────────────
@@ -118,6 +118,9 @@ export class AdminContextProvider implements AdminContext {
   // A plain (non-reactive) fn — forwarding by reference as an arrow field is correct. (No authContext spread/assign exists, so it is never clobbered — see the class JSDoc getter-collision audit.)
   setPassword = this.#authContext.setPassword;
   deleteAccount = this.#authContext.deleteAccount;
+  enrollSecondFactor = this.#authContext.enrollSecondFactor;
+  verifySecondFactor = this.#authContext.verifySecondFactor;
+  removeSecondFactor = this.#authContext.removeSecondFactor;
 
   get userData() {
     return this.#userData;

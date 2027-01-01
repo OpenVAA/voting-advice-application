@@ -21,14 +21,26 @@ const PLANTED_KEY = 'phc_planted_zz9';
 describe('resolveAnalyticsConfig', () => {
   it('resolves an empty environment to provider `none`, the gated consent mode and the memory visit-id mode', () => {
     expect(resolveAnalyticsConfig({})).toEqual({
-      config: { provider: 'none', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 },
+      config: {
+        provider: 'none',
+        consentMode: 'gated',
+        visitIdMode: 'memory',
+        flushIntervalMs: 2000,
+        researchPriorConsent: false
+      },
       problems: []
     });
   });
 
   it('normalises case and surrounding whitespace before the vocabulary check', () => {
     expect(resolveAnalyticsConfig({ ANALYTICS_PROVIDER: '  LOG  ' })).toEqual({
-      config: { provider: 'log', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 },
+      config: {
+        provider: 'log',
+        consentMode: 'gated',
+        visitIdMode: 'memory',
+        flushIntervalMs: 2000,
+        researchPriorConsent: false
+      },
       problems: []
     });
   });
@@ -37,21 +49,39 @@ describe('resolveAnalyticsConfig', () => {
     expect(
       resolveAnalyticsConfig({ ANALYTICS_PROVIDER: '   ', ANALYTICS_CONSENT_MODE: ' ', ANALYTICS_VISIT_ID_MODE: '\t' })
     ).toEqual({
-      config: { provider: 'none', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 },
+      config: {
+        provider: 'none',
+        consentMode: 'gated',
+        visitIdMode: 'memory',
+        flushIntervalMs: 2000,
+        researchPriorConsent: false
+      },
       problems: []
     });
   });
 
   it('reports a provider outside the vocabulary and resolves to `none`', () => {
     expect(resolveAnalyticsConfig({ ANALYTICS_PROVIDER: 'umbrella' })).toEqual({
-      config: { provider: 'none', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 },
+      config: {
+        provider: 'none',
+        consentMode: 'gated',
+        visitIdMode: 'memory',
+        flushIntervalMs: 2000,
+        researchPriorConsent: false
+      },
       problems: [{ variable: 'ANALYTICS_PROVIDER', reason: 'invalid', provided: 'umbrella' }]
     });
   });
 
   it('reports `posthog` with no key as a missing key, without a provided value, and resolves to `none`', () => {
     expect(resolveAnalyticsConfig({ ANALYTICS_PROVIDER: 'posthog' })).toEqual({
-      config: { provider: 'none', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 },
+      config: {
+        provider: 'none',
+        consentMode: 'gated',
+        visitIdMode: 'memory',
+        flushIntervalMs: 2000,
+        researchPriorConsent: false
+      },
       problems: [{ variable: 'ANALYTICS_POSTHOG_KEY', reason: 'missing' }]
     });
   });
@@ -63,6 +93,7 @@ describe('resolveAnalyticsConfig', () => {
         consentMode: 'gated',
         visitIdMode: 'memory',
         flushIntervalMs: 2000,
+        researchPriorConsent: false,
         posthog: { host: DEFAULT_POSTHOG_HOST, key: PLANTED_KEY }
       },
       problems: []
@@ -83,6 +114,7 @@ describe('resolveAnalyticsConfig', () => {
         consentMode: 'gated',
         visitIdMode: 'memory',
         flushIntervalMs: 2000,
+        researchPriorConsent: false,
         posthog: { host: 'https://posthog.example.org:8443', key: PLANTED_KEY }
       },
       problems: []
@@ -106,6 +138,7 @@ describe('resolveAnalyticsConfig', () => {
           consentMode: 'gated',
           visitIdMode: 'memory',
           flushIntervalMs: 2000,
+          researchPriorConsent: false,
           posthog: { host: origin, key: PLANTED_KEY }
         },
         problems: []
@@ -128,7 +161,13 @@ describe('resolveAnalyticsConfig', () => {
           ANALYTICS_POSTHOG_HOST: host
         })
       ).toEqual({
-        config: { provider: 'none', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 },
+        config: {
+          provider: 'none',
+          consentMode: 'gated',
+          visitIdMode: 'memory',
+          flushIntervalMs: 2000,
+          researchPriorConsent: false
+        },
         problems: [{ variable: 'ANALYTICS_POSTHOG_HOST', reason: 'invalid' }]
       });
     }
@@ -142,14 +181,26 @@ describe('resolveAnalyticsConfig', () => {
         ANALYTICS_VISIT_ID_MODE: 'none'
       })
     ).toEqual({
-      config: { provider: 'log', consentMode: 'free', visitIdMode: 'none', flushIntervalMs: 2000 },
+      config: {
+        provider: 'log',
+        consentMode: 'free',
+        visitIdMode: 'none',
+        flushIntervalMs: 2000,
+        researchPriorConsent: false
+      },
       problems: []
     });
   });
 
   it('reports a consent mode outside its vocabulary and resolves the provider to `none`', () => {
     expect(resolveAnalyticsConfig({ ANALYTICS_PROVIDER: 'log', ANALYTICS_CONSENT_MODE: 'always' })).toEqual({
-      config: { provider: 'none', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 },
+      config: {
+        provider: 'none',
+        consentMode: 'gated',
+        visitIdMode: 'memory',
+        flushIntervalMs: 2000,
+        researchPriorConsent: false
+      },
       problems: [{ variable: 'ANALYTICS_CONSENT_MODE', reason: 'invalid', provided: 'always' }]
     });
   });
@@ -162,7 +213,13 @@ describe('resolveAnalyticsConfig', () => {
         ANALYTICS_VISIT_ID_MODE: 'cookie'
       })
     ).toEqual({
-      config: { provider: 'none', consentMode: 'free', visitIdMode: 'memory', flushIntervalMs: 2000 },
+      config: {
+        provider: 'none',
+        consentMode: 'free',
+        visitIdMode: 'memory',
+        flushIntervalMs: 2000,
+        researchPriorConsent: false
+      },
       problems: [{ variable: 'ANALYTICS_VISIT_ID_MODE', reason: 'invalid', provided: 'cookie' }]
     });
   });
@@ -176,7 +233,13 @@ describe('resolveAnalyticsConfig', () => {
           ANALYTICS_POSTHOG_HOST: 'not a url'
         })
       ).toEqual({
-        config: { provider, consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 },
+        config: {
+          provider,
+          consentMode: 'gated',
+          visitIdMode: 'memory',
+          flushIntervalMs: 2000,
+          researchPriorConsent: false
+        },
         problems: []
       });
     }
@@ -191,7 +254,13 @@ describe('resolveAnalyticsConfig', () => {
         ANALYTICS_FLUSH_INTERVAL_MS: value
       } as unknown as Record<string, string | undefined>;
       expect(resolveAnalyticsConfig(env)).toEqual({
-        config: { provider: 'none', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 },
+        config: {
+          provider: 'none',
+          consentMode: 'gated',
+          visitIdMode: 'memory',
+          flushIntervalMs: 2000,
+          researchPriorConsent: false
+        },
         problems: []
       });
     }
@@ -221,7 +290,13 @@ describe('resolveAnalyticsConfig: the flush interval', () => {
     ['whitespace only', ' \t ']
   ])('resolves an interval that is %s to the default, with no problem', (_label, value) => {
     expect(resolveAnalyticsConfig({ ANALYTICS_PROVIDER: 'log', ANALYTICS_FLUSH_INTERVAL_MS: value })).toEqual({
-      config: { provider: 'log', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 },
+      config: {
+        provider: 'log',
+        consentMode: 'gated',
+        visitIdMode: 'memory',
+        flushIntervalMs: 2000,
+        researchPriorConsent: false
+      },
       problems: []
     });
   });
@@ -232,7 +307,13 @@ describe('resolveAnalyticsConfig: the flush interval', () => {
     [' 2000 ', 2000]
   ])('takes the interval %j as %i ms, trimmed as every value is', (value, expected) => {
     expect(resolveAnalyticsConfig({ ANALYTICS_PROVIDER: 'log', ANALYTICS_FLUSH_INTERVAL_MS: value })).toEqual({
-      config: { provider: 'log', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: expected },
+      config: {
+        provider: 'log',
+        consentMode: 'gated',
+        visitIdMode: 'memory',
+        flushIntervalMs: expected,
+        researchPriorConsent: false
+      },
       problems: []
     });
   });
@@ -241,7 +322,13 @@ describe('resolveAnalyticsConfig: the flush interval', () => {
     'reports the interval %j as invalid, without a provided value, and resolves the provider to `none` and the interval to the default',
     (value) => {
       expect(resolveAnalyticsConfig({ ANALYTICS_PROVIDER: 'log', ANALYTICS_FLUSH_INTERVAL_MS: value })).toEqual({
-        config: { provider: 'none', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 },
+        config: {
+          provider: 'none',
+          consentMode: 'gated',
+          visitIdMode: 'memory',
+          flushIntervalMs: 2000,
+          researchPriorConsent: false
+        },
         problems: [{ variable: 'ANALYTICS_FLUSH_INTERVAL_MS', reason: 'invalid' }]
       });
     }
@@ -249,7 +336,13 @@ describe('resolveAnalyticsConfig: the flush interval', () => {
 
   it('keeps a valid interval when another variable has a problem', () => {
     expect(resolveAnalyticsConfig({ ANALYTICS_PROVIDER: 'umbrella', ANALYTICS_FLUSH_INTERVAL_MS: '600000' })).toEqual({
-      config: { provider: 'none', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 600000 },
+      config: {
+        provider: 'none',
+        consentMode: 'gated',
+        visitIdMode: 'memory',
+        flushIntervalMs: 600000,
+        researchPriorConsent: false
+      },
       problems: [{ variable: 'ANALYTICS_PROVIDER', reason: 'invalid', provided: 'umbrella' }]
     });
   });
@@ -265,16 +358,32 @@ describe('resolveAnalyticsConfig: the flush interval', () => {
 describe('toProjection', () => {
   it('projects exactly three members, inactive only for provider `none`', () => {
     expect(
-      toProjection({ provider: 'none', consentMode: 'gated', visitIdMode: 'memory', flushIntervalMs: 2000 })
+      toProjection({
+        provider: 'none',
+        consentMode: 'gated',
+        visitIdMode: 'memory',
+        flushIntervalMs: 2000,
+        researchPriorConsent: false
+      })
     ).toEqual({
       active: false,
       consentMode: 'gated',
-      visitIdMode: 'memory'
+      visitIdMode: 'memory',
+      researchPriorConsent: false
     });
-    expect(toProjection({ provider: 'log', consentMode: 'free', visitIdMode: 'none', flushIntervalMs: 2000 })).toEqual({
+    expect(
+      toProjection({
+        provider: 'log',
+        consentMode: 'free',
+        visitIdMode: 'none',
+        flushIntervalMs: 2000,
+        researchPriorConsent: false
+      })
+    ).toEqual({
       active: true,
       consentMode: 'free',
-      visitIdMode: 'none'
+      visitIdMode: 'none',
+      researchPriorConsent: false
     });
     expect(
       toProjection({
@@ -282,9 +391,10 @@ describe('toProjection', () => {
         consentMode: 'gated',
         visitIdMode: 'memory',
         flushIntervalMs: 2000,
+        researchPriorConsent: false,
         posthog: { host: DEFAULT_POSTHOG_HOST, key: PLANTED_KEY }
       })
-    ).toEqual({ active: true, consentMode: 'gated', visitIdMode: 'memory' });
+    ).toEqual({ active: true, consentMode: 'gated', visitIdMode: 'memory', researchPriorConsent: false });
   });
 
   it('carries neither the provider nor the key', () => {
@@ -293,9 +403,10 @@ describe('toProjection', () => {
       consentMode: 'gated',
       visitIdMode: 'memory',
       flushIntervalMs: 2000,
+      researchPriorConsent: false,
       posthog: { host: DEFAULT_POSTHOG_HOST, key: PLANTED_KEY }
     });
-    expect(Object.keys(projection).sort()).toEqual(['active', 'consentMode', 'visitIdMode']);
+    expect(Object.keys(projection).sort()).toEqual(['active', 'consentMode', 'researchPriorConsent', 'visitIdMode']);
     expect(JSON.stringify(projection)).not.toContain('posthog');
     expect(JSON.stringify(projection)).not.toContain(PLANTED_KEY);
   });
@@ -338,12 +449,12 @@ describe('analyticsStartupProblems', () => {
 });
 
 describe('ANALYTICS_RESEARCH_PRIOR_CONSENT', () => {
-  it('is absent from the configuration and the projection unless it is true', () => {
+  it('is false in the configuration and the projection unless it is true', () => {
     for (const value of [undefined, '', 'false', ' FALSE ']) {
       const { config, problems } = resolveAnalyticsConfig({ ANALYTICS_RESEARCH_PRIOR_CONSENT: value });
       expect(problems).toEqual([]);
-      expect(config).not.toHaveProperty('researchPriorConsent');
-      expect(toProjection(config)).not.toHaveProperty('researchPriorConsent');
+      expect(config.researchPriorConsent).toBe(false);
+      expect(toProjection(config).researchPriorConsent).toBe(false);
     }
   });
 
@@ -359,6 +470,40 @@ describe('ANALYTICS_RESEARCH_PRIOR_CONSENT', () => {
       visitIdMode: 'memory',
       researchPriorConsent: true
     });
+  });
+
+  it('is a problem, and not in force, where the deployment serves projects by host', () => {
+    const env = {
+      ANALYTICS_PROVIDER: 'log',
+      ANALYTICS_RESEARCH_PRIOR_CONSENT: 'true',
+      PROJECT_RESOLUTION: 'host',
+      DEPLOYMENT_HOSTS: 'admin.example.org'
+    };
+    const { config, problems } = resolveAnalyticsConfig(env);
+    expect(problems).toEqual([{ variable: 'ANALYTICS_RESEARCH_PRIOR_CONSENT', reason: 'invalid', provided: 'true' }]);
+    expect(config.provider).toBe('none');
+    expect(config.researchPriorConsent).toBe(false);
+    expect(analyticsStartupProblems(env)).toEqual(['ANALYTICS_RESEARCH_PRIOR_CONSENT']);
+    expect(resolveAnalyticsConfig({ ...env, ANALYTICS_RESEARCH_PRIOR_CONSENT: 'false' }).problems).toEqual([]);
+  });
+
+  it.each([
+    ['lists no deployment host', { PROJECT_RESOLUTION: 'host' }],
+    [
+      'lists a malformed deployment host',
+      { PROJECT_RESOLUTION: 'host', DEPLOYMENT_HOSTS: 'https://admin.example.org' }
+    ],
+    ['names an unknown mode', { PROJECT_RESOLUTION: 'hosts' }]
+  ])('is a problem, and not in force, where the declared project resolution %s', (_, resolution) => {
+    const env = { ANALYTICS_PROVIDER: 'log', ANALYTICS_RESEARCH_PRIOR_CONSENT: 'true', ...resolution };
+    const { config, problems } = resolveAnalyticsConfig(env);
+    expect(problems).toEqual([{ variable: 'ANALYTICS_RESEARCH_PRIOR_CONSENT', reason: 'invalid', provided: 'true' }]);
+    expect(config.researchPriorConsent).toBe(false);
+  });
+
+  it('is in force in single mode whether or not the pinned project is usable', () => {
+    const env = { ANALYTICS_PROVIDER: 'log', ANALYTICS_RESEARCH_PRIOR_CONSENT: 'true', PROJECT_RESOLUTION: ' single ' };
+    expect(resolveAnalyticsConfig(env)).toMatchObject({ config: { researchPriorConsent: true }, problems: [] });
   });
 
   it('is a start-up problem when it is neither', () => {

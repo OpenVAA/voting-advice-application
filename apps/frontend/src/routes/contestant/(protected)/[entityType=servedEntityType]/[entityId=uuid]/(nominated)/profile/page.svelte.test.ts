@@ -132,7 +132,8 @@ const SENTENCES: Record<string, string> = {
       'dynamic.contestantAppBasicInfo.identity.name.locked.organization'
     ].map((key) => [key, `${key} {contactSupportLink}`])
   ),
-  'contestantApp.common.answerOutsideLimit': 'contestantApp.common.answerOutsideLimit: {question}'
+  'contestantApp.common.answerOutsideLimit': 'contestantApp.common.answerOutsideLimit: {question}',
+  'contestantApp.error.fileTooLarge': 'contestantApp.error.fileTooLarge: {maxFilesize}'
 };
 
 const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => {
@@ -1160,6 +1161,20 @@ describe('profile page — the outcomes of a save', () => {
     const region = saveMessageOf(target);
     expect(region.dataset.outcome).toBe('storage-full');
     expect(region.textContent).toContain('contestantApp.error.storageFull');
+    expect(document.activeElement).toBe(submitOf(target));
+  });
+
+  it('stays and names the limit in megabytes when the store answers that the image is too large', async () => {
+    save.mockResolvedValue({ type: 'fileTooLarge', maxBytes: 2621440 });
+    const target = render({ selectedEntity: PARTY, current: partyData() });
+
+    await pressSave(target);
+
+    expect(goto).not.toHaveBeenCalled();
+    expect(resetUnsaved).not.toHaveBeenCalled();
+    const region = saveMessageOf(target);
+    expect(region.dataset.outcome).toBe('file-too-large');
+    expect(region.textContent).toContain('contestantApp.error.fileTooLarge: 2.5');
     expect(document.activeElement).toBe(submitOf(target));
   });
 

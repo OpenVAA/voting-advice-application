@@ -75,11 +75,7 @@ export class LLMProvider {
         // Check if an abort has been requested. Throws AbortError if so.
         options.controller?.checkAbort();
         const model = options.modelConfig?.primary ?? this.config.modelConfig.primary; // TODO: add fallback selection & osv.
-        const budget = this.config.limits?.tokenBudget;
-        if (budget !== undefined && this.cumulativeTokens >= budget) {
-          this.report({ model, outcome: 'refused-budget', inputTokens: 0, outputTokens: 0, latencyMs: 0 });
-          throw new LLMBudgetExceededError(this.cumulativeTokens, budget);
-        }
+        this.refuseOverBudget(model);
         const callStart = performance.now();
 
         // Generation call which throws on validation failures
@@ -95,26 +91,11 @@ export class LLMProvider {
           maxOutputTokens: options.maxOutputTokens ?? this.config.limits?.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
           maxRetries: options.maxRetries ?? 3 // Retries for network errors
         }).catch((error) => {
-          const usage = NoObjectGeneratedError.isInstance(error) ? error.usage : undefined;
-          this.cumulativeTokens += (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
-          this.report({
-            model,
-            outcome: 'error',
-            inputTokens: usage?.inputTokens ?? 0,
-            outputTokens: usage?.outputTokens ?? 0,
-            latencyMs: performance.now() - callStart
-          });
+          this.settle(model, 'error', NoObjectGeneratedError.isInstance(error) ? error.usage : undefined, callStart);
           throw error;
         });
 
-        this.cumulativeTokens += (result.usage.inputTokens ?? 0) + (result.usage.outputTokens ?? 0);
-        this.report({
-          model,
-          outcome: 'success',
-          inputTokens: result.usage.inputTokens ?? 0,
-          outputTokens: result.usage.outputTokens ?? 0,
-          latencyMs: performance.now() - callStart
-        });
+        this.settle(model, 'success', result.usage, callStart);
 
         const costs = this.calculateCosts(model, result.usage);
         this.cumulativeCosts += costs.total; // GenerateMultipleParallel calls this method internally so this tracks its costs as well
@@ -224,19 +205,30 @@ export class LLMProvider {
     const startTime = performance.now();
     const model =
       options.modelConfig?.primary ?? getFallbackModel(this.config.provider, options.modelConfig?.primary ?? 'unknown');
+    this.refuseOverBudget(model);
 
     const result = streamText({
       instructions: options.instructions ?? options.system,
       model: this.provider.languageModel(model),
       messages: options.messages ?? [],
       temperature: this.temperatureFor(options.temperature),
+      maxOutputTokens: options.maxOutputTokens ?? this.config.limits?.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
       tools: options.tools,
       stopWhen: options.stopWhen
     });
 
+    // Count and report the call when its usage is known, without blocking the return. The caller meets a failed stream on the result itself, so the rejection is only reported here.
+    result.usage.then(
+      (usage) => this.settle(model, 'success', usage, startTime),
+      () => this.settle(model, 'error', undefined, startTime)
+    );
+
     // Calculate costs asynchronously without blocking the return.
-    const costs = result.usage.then((usage) => this.calculateCosts(model, usage));
-    costs.then((costs) => (this.cumulativeCosts += costs.total));
+    const costs = result.usage.then((usage) => {
+      const callCosts = this.calculateCosts(model, usage);
+      this.cumulativeCosts += callCosts.total;
+      return callCosts;
+    });
 
     const enhancedResult = Object.assign(result, {
       latencyMs: performance.now() - startTime,
@@ -248,10 +240,34 @@ export class LLMProvider {
     return enhancedResult as unknown as LLMStreamResult<TOOLS>; // it is this type, even if TS doesn't believe
   }
 
-  /** Hand one call's record to the configured listener, whose failure never fails the call. */
-  private report(record: LLMCallRecord): void {
+  /**
+   * Refuse a call that would start with the token budget used up, and report the refusal.
+   * @throws {LLMBudgetExceededError} When the instance has a budget and has reached it.
+   */
+  private refuseOverBudget(model: string): void {
+    const budget = this.config.limits?.tokenBudget;
+    if (budget === undefined || this.cumulativeTokens < budget) return;
+    this.settle(model, 'refused-budget');
+    throw new LLMBudgetExceededError(this.cumulativeTokens, budget);
+  }
+
+  /**
+   * Close one call: count its tokens and hand its record to the configured listener, whose failure never fails the call.
+   * @param usage - The tokens the call used, when the provider reported them.
+   * @param callStart - When the call was sent. Left out for a call that was never sent.
+   */
+  private settle(model: string, outcome: LLMCallRecord['outcome'], usage?: TokenUsage, callStart?: number): void {
+    const inputTokens = usage?.inputTokens ?? 0;
+    const outputTokens = usage?.outputTokens ?? 0;
+    this.cumulativeTokens += inputTokens + outputTokens;
     try {
-      this.config.limits?.onCall?.(record);
+      this.config.onCall?.({
+        model,
+        outcome,
+        inputTokens,
+        outputTokens,
+        latencyMs: callStart === undefined ? 0 : performance.now() - callStart
+      });
     } catch {
       // A listener that throws must not turn a finished call into a failed one.
     }

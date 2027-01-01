@@ -221,8 +221,8 @@
           <li class="gap-md flex flex-wrap items-center justify-between wrap-anywhere">
             <div>
               <p class="font-bold">{program.name}</p>
-              {#if program.access?.allowAgain && program.access.projects.length}
-                <p class="text-sm">{t('adminApp.programs.list.allowAgain')}</p>
+              {#if program.access?.mustAllowAgain && program.access.projects.length}
+                <p class="text-sm">{t('adminApp.programs.list.mustAllowAgain')}</p>
               {:else if reached.length}
                 <p class="text-sm">
                   {t(
@@ -244,7 +244,6 @@
               modalTitle={t('adminApp.programs.list.removeConfirm', { name: program.name })}
               confirmLabel={t('adminApp.programs.list.removeConfirmLabel')}
               onConfirm={() => void remove(program.id)}
-              class="w-auto max-w-full"
               data-testid="programs-remove" />
           </li>
         {/each}

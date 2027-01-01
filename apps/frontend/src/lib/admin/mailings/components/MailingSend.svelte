@@ -226,21 +226,18 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
   {#if outdated}
     <Button
       type="button"
-      class="w-auto"
       text={t('adminApp.components.editorForm.reload')}
       onclick={() => void refreshAll()}
       data-testid="admin-mailing-reload" />
   {/if}
   <Button
     type="button"
-    class="w-auto"
     text={t('adminApp.mailings.send.countAgain')}
     loading={busy === 'preview'}
     onclick={() => void count()}
     data-testid="admin-mailing-recount" />
   <Button
     type="button"
-    class="w-auto"
     text={t('adminApp.mailings.send.test')}
     loading={busy === 'test'}
     disabled={busy === 'preview' || !preview?.sample || outdated}

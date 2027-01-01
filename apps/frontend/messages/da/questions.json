@@ -1,10 +1,31 @@
 {
   "questions": {
     "additionalActions": "Flere handlinger for dette spørgsmål",
-    "aiGenerated": "Skrevet ved hjælp af AI og gennemgået af redaktionen.",
+    "aiGenerated": "Skrevet ved hjælp af AI og gennemgået af udgiveren.",
     "answers": {
       "bothHaventAnswered": "Hverken du eller {entity} har besvaret dette spørgsmål",
       "entityHasntAnswered": "{entity} har ikke besvaret dette spørgsmål",
+      "hideComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Skjul 1 kommentar",
+            "numComments=*": "Skjul {numComments} kommentarer"
+          }
+        }
+      ],
+      "noAnswer": "Intet svar",
+      "showComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Vis 1 kommentar",
+            "numComments=*": "Vis {numComments} kommentarer"
+          }
+        }
+      ],
       "youHaventAnswered": "Du har ikke besvaret dette spørgsmål",
       "yourAndOtherAnswer": "Du & {other}",
       "yourAnswer": "Du"
@@ -28,6 +49,22 @@
         }
       ],
       "skip": "Spring denne kategori over"
+    },
+    "editing": {
+      "allAnswered": "Du har besvaret alle spørgsmål.",
+      "answer": "Besvar dette spørgsmål",
+      "clearAll": "Ryd alle",
+      "done": "Færdig",
+      "edit": "Rediger dit svar",
+      "editAll": "Rediger dine svar",
+      "pin": "Fastgør øverst",
+      "position": "{position} af {numQuestions}",
+      "progress": "{numAnswered} af {numQuestions}",
+      "search": "Søg i spørgsmålene",
+      "showAll": "Vis alle spørgsmål",
+      "showOne": "Vis ét spørgsmål",
+      "title": "Dine svar",
+      "unansweredOnly": "Kun ubesvarede"
     },
     "intro": {
       "ingress": {
@@ -83,6 +120,31 @@
     "next": "Næste spørgsmål",
     "previous": "Forrige",
     "remove": "Slet svar",
+    "savedAnswers": {
+      "title": "Dine tidligere svar er i brug",
+      "content": [
+        {
+          "declarations": ["input numAnswers"],
+          "selectors": ["numAnswers"],
+          "match": {
+            "numAnswers=1": "Du har allerede besvaret 1 spørgsmål.",
+            "numAnswers=*": "Du har allerede besvaret {numAnswers} spørgsmål."
+          }
+        }
+      ],
+      "constituencies": [
+        {
+          "declarations": ["input numConstituencies", "input names"],
+          "selectors": ["numConstituencies"],
+          "match": {
+            "numConstituencies=1": "Valgkreds: {names}",
+            "numConstituencies=*": "Valgkredse: {names}"
+          }
+        }
+      ],
+      "results": "Se resultaterne",
+      "questions": "Fortsæt til spørgsmålene"
+    },
     "skip": "Spring over",
     "skipToResults": "Gå direkte til resultater",
     "title": "Holdninger",

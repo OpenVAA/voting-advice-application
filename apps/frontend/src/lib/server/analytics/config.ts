@@ -1,4 +1,5 @@
 import { CONSENT_MODES, VISIT_ID_MODES } from '#lib/analytics/modes.ts';
+import { declaredMode } from '#lib/server/project/resolution.ts';
 import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '#lib/analytics/modes.ts';
 
 /** The providers the relay can hand events to. `none` keeps nothing, `log` writes one line per event, `posthog` forwards to PostHog. */
@@ -40,8 +41,8 @@ export type AnalyticsConfig = {
   visitIdMode: VisitIdMode;
   /** How often the queue hands its events to the provider, in milliseconds. */
   flushIntervalMs: number;
-  /** Present and `true` when a research tracking id counts as a consent given beforehand, so that its holder is not asked again. */
-  researchPriorConsent?: true;
+  /** Whether a research tracking id counts as a consent given beforehand, so that its holder is not asked again. */
+  researchPriorConsent: boolean;
   /** Present only when the provider is `posthog`. */
   posthog?: { host: string; key: string };
 };
@@ -62,7 +63,7 @@ type AnalyticsEnv = Readonly<Record<string, string | undefined>>;
 /**
  * Resolve the analytics configuration from the environment. It reads nothing but its argument, and it neither throws nor logs for any value.
  *
- * Unset values take their defaults: provider `none`, consent mode `gated`, visit-id mode `memory`, flush interval {@link DEFAULT_FLUSH_INTERVAL_MS}, no prior research consent. Any problem at all resolves the provider to `none`, so a misconfigured deployment sends nothing; the two modes and the flush interval still resolve to their valid or default values.
+ * Unset values take their defaults: provider `none`, consent mode `gated`, visit-id mode `memory`, flush interval {@link DEFAULT_FLUSH_INTERVAL_MS}, no prior research consent. A prior research consent declared where `PROJECT_RESOLUTION` is `host` is a problem: it would count for every project the deployment serves. Any problem at all resolves the provider to `none`, so a misconfigured deployment sends nothing; the two modes and the flush interval still resolve to their valid or default values.
  *
  * @param env - The private server environment.
  * @returns The configuration, and the problems that forced a fallback, in variable order.
@@ -90,17 +91,19 @@ export function resolveAnalyticsConfig(env: AnalyticsEnv): {
   }
 
   const flushIntervalMs = readFlushInterval(env, problems);
-  const priorConsent =
-    readVocabulary(env, ANALYTICS_ENV.researchPriorConsent, ['true', 'false'], 'false', problems) === 'true'
-      ? { researchPriorConsent: true as const }
-      : {};
+  const declaresPriorConsent =
+    readVocabulary(env, ANALYTICS_ENV.researchPriorConsent, ['true', 'false'], 'false', problems) === 'true';
+  // The declaration covers everyone who holds a tracking id, so it is accepted only where the deployment is declared to serve one project, whether or not the rest of that configuration is usable.
+  const researchPriorConsent = declaresPriorConsent && declaredMode(env) === 'single';
+  if (declaresPriorConsent && !researchPriorConsent)
+    problems.push({ variable: ANALYTICS_ENV.researchPriorConsent, reason: 'invalid', provided: 'true' });
 
   if (problems.length > 0)
-    return { config: { provider: 'none', consentMode, visitIdMode, flushIntervalMs, ...priorConsent }, problems };
+    return { config: { provider: 'none', consentMode, visitIdMode, flushIntervalMs, researchPriorConsent }, problems };
   return {
     config: posthog
-      ? { provider, consentMode, visitIdMode, flushIntervalMs, ...priorConsent, posthog }
-      : { provider, consentMode, visitIdMode, flushIntervalMs, ...priorConsent },
+      ? { provider, consentMode, visitIdMode, flushIntervalMs, researchPriorConsent, posthog }
+      : { provider, consentMode, visitIdMode, flushIntervalMs, researchPriorConsent },
     problems
   };
 }
@@ -109,14 +112,14 @@ export function resolveAnalyticsConfig(env: AnalyticsEnv): {
  * What the browser is told about the configuration: whether a relay is active, in which two modes, and whether a research tracking id counts as a consent given beforehand. The provider's name and its key are not part of it.
  *
  * @param config - A resolved configuration.
- * @returns `active`, `consentMode` and `visitIdMode`, and `researchPriorConsent` when it is set.
+ * @returns `active`, `consentMode`, `visitIdMode` and `researchPriorConsent`.
  */
 export function toProjection(config: AnalyticsConfig): AnalyticsProjection {
   return {
     active: config.provider !== 'none',
     consentMode: config.consentMode,
     visitIdMode: config.visitIdMode,
-    ...(config.researchPriorConsent ? { researchPriorConsent: true as const } : {})
+    researchPriorConsent: config.researchPriorConsent
   };
 }
 

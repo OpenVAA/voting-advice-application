@@ -232,7 +232,6 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         href={getRoute.current({ route: 'AdminAppContestantNew', entityType: data.query.tab })}
         variant="main"
         icon="add"
-        iconPos="left"
         class="w-auto"
         text={t(`adminApp.entities.${data.query.tab}s.newTitle`)}
         data-testid="admin-contestants-add" />

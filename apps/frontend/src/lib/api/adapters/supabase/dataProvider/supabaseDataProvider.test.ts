@@ -436,12 +436,13 @@ describe('SupabaseDataProvider', () => {
   });
 
   describe('getAppSettings', () => {
-    // What `get_public_app_settings` answers for a project that declares none of its eight values, has no settings row or does not exist.
+    // What `get_public_app_settings` answers for a project that declares none of its eight values and no privacy details, has no settings row or does not exist.
     const NOTHING_DECLARED = {
       access: { contestantApp: null, contestantEditing: null },
       analytics: { trackEvents: null, enabled: null, consentMode: null, visitIdMode: null },
       contestantApp: { servedEntityTypes: null },
-      footer: { showCredit: null }
+      footer: { showCredit: null },
+      privacy: null
     };
 
     it('fetches from app_settings table and returns the validated settings JSONB', async () => {
@@ -803,6 +804,17 @@ describe('SupabaseDataProvider', () => {
         // The shipped value itself, so a change to the defaults cannot make the comparison pass on something else.
         expect(dynamicSettings.access.contestantEditing).toBe('open');
         expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
+        expect(records).toHaveLength(0);
+      });
+
+      it('answers the stored privacy details of a closed project, and none for a stored value that is no object', async () => {
+        const privacy = { controllerName: 'Example Association', deleteContestantDataOn: '2027-06-30' };
+        mockClosedProject({ ...NOTHING_DECLARED, privacy });
+        expect((await provider.getAppSettings()).privacy).toEqual(privacy);
+
+        mockClosedProject({ ...NOTHING_DECLARED, privacy: 'invalid' });
+        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+        expect(result).not.toHaveProperty('privacy');
         expect(records).toHaveLength(0);
       });
 

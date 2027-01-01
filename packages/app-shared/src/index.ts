@@ -39,6 +39,7 @@ export * from './settings/supportedLocaleCodes';
 export * from './settings/testConditions';
 export * from './settings/theme';
 export * from './settings/videoSettings';
+export * from './settings/voterTools';
 export * from './utils/bySortOrderThenId';
 export * from './utils/color';
 export * from './utils/csv';

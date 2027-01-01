@@ -72,9 +72,9 @@ resource "aws_sns_topic_subscription" "operator" {
   endpoint  = var.alert_email
 }
 
-# The server writes one "security-event" line per refused, throttled or disallowed sign-in. With security_event_alarm set, more of them than that within five minutes mails the operator: password guessing looks like this.
+# The server writes one "security-event" line per security event: a failed, throttled or disallowed sign-in, or a failed or throttled second factor. With security_event_alarm_threshold set, more of them than that within five minutes mails the operator: password guessing looks like this.
 resource "aws_cloudwatch_log_metric_filter" "security_events" {
-  count = var.security_event_alarm == null ? 0 : 1
+  count = var.security_event_alarm_threshold == null ? 0 : 1
 
   name           = "${local.name}-frontend-security-events"
   log_group_name = aws_cloudwatch_log_group.app.name
@@ -88,16 +88,16 @@ resource "aws_cloudwatch_log_metric_filter" "security_events" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "security_events" {
-  count = var.security_event_alarm == null ? 0 : 1
+  count = var.security_event_alarm_threshold == null ? 0 : 1
 
   alarm_name          = "${local.name}-frontend-security-events"
-  alarm_description   = "More than ${var.security_event_alarm} refused sign-ins in five minutes on the ${local.name} frontend."
+  alarm_description   = "More than ${var.security_event_alarm_threshold} security events (failed, throttled or disallowed sign-ins and failed or throttled second factors) in five minutes on the ${local.name} frontend."
   namespace           = one(aws_cloudwatch_log_metric_filter.security_events[0].metric_transformation).namespace
   metric_name         = one(aws_cloudwatch_log_metric_filter.security_events[0].metric_transformation).name
   statistic           = "Sum"
   period              = 300
   evaluation_periods  = 1
-  threshold           = var.security_event_alarm
+  threshold           = var.security_event_alarm_threshold
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.deployments.arn]

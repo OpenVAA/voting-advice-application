@@ -16,9 +16,17 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { AccountAddress } from '#lib/components/accountAddress/index.ts';`
 
+- [AiGeneratedLabel](/developers-guide/frontend/components/generated/components/questions/AiGeneratedLabel)
+
+  Internal: not exported from a barrel.
+
 - [Alert](/developers-guide/frontend/components/generated/components/alert/Alert)
 
   `import { Alert } from '#lib/components/alert/index.ts';`
+
+- [AnswerMarker](/developers-guide/frontend/components/generated/components/questions/AnswerMarker)
+
+  `import { AnswerMarker } from '#lib/components/questions/index.ts';`
 
 - [Avatar](/developers-guide/frontend/components/generated/components/avatar/Avatar)
 
@@ -60,6 +68,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { DrawerHost } from '#lib/components/modal/drawerHost/index.ts';`
 
+- [DrawerPanel](/developers-guide/frontend/components/generated/components/modal/drawerHost/DrawerPanel)
+
+  Internal: not exported from a barrel.
+
 - [DropCue](/developers-guide/frontend/components/generated/components/ranking/DropCue)
 
   Internal: not exported from a barrel.
@@ -87,6 +99,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [EntityFilters](/developers-guide/frontend/components/generated/components/entityFilters/EntityFilters)
 
   `import { EntityFilters } from '#lib/components/entityFilters/index.ts';`
+
+- [EntityFiltersPanel](/developers-guide/frontend/components/generated/components/entityFilters/EntityFiltersPanel)
+
+  `import { EntityFiltersPanel } from '#lib/components/entityFilters/index.ts';`
 
 - [EntityTag](/developers-guide/frontend/components/generated/components/entityTag/EntityTag)
 
@@ -155,6 +171,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [MatchScore](/developers-guide/frontend/components/generated/components/matchScore/MatchScore)
 
   `import { MatchScore } from '#lib/components/matchScore/index.ts';`
+
+- [Menu](/developers-guide/frontend/components/generated/components/menu/Menu)
+
+  `import { Menu } from '#lib/components/menu/index.ts';`
 
 - [Modal](/developers-guide/frontend/components/generated/components/modal/Modal)
 
@@ -248,6 +268,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { QuestionOpenAnswer } from '#lib/components/questions/index.ts';`
 
+- [QuestionText](/developers-guide/frontend/components/generated/components/questions/QuestionText)
+
+  `import { QuestionText } from '#lib/components/questions/index.ts';`
+
 - [QuestionWeightInput](/developers-guide/frontend/components/generated/components/questions/QuestionWeightInput)
 
   `import { QuestionWeightInput } from '#lib/components/questions/index.ts';`
@@ -295,6 +319,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [SelectMultiplePart](/developers-guide/frontend/components/generated/components/input/parts/SelectMultiplePart)
 
   Internal: not exported from a barrel.
+
+- [SidewaysScroll](/developers-guide/frontend/components/generated/components/sidewaysScroll/SidewaysScroll)
+
+  `import { SidewaysScroll } from '#lib/components/sidewaysScroll/index.ts';`
 
 - [SingleGroupConstituencySelector](/developers-guide/frontend/components/generated/components/constituencySelector/SingleGroupConstituencySelector)
 
@@ -366,6 +394,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ### Dynamic Components
 
+- [AddBookmarks](/developers-guide/frontend/components/generated/dynamic-components/addBookmarks/AddBookmarks)
+
+  `import { AddBookmarks } from '#lib/dynamic-components/addBookmarks/index.ts';`
+
 - [AdminNav](/developers-guide/frontend/components/generated/dynamic-components/navigation/admin/AdminNav)
 
   `import { AdminNav } from '#lib/dynamic-components/navigation/admin/index.ts';`
@@ -374,13 +406,45 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { AdminTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';`
 
+- [AnswerEditor](/developers-guide/frontend/components/generated/dynamic-components/answerEditor/AnswerEditor)
+
+  `import { AnswerEditor } from '#lib/dynamic-components/answerEditor/index.ts';`
+
+- [AnswerSavingPage](/developers-guide/frontend/components/generated/dynamic-components/answerSaving/AnswerSavingPage)
+
+  `import { AnswerSavingPage } from '#lib/dynamic-components/answerSaving/index.ts';`
+
+- [AnswerSavingPopup](/developers-guide/frontend/components/generated/dynamic-components/answerSaving/AnswerSavingPopup)
+
+  `import { AnswerSavingPopup } from '#lib/dynamic-components/answerSaving/index.ts';`
+
 - [AppLogo](/developers-guide/frontend/components/generated/dynamic-components/appLogo/AppLogo)
 
   `import { AppLogo } from '#lib/dynamic-components/appLogo/index.ts';`
 
+- [BookmarkButton](/developers-guide/frontend/components/generated/dynamic-components/bookmarks/BookmarkButton)
+
+  `import { BookmarkButton } from '#lib/dynamic-components/bookmarks/index.ts';`
+
+- [BookmarksAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/BookmarksAction)
+
+  `import { BookmarksAction } from '#lib/dynamic-components/topBarActions/index.ts';`
+
+- [BookmarksExport](/developers-guide/frontend/components/generated/dynamic-components/bookmarks/BookmarksExport)
+
+  `import { BookmarksExport } from '#lib/dynamic-components/bookmarks/index.ts';`
+
 - [CancelAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/CancelAction)
 
   `import { CancelAction } from '#lib/dynamic-components/topBarActions/index.ts';`
+
+- [ClearAnswersModal](/developers-guide/frontend/components/generated/dynamic-components/clearAnswers/ClearAnswersModal)
+
+  `import { ClearAnswersModal } from '#lib/dynamic-components/clearAnswers/index.ts';`
+
+- [ComparisonPicker](/developers-guide/frontend/components/generated/dynamic-components/entityComparison/ComparisonPicker)
+
+  `import { ComparisonPicker } from '#lib/dynamic-components/entityComparison/index.ts';`
 
 - [ContactSupport](/developers-guide/frontend/components/generated/dynamic-components/contactSupport/ContactSupport)
 
@@ -393,6 +457,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [ContestantTopBarActions](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/ContestantTopBarActions)
 
   `import { ContestantTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';`
+
+- [CutText](/developers-guide/frontend/components/generated/dynamic-components/entityComparison/CutText)
+
+  Internal: not exported from a barrel.
 
 - [DataConsent](/developers-guide/frontend/components/generated/dynamic-components/dataConsent/DataConsent)
 
@@ -426,6 +494,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { EntityChildren } from '#lib/dynamic-components/entityDetails/index.ts';`
 
+- [EntityComparison](/developers-guide/frontend/components/generated/dynamic-components/entityComparison/EntityComparison)
+
+  `import { EntityComparison } from '#lib/dynamic-components/entityComparison/index.ts';`
+
 - [EntityDetails](/developers-guide/frontend/components/generated/dynamic-components/entityDetails/EntityDetails)
 
   `import { EntityDetails } from '#lib/dynamic-components/entityDetails/index.ts';`
@@ -433,6 +505,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [EntityInfo](/developers-guide/frontend/components/generated/dynamic-components/entityDetails/EntityInfo)
 
   `import { EntityInfo } from '#lib/dynamic-components/entityDetails/index.ts';`
+
+- [EntityInfoTable](/developers-guide/frontend/components/generated/dynamic-components/entityComparison/EntityInfoTable)
+
+  `import { EntityInfoTable } from '#lib/dynamic-components/entityComparison/index.ts';`
 
 - [EntityList](/developers-guide/frontend/components/generated/dynamic-components/entityList/EntityList)
 
@@ -522,6 +598,22 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { OpenGraphTags } from '#lib/dynamic-components/openGraphTags/index.ts';`
 
+- [OpinionQuestion](/developers-guide/frontend/components/generated/dynamic-components/opinionQuestions/OpinionQuestion)
+
+  `import { OpinionQuestion } from '#lib/dynamic-components/opinionQuestions/index.ts';`
+
+- [OpinionQuestionComments](/developers-guide/frontend/components/generated/dynamic-components/opinionQuestions/OpinionQuestionComments)
+
+  `import { OpinionQuestionComments } from '#lib/dynamic-components/opinionQuestions/index.ts';`
+
+- [OpinionQuestionList](/developers-guide/frontend/components/generated/dynamic-components/opinionQuestions/OpinionQuestionList)
+
+  `import { OpinionQuestionList } from '#lib/dynamic-components/opinionQuestions/index.ts';`
+
+- [OpinionQuestionTools](/developers-guide/frontend/components/generated/dynamic-components/opinionQuestions/OpinionQuestionTools)
+
+  Internal: not exported from a barrel.
+
 - [PageHero](/developers-guide/frontend/components/generated/dynamic-components/pageHero/PageHero)
 
   `import { PageHero } from '#lib/dynamic-components/pageHero/index.ts';`
@@ -537,6 +629,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [PasswordSaveForm](/developers-guide/frontend/components/generated/dynamic-components/passwordSaveForm/PasswordSaveForm)
 
   `import { PasswordSaveForm } from '#lib/dynamic-components/passwordSaveForm/index.ts';`
+
+- [PrivacyDetails](/developers-guide/frontend/components/generated/dynamic-components/privacyDetails/PrivacyDetails)
+
+  `import { PrivacyDetails } from '#lib/dynamic-components/privacyDetails/index.ts';`
 
 - [ProjectTheme](/developers-guide/frontend/components/generated/dynamic-components/projectTheme/ProjectTheme)
 
@@ -557,6 +653,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [ReturnAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/ReturnAction)
 
   `import { ReturnAction } from '#lib/dynamic-components/topBarActions/index.ts';`
+
+- [SavedAnswersPopup](/developers-guide/frontend/components/generated/dynamic-components/savedAnswers/SavedAnswersPopup)
+
+  `import { SavedAnswersPopup } from '#lib/dynamic-components/savedAnswers/index.ts';`
 
 - [SendFallback](/developers-guide/frontend/components/generated/dynamic-components/sendFallback/SendFallback)
 
@@ -589,6 +689,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [SurveyPopup](/developers-guide/frontend/components/generated/dynamic-components/survey/popup/SurveyPopup)
 
   `import { SurveyPopup } from '#lib/dynamic-components/survey/popup/index.ts';`
+
+- [TopMatches](/developers-guide/frontend/components/generated/dynamic-components/resultsPreview/TopMatches)
+
+  `import { TopMatches } from '#lib/dynamic-components/resultsPreview/index.ts';`
 
 - [VideoTranscriptAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/VideoTranscriptAction)
 
@@ -670,4 +774,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 164 components
+Total: 190 components

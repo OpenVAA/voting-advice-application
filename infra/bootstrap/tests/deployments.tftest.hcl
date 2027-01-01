@@ -352,32 +352,32 @@ run "an_llm_model_makes_a_task_role_for_its_own_entry_only" {
   }
 }
 
-run "no_audit_logging_without_the_input" {
+run "no_account_logs_without_the_input" {
   command = plan
 
   variables {
-    audit_logging = null
+    account_logs = null
   }
 
   assert {
-    condition     = length(module.audit_logging) == 0 && output.audit_logging == null
-    error_message = "Without audit_logging the root must make no log bucket and no trail."
+    condition     = length(module.account_logs) == 0 && output.account_logs == null
+    error_message = "Without account_logs the root must make no log bucket and no trail."
   }
 }
 
-run "audit_logging_makes_the_bucket_and_the_trail" {
+run "account_logs_makes_the_bucket_and_the_trail" {
   command = plan
 
   variables {
-    audit_logging = {
+    account_logs = {
       bucket_name       = "openvaa-audit-logs-471112560111"
       log_copy_subjects = ["repo:OpenVAA/voting-advice-application:ref:refs/heads/main"]
     }
   }
 
   assert {
-    condition     = output.audit_logging.bucket_name == "openvaa-audit-logs-471112560111"
-    error_message = "The log bucket must take the name audit_logging gives."
+    condition     = output.account_logs.bucket_name == "openvaa-audit-logs-471112560111"
+    error_message = "The log bucket must take the name account_logs gives."
   }
 }
 

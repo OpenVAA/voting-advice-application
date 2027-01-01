@@ -7,6 +7,7 @@
 import { expect } from '@playwright/test';
 import { openAdminPage, pickOption } from './adminCollection.fixture';
 import { TIMEOUTS } from '../../helpers';
+import { messageOf } from '../../utils/messages';
 import type { Page } from '@playwright/test';
 
 /** The test ids of a nomination's controls and of its dialog. */
@@ -17,6 +18,9 @@ export const NOMINATION_TEST_IDS = Object.freeze({
   constituency: 'admin-nomination-constituency',
   confirmed: 'admin-nomination-confirmed',
   save: 'admin-nomination-save',
+  edit: 'admin-nomination-edit',
+  remove: 'admin-nomination-remove',
+  removeDialog: 'admin-nomination-remove-dialog',
   status: 'admin-nominations-status'
 });
 
@@ -60,6 +64,26 @@ export function createAdminNominationDialog(page: Page) {
       await page.getByTestId(NOMINATION_TEST_IDS.save).click();
       await expect(page.getByTestId(NOMINATION_TEST_IDS.status)).not.toBeEmpty({ timeout: TIMEOUTS.slowPage });
       await expect(dialog).toBeHidden();
+    },
+
+    /** Take the confirmation off the first nomination, and wait until the page says that it was saved. */
+    async unconfirmFirst(): Promise<void> {
+      await page.getByTestId(NOMINATION_TEST_IDS.edit).first().click();
+      await page.getByTestId(NOMINATION_TEST_IDS.confirmed).uncheck();
+      await page.getByTestId(NOMINATION_TEST_IDS.save).click();
+      await expect(page.getByTestId(NOMINATION_TEST_IDS.status)).not.toBeEmpty({ timeout: TIMEOUTS.slowPage });
+      await expect(dialog).toBeHidden();
+    },
+
+    /** Remove the first nomination, through the dialog that asks first, and wait until the page says so. */
+    async removeFirst(): Promise<void> {
+      await page.getByTestId(NOMINATION_TEST_IDS.remove).first().click();
+      const name = messageOf('adminApp.nominations', 'remove');
+      await page.getByTestId(NOMINATION_TEST_IDS.removeDialog).getByRole('button', { name, exact: true }).click();
+      await expect(page.getByTestId(NOMINATION_TEST_IDS.status)).toContainText(
+        messageOf('adminApp.nominations', 'removed'),
+        { timeout: TIMEOUTS.slowPage }
+      );
     }
   };
 }

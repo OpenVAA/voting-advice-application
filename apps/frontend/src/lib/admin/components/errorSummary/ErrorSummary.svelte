@@ -83,7 +83,6 @@ The field errors of a failed submit, listed above the form: a heading and a link
         {#if errors.length > 1}
           <Button
             type="button"
-            class="w-auto"
             text={t(open ? 'adminApp.components.errorSummary.hide' : 'adminApp.components.errorSummary.show')}
             aria-expanded={open}
             onclick={() => (open = !open)}

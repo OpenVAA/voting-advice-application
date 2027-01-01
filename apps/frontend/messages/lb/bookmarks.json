@@ -1,0 +1,104 @@
+{
+  "bookmarks": {
+    "title": "Är Lieszeechen",
+    "toResults": "All Resultater",
+    "openList": "Är Lieszeechen ({numBookmarks})",
+    "toggle": "Lieszeeche setzen: {name}",
+    "empty": "Dir hutt nach keng Lieszeechen. Setzt Kandidat*innen a Parteien hei derbäi oder mam Lieszeeche-Knäppchen an de Resultater.",
+    "add": {
+      "more": "Méi derbäisetzen",
+      "first": "Lieszeechen derbäisetzen",
+      "one": "{name} derbäisetzen",
+      "title": {
+        "candidate": "Kandidat*innen derbäisetzen",
+        "organization": "Parteien derbäisetzen",
+        "alliance": "Allianzen derbäisetzen"
+      },
+      "info": "Déi, déi Dir wielt, kommen bei Är Lieszeechen.",
+      "added": "{name} ass derbäi.",
+      "none": "All sinn schonn an Äre Lieszeechen."
+    },
+    "kept": {
+      "onDevice": "Är Lieszeeche ginn op dësem Apparat gespäichert, wéi Är Äntwerten.",
+      "inTab": "Är Lieszeeche bleiwen, bis Dir den Tab zoumaacht, wéi Är Äntwerten."
+    },
+    "otherSelection": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "Nach 1 Lieszeechen ass aus enger Wal oder engem Walbezierk, déi elo net gewielt sinn.",
+          "numBookmarks=*": "Nach {numBookmarks} Lieszeeche sinn aus Walen oder Walbezierker, déi elo net gewielt sinn."
+        }
+      }
+    ],
+    "gone": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "1 Lieszeechen ass net méi an de Resultater.",
+          "numBookmarks=*": "{numBookmarks} Lieszeeche sinn net méi an de Resultater."
+        }
+      }
+    ],
+    "remove": "Ewechhuelen",
+    "clear": {
+      "button": "Lieszeeche läschen",
+      "question": "All Är Lieszeeche läschen? Dir kënnt se net zréckkréien.",
+      "alsoClear": "Och Är Lieszeeche läschen ({numBookmarks})"
+    },
+    "export": {
+      "open": "Lëscht deelen",
+      "copy": "Lëscht kopéieren",
+      "email": "Per E-Mail schécken",
+      "subject": "Meng Lieszeechen: {appName}",
+      "copied": "Lëscht kopéiert",
+      "copyFailed": "D’Lëscht konnt net kopéiert ginn",
+      "truncated": "D’Lëscht ass ze laang fir en E-Mail-Link, dofir enthält d’E-Mail nëmmen den Ufank. Kopéiert d’Lëscht a fügt se an d’E-Mail an.",
+      "leftOut": [
+        {
+          "declarations": ["input numBookmarks"],
+          "selectors": ["numBookmarks"],
+          "match": {
+            "numBookmarks=1": "…an 1 weideren",
+            "numBookmarks=*": "…an {numBookmarks} weiderer"
+          }
+        }
+      ]
+    },
+    "compare": {
+      "info": "Dir kënnt Är Lieszeechen och vergläichen.",
+      "open": "Niewenteneen vergläichen",
+      "title": "Är Lieszeeche vergläichen",
+      "who": "Am Verglach",
+      "include": "{name} vergläichen",
+      "basicInfo": "Basisinformatiounen",
+      "comparing": "Am Verglach: {entities}",
+      "close": "Verglach zoumaachen",
+      "needOne": "Wielt mindestens een, fir mat Ären Äntwerten ze vergläichen.",
+      "score": "Iwwereneestëmmung",
+      "order": {
+        "label": "Reiefolleg vun de Froen",
+        "category": "No Kategorie",
+        "difference": "Déi gréissten Ënnerscheeder tëschent hinnen fir d’éischt",
+        "distance": "Déi wäitst vun Ären Äntwerten ewech fir d’éischt",
+        "weight": "Déi wichtegst fir Iech fir d’éischt",
+        "short": {
+          "category": "No Kategorie",
+          "difference": "No Ënnerscheed",
+          "distance": "No Meenungsverschiddenheet",
+          "weight": "No Wichtegkeet"
+        }
+      }
+    },
+    "hint": {
+      "compare": "Setzt Lieszeechen, fir se méi spéit ze kucken an ze vergläichen.",
+      "view": "Setzt Lieszeechen, fir se méi spéit ze kucken."
+    },
+    "view": {
+      "compare": "Lieszeeche kucken a vergläichen",
+      "list": "Lieszeeche kucken"
+    }
+  }
+}

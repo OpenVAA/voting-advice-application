@@ -59,11 +59,14 @@ See `+page.ts` for possible redirects.
 
   let elections = $derived(useSingleGroup ? voterCtx.dataRoot.elections : voterCtx.selectedElections);
 
-  // Pre-fill `selected` from the voter context's current constituency choices (e.g., on back-navigation from /questions). Several of them may be applicable to one election: two elections may share a constituency group for which a different member was selected for each, and a constituency may be selected together with its parent. `Election.getMostSpecificConstituency` picks one of them per election and does not throw for such a selection.
+  // Pre-fill `selected` from the voter context's current constituency choices (e.g., on back-navigation from /questions), or from those saved with the voter's answers. Several of them may be applicable to one election: two elections may share a constituency group for which a different member was selected for each, and a constituency may be selected together with its parent. `Election.getMostSpecificConstituency` picks one of them per election and does not throw for such a selection.
   $effect(() => {
-    if (!voterCtx.selectedConstituencies.length) return;
+    const chosen = voterCtx.selectedConstituencies.length
+      ? voterCtx.selectedConstituencies
+      : voterCtx.savedSelection?.constituencies;
+    if (!chosen?.length) return;
     for (const election of elections) {
-      const best = election.getMostSpecificConstituency(voterCtx.selectedConstituencies);
+      const best = election.getMostSpecificConstituency(chosen);
       if (best) selected[election.id] = best.id;
     }
   });

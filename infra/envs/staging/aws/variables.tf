@@ -114,21 +114,21 @@ variable "relay_rate_limit" {
 }
 
 variable "managed_rules" {
-  description = "How the web ACL treats a request that matches AWS's managed common or known-bad-inputs rule group: \"count\" or \"block\". Null, the default, adds neither group. Needs hardening in the deployment's entry of the bootstrap root's map, applied first."
+  description = "How the web ACL treats a request that matches AWS's managed common or known-bad-inputs rule group: \"count\" or \"block\". The common group's body-size rule only counts in both, so the server's BODY_SIZE_LIMIT stays the one limit on a body's size. Null, the default, adds neither group. Needs hardening in the deployment's entry of the bootstrap root's map, applied first."
   type        = string
   default     = null
   nullable    = true
 }
 
-variable "security_event_alarm" {
-  description = "Refused sign-ins within five minutes above which the operator is mailed. Null, the default, creates no alarm. Needs hardening in the deployment's entry of the bootstrap root's map, applied first."
+variable "security_event_alarm_threshold" {
+  description = "Number of security events (failed, throttled or disallowed sign-ins and failed or throttled second factors) within five minutes above which the operator is mailed. Null, the default, creates no alarm. Needs hardening in the deployment's entry of the bootstrap root's map, applied first."
   type        = number
   default     = null
   nullable    = true
 }
 
 variable "log_bucket" {
-  description = "Name of the account's log bucket, the bootstrap root's audit_logging output. Set, the load balancer's access logs and the network's flow logs are written there; both hold network addresses, which are personal data. Null, the default, writes neither. Needs hardening in the deployment's entry of the bootstrap root's map, applied first."
+  description = "Name of the account's log bucket, the bootstrap root's account_logs output. Set, the load balancer's access logs and the network's flow logs are written there; both hold network addresses, which are personal data. Null, the default, writes neither. Needs hardening in the deployment's entry of the bootstrap root's map, applied first."
   type        = string
   default     = null
   nullable    = true
@@ -140,8 +140,14 @@ variable "deletion_protection" {
   default     = false
 }
 
+variable "hsts_include_subdomains" {
+  description = "Whether the Strict-Transport-Security header also binds every subdomain of the site's name to HTTPS for a year. Set it only when every subdomain is served over HTTPS and will stay so: a browser that has seen the header refuses plain HTTP there until the year has passed."
+  type        = bool
+  default     = false
+}
+
 variable "llm" {
-  description = "Switches the AI features of the Admin App to Amazon Bedrock: model is the EU inference profile's id, the llm_model of the deployment's entry of the bootstrap root's map, and task_role_arn that root's frontend_task_role_arn output. Null, the default, gives the task no role and no AI settings."
+  description = "Switches the AI features of the Admin App to Amazon Bedrock: model is the EU inference profile's id, the llm_model of the deployment's entry of the bootstrap root's map, and task_role_arn that root's frontend_task_role_arn output. infra/scripts/bootstrap-tfvars.test.ts holds the model and the role equal to that entry: llm is set exactly when the entry names llm_model. Null, the default, gives the task no role and no AI settings."
   type = object({
     model         = string
     task_role_arn = string

@@ -222,6 +222,9 @@ const PREVIEW_CONTENTS = { score: 'adminApp.settings.options.score' } as const s
   TranslationKey
 >;
 
+/** The longest name of a controller. */
+export const CONTROLLER_NAME_MAX_LENGTH = 200;
+
 /** The groups, in the order they are listed. */
 export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
   {
@@ -275,7 +278,7 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
     fields: [
       appField('privacy.controllerName', 'text', {
         hint: 'adminApp.settings.fields.privacy.controllerNameHint',
-        maxLength: 200
+        maxLength: CONTROLLER_NAME_MAX_LENGTH
       }),
       appField('privacy.contactEmail', 'email', { hint: 'adminApp.settings.fields.privacy.contactEmailHint' }),
       appField('privacy.dataProtectionOfficer', 'text', { maxLength: 200 }),
@@ -441,6 +444,27 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
       appField('results.cardContents.alliance', 'cardContents', { options: ALLIANCE_CARD }),
       appField('results.showFeedbackPopup', 'number', { min: 0, hint: 'adminApp.settings.fields.results.popupHint' }),
       appField('entities.showAllNominations', 'boolean')
+    ]
+  },
+  {
+    id: 'voter-tools',
+    ...APP_GROUP,
+    title: 'adminApp.settings.groups.voterTools.title',
+    intro: 'adminApp.settings.groups.voterTools.intro',
+    fields: [
+      appField('answerEditing.inResults', 'boolean', { hint: 'adminApp.settings.fields.answerEditing.inResultsHint' }),
+      appField('answerEditing.showResultsPreview', 'boolean', {
+        hint: 'adminApp.settings.fields.answerEditing.showResultsPreviewHint'
+      }),
+      appField('answerEditing.inEntityDetails', 'boolean', {
+        hint: 'adminApp.settings.fields.answerEditing.inEntityDetailsHint'
+      }),
+      appField('answerEditing.inComparison', 'boolean', {
+        hint: 'adminApp.settings.fields.answerEditing.inComparisonHint'
+      }),
+      appField('bookmarks.enabled', 'boolean', { hint: 'adminApp.settings.fields.bookmarks.enabledHint' }),
+      appField('bookmarks.comparison', 'boolean', { hint: 'adminApp.settings.fields.bookmarks.comparisonHint' }),
+      appField('questions.allowPinning', 'boolean', { hint: 'adminApp.settings.fields.questions.allowPinningHint' })
     ]
   },
   {

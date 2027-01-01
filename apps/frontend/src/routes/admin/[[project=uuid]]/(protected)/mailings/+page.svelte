@@ -76,7 +76,6 @@ The mails to many contestants, the newest first: drafts, those being sent and th
       href={getRoute.current('AdminAppContestants')}
       variant="main"
       icon="add"
-      iconPos="left"
       class="w-auto"
       text={t('adminApp.mailings.choose')}
       data-testid="admin-mailings-choose" />

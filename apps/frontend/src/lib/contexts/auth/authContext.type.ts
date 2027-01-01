@@ -1,5 +1,10 @@
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
-import type { SetPasswordOptions, SetPasswordResult } from '#lib/api/base/dataWriter.type.ts';
+import type {
+  SecondFactorEnrollment,
+  SecondFactorVerifyResult,
+  SetPasswordOptions,
+  SetPasswordResult
+} from '#lib/api/base/dataWriter.type.ts';
 
 export type AuthContext = {
   /**
@@ -27,9 +32,10 @@ export type AuthContext = {
   clearLogoutFailure: () => void;
 
   /**
-   * Change the current user's password.
-   * The one argument is the new password: authorisation comes from the active Supabase session (verified via cookies), so no current password is collected or forwarded. The wrapper serves three callers that all supply only a new password: the settings page's change-password form, the set-password view a user with no password is shown, and the password-reset page.
-   * @param password - The new password.
+   * Change the current user's password. A session that began with a password must give the current one; a session a mailed link began needs none. Only the settings page's change-password form sends `currentPassword`; the set-password view and the password-reset page send the new password alone.
+   * @param opts.password - The new password.
+   * @param opts.currentPassword - The password the account has now.
+   * @returns `success`, `refused` with the `reason` `current-password-required` or `current-password-wrong`, or `failure`.
    */
   setPassword: (opts: SetPasswordOptions) => Promise<SetPasswordResult>;
 
@@ -37,4 +43,21 @@ export type AuthContext = {
    * Delete the current user's own account. The caller signs the user out afterwards. A stable function, safe to destructure.
    */
   deleteAccount: () => Promise<DataApiActionResult>;
+
+  /**
+   * Start setting up an authenticator app for the current user's account. A stable function, safe to destructure.
+   * @returns What the app is given: a QR code and the same secret as text.
+   */
+  enrollSecondFactor: () => Promise<SecondFactorEnrollment>;
+  /**
+   * Confirm a code of the account's authenticator app. A stable function, safe to destructure.
+   * @param opts.code - The code the app shows.
+   * @param opts.factorId - The factor a set-up started; the account's verified factor when left out.
+   * @returns `success`, or `failure` with the `reason` `wrong` or `throttled`.
+   */
+  verifySecondFactor: (opts: { code: string; factorId?: string }) => Promise<SecondFactorVerifyResult>;
+  /**
+   * Remove the second factor of the current user's account. A stable function, safe to destructure.
+   */
+  removeSecondFactor: () => Promise<DataApiActionResult>;
 };

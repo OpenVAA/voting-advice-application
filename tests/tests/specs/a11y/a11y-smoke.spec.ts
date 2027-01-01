@@ -187,7 +187,7 @@ const AXE_ROUTES: ReadonlyArray<AxeRoute> = [
         .getByTestId(testIds.voter.results.card)
         .first()
         .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
-      // Go through the fixture, never a hand-rolled click: the fixture's dialog opener owns the two-conditional-render `.first()` invariant on the filter button AND the fallback from the unreliable `entity-filter-dialog` testid to `getByRole('dialog', { name: /Filters/i })`.
+      // The fixture's opener finds the drawer by its name, as a column and as a modal alike.
       const dialog = await createEntityFilters(page).openFilterDialog();
       // Expand EVERY row: EntityFilters defaults `defaultExpanded` to false for non-active/non-text filters, so an unexpanded drawer hides most of the markup this scan exists to check. `getFilter()` expands each row through the filter fixture's own disclosure toggle; an Expander header is never clicked directly here. The loop is bounded by a count read ONCE up front, and each expand is bounded by the fixture's own toggle-visibility assertion, so there is no unbounded polling here and no fixed-duration sleep anywhere in this file.
       const rowCount = await dialog.getFilters().count();
@@ -604,13 +604,13 @@ async function assertDrawerTabsFollowKeys(page: Page): Promise<void> {
   const tabs = dialog.getByRole('tablist').getByRole('tab');
   await expect(tabs.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
   expect(await tabs.count(), 'the drawer shows more than one tab').toBeGreaterThan(1);
-  // Opening the dialog first focuses its untabbable backdrop button; the drawer then moves focus to its first tabbable element. A tab focused before that move would lose focus to it.
+  // A column takes focus itself. A modal drawer first focuses its untabbable backdrop button and then its first tabbable element. A tab focused before either would lose focus to it.
   await expect
     .poll(
       () =>
         page.evaluate(() => {
           const active = document.activeElement as HTMLElement | null;
-          return !!active?.closest('dialog[open]') && active.tabIndex >= 0;
+          return !!active?.closest('dialog[open]') && (active.tabIndex >= 0 || active.matches('dialog:not(:modal)'));
         }),
       { timeout: TIMEOUTS.slowPage }
     )

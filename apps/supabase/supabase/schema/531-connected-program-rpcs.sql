@@ -15,22 +15,8 @@
 -- - 109-deployment-settings.sql (private.deployment_settings.program_secret_hash)
 -- - 101-elections.sql, 102-entities.sql, 103-questions.sql, 104-nominations.sql, 106-app-settings.sql (the content tables)
 -- - 115-connected-programs.sql (the role connected_program, the choices, private.current_program, private.chosen_for_program, private.project_feature_enabled)
--- - 301-auth-functions.sql (public.user_can, private.second_factor_required, private.second_factor_owed)
+-- - 301-auth-functions.sql (public.user_can, private.holds_global_grant, private.session_gave_second_factor, private.second_factor_required, private.second_factor_owed)
 -- - 305-invitations.sql (public.invitations)
---------------------------------------------------------------------------------
--- holds_global_grant: does the caller hold a grant on the whole deployment?
---
--- Such a user may not connect a program, because the user's rights reach every project of every account. SECURITY DEFINER because public.grants is closed to every API role.
---------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.holds_global_grant () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.grants g
-    WHERE g.user_id = (SELECT auth.uid()) AND g.scope = 'global'
-  );
-$$;
-
 --------------------------------------------------------------------------------
 -- allow_program: let a program act for the caller in the chosen projects
 --
@@ -81,8 +67,8 @@ BEGIN
   END IF;
 
   DELETE FROM private.program_access a WHERE a.user_id = v_uid AND a.client_id = p_client_id;
-  INSERT INTO private.program_access (user_id, client_id, name, can_change, second_factor)
-  VALUES (v_uid, p_client_id, v_name, p_can_change, COALESCE((SELECT auth.jwt()) ->> 'aal', 'aal1') = 'aal2');
+  INSERT INTO private.program_access (user_id, client_id, name, can_change, allowed_with_second_factor)
+  VALUES (v_uid, p_client_id, v_name, p_can_change, private.session_gave_second_factor());
   INSERT INTO private.program_access_projects (user_id, client_id, project_id)
   SELECT v_uid, p_client_id, x.id FROM unnest(p_project_ids) AS x (id);
 END;
@@ -91,7 +77,7 @@ $$;
 --------------------------------------------------------------------------------
 -- list_allowed_programs: the programs the caller allows, each with its projects
 --
--- A jsonb array of `{"client_id", "name", "can_change", "allow_again", "projects": [{"id", "name", "programs_on"}]}`, by name. `allow_again` is whether the user must give a second factor and allowed the program without one, so that it does nothing for them until they allow it again. `programs_on` is whether the project has the feature `connected_programs` on; where it is off, the program does not reach the project. A project the caller no longer reaches is left out, as the program does not reach it either.
+-- A jsonb array of `{"client_id", "name", "can_change", "must_allow_again", "projects": [{"id", "name", "programs_on"}]}`, by name. `must_allow_again` is whether the user must give a second factor and allowed the program without one, so that it does nothing for them until they allow it again. `programs_on` is whether the project has the feature `connected_programs` on; where it is off, the program does not reach the project. A project the caller no longer reaches is left out, as the program does not reach it either.
 --
 -- SECURITY DEFINER because the choices are closed to every API role; it answers only about the caller's own.
 --------------------------------------------------------------------------------
@@ -104,7 +90,7 @@ SET
         'client_id', a.client_id,
         'name', a.name,
         'can_change', a.can_change,
-        'allow_again', private.second_factor_required() AND NOT a.second_factor,
+        'must_allow_again', private.second_factor_required() AND NOT a.allowed_with_second_factor,
         'projects', (
           SELECT COALESCE(
             jsonb_agg(
@@ -135,7 +121,7 @@ $$;
 --------------------------------------------------------------------------------
 -- list_program_projects: the projects a program may be let into, and those it was let into
 --
--- A jsonb array of `{"id", "name", "programs_on", "can_change", "allow_again"}`, by name. `programs_on` is whether the project has the feature `connected_programs` on. `can_change` is false for a program whose user lets it only read, and true otherwise. `allow_again` is true for a program that does nothing until its user, who owes a second factor, allows it again, and false otherwise.
+-- A jsonb array of `{"id", "name", "programs_on", "can_change", "must_allow_again"}`, by name. `programs_on` is whether the project has the feature `connected_programs` on. `can_change` is false for a program whose user lets it only read, and true otherwise. `must_allow_again` is true for a program that does nothing until its user, who owes a second factor, allows it again, and false otherwise.
 -- - For the user: the projects whose entities the user may read.
 -- - For a program: those of its chosen projects whose entities the user may still read. One whose feature is off, and every one while the program must be allowed again, is listed when a grant of the user reaches it, so that the program can say why it reads nothing there.
 --
@@ -156,7 +142,7 @@ SET
             AND a.client_id = private.current_program()
             AND NOT a.can_change
         ),
-        'allow_again', private.current_program() IS NOT NULL AND private.second_factor_owed()
+        'must_allow_again', private.current_program() IS NOT NULL AND private.second_factor_owed()
       )
       ORDER BY p.name, p.id
     ),
@@ -216,7 +202,7 @@ EXECUTE FUNCTION private.refuse_program_invitation ();
 --------------------------------------------------------------------------------
 -- program_project_ids: the projects the caller's program reaches
 --
--- The projects private.within_program_reach admits for a program's token, as one array, so that a policy asks it once for the whole query. Empty without a program. SECURITY DEFINER because the choices are closed to every API role; it answers only about the caller's own.
+-- The projects private.within_program_reach admits for a program's token, as one array, so that a policy asks it once for the whole query. The user and the program only list the candidates; the rule is within_program_reach's. Empty without a program. SECURITY DEFINER because the choices are closed to every API role; it answers only about the caller's own.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.program_project_ids () RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -225,7 +211,7 @@ SET
   FROM private.program_access_projects a
   WHERE a.user_id = (SELECT auth.uid())
     AND a.client_id = private.current_program()
-    AND private.project_feature_enabled(a.project_id, 'connected_programs');
+    AND private.within_program_reach(a.project_id);
 $$;
 
 REVOKE
@@ -531,8 +517,7 @@ public.list_program_projects (),
 public.remove_allowed_program (uuid) TO authenticated;
 
 REVOKE
-EXECUTE ON FUNCTION private.holds_global_grant (),
-private.program_request_kind (text, text),
+EXECUTE ON FUNCTION private.program_request_kind (text, text),
 private.admit_program_request (),
 private.pre_request (),
 private.refuse_program_invitation ()

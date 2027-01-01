@@ -6,6 +6,7 @@ import { generateObject, NoObjectGeneratedError as MockNoObjectGeneratedError, s
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { LLMProvider } from '../src/llm-providers/llmProvider';
+import { DEFAULT_MAX_OUTPUT_TOKENS } from '../src/llm-providers/provider.types';
 import { calculateLLMCost, getModelPricing } from '../src/utils/costCalculation';
 import type { AsyncIterableStream, LanguageModelUsage, StreamTextResult, ToolSet } from 'ai';
 import type { KeyedProviderConfig } from '../src/llm-providers/provider.types';
@@ -244,7 +245,7 @@ describe('LLMProvider', () => {
         messages: options.messages,
         allowSystemInMessages: false,
         temperature: undefined,
-        maxOutputTokens: 8000,
+        maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
         maxRetries: 3
       });
 
@@ -296,7 +297,7 @@ describe('LLMProvider', () => {
         messages: options.messages,
         allowSystemInMessages: false,
         temperature: 0.7,
-        maxOutputTokens: 8000,
+        maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
         maxRetries: 5
       });
     });
@@ -688,6 +689,7 @@ describe('LLMProvider', () => {
         model: expect.objectContaining({ modelName: 'gpt-4o-mini' }),
         messages: options.messages,
         temperature: undefined,
+        maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
         tools: undefined,
         stopWhen: undefined
       });
@@ -772,6 +774,7 @@ describe('LLMProvider', () => {
         model: expect.anything(),
         messages: options.messages,
         temperature: 0.8,
+        maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
         tools: mockTools,
         stopWhen: mockStopWhen
       });
@@ -1520,6 +1523,10 @@ describe('LLMProvider', () => {
   describe('limits', () => {
     const schema = z.object({ name: z.string() });
     const options = { schema, messages: [{ role: 'user' as const, content: 'Test' }] };
+    const streamOptions = {
+      modelConfig: { primary: 'gpt-4o-mini' },
+      messages: [{ role: 'user' as const, content: 'Test' }]
+    };
 
     it("sends the configured output limit, and a call's own limit over it", async () => {
       mockGenerateObject.mockResolvedValue({ object: { name: 'a' }, usage: makeUsage(10, 5) } as never);
@@ -1534,7 +1541,7 @@ describe('LLMProvider', () => {
     it('refuses a call once the token budget is used up, and reports each call without its text', async () => {
       mockGenerateObject.mockResolvedValue({ object: { name: 'a' }, usage: makeUsage(100, 50) } as never);
       const onCall = vi.fn();
-      provider = new LLMProvider({ ...mockProviderConfig, limits: { tokenBudget: 120, onCall } });
+      provider = new LLMProvider({ ...mockProviderConfig, limits: { tokenBudget: 120 }, onCall });
 
       await provider.generateObject(options);
       await expect(provider.generateObject(options)).rejects.toThrow('The token budget of this job is used up');
@@ -1551,13 +1558,63 @@ describe('LLMProvider', () => {
       const onCall = vi.fn(() => {
         throw new Error('listener');
       });
-      provider = new LLMProvider({ ...mockProviderConfig, limits: { onCall } });
+      provider = new LLMProvider({ ...mockProviderConfig, onCall });
       mockGenerateObject.mockRejectedValueOnce(new Error('network'));
       await expect(provider.generateObject(options)).rejects.toThrow('network');
       expect(onCall).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'error' }));
 
       mockGenerateObject.mockResolvedValue({ object: { name: 'a' }, usage: makeUsage(1, 1) } as never);
       await expect(provider.generateObject(options)).resolves.toMatchObject({ object: { name: 'a' } });
+    });
+
+    it('sends the output limit with a streamed call, and counts and reports it', async () => {
+      const usage = Promise.resolve(makeUsage(100, 50));
+      mockStreamText.mockReturnValue({ usage } as unknown as ReturnType<typeof streamText>);
+      const onCall = vi.fn();
+      provider = new LLMProvider({ ...mockProviderConfig, limits: { maxOutputTokens: 300 }, onCall });
+
+      provider.streamText({ ...streamOptions });
+      provider.streamText({ ...streamOptions, maxOutputTokens: 50 });
+      await usage;
+
+      expect(mockStreamText.mock.calls.map(([call]) => call.maxOutputTokens)).toEqual([300, 50]);
+      expect(provider.cumulativeTokens).toBe(300);
+      expect(onCall).toHaveBeenCalledTimes(2);
+      expect(onCall).toHaveBeenLastCalledWith({
+        model: 'gpt-4o-mini',
+        outcome: 'success',
+        inputTokens: 100,
+        outputTokens: 50,
+        latencyMs: expect.any(Number)
+      });
+    });
+
+    it('refuses a streamed call once the token budget is used up', async () => {
+      const usage = Promise.resolve(makeUsage(100, 50));
+      mockStreamText.mockReturnValue({ usage } as unknown as ReturnType<typeof streamText>);
+      const onCall = vi.fn();
+      provider = new LLMProvider({ ...mockProviderConfig, limits: { tokenBudget: 120 }, onCall });
+
+      provider.streamText({ ...streamOptions });
+      await usage;
+      expect(() => provider.streamText({ ...streamOptions })).toThrow('The token budget of this job is used up');
+
+      expect(mockStreamText).toHaveBeenCalledTimes(1);
+      expect(onCall).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'refused-budget', latencyMs: 0 }));
+    });
+
+    it('reports a streamed call whose usage never arrives as failed', async () => {
+      const usage = Promise.reject(new Error('stream broke'));
+      const onCall = vi.fn();
+      // The provider derives `costs` from the same promise: a caller that reads it meets the failure there.
+      mockStreamText.mockReturnValue({ usage } as unknown as ReturnType<typeof streamText>);
+      provider = new LLMProvider({ ...mockProviderConfig, onCall });
+
+      const result = provider.streamText({ ...streamOptions });
+      await expect(result.costs).rejects.toThrow('stream broke');
+
+      expect(onCall).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'error', inputTokens: 0 }));
+      expect(provider.cumulativeTokens).toBe(0);
     });
   });
 });

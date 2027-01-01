@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { parseRpcAnswer } from './rpcAnswer';
 import type { Json } from '@openvaa/supabase-types';
+import type { SecondFactorState } from '#lib/api/base/dataWriter.type.ts';
 
 /** The members every entry of the list carries, whatever its type. The JSONB members are kept as JSON and parsed by whoever renders them. */
 const sharedEntryMembers = {
@@ -81,16 +82,20 @@ export function parseCallerAccountState(raw: unknown): CallerAccountState {
   return { passwordSet: password_set, pendingEmailTaken: pending_email_taken };
 }
 
-/** The answer of the `get_caller_second_factor` RPC. */
-const SecondFactorStateSchema = z.object({ enrolled: z.boolean(), owed: z.boolean() });
+/** The answer of the `get_caller_second_factor` RPC. An answer that does not say whether the project requires the factor is read as not requiring it. */
+const SecondFactorStateSchema = z.object({
+  enrolled: z.boolean(),
+  owed: z.boolean(),
+  required: z.boolean().default(false)
+});
 
 /**
  * Narrow the answer of the `get_caller_second_factor` RPC.
  * @param raw - The unvalidated value the RPC returned.
- * @returns Whether the account has a verified factor and whether the session owes one.
- * @throws Error when either fact is not a boolean.
+ * @returns Whether the account has a verified factor, whether the session owes one and whether the deployment requires one of the account.
+ * @throws Error when `enrolled` or `owed` is not a boolean, or `required` is present and not one.
  */
-export function parseSecondFactorState(raw: unknown): { enrolled: boolean; owed: boolean } {
+export function parseSecondFactorState(raw: unknown): SecondFactorState {
   return parseRpcAnswer(SecondFactorStateSchema, raw, 'get_caller_second_factor');
 }
 

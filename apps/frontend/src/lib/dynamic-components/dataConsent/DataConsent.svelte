@@ -73,14 +73,12 @@ Accesses `AppContext` to read and set the consent. The choice shown and changed 
   <Button
     onclick={() => handleChange('granted')}
     variant="main"
-    iconPos="left"
     disabled={currentConsent === 'granted'}
     icon={currentConsent === 'granted' ? 'check' : undefined}
     text={t('privacy.dataConsentLabel.granted')} />
   <Button
     onclick={() => handleChange('denied')}
     color="warning"
-    iconPos="left"
     disabled={currentConsent === 'denied'}
     icon={currentConsent === 'denied' ? 'check' : undefined}
     text={t('privacy.dataConsentLabel.denied')} />

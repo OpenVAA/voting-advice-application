@@ -305,7 +305,6 @@ A write refused because the entity was changed elsewhere since it was read says 
       text={t('common.home')}
       variant={completion === 'full' ? 'main' : 'prominent'}
       icon="previous"
-      iconPos="left"
       href={getRoute.current('ContestantAppEntityHome')}
       data-testid="contestant-questions-home" />
   </div>

@@ -8,7 +8,6 @@
       "ask": {
         "content": "Si vous les enregistrez, vous pourrez continuer plus tard et revenir à vos résultats. Toute personne utilisant ce navigateur pourra alors les voir.",
         "dontSave": "Ne pas enregistrer",
-        "heroEmoji": "💾",
         "save": "Enregistrer sur cet appareil",
         "sharedDevice": "Sur un ordinateur partagé, par exemple à l’école ou à la bibliothèque, choisissez « Ne pas enregistrer ». Vos réponses seront alors supprimées à la fermeture de l’onglet.",
         "title": "Enregistrer vos réponses sur cet appareil ?"
@@ -97,7 +96,8 @@
     },
     "matchScore": {
       "label": "correspondance",
-      "score": "{score}%"
+      "score": "{score}%",
+      "scoreAndLabel": "{score}% de correspondance"
     },
     "multipleTextInput": {
       "add": "Ajouter un élément",
@@ -154,7 +154,6 @@
       "moveOptionDown": "Descendre {option}",
       "moveOptionUp": "Monter {option}",
       "moved": "Déplacement de {option} en position {rank} sur {count}.",
-      "notRanked": "Non classées",
       "notRankedList": "Non classées : {options}",
       "poolLabel": "Pas encore classées",
       "rankAll": [

@@ -5,7 +5,7 @@
  *
  * What this file holds:
  *
- * 1. **`passwordResetLoad`**, for each app's login route — without a session, a 303 redirect to that login route in the request's locale, with no parameter; with one, the address of the verified user under one key and nothing else; and no part of the URL read.
+ * 1. **`passwordResetLoad`**, for each app's login route — without a session, a 303 redirect to that login route in the request's locale, with no parameter; with one, the address of the verified user, whether the session must give a second factor first, and nothing else; and no part of the URL read.
  * 2. **`signedOutReasonLoad`** — the automatic logout when the request carries the settled logout value, nothing otherwise, and no session read.
  * 3. **`sessionProjectionLoad`** — exactly the `{ userId, expiresAt }` projection, never a credential, with the identifier from the verified user; and, at compile time, a payload `getUserData`'s ancestor-data type accepts.
  */
@@ -118,13 +118,26 @@ describe.each(['AdminAppLogin', 'ContestantAppLogin'] as const)('passwordResetLo
   });
 
   describe('with a session', () => {
-    it("returns the verified user's address under one key, and nothing else", async () => {
+    it("returns the verified user's address and whether a second factor is needed, and nothing else", async () => {
       const { event, safeGetSession } = makeEvent({ session: SESSION, user: VERIFIED_USER });
       const data = await load(event as never);
-      expect(data).toEqual({ email: ADDRESS });
-      expect(Object.keys(data as object)).toEqual(['email']);
+      expect(data).toEqual({ email: ADDRESS, secondFactorNeeded: false });
+      expect(Object.keys(data as object)).toEqual(['email', 'secondFactorNeeded']);
       expect(safeGetSession).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+      ['aal1', true],
+      ['aal2', false]
+    ])(
+      'says of an account with a verified factor and an %s session whether the factor is needed: %s',
+      async (aal, needed) => {
+        const session = { ...SESSION, access_token: `header.${btoa(JSON.stringify({ aal }))}.signature` };
+        const user = { ...VERIFIED_USER, factors: [{ id: 'factor-1', status: 'verified' }] };
+        const { event } = makeEvent({ session, user });
+        expect(await load(event as never)).toEqual({ email: ADDRESS, secondFactorNeeded: needed });
+      }
+    );
 
     it('returns no part of the session', async () => {
       const { event } = makeEvent({ session: SESSION, user: VERIFIED_USER });
@@ -139,7 +152,7 @@ describe.each(['AdminAppLogin', 'ContestantAppLogin'] as const)('passwordResetLo
 
     it('serves a user whose account has no address, with no address', async () => {
       const { event } = makeEvent({ session: SESSION, user: { id: 'user-1' } });
-      expect(await load(event as never)).toEqual({ email: undefined });
+      expect(await load(event as never)).toEqual({ email: undefined, secondFactorNeeded: false });
     });
 
     it.each([
@@ -156,7 +169,7 @@ describe.each(['AdminAppLogin', 'ContestantAppLogin'] as const)('passwordResetLo
         };
         const { event } = makeEvent({ session: SESSION, user });
         const data = await load(event as never);
-        expect(data).toEqual({ email: undefined });
+        expect(data).toEqual({ email: undefined, secondFactorNeeded: false });
         expect(JSON.stringify(data)).not.toContain('bank-auth.placeholder');
       }
     );
@@ -164,7 +177,7 @@ describe.each(['AdminAppLogin', 'ContestantAppLogin'] as const)('passwordResetLo
     it('serves an account an identity provider made, on a proved address, with that address', async () => {
       const user = { id: 'user-1', email: ADDRESS, app_metadata: { identity_provider: 'idura-ftn' } };
       const { event } = makeEvent({ session: SESSION, user });
-      expect(await load(event as never)).toEqual({ email: ADDRESS });
+      expect(await load(event as never)).toEqual({ email: ADDRESS, secondFactorNeeded: false });
     });
   });
 
@@ -177,7 +190,7 @@ describe.each(['AdminAppLogin', 'ContestantAppLogin'] as const)('passwordResetLo
       ['a token', '?token_hash=abc&type=recovery']
     ])('answers the same with %s among the search parameters, and reads no part of the URL', async (_name, search) => {
       const { event, addressReads } = makeEvent({ session: SESSION, user: VERIFIED_USER }, { search });
-      expect(await load(event as never)).toEqual({ email: ADDRESS });
+      expect(await load(event as never)).toEqual({ email: ADDRESS, secondFactorNeeded: false });
       expect(addressReads).toEqual([]);
     });
   });

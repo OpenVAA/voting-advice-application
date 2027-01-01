@@ -449,7 +449,7 @@ The replacement deletes the old key before it creates the new one, and the modul
 
 ### The identity-callback server secret
 
-`IDENTITY_CALLBACK_SERVER_SECRET` proves to the `identity-callback` function that a call comes from the frontend server: the server's `constants.IDENTITY_CALLBACK_SERVER_SECRET` (`apps/frontend/src/lib/server/constants.ts`) is sent in the `x-identity-callback-secret` header by the bank-authentication callback, and the function refuses every call whose header does not match its own value. The two sides must hold the same value. With bank authentication on, the Supabase root sends it to the function from `TF_VAR_identity_callback_server_secret`, and the AWS task reads it from its parameter of that name ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide); neither root reads the other's. With bank authentication off, neither side holds it and there is nothing to rotate.
+`IDENTITY_CALLBACK_SERVER_SECRET` proves to the `identity-callback` function that a call comes from the frontend server: the server's `constants.IDENTITY_CALLBACK_SERVER_SECRET` (`apps/frontend/src/lib/server/constants.ts`) is sent in the `x-identity-callback-secret` header by the bank-authentication callback, and the function refuses every call whose header does not match its own value. The same secret keys three more things: the credential the server presents to `voter-session`, the signature of the visit cookie, and the signed state and the PKCE verifier of a bank sign-in. The two sides must hold the same value. With bank authentication on, the Supabase root sends it to the function from `TF_VAR_identity_callback_server_secret`, and the AWS task reads it from its parameter of that name ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide); neither root reads the other's. With bank authentication off, neither side holds it and there is nothing to rotate; such a deployment counts no visits against a plan.
 
 Keep the old value and make one new value, each in a file that only you can read, and set the new one on both sides back to back. `P` is the AWS root's `parameter_path`:
 
@@ -476,10 +476,32 @@ N=IDENTITY_CALLBACK_SERVER_SECRET
    }
    call "$L/callback"   # expected: 400 bad_request
    call "$L/old"        # expected: 401 refused
+   ```
+
+   That covers `identity-callback` only. `voter-session` takes a credential derived from the secret, the HMAC-SHA-256 of `openvaa/voter-session/credential/v1` under it, in base64url, in the same header. With the credential of the new value it must not answer 401: an empty JSON body is refused for naming no project, `400` with the status `bad-request`, and the credential of the old value is `401` with `unauthorized`:
+
+   ```bash
+   V="https://$REF.supabase.co/functions/v1/voter-session"
+   derive() {
+     python3 - "$1" <<'PY'
+   import base64, hashlib, hmac, sys
+   key = open(sys.argv[1]).read().strip().encode()
+   mac = hmac.new(key, b'openvaa/voter-session/credential/v1', hashlib.sha256)
+   print(base64.urlsafe_b64encode(mac.digest()).rstrip(b'=').decode())
+   PY
+   }
+   visit() {
+     printf 'header = "x-identity-callback-secret: %s"\n' "$(derive "$1")" \
+       | curl -sS -K - -o "$L/answer.json" -w '%{http_code} ' -X POST \
+         -H 'Content-Type: application/json' --data-binary '{}' "$V"
+     jq -r '.status' "$L/answer.json"
+   }
+   visit "$L/callback"   # expected: 400 bad-request
+   visit "$L/old"        # expected: 401 unauthorized
    rm -rf "$L"
    ```
 
-In between, the running tasks send the old value. The function takes the new one during the apply, so from the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`; keep steps 1 and 2 back to back too, since a task a scale-out starts between them holds the new value while the function still has the old. Expected afterwards: the two answers above, a second plan of the Supabase root that reads `No changes`, and `/api/health` answering 200. One identification through the provider, which signs in, is the check of the whole path; it needs a person at the provider's test login.
+In between, the running tasks send the old value. The function takes the new one during the apply, so from the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`; keep steps 1 and 2 back to back too, since a task a scale-out starts between them holds the new value while the function still has the old. A bank sign-in begun before the rotation ends on the error screen, because its state and verifier were made with the old value, and each browser's visit is counted once more after it, because the visit cookie it holds no longer verifies. Expected afterwards: the two answers above, a second plan of the Supabase root that reads `No changes`, and `/api/health` answering 200. One identification through the provider, which signs in, is the check of the whole path; it needs a person at the provider's test login.
 
 On staging, on 2026-12-02, a rotation by this route left a window of **156 seconds at most**, from the apply until the rollout was stable, in which the running task could send a value the function refuses, and a poll once a second through it saw no 5xx; see the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
 
@@ -621,6 +643,33 @@ aws sesv2 create-email-identity --region <region> \
 ```
 
 No personal address is written into Terraform or the repository. On staging, on 2026-10-22, the account read showed production access already enabled in `eu-north-1`, with sending enabled and a 24-hour quota of 50000, so no request was filed and no mailbox was verified: for a fork with a new account, the request is the first step. See [Step 8](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/dns-mail/README.md#step-8-the-production-access-request) and [Step 9](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/dns-mail/README.md#step-9-your-own-mailbox-for-the-sandbox) of the mail runbook, and its [Observations](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/dns-mail/README.md#observations).
+
+## Retention periods
+
+**When:** once when a deployment is set up, and again whenever a period changes. Until a period is set, the store it names is kept without limit.
+
+The daily clean-up removes feedback, invitations, sign-in accounts with no access, audit log rows and mailings once they are older than the deployment's five periods ([Retention and account deletion](/developers-guide/backend/authentication#retention-and-account-deletion)). `infra/scripts/retention.sql` sets and reads them. Run it as the database owner, with the connection in the libpq variables (`PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, `PGPASSWORD`):
+
+```bash
+RETENTION_FEEDBACK_DAYS=365 \
+  RETENTION_INVITATION_DAYS=180 \
+  RETENTION_UNUSED_ACCOUNT_DAYS=90 \
+  RETENTION_AUDIT_LOG_DAYS=365 \
+  RETENTION_MAILING_DAYS=180 \
+  psql -X -f infra/scripts/retention.sql
+```
+
+| Variable                        | Days kept                                                           |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `RETENTION_FEEDBACK_DAYS`       | A feedback row, from when it was stored                             |
+| `RETENTION_INVITATION_DAYS`     | An invitation, from its claim or its expiry                         |
+| `RETENTION_UNUSED_ACCOUNT_DAYS` | A sign-in account with no access, from its last sign-in; at least 7 |
+| `RETENTION_AUDIT_LOG_DAYS`      | A row of the admin audit log                                        |
+| `RETENTION_MAILING_DAYS`        | A sent or stopped mailing with its recipient rows                   |
+
+Each value is a whole number of days, or `none` to keep the store without limit. A variable that is not given leaves the stored period as it is, so a run with none of them only reads.
+
+**Check:** the script prints the five periods as they are stored, each a number or `none`, and then how many rows of each store the next daily clean-up would remove. The count of accounts is an upper bound. Read the counts before the first clean-up runs with a new period: what it removes cannot be brought back.
 
 ## A lost second factor
 

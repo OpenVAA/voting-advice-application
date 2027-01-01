@@ -217,6 +217,13 @@ function isReorderCommand(url: URL): boolean {
 /** The `custom_data` key the editor tests merge in as a background job would. */
 const JOB_KEY = 'e2eJobNote';
 
+/** An info section a language model wrote, as a draft waiting for review. */
+const AI_DRAFT = Object.freeze({
+  title: 'E2E draft section',
+  content: 'A text the model wrote.\nIts second line.',
+  generatedAt: '2026-01-01T12:00:00.000Z'
+});
+
 /** A language's name in a UI locale, as the Admin App names it: through `Intl.DisplayNames`, the code when it has no name. */
 function languageName(code: string, uiLocale = 'en'): string {
   return new Intl.DisplayNames([uiLocale], { type: 'language' }).of(code) ?? code;
@@ -875,6 +882,36 @@ test.describe("the Admin App's question list", () => {
         await expect(createAdminQuestionsList(page).dialog()).toContainText(
           fillMessage(messageOf(MESSAGES, 'unpublish.categoryTitle'), { category: ownedCategory('cat-b').name.en })
         );
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-ai-drafts',
+      routeId: 'AdminAppQuestions',
+      contentTestId: LIST_TEST_IDS.aiDraft,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        await createAdminQuestions().saveAiDrafts(persona, owned.questions['q-ready'], 'en', {
+          infoSections: [
+            {
+              title: AI_DRAFT.title,
+              content: AI_DRAFT.content,
+              ai: { model: 'e2e', generatedAt: AI_DRAFT.generatedAt }
+            }
+          ]
+        });
+        const list = createAdminQuestionsList(page);
+        await list.goto();
+        await list.expectLoaded();
+      },
+      proveReach: async (page) => {
+        const draft = page.getByTestId(LIST_TEST_IDS.aiDrafts).getByTestId(LIST_TEST_IDS.aiDraft);
+        await expect(draft).toHaveCount(1);
+        await expect(draft).toContainText(AI_DRAFT.title);
+        await expect(draft).toContainText(AI_DRAFT.content);
       }
     },
     test

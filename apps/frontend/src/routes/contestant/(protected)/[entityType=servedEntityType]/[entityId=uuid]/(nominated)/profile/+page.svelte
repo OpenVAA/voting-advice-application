@@ -80,7 +80,10 @@ Which fields a profile has, and every text that differs between the two entity t
 
   /** What the last save left to say, while it did not lead on to another page: which of the outcomes, and the sentence for it. */
   let saveMessage = $state<
-    | { outcome: 'failed' | 'name-refused' | 'changed' | 'answer-outside-limit' | 'storage-full'; text: string }
+    | {
+        outcome: 'failed' | 'name-refused' | 'changed' | 'answer-outside-limit' | 'storage-full' | 'file-too-large';
+        text: string;
+      }
     | undefined
   >();
   /** The entity whose changed name the backend has refused. A refusal means that the entity has been confirmed, whatever the list of the user's entities says until it is read again. */
@@ -405,6 +408,13 @@ Which fields a profile has, and every text that differs between the two entity t
       status = 'idle';
     } else if (result?.type === 'storageFull') {
       saveMessage = { outcome: 'storage-full', text: t('contestantApp.error.storageFull') };
+      status = 'error';
+    } else if (result?.type === 'fileTooLarge') {
+      // The limit in megabytes, rounded down, as the displayed locale writes numbers.
+      const maxFilesize = new Intl.NumberFormat(contestantCtx.locale, { maximumFractionDigits: 2 }).format(
+        Math.floor((result.maxBytes / (1024 * 1024)) * 100) / 100
+      );
+      saveMessage = { outcome: 'file-too-large', text: t('contestantApp.error.fileTooLarge', { maxFilesize }) };
       status = 'error';
     } else {
       // The database refuses the write without naming the lock where a row it hides answers with no row, so the lock is then asked of the stored settings alone, and the page's data is read again only when answers are locked.

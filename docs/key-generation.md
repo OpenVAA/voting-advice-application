@@ -62,7 +62,7 @@ yarn workspace @openvaa/dev-tools pem-to-jwk \
   --kid openvaa-signing-1
 ```
 
-For encryption keys, replace `--type signing` with `--type encryption`. Pass `--alg` to override the default algorithm when a provider expects another, such as `RSA-OAEP`.
+For encryption keys, replace `--type signing` with `--type encryption`. Keep the default algorithm: the `identity-callback` function accepts an ID token only when its key is wrapped with `RSA-OAEP-256`.
 
 The `pem-to-jwk` script auto-detects private vs public from the PEM header. Pass `--help` for full usage:
 
@@ -95,7 +95,7 @@ Wrap the private encryption JWK in an array:
 IDENTITY_PROVIDER_DECRYPTION_JWKS='[{"kty":"RSA","kid":"openvaa-encryption-1","use":"enc","alg":"RSA-OAEP-256","n":"...","e":"...","d":"...","p":"...","q":"...","dp":"...","dq":"...","qi":"..."}]'
 ```
 
-The `jose` library decrypts with the algorithm the key names, `RSA-OAEP-256` or `RSA-OAEP`, via `compactDecrypt()`.
+The `identity-callback` function and the frontend server decrypt with `RSA-OAEP-256` only and refuse a token whose header names another key-wrap algorithm.
 
 ### IDURA_SIGNING_KEY_KID
 

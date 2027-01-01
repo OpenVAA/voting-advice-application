@@ -6,6 +6,7 @@
  * What it pins:
  * - In each supported locale, the sign-in mail of an invitation and the recovery mail of a candidate's editor are branded: the html starts with the logo, whose address is the browser-facing public address of the stored logo and whose `alt` is the app name in the mail's locale, and the link is a button whose cell is the light primary and whose text is the light `primary-content` that `deriveTheme` derives.
  * - The logo's address loads as a PNG from the browser-facing Supabase origin.
+ * - A logo stored for one language is that language's mail's, and the others keep the default.
  * - With only an SVG light logo, the mail names the app in text in place of the image and keeps the button.
  * - With an empty customization, the mail is the plain html: no image, no background colour, no table.
  *
@@ -197,6 +198,20 @@ test.describe('perm-branding-mail: the account mails in the project’s brand', 
     const response = await request.get(logoUrl);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toBe('image/png');
+  });
+
+  test('a mail takes the logo of its language', async () => {
+    const finnishPath = await uploadAsset('poster.png', 'png');
+    const { publisherLogo } = branded;
+    await storeCustomization({
+      ...branded,
+      publisherLogo: { ...publisherLogo, byLocale: { fi: { path: finnishPath } } }
+    });
+
+    expectBrandedHtml(await signInMail('fi'), 'fi', { logoUrl: publicAssetUrl(finnishPath) });
+    expectBrandedHtml(await signInMail('en'), 'en', { logoUrl });
+
+    await storeCustomization(branded);
   });
 
   test('an SVG-only logo shows the app name instead', async () => {

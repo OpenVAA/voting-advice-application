@@ -8,7 +8,7 @@
 BEGIN;
 
 SELECT
-  plan (11);
+  plan (12);
 
 SELECT
   create_test_data ();
@@ -54,8 +54,16 @@ SELECT
 
 SELECT
   lives_ok (
-    $$SELECT pg_temp.store('Video/MP4; codecs=avc1', 524288000)$$,
+    $$SELECT pg_temp.store('Video/MP4; codecs=avc1', 20971520)$$,
     'a video at the limit is stored, whatever its parameters'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT pg_temp.store('application/pdf', 20971521)$$,
+    '22023',
+    NULL,
+    'a PDF over 20 MiB, the most a bucket takes, is refused'
   );
 
 SELECT

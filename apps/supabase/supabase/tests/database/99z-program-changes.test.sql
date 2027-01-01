@@ -445,6 +445,13 @@ FROM
       ),
       (
         'admin_save_app_settings',
+        '{"p_expected": [{"path": ["answerEditing", "inEntityDetails"]}, {"path": ["bookmarks", "enabled"]}], "p_changes": [{"path": ["answerEditing", "inEntityDetails"], "value": false}, {"path": ["bookmarks", "enabled"], "value": false}]}',
+        'project_a',
+        'none',
+        'so can where answers are changed and whether there are bookmarks'
+      ),
+      (
+        'admin_save_app_settings',
         '{"p_expected": [{"path": ["access", "contestantApp"], "value": true}], "p_changes": [{"path": ["access", "contestantApp"], "value": false}]}',
         'project_a',
         '42501',
@@ -823,7 +830,7 @@ SELECT
   );
 
 -- =====================================================================
--- Section 5: the texts a language model wrote
+-- Section 5: the lists a language model may write
 -- =====================================================================
 SELECT
   pg_temp.act_as ('account_admin_a', NULL);
@@ -844,7 +851,7 @@ WHERE
 UPDATE questions
 SET
   external_id = 'q_ai',
-  custom_data = '{"infoSections": {"en": [{"title": "D", "ai": {"model": "m", "approved": false}}, {"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}]}}'
+  custom_data = '{"infoSections": {"en": [{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}]}}'
 WHERE
   id = test_id ('question_a');
 
@@ -861,63 +868,58 @@ EXCEPTION
 END;
 $fn$;
 
+-- The drafts kept for a question, by its external id.
+CREATE FUNCTION pg_temp.drafts_of (p_external_id text) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT d.drafts
+  FROM private.question_ai_drafts d
+  JOIN public.questions q ON q.id = d.question_id
+  WHERE q.external_id = p_external_id;
+$fn$;
+
+CREATE FUNCTION pg_temp.custom_data_of (p_external_id text) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT q.custom_data FROM public.questions q WHERE q.external_id = p_external_id;
+$fn$;
+
 SELECT
   pg_temp.act_as ('account_admin_a');
 
 SELECT
   is (
-    pg_temp.store_texts (
-      '[{"title": "D", "ai": {"model": "m", "approved": true}}]'
-    ),
-    '42501',
-    'CHANGES: a program does not approve a draft of a language model'
-  );
-
-SELECT
-  is (
-    pg_temp.store_texts ('[{"title": "D"}]'),
-    '42501',
-    'CHANGES: it does not take the mark from a draft'
-  );
-
-SELECT
-  is (
-    pg_temp.store_texts ('[{"title": "X", "ai": {"approved": true}}]'),
-    '42501',
-    'CHANGES: it does not add a text marked approved'
-  );
-
-SELECT
-  is (
-    pg_temp.store_texts ('[{"title": "D, reworded"}]'),
-    '42501',
-    'CHANGES: nor by rewording it'
-  );
-
-SELECT
-  is (
-    pg_temp.store_texts (
-      '[{"title": "A, reworded", "ai": {"model": "m", "approved": true}}]'
-    ),
-    '42501',
-    'CHANGES: it does not reword an approved text that stays approved'
-  );
-
-SELECT
-  is (
-    pg_temp.store_texts ('[{"title": "New", "ai": null}]'),
-    '42501',
-    'CHANGES: a mark that is no object does not count as one'
-  );
-
-SELECT
-  is (
-    pg_temp.store_texts (
-      '[{"title": "D", "ai": {"model": "m", "approved": false}}, {"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}, {"title": "New", "ai": {"approved": false}}]'
-    ),
-    'none',
-    'CHANGES: it adds a text that waits for approval beside them'
-  );
+    pg_temp.store_texts (p_items::jsonb),
+    p_expected,
+    'CHANGES: by a write to the table, a program ' || p_what
+  )
+FROM
+  (
+    VALUES
+      (
+        '[{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}, {"title": "X", "ai": {"approved": true}}]',
+        '42501',
+        'does not add a text marked approved'
+      ),
+      (
+        '[{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}, {"title": "New"}]',
+        '42501',
+        'does not add a text without a mark'
+      ),
+      (
+        '[{"title": "A, reworded", "ai": {"model": "m", "approved": true}}, {"title": "P"}]',
+        '42501',
+        'does not reword an approved text'
+      ),
+      (
+        '[{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P, reworded"}]',
+        '42501',
+        'does not reword a person''s text'
+      ),
+      (
+        '[{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}, {"title": "New", "ai": {"approved": false}}]',
+        '22023',
+        'does not store a draft in the question, as no writer does'
+      ),
+      ('[{"title": "P"}]', 'none', 'removes a text'),
+      ('[]', 'none', 'removes every text')
+  ) AS c (p_items, p_expected, p_what);
 
 -- The import that rewords question_a, and stores the given custom data unless it is NULL.
 SELECT
@@ -953,27 +955,17 @@ FROM
         'an import renames a question that holds an approved text'
       ),
       (
-        '{"infoSections": {"en": [{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "New", "ai": {"approved": false}}]}}',
+        '{"infoSections": {"en": [{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "New"}]}}',
         'none',
-        'an import keeps an approved text and adds one that waits for approval'
+        'an import keeps an approved text and sends a new one'
       ),
       (
-        '{"infoSections": {"en": [{"title": "D", "ai": {"model": "m", "approved": true}}]}}',
-        '42501',
-        'an import does not approve a draft'
+        '{"infoSections": {"en": [{"title": "X", "ai": {"approved": true}}]}}',
+        'none',
+        'an import sends a text it marks approved'
       ),
       (
-        '{"infoSections": {"en": [{"title": "D"}]}}',
-        '42501',
-        'an import does not take the mark from a draft'
-      ),
-      (
-        '{"terms": {"en": [{"title": "D"}]}}',
-        '42501',
-        'an import does not move a draft without its mark to another list'
-      ),
-      (
-        '{"infoSections": [{"title": "New", "ai": {"approved": false}}]}',
+        '{"infoSections": [{"title": "New"}]}',
         '42501',
         'an import does not add a text without a language, which no review shows'
       )
@@ -981,68 +973,226 @@ FROM
 
 SELECT
   is (
-    pg_temp.preview (
-      'admin_import_project',
-      jsonb_build_object(
-        'p_data',
-        jsonb_build_object(
-          'questions',
-          jsonb_build_array(
-            jsonb_build_object(
-              'external_id',
-              'q_new',
-              'type',
-              'text',
-              'name',
-              '{"en": "New?"}'::jsonb,
-              'category',
-              '{"external_id": "qc_info"}'::jsonb,
-              'draft',
-              true,
-              'custom_data',
-              jsonb_build_object('terms', jsonb_build_object('en', p_terms::jsonb))
-            )
-          )
-        ),
-        'p_versions',
-        '[{"kind": "question", "external_id": "q_new", "updated_at": null}]'::jsonb
-      )
-    ),
-    p_expected,
-    'CHANGES: a new question ' || p_what
-  )
-FROM
-  (
-    VALUES
-      (
-        '[{"title": "T"}]',
-        '42501',
-        'is not added with a text that has no mark'
-      ),
-      (
-        '[{"title": "T", "ai": {"approved": false}}]',
-        'none',
-        'is added with a text that waits for approval'
-      )
-  ) AS c (p_terms, p_expected, p_what);
+    pg_temp.drafts_of ('q_ai'),
+    NULL,
+    'CHANGES: a preview keeps no draft'
+  );
+
+SELECT
+  pg_temp.note_preview (
+    'texts',
+    'admin_import_project',
+    pg_temp.new_texts (
+      '{"infoSections": {"en": [{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}, {"title": "New"}, {"title": "X", "ai": {"model": "n", "approved": true}}]}, "terms": {"fi": [{"title": "T", "ai": null}]}}'
+    )
+  );
 
 SELECT
   is (
-    pg_temp.store_texts ('[]'),
+    pg_temp.apply ('texts'),
     'none',
-    'CHANGES: it removes them'
+    'CHANGES: an import with texts the question does not hold is applied'
+  );
+
+SELECT
+  is (
+    pg_temp.custom_data_of ('q_ai') -> 'infoSections',
+    '{"en": [{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}]}'::jsonb,
+    'CHANGES: the question publishes what it published before'
+  );
+
+SELECT
+  is (
+    pg_temp.custom_data_of ('q_ai') -> 'terms',
+    '{"fi": []}'::jsonb,
+    'CHANGES: and nothing in a list it did not have'
+  );
+
+SELECT
+  is (
+    pg_temp.drafts_of ('q_ai'),
+    '{"infoSections": {"en": [{"title": "New", "ai": {"added": true, "approved": false}}, {"title": "X", "ai": {"model": "n", "added": true, "approved": false}}]}, "terms": {"fi": [{"title": "T", "ai": {"added": true, "approved": false}}]}}'::jsonb,
+    'CHANGES: the texts the import added, and no other, wait as drafts marked as added, none of them approved whatever the program said'
+  );
+
+SELECT
+  is (
+    pg_temp.refusal (
+      format(
+        'SELECT public.resolve_question_ai_drafts(%L, %L, %L, %L, now())',
+        test_id ('question_a'),
+        'en',
+        'infoSections',
+        'approve'
+      )
+    ),
+    '42501',
+    'CHANGES: a program does not approve a draft'
+  );
+
+SELECT
+  pg_temp.note_preview (
+    'new question',
+    'admin_import_project',
+    jsonb_build_object(
+      'p_data',
+      jsonb_build_object(
+        'questions',
+        jsonb_build_array(
+          jsonb_build_object(
+            'external_id',
+            'q_new',
+            'type',
+            'text',
+            'name',
+            '{"en": "New?"}'::jsonb,
+            'category',
+            '{"external_id": "qc_info"}'::jsonb,
+            'draft',
+            true,
+            'custom_data',
+            '{"terms": {"en": [{"title": "T"}]}}'::jsonb
+          )
+        )
+      ),
+      'p_versions',
+      '[{"kind": "question", "external_id": "q_new", "updated_at": null}]'::jsonb
+    )
+  );
+
+SELECT
+  is (
+    pg_temp.apply ('new question'),
+    'none',
+    'CHANGES: a new question is added with a text'
+  );
+
+SELECT
+  is (
+    pg_temp.custom_data_of ('q_new') -> 'terms',
+    '{"en": []}'::jsonb,
+    'CHANGES: which it does not publish'
+  );
+
+SELECT
+  is (
+    pg_temp.drafts_of ('q_new'),
+    '{"terms": {"en": [{"title": "T", "ai": {"added": true, "approved": false}}]}}'::jsonb,
+    'CHANGES: and which waits as a draft'
   );
 
 SELECT
   pg_temp.act_as ('account_admin_a', NULL);
 
 SELECT
-  is (
-    pg_temp.store_texts (
-      '[{"title": "D", "ai": {"model": "m", "approved": true}}]'
+  lives_ok (
+    format(
+      'SELECT public.resolve_question_ai_drafts(%L, %L, %L, %L, %L)',
+      test_id ('question_a'),
+      'en',
+      'infoSections',
+      'approve',
+      (
+        SELECT
+          e ->> 'version'
+        FROM
+          jsonb_array_elements(
+            public.list_question_ai_drafts (test_id ('project_a'))
+          ) AS e
+        WHERE
+          e ->> 'question_id' = test_id ('question_a')::text
+      )
     ),
+    'CHANGES: an administrator approves the drafts a program sent'
+  );
+
+SELECT
+  is (
+    pg_temp.custom_data_of ('q_ai') -> 'infoSections',
+    '{"en": [{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}, {"title": "New", "ai": {"approved": true}}, {"title": "X", "ai": {"model": "n", "approved": true}}]}'::jsonb,
+    'CHANGES: which are published, without the mark of an added text, after everything the question held'
+  );
+
+-- A text removed while a draft waits stays removed when the draft is approved.
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  pg_temp.note_preview (
+    'one more text',
+    'admin_import_project',
+    pg_temp.new_texts (
+      '{"infoSections": {"en": [{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}, {"title": "New", "ai": {"approved": true}}, {"title": "X", "ai": {"model": "n", "approved": true}}, {"title": "Later"}]}}'
+    )
+  );
+
+SELECT
+  is (
+    pg_temp.apply ('one more text'),
     'none',
-    'CHANGES: an administrator approves a draft'
+    'CHANGES: an import keeps every published text and adds one'
+  );
+
+SELECT
+  pg_temp.note_preview (
+    'fewer texts',
+    'admin_import_project',
+    pg_temp.new_texts (
+      '{"infoSections": {"en": [{"title": "P"}, {"title": "New", "ai": {"approved": true}}]}}'
+    )
+  );
+
+SELECT
+  is (
+    pg_temp.apply ('fewer texts'),
+    'none',
+    'CHANGES: a later import removes two of the texts it kept and adds none'
+  );
+
+SELECT
+  is (
+    pg_temp.custom_data_of ('q_ai') -> 'infoSections',
+    '{"en": [{"title": "P"}, {"title": "New", "ai": {"approved": true}}]}'::jsonb,
+    'CHANGES: so the question no longer publishes them'
+  );
+
+SELECT
+  is (
+    pg_temp.drafts_of ('q_ai') -> 'infoSections',
+    '{"en": [{"title": "Later", "ai": {"added": true, "approved": false}}]}'::jsonb,
+    'CHANGES: and the draft of the first import waits as it was'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a', NULL);
+
+SELECT
+  lives_ok (
+    format(
+      'SELECT public.resolve_question_ai_drafts(%L, %L, %L, %L, %L)',
+      test_id ('question_a'),
+      'en',
+      'infoSections',
+      'approve',
+      (
+        SELECT
+          e ->> 'version'
+        FROM
+          jsonb_array_elements(
+            public.list_question_ai_drafts (test_id ('project_a'))
+          ) AS e
+        WHERE
+          e ->> 'question_id' = test_id ('question_a')::text
+      )
+    ),
+    'CHANGES: an administrator approves that draft'
+  );
+
+SELECT
+  is (
+    pg_temp.custom_data_of ('q_ai') -> 'infoSections',
+    '{"en": [{"title": "P"}, {"title": "New", "ai": {"approved": true}}, {"title": "Later", "ai": {"approved": true}}]}'::jsonb,
+    'CHANGES: and the removed texts stay removed'
   );
 
 -- =====================================================================

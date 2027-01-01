@@ -1,6 +1,6 @@
 import { BaseController, isMissingValue } from '@openvaa/core';
 import { QUESTION_TYPE } from '@openvaa/data';
-import { cleanUntrustedText, looksLikeInjection } from '@openvaa/llm';
+import { looksLikeInjection, sanitizeUntrustedText } from '@openvaa/llm';
 import { COMMENT_PROCESSING } from '../../../defaultValues';
 import type { HasAnswers, Id } from '@openvaa/core';
 import type {
@@ -56,7 +56,7 @@ export function getAndSliceComments({
     }
 
     const entityId = (entity as { id?: Id }).id ?? `entity_index_${i}`;
-    const { text } = cleanUntrustedText(answer.info, COMMENT_PROCESSING.MAX_COMMENT_LENGTH);
+    const text = sanitizeUntrustedText(answer.info, COMMENT_PROCESSING.MAX_COMMENT_LENGTH);
     if (!text) continue;
     if (looksLikeInjection(text)) {
       actualLogger.warning(

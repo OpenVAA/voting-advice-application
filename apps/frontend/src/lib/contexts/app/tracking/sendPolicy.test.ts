@@ -33,7 +33,7 @@ const ALL_ROWS: ReadonlyArray<Row> = ACTIVE.flatMap((active) =>
         TRACK_EVENTS.flatMap((trackEvents) =>
           CONSENTS.flatMap((consent) =>
             VOTER_APP_ACCESSIBLE.map((voterAppAccessible) => ({
-              projection: { active, consentMode, visitIdMode },
+              projection: { active, consentMode, visitIdMode, researchPriorConsent: false },
               globalPrivacyControl,
               trackEvents,
               consent,
@@ -60,7 +60,7 @@ function label(row: Row): string {
 }
 
 function projection(overrides: Partial<AnalyticsProjection> = {}): AnalyticsProjection {
-  return { active: true, consentMode: 'gated', visitIdMode: 'memory', ...overrides };
+  return { active: true, consentMode: 'gated', visitIdMode: 'memory', researchPriorConsent: false, ...overrides };
 }
 
 function input(overrides: Partial<Row> = {}): Row {
@@ -124,6 +124,16 @@ describe('the send-policy truth table, written out', () => {
       'free, denied',
       input({ projection: projection({ consentMode: 'free' }), consent: 'denied' }),
       { relay: true, pageview: true, events: true, voterPrompt: false, optOut: false, visitId: true }
+    ],
+    [
+      'free, denied while a research tracking id is held',
+      input({ projection: projection({ consentMode: 'free' }), consent: 'denied', holdsTrackingId: true }),
+      { relay: true, pageview: true, events: false, voterPrompt: false, optOut: false, visitId: false }
+    ],
+    [
+      'free, no stored choice while a research tracking id is held',
+      input({ projection: projection({ consentMode: 'free' }), consent: undefined, holdsTrackingId: true }),
+      { relay: true, pageview: true, events: true, voterPrompt: true, optOut: false, visitId: true }
     ],
     [
       'free, no stored choice, visit id none',
@@ -202,7 +212,7 @@ describe('the send-policy truth table, over every combination of inputs', () => 
 
 describe('the research tracking id', () => {
   const FREE: SendPolicyInput = {
-    projection: { active: true, consentMode: 'free', visitIdMode: 'memory' },
+    projection: { active: true, consentMode: 'free', visitIdMode: 'memory', researchPriorConsent: false },
     globalPrivacyControl: false,
     trackEvents: true,
     consent: undefined
@@ -223,6 +233,16 @@ describe('the research tracking id', () => {
     expect(shouldShowVoterPrompt({ ...open, holdsTrackingId: true, consent: 'granted' })).toBe(false);
     expect(shouldShowVoterPrompt({ ...open, holdsTrackingId: true, consent: 'denied' })).toBe(false);
   });
+
+  it('stops every event but the pageview when its holder refuses, in consent-free mode too', () => {
+    const held = { ...FREE, holdsTrackingId: true };
+    expect(maySendEvents(held)).toBe(true);
+    expect(maySendEvents({ ...held, consent: 'granted' })).toBe(true);
+    expect(maySendEvents({ ...held, consent: 'denied' })).toBe(false);
+    expect(mayFillVisitId({ ...held, consent: 'denied' })).toBe(false);
+    expect(maySendPageview({ ...held, consent: 'denied' })).toBe(true);
+    expect(maySendEvents({ ...FREE, consent: 'denied' })).toBe(true);
+  });
 });
 
 describe('applicableConsent', () => {
@@ -232,29 +252,42 @@ describe('applicableConsent', () => {
   const DENIED: ConsentChoice = { consent: 'denied', date: DATE };
 
   it('reads a voter grant that does not cover a tracking id as not made while the tab holds one', () => {
-    expect(applicableConsent({ key: 'dataCollection', choice: GRANTED, holdsTrackingId: true })).toBeUndefined();
+    expect(
+      applicableConsent({ key: 'dataCollection', choice: GRANTED, holdsTrackingId: true, priorConsent: false })
+    ).toBeUndefined();
     expect(
       applicableConsent({
         key: 'dataCollection',
         choice: { ...GRANTED, coversTrackingId: false },
-        holdsTrackingId: true
+        holdsTrackingId: true,
+        priorConsent: false
       })
     ).toBeUndefined();
   });
 
   it('lets a voter grant that covers a tracking id stand, with and without one held', () => {
     for (const holdsTrackingId of [true, false])
-      expect(applicableConsent({ key: 'dataCollection', choice: GRANTED_TRACKED, holdsTrackingId })).toBe('granted');
+      expect(
+        applicableConsent({ key: 'dataCollection', choice: GRANTED_TRACKED, holdsTrackingId, priorConsent: false })
+      ).toBe('granted');
   });
 
   it('lets every voter choice stand while the tab holds no tracking id', () => {
-    expect(applicableConsent({ key: 'dataCollection', choice: GRANTED, holdsTrackingId: false })).toBe('granted');
-    expect(applicableConsent({ key: 'dataCollection', choice: DENIED, holdsTrackingId: false })).toBe('denied');
-    expect(applicableConsent({ key: 'dataCollection', choice: undefined, holdsTrackingId: false })).toBeUndefined();
+    expect(
+      applicableConsent({ key: 'dataCollection', choice: GRANTED, holdsTrackingId: false, priorConsent: false })
+    ).toBe('granted');
+    expect(
+      applicableConsent({ key: 'dataCollection', choice: DENIED, holdsTrackingId: false, priorConsent: false })
+    ).toBe('denied');
+    expect(
+      applicableConsent({ key: 'dataCollection', choice: undefined, holdsTrackingId: false, priorConsent: false })
+    ).toBeUndefined();
   });
 
   it('lets a refusal stand whether or not it was made while a tracking id was held', () => {
-    expect(applicableConsent({ key: 'dataCollection', choice: DENIED, holdsTrackingId: true })).toBe('denied');
+    expect(
+      applicableConsent({ key: 'dataCollection', choice: DENIED, holdsTrackingId: true, priorConsent: false })
+    ).toBe('denied');
   });
 
   it('reads a held tracking id as a grant under a declared prior consent, unless the voter refused', () => {
@@ -267,8 +300,12 @@ describe('applicableConsent', () => {
   });
 
   it("leaves the Contestant App's own choice as it is stored", () => {
-    expect(applicableConsent({ key: 'contestantDataConsent', choice: GRANTED, holdsTrackingId: true })).toBe('granted');
-    expect(applicableConsent({ key: 'contestantDataConsent', choice: DENIED, holdsTrackingId: true })).toBe('denied');
+    expect(
+      applicableConsent({ key: 'contestantDataConsent', choice: GRANTED, holdsTrackingId: true, priorConsent: false })
+    ).toBe('granted');
+    expect(
+      applicableConsent({ key: 'contestantDataConsent', choice: DENIED, holdsTrackingId: true, priorConsent: false })
+    ).toBe('denied');
   });
 });
 

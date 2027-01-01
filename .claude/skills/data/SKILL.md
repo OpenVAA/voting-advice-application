@@ -151,7 +151,7 @@ Use this checklist when reviewing or making changes to `packages/data/`:
 ## Cross-Package Interfaces
 
 Questions implement `MatchableQuestion` from `@openvaa/core` (provides `id`,
-`normalizedDimensions`, `normalizeValue`). Entities implement `HasAnswers` from `@openvaa/core`
+`normalizedDimensions`, `normalizeValue`, `isMatchable`). Entities implement `HasAnswers` from `@openvaa/core`
 (provides answers record, `getAnswer` method).
 
 The matching skill documents how these interfaces are consumed by algorithms. `MISSING_VALUE`,

@@ -75,6 +75,8 @@ Each concept has one word in each locale. Use the word below, inflected and comp
 | election symbol      | election symbol      | vaalisymboli       | valsymbol      | valgsymbol         | valimissümbol   | symbole électoral      | Walsymbol      |
 | alliance             | alliance             | vaaliliitto        | valallians     | valgalliance       | valimisliit     | alliance               | Allianz        |
 | matching             | matching             | vertailu           | matchning      | matchning          | sobitamine      | correspondance         | Matching       |
+| bookmark             | bookmark             | kirjanmerkki       | bokmärke       | bogmærke           | järjehoidja     | favori                 | Lieszeechen    |
+| pinning a question   | pin                  | kiinnittää         | fästa          | fastgøre           | kinnitama       | épingler               | fixéieren      |
 
 - **Finnish has two words for a question.** An opinion question is a `väittämä`, a statement the user agrees or disagrees with. `Kysymys` is kept for information questions and for both kinds together.
 - **The Danish `valgalliance` may be shortened to `alliance`, and the Swedish `valallians` to `allians`,** where the election is clear from the context.

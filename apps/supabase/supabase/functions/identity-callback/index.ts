@@ -53,7 +53,11 @@ import {
   resultStatus
 } from './requestContract.ts';
 import { signInExistingAccount } from './signIn.ts';
-import { ID_TOKEN_KEY_WRAP_ALGORITHMS, requireVerifyClaimBinding } from './verifyConfig.ts';
+import {
+  ID_TOKEN_KEY_MANAGEMENT_ALGORITHM,
+  ID_TOKEN_SIGNATURE_ALGORITHM,
+  requireVerifyClaimBinding
+} from './verifyConfig.ts';
 import { actionLinkToken } from '../_shared/actionLink.ts';
 import { secretClient } from '../_shared/clients.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
@@ -320,8 +324,8 @@ async function decryptJweToken(jweToken: string): Promise<string> {
 
   const { plaintext } = await jose.compactDecrypt(
     jweToken,
-    await jose.importJWK(privateKey, ID_TOKEN_KEY_WRAP_ALGORITHMS[0]),
-    { keyManagementAlgorithms: ID_TOKEN_KEY_WRAP_ALGORITHMS }
+    await jose.importJWK(privateKey, ID_TOKEN_KEY_MANAGEMENT_ALGORITHM),
+    { keyManagementAlgorithms: [ID_TOKEN_KEY_MANAGEMENT_ALGORITHM] }
   );
 
   return new TextDecoder().decode(plaintext);
@@ -350,8 +354,7 @@ async function verifyJwt(jwt: string): Promise<jose.JWTPayload> {
   const { payload } = await jose.jwtVerify(jwt, jose.createRemoteJWKSet(new URL(jwksUri)), {
     audience,
     issuer,
-    // A token signed any other way is refused, whatever the key set offers.
-    algorithms: ['RS256']
+    algorithms: [ID_TOKEN_SIGNATURE_ALGORITHM]
   });
 
   return payload;

@@ -29,7 +29,8 @@ const analyticsConfig = vi.hoisted((): AnalyticsConfig => ({
   provider: 'posthog',
   consentMode: 'gated',
   visitIdMode: 'memory',
-  flushIntervalMs: 2000
+  flushIntervalMs: 2000,
+  researchPriorConsent: false
 }));
 
 vi.mock('#lib/server/analytics/env.ts', () => ({ analyticsConfig }));

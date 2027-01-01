@@ -1,10 +1,31 @@
 {
   "questions": {
     "additionalActions": "Ytterligare åtgärder för denna fråga",
-    "aiGenerated": "Skriven med hjälp av AI och granskad av redaktionen.",
+    "aiGenerated": "Skriven med hjälp av AI och granskad av utgivaren.",
     "answers": {
       "bothHaventAnswered": "Varken du eller {entity} har svarat på denna fråga",
       "entityHasntAnswered": "{entity} har inte svarat på denna fråga",
+      "hideComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Dölj 1 kommentar",
+            "numComments=*": "Dölj {numComments} kommentarer"
+          }
+        }
+      ],
+      "noAnswer": "Inget svar",
+      "showComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Visa 1 kommentar",
+            "numComments=*": "Visa {numComments} kommentarer"
+          }
+        }
+      ],
       "youHaventAnswered": "Du har inte svarat på denna fråga",
       "yourAndOtherAnswer": "Du & {other}",
       "yourAnswer": "Du"
@@ -28,6 +49,22 @@
         }
       ],
       "skip": "Hoppa över den här kategorin"
+    },
+    "editing": {
+      "allAnswered": "Du har svarat på alla frågor.",
+      "answer": "Svara på denna fråga",
+      "clearAll": "Rensa alla",
+      "done": "Klar",
+      "edit": "Ändra ditt svar",
+      "editAll": "Ändra dina svar",
+      "pin": "Fäst överst",
+      "position": "{position} av {numQuestions}",
+      "progress": "{numAnswered} av {numQuestions}",
+      "search": "Sök bland frågorna",
+      "showAll": "Visa alla frågor",
+      "showOne": "Visa en fråga",
+      "title": "Dina svar",
+      "unansweredOnly": "Endast obesvarade"
     },
     "intro": {
       "ingress": {
@@ -83,6 +120,31 @@
     "next": "Nästa fråga",
     "previous": "Föregående",
     "remove": "Radera svar",
+    "savedAnswers": {
+      "title": "Dina tidigare svar används",
+      "content": [
+        {
+          "declarations": ["input numAnswers"],
+          "selectors": ["numAnswers"],
+          "match": {
+            "numAnswers=1": "Du har redan svarat på 1 fråga.",
+            "numAnswers=*": "Du har redan svarat på {numAnswers} frågor."
+          }
+        }
+      ],
+      "constituencies": [
+        {
+          "declarations": ["input numConstituencies", "input names"],
+          "selectors": ["numConstituencies"],
+          "match": {
+            "numConstituencies=1": "Valkrets: {names}",
+            "numConstituencies=*": "Valkretsar: {names}"
+          }
+        }
+      ],
+      "results": "Se resultaten",
+      "questions": "Fortsätt till frågorna"
+    },
     "skip": "Hoppa över",
     "skipToResults": "Hoppa till resultat",
     "title": "Yttranden",

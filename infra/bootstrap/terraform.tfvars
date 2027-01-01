@@ -11,7 +11,7 @@ state_bucket_name = "openvaa-tfstate-471112560111"
 budget_limit_usd = 200
 
 # The account's log bucket and trail. Each object is deleted after a year. A deployment's AWS root names the bucket as log_bucket.
-audit_logging = {
+account_logs = {
   bucket_name    = "openvaa-audit-logs-471112560111"
   retention_days = 365
 

@@ -254,7 +254,7 @@ beforeEach(() => {
     getBasicUserData,
     getEntityUserData,
     getProjectGrants,
-    getSecondFactor: async () => ({ enrolled: false, owed: false }),
+    getSecondFactor: async () => ({ enrolled: false, owed: false, required: false }),
     getUserEntities,
     updateUserSettings
   });
@@ -430,6 +430,26 @@ describe('routes/contestant/(protected)/+layout.server.ts — an admin acting as
     expect(redirected).toMatchObject({ status: 303, location: ADMIN_CONTESTANT_ROUTE });
     expect(getUserEntities).not.toHaveBeenCalled();
     expect(updateUserSettings).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['whose session owes a second factor', async () => ({ enrolled: true, owed: true, required: true })],
+    [
+      'whose second factor cannot be read, which is logged',
+      async () => {
+        throw new Error('no answer');
+      }
+    ]
+  ])("redirects an admin %s to the entity's page in the Admin App", async (_, getSecondFactor) => {
+    const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
+    getBasicUserData.mockResolvedValue(userWith(ACCEPTED_AT, 'admin', true));
+
+    const redirected = await redirectOf(makeEvent({ grants: [PROJECT_ADMIN], params: ACTED_AS }));
+
+    expect(redirected).toMatchObject({ status: 303, location: ADMIN_CONTESTANT_ROUTE });
+    expect(logged).toHaveBeenCalledTimes(_.includes('logged') ? 1 : 0);
+    expect(getAppSettings).not.toHaveBeenCalled();
   });
 
   it("redirects to the entity's page in the Admin App for an entity type the project does not serve", async () => {

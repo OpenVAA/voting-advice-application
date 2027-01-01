@@ -11,6 +11,7 @@
       "stepApp": "Open an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 1Password.",
       "stepCode": "Enter the six-digit code the app shows.",
       "stepScan": "Add an account in the app by scanning this QR code.",
+      "throttled": "Too many codes were tried. Wait a moment, then enter the code the app shows.",
       "tryAgain": "Try again",
       "wrongCode": "That code is not right, or it is too old. Enter the code the app shows now."
     },
@@ -26,7 +27,11 @@
       "on": "Two-step sign-in is on for your account.",
       "remove": "Turn off two-step sign-in",
       "removeFailed": "Two-step sign-in could not be turned off. Try again.",
-      "title": "Two-step sign-in"
+      "replace": "Set up a new authenticator",
+      "requiredInfo": "Your account must have two-step sign-in, so it cannot be turned off. You can replace the authenticator app: the one you use now stops working, and you set up a new one at once.",
+      "title": "Two-step sign-in",
+      "turnedOff": "Two-step sign-in is now off for your account.",
+      "turnedOn": "Two-step sign-in is now on for your account."
     }
   }
 }

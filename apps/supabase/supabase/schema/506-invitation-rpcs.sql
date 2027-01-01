@@ -990,7 +990,7 @@ $$;
 --------------------------------------------------------------------------------
 -- invitation_is_open: is this invitation unclaimed and unexpired?
 --
--- Open is `claimed_at IS NULL` and no `expires_at`, or one still in the future. Stated once for the functions that read open rows: invitation_link_release, email_holds_allowed_invitation, email_invitation_hold, claim_open_invitations and remove_left_over_users (309-user-removals.sql). invitation_code_status tells the closed states apart by itself, because it answers them differently.
+-- Open is `claimed_at IS NULL` and no `expires_at`, or one still in the future. Stated once for the functions that read open rows: invitation_link_release, email_holds_allowed_invitation, email_invitation_hold, claim_open_invitations and private.user_is_left_over (309-user-removals.sql), which remove_left_over_users there and the two deletes of sign-in accounts in 534-retention.sql ask. invitation_code_status tells the closed states apart by itself, because it answers them differently.
 --
 -- It runs as its caller. The callers are definer functions, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------

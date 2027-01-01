@@ -103,7 +103,6 @@ Open it with `open(ids)`.
     <Button
       type="button"
       icon="add"
-      iconPos="left"
       class="w-auto self-start"
       text={t('adminApp.questions.move.newCategory')}
       onclick={askName}

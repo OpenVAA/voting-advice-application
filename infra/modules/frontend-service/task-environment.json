@@ -123,7 +123,7 @@
       "name": "ANALYTICS_RESEARCH_PRIOR_CONSENT",
       "source": "value",
       "required": false,
-      "description": "true or false (the default). true declares that everyone who arrives with a research tracking id has consented beforehand to the collection of their answers under that id, so they are not asked again and the id goes with their events. Set it only for a research prototype whose participants have given that consent in a recorded form: answers to political questions are special-category personal data."
+      "description": "true or false (the default). true declares that everyone who arrives with a research tracking id has consented beforehand to the collection of their answers under that id, so they are not asked again and the id goes with their events. Set it only for a research prototype whose participants have given that consent in a recorded form: answers to political questions are special-category personal data. The declaration covers every project the deployment serves, so the module refuses true with tenant_zone set."
     },
     {
       "name": "ANALYTICS_POSTHOG_KEY",
@@ -149,6 +149,27 @@
       "required": false,
       "switched_on_by": "CONNECTED_PROGRAMS",
       "description": "The secret with which the server proves to the database that a connected program's request comes through it; the database refuses every other request of a program. At least 32 random bytes; infra/scripts/bootstrap-deployment.sql stores its SHA-256 from the same variable."
+    },
+    {
+      "name": "LLM_PROVIDER",
+      "source": "value",
+      "required": false,
+      "module_input": "llm",
+      "description": "The provider the Admin App's AI features call; the module sets it to bedrock from its llm input, and the task receives it only when llm is set."
+    },
+    {
+      "name": "LLM_MODEL",
+      "source": "value",
+      "required": false,
+      "module_input": "llm",
+      "description": "The model the AI features call, an EU inference profile's id; the module sets it to llm.model, and the task receives it only when llm is set."
+    },
+    {
+      "name": "LLM_BEDROCK_REGION",
+      "source": "value",
+      "required": false,
+      "module_input": "llm",
+      "description": "The AWS Region the requests to Amazon Bedrock are sent to; the module sets it to its own region, and the task receives it only when llm is set."
     },
     {
       "name": "PUBLIC_IDENTITY_PROVIDER_TYPE",

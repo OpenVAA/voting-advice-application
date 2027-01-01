@@ -29,7 +29,7 @@ The frame of every protected Admin page: the title with the page's actions on it
     <p>{t('adminApp.questions.intro')}</p>
   {/snippet}
   {#snippet actions()}
-    <Button variant="main" class="w-auto" icon="add" iconPos="left" href={newHref} text={t('…')} />
+    <Button variant="main" class="w-auto" icon="add" href={newHref} text={t('…')} />
   {/snippet}
   <QuestionsTable />
 </AdminPage>
@@ -67,7 +67,6 @@ The frame of every protected Admin page: the title with the page's actions on it
       <Button
         href={back.href}
         icon="previous"
-        iconPos="left"
         class="mb-xs -ms-10 w-auto"
         text={back.label}
         data-testid={back.testId} />
@@ -91,10 +90,8 @@ The frame of every protected Admin page: the title with the page's actions on it
                   type={href ? undefined : 'button'}
                   variant={worded ? 'normal' : 'icon'}
                   tight={!worded}
-                  class="w-auto"
                   {icon}
                   color={danger ? 'warning' : 'primary'}
-                  iconPos="left"
                   text={label}
                   {href}
                   onclick={onSelect}

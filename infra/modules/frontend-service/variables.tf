@@ -254,7 +254,7 @@ variable "relay_rate_limit" {
 }
 
 variable "managed_rules" {
-  description = "How the web ACL treats a request that matches AWS's managed common or known-bad-inputs rule group: \"count\" only counts it, \"block\" refuses it. Null, the default, adds neither group. Start with count and read the metrics before blocking: the common group refuses a body over 8 KB, which the Admin App's imports and uploads exceed. Either value creates the web ACL, with the needs and the base cost relay_rate_limit describes, plus about 2 US dollars a month for the two groups."
+  description = "How the web ACL treats a request that matches AWS's managed common or known-bad-inputs rule group: \"count\" only counts it, \"block\" refuses it. Null, the default, adds neither group. Start with count and read the metrics before blocking. The common group's body-size rule, which matches every body over 8 KB, only counts in both modes, so that the Admin App's imports and uploads pass and the server's BODY_SIZE_LIMIT stays the one limit on a body's size. Either value creates the web ACL, with the needs and the base cost relay_rate_limit describes, plus about 2 US dollars a month for the two groups."
   type        = string
   default     = null
   nullable    = true
@@ -275,25 +275,25 @@ variable "llm" {
   nullable = true
 
   validation {
-    condition     = var.llm == null ? true : startswith(var.llm.model, "eu.") && startswith(var.llm.task_role_arn, "arn:aws:iam::")
-    error_message = "llm.model must be an EU inference profile id, beginning with eu., and llm.task_role_arn an IAM role ARN."
+    condition     = var.llm == null ? true : can(regex("^eu\\.[a-z0-9.:-]+$", var.llm.model)) && startswith(var.llm.task_role_arn, "arn:aws:iam::")
+    error_message = "llm.model must be an EU inference profile id, eu. followed by lower-case letters, digits, dots, colons and hyphens, and llm.task_role_arn an IAM role ARN."
   }
 }
 
-variable "security_event_alarm" {
-  description = "Refused sign-ins within five minutes above which the operator is mailed, on the deployment alert's topic. Null, the default, creates no alarm. Switching it on needs logs:PutMetricFilter, logs:DeleteMetricFilter, cloudwatch:PutMetricAlarm and cloudwatch:DeleteAlarms on the deploy role first."
+variable "security_event_alarm_threshold" {
+  description = "Number of security events (failed, throttled or disallowed sign-ins and failed or throttled second factors) within five minutes above which the operator is mailed, on the deployment alert's topic. Null, the default, creates no alarm. Switching it on needs logs:PutMetricFilter, logs:DeleteMetricFilter, cloudwatch:PutMetricAlarm and cloudwatch:DeleteAlarms on the deploy role first."
   type        = number
   default     = null
   nullable    = true
 
   validation {
-    condition     = var.security_event_alarm == null ? true : var.security_event_alarm >= 1 && floor(var.security_event_alarm) == var.security_event_alarm
-    error_message = "security_event_alarm must be null or a whole number of at least 1."
+    condition     = var.security_event_alarm_threshold == null ? true : var.security_event_alarm_threshold >= 1 && floor(var.security_event_alarm_threshold) == var.security_event_alarm_threshold
+    error_message = "security_event_alarm_threshold must be null or a whole number of at least 1."
   }
 }
 
 variable "log_bucket" {
-  description = "Name of the bucket of the audit-logging module, in this account and region. Set, the load balancer writes its access logs there under requests/ and the network its flow logs under network/. Both hold network addresses, which are personal data: add them to the record of processing. Null, the default, writes neither. Switching it on needs ec2:CreateFlowLogs, ec2:DeleteFlowLogs, ec2:DescribeFlowLogs, logs:CreateLogDelivery and logs:DeleteLogDelivery on the deploy role first."
+  description = "Name of the bucket of the account-logs module, in this account and region. Set, the load balancer writes its access logs there under requests/ and the network its flow logs under network/. Both hold network addresses, which are personal data: add them to the record of processing. Null, the default, writes neither. Switching it on needs ec2:CreateFlowLogs, ec2:DeleteFlowLogs, ec2:DescribeFlowLogs, logs:CreateLogDelivery and logs:DeleteLogDelivery on the deploy role first."
   type        = string
   default     = null
   nullable    = true

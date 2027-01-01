@@ -4,7 +4,7 @@
  * Runs on the `perm-analytics-tracking` dataset in the opt-in project `analytics-consent-free`, with the dev server started under the prefix `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free`. The first test checks the mode on the privacy page and fails with a message that names the variables when the server is in another mode.
  *
  * What it pins:
- * - A tab that holds a tracking id is shown the consent prompt, and after a refusal its events are sent without the tracking id.
+ * - A tab that holds a tracking id is shown the consent prompt, and after a refusal none of its events is sent; its pageviews still are, without a research field.
  * - After the prompt is accepted, a sensitive `answer` travels in a batch carrying the tracking id, and has no visit id. The log provider's record of it, in the dev server log, holds `openvaa.trackingId` and no `session.id`.
  * - After the prompt is accepted, a non-sensitive event carries the visit id and travels in a batch carrying the tracking id.
  * - A pageview-only batch carries neither research field.
@@ -20,10 +20,13 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { isUuidV7 } from '../../../../apps/frontend/src/lib/analytics/uuidv7';
+import { ROUTE } from '../../../../apps/frontend/src/lib/routes/route';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import {
   CONSENT_PROMPT,
   createRelayCapture,
+  DECLINED_BUTTON,
+  flushTrackingBuffer,
   flushUntil,
   GRANTED_BUTTON,
   hasVisitId,
@@ -46,9 +49,6 @@ const MODE_MESSAGE =
 
 /** A tracking id unique to this run, so the dev server log's records of it are this run's. */
 const RUN_TRACKING_ID = `r_free_${Date.now()}`;
-
-/** The accessible name of the consent control's button that denies consent. */
-const DENIED_BUTTON = /want to share my data/i;
 
 /** Open the voter app's front page with the run's tracking id, and answer the consent prompt it opens. */
 async function openHome(page: Page, answer: RegExp = GRANTED_BUTTON): Promise<void> {
@@ -118,12 +118,29 @@ test.describe('research hooks in consent-free mode', () => {
     expect(records.filter((record) => 'session.id' in record.attributes)).toStrictEqual([]);
   });
 
-  test('after a refusal, an event is sent without the tracking id', async ({ context, page }) => {
+  test('after a refusal, no event is sent, and the pageview still is, without a research field', async ({
+    context,
+    page
+  }) => {
     const capture = createRelayCapture(context);
-    await openHome(page, DENIED_BUTTON);
+    await openHome(page, DECLINED_BUTTON);
     await createNavMenu(page).openAndCloseNav();
-    await flushUntil(page, () => capture.hasEvent('menu_open'), 'the menu_open event was not sent');
+    await flushTrackingBuffer(page);
 
+    // The pageview of the next page is what proves that batches still arrive after the refusal.
+    await page.goto('/en/privacy');
+    await expect(page.getByTestId(testIds.voter.privacy.content)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    await flushUntil(
+      page,
+      () => capture.getBatches().some((batch) => batch.routeId === ROUTE.Privacy),
+      'no pageview of the privacy page was sent'
+    );
+
+    expect(batchesWith(capture, 'menu_open')).toStrictEqual([]);
+    const afterRefusal = capture.getBatches().filter((batch) => batch.routeId === ROUTE.Privacy);
+    expect(afterRefusal.flatMap((batch) => batch.events.map((event) => event.name))).toStrictEqual(
+      afterRefusal.map(() => 'pageview')
+    );
     expect(capture.getBatches().map(researchFields)).toStrictEqual(capture.getBatches().map(() => ({})));
   });
 

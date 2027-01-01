@@ -2,6 +2,7 @@ import { log } from '@openvaa/app-shared';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { createSessionWriter } from '#lib/api/sessionWriter.ts';
 import { constants } from '#lib/server/constants.ts';
+import { voterSessionCredential } from './voterSessionKeys';
 
 /** How long a visit waits to be counted before it is let in uncounted. */
 const COUNT_TIMEOUT_MS = 2500;
@@ -37,7 +38,7 @@ export async function countVoterSession({
     if (user && (await createAdminWriter({ fetch, locals }).callerMayOnProject('project.read_entities'))) return true;
 
     return await createSessionWriter({ locals }).countVisit({
-      serverSecret: secret,
+      serverSecret: voterSessionCredential(secret),
       projectId,
       timeoutMs: COUNT_TIMEOUT_MS
     });

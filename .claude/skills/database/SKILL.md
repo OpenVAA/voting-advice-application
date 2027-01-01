@@ -799,8 +799,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        refused write is `42501`; and the trigger `enforce_row_version` on the nine content
        tables an admin edits, BEFORE UPDATE OF updated_at, sorting before `set_updated_at`: a write
        that names `updated_at` must name the stored one, NULL is `22023`, and a writer that does not
-       name it, `bulk_import` included, is not checked; `merge_question_custom_data_locale` is checked only when it
-       is given `p_expected_version`. A writer sends
+       name it, `bulk_import` included, is not checked. A writer sends
        the exact `updated_at` string its read returned; a version passed through a JavaScript `Date` is a false `OV007` on
        every save, measured (`timestamptz` holds microseconds, `Date` milliseconds). PostgREST reports the trigger's SQLSTATE
        as `error.code` on a direct table `.update()` as it does for an RPC (probed in phase 245), so
@@ -1445,8 +1444,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      another account holds (422 `email_exists`), outside these slots; that oracle is ACCEPTED as a
      residual (no auth hook runs before a user's own email change; a hosted project's per-IP limit
      on `/auth/v1/user` applies).
-   - `voter-session`: answers the FRONTEND SERVER ALONE, by the same header and secret as
-     `identity-callback`. Body `{ project_id }`; it calls the service-role-only
+   - `voter-session`: answers the FRONTEND SERVER ALONE, by the same header as
+     `identity-callback` and a credential derived from the secret (HMAC-SHA-256 of a fixed purpose
+     text, `apps/supabase/supabase/functions/voter-session/credential.ts`); the secret itself is
+     refused. Body `{ project_id }`; it calls the service-role-only
      `start_voter_session` (114) and answers `{ admitted }`. The server calls it once per browser
      session (`/api/voter-session`); the count refuses nobody before `private.elections_over`.
    - `identity-callback`: answers the FRONTEND SERVER ALONE. A request without the
@@ -1478,8 +1479,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `app_metadata` holds exactly `identity_provider`, `identity_match_prop` and
      `identity_match_value` (`appMetadata.ts`); the registrations are never part of it, and the
      identity metadata the Edge Function hands the database function sends `hetu` and `birthdate` as
-     null, which removes them; `identity_identifiers_store` keeps the two in
-     `private.identity_identifiers` instead. Every answer is one closed `result` (`requestContract.ts`):
+     null, which removes them; `identity_identifiers_store` keeps the birth date alone in
+     `private.identity_identifiers`; the identity code is never read. Every answer is one closed `result` (`requestContract.ts`):
      `created`, `found`, `no_entity`, `signed_in` (200, with `token`), `refused` (401),
      `mode_not_allowed` (403), `no_account` (404), `project_full` (409, for `OV112`), `invalid_token` (401), `bad_request` (400),
      `configuration` (500), `unavailable` (503). A request with `intent: 'sign_in'` creates
@@ -2645,6 +2646,12 @@ three Edge Function directories are `account-access`, `identity-callback` and
 | pgTAP run | `Files=139, Tests=6401`, PASS |
 | lines of the pgTAP files | 122,150 |
 
-**Updated 2026-12-29** (merge of the content rules and connected programs with the second factor): `00101_connected_program_limits.sql` lets a program work for a user who owes a second factor only when the session that allowed it gave one (`private.program_access.second_factor`), and lets it store a new or reworded argument, info section or term only as a draft an administrator has yet to approve (`enforce_program_ai_texts`, `533-program-changes.sql`). It also adds `private.second_factor_required`, `allow_again` in `list_allowed_programs` and `list_program_projects`, and the fourth argument `p_expected_version` of `merge_question_custom_data_locale`. pgTAP: 145 files, 6514 tests, PASS. No other count of this file was rechecked.
+**Updated 2026-12-29** (merge of the content rules and connected programs with the second factor): `00102_connected_program_limits.sql` lets a program work for a user who owes a second factor only when the session that allowed it gave one (`private.program_access.second_factor`), and lets it store a new or reworded argument, info section or term only as a draft an administrator has yet to approve (`enforce_program_ai_texts`, `533-program-changes.sql`). It also adds `private.second_factor_required`, `allow_again` in `list_allowed_programs` and `list_program_projects`, and the fourth argument `p_expected_version` of `merge_question_custom_data_locale`. pgTAP: 145 files, 6514 tests, PASS. No other count of this file was rechecked.
+
+**Updated 2026-12-29** (the review fixes of the security stack): `00107`–`00110`. The retention periods are five `retention_*_days` columns of `private.deployment_settings` and the clean-up is `private.run_retention` in `534-retention.sql`, with one job `openvaa-run-retention`; a project whose `privacy.deleteContestantDataOn` is reached counts as one whose Contestant App is closed. No upload takes more than 20 MiB, an image question's own limit is `custom_data.maxUploadBytes`, and the storage trigger is `enforce_upload_limits`. `get_caller_second_factor` answers `required` too, `program_access.second_factor` is `allowed_with_second_factor`, and the key `allow_again` of the two program lists is `must_allow_again`. `get_public_app_settings` answers `privacy` at its top level. A text a language model wrote is kept in `private.question_ai_drafts` until `resolve_question_ai_drafts` approves it (`535-question-ai-drafts.sql`), and no writer stores an unapproved one in `questions.custom_data`; the program rule is `enforce_program_ai_drafts`. pgTAP: 147 files, 6595 tests, PASS. No other count of this file was rechecked.
+
+**Reviewed 2026-12-30** (merge of the security audit's Edge Function slice). The audit reported `DRIFT 1 commits, 18 files`, all under `apps/supabase/supabase/functions/`: a mailed link carries its token in the fragment (`_shared/signInLink.ts`), `voter-session` compares the server credential through `voter-session/credential.ts`, as this file already says, and `identity-callback` pins the key-management and signature algorithms of an ID token (`identity-callback/verifyConfig.ts`). No schema, migration, policy or count of this file moved with it.
 
 **Updated 2026-12-29** (questions moved between categories): `00107_question_moves_and_scales.sql` replaces `admin_reorder_questions(uuid, jsonb, jsonb)` with a function of a fourth argument, `p_moved` (`[{id, from}]`, default `[]`), so that one call moves questions to other categories and orders everything; adds `admin_save_questions(p_project_id, p_questions)`, which changes several questions of one project, each over its version, all or none; and adds the rule of `OV027`. pgTAP: 147 files, 6565 tests, PASS. No other count of this file was rechecked.
+
+**Numbering on `claude/project-thread-h0zeo4`** (merge of akita-ship-wip 7b8e613d2, 2027-01-01): this branch keeps the migrations its hosted database has run, so akita-ship-wip's `00107`–`00112` are `00108`–`00113` here, its `00102_connected_program_limits` is `00101`, and `00107` is `question_moves_and_scales`.

@@ -21,9 +21,10 @@ import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { createAdminSetPasswordGate } from './adminSetPasswordGate.fixture';
 import { ADMIN_ACCOUNT_FLOWS_ADDRESS_PREFIX, ADMIN_FLOWS_CANDIDATE_EXTERNAL_ID } from '../../utils/invitationConstants';
 import { openMailedLink } from '../../utils/mailedLink';
+import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
-import { totpCode, untilNextTotpCode } from '../../utils/totp';
+import { totpCode } from '../../utils/totp';
 import { createContestantEmailSentPage } from '../contestant/contestantEmailSentPage.fixture';
 import { createContestantEntityHomePage } from '../contestant/contestantEntityHomePage.fixture';
 import { createContestantForgotPasswordPage } from '../contestant/contestantForgotPasswordPage.fixture';
@@ -203,36 +204,81 @@ export async function recoverPasswordInTheAdminApp(
  * @returns The factor's secret. A credential: it goes into no log, title or assertion.
  */
 export async function setUpSecondFactor(page: Page): Promise<string> {
-  const gate = page.getByTestId('admin-second-factor-gate');
+  const gate = page.getByTestId(testIds.admin.secondFactor.gate);
   await expect(gate).toBeVisible();
-  const secret = (await gate.getByTestId('second-factor-secret').innerText()).trim();
-  const code = gate.getByLabel('Six-digit code');
+  const submit = gate.getByTestId(testIds.admin.secondFactor.submit);
+  const secret = (await gate.getByTestId(testIds.admin.secondFactor.secret).innerText()).trim();
+  const code = gate.getByLabel(messageOf('adminApp.secondFactor', 'form.codeLabel'));
   const right = totpCode(secret);
   await code.fill(right === '000000' ? '000001' : '000000');
-  await gate.getByTestId('second-factor-submit').click();
-  await expect(gate.getByTestId('second-factor-error')).not.toBeEmpty();
+  await submit.click();
+  await expect(gate.getByTestId(testIds.admin.secondFactor.error)).not.toBeEmpty();
   await code.fill(totpCode(secret));
-  await gate.getByTestId('second-factor-submit').click();
+  await submit.click();
   await expect(gate).toBeHidden();
   return secret;
 }
 
 /**
- * The Admin App's second-factor view of an account with a factor: no set-up is offered, and the app's code is accepted.
+ * A second-factor view of an account with a factor, the Admin App's gate by default: no set-up is offered, and the app's code is accepted.
  *
  * @param page - The page showing the view.
  * @param secret - The factor's secret.
+ * @param viewTestId - The test id of the view.
  */
-export async function passSecondFactor(page: Page, secret: string): Promise<void> {
-  const gate = page.getByTestId('admin-second-factor-gate');
+export async function passSecondFactor(
+  page: Page,
+  secret: string,
+  viewTestId: string = testIds.admin.secondFactor.gate
+): Promise<void> {
+  const gate = page.getByTestId(viewTestId);
   await expect(gate).toBeVisible();
-  await expect(gate.getByTestId('second-factor-secret')).toHaveCount(0);
-  // A code is accepted once, so the one the set-up used is waited out.
-  const nextCodeAt = Date.now() + untilNextTotpCode();
-  await expect.poll(() => Date.now() >= nextCodeAt, { timeout: 35_000 }).toBe(true);
-  await gate.getByLabel('Six-digit code').fill(totpCode(secret));
-  await gate.getByTestId('second-factor-submit').click();
+  await expect(gate.getByTestId(testIds.admin.secondFactor.secret)).toHaveCount(0);
+  await gate.getByLabel(messageOf('adminApp.secondFactor', 'form.codeLabel')).fill(totpCode(secret));
+  await gate.getByTestId(testIds.admin.secondFactor.submit).click();
   await expect(gate).toBeHidden();
+}
+
+/**
+ * A global admin with a password and a second factor recovers the password through the Admin App: the factor is set up at a first sign-in, the mailed recovery link is opened signed out, the password-reset page asks for the factor's code before it shows its form, and the saved password leads to the Admin home, which asks for no code again.
+ *
+ * @param fixtures - The test's invitation flow and the Admin App's pages.
+ * @param email - The admin's address.
+ * @param password - The password the admin holds before the recovery.
+ */
+export async function recoverPasswordWithSecondFactor(
+  {
+    page,
+    invitationFlow,
+    adminLoginPage,
+    adminForgotPasswordPage,
+    adminPasswordResetPage
+  }: {
+    page: Page;
+    invitationFlow: InvitationFlowFixture;
+    adminLoginPage: AdminLoginPageFixture;
+    adminForgotPasswordPage: ContestantForgotPasswordPageFixture;
+    adminPasswordResetPage: ContestantPasswordResetPageFixture;
+  },
+  email: string,
+  password: string
+): Promise<void> {
+  await adminLoginPage.goToPage();
+  await adminLoginPage.login(email, password);
+  const secret = await setUpSecondFactor(page);
+  await adminLoginPage.expectAdminHome();
+
+  await page.context().clearCookies();
+  await adminLoginPage.goToPage();
+  await adminLoginPage.openForgotPassword();
+  const outcome = await invitationFlow.witnessPageRequest(page, () => adminForgotPasswordPage.submit(email));
+  expect(outcome, 'the page’s request handed a mail over').toBe('sent');
+  await openMailedLink(page, await invitationFlow.recoveryLinkToOpen(email, { locale: 'en', next: '/admin' }));
+
+  await passSecondFactor(page, secret, testIds.admin.secondFactor.passwordReset);
+  await adminPasswordResetPage.expectShown();
+  await adminPasswordResetPage.setPassword(RECOVERED_PASSWORD);
+  await adminLoginPage.expectAdminHome();
 }
 
 /**

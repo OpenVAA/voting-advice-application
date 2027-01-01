@@ -274,7 +274,6 @@ The form of one group of settings: an `EditorForm` with the control of every set
             </p>
             <Button
               type="button"
-              class="w-auto"
               text={t('adminApp.settings.useDefault')}
               aria-label={t('adminApp.settings.useDefaultOf', { setting: t(field.label) })}
               onclick={() => useDefault(field)}

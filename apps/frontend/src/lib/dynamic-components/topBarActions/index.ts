@@ -1,4 +1,5 @@
 export { default as AdminTopBarActions } from './AdminTopBarActions.svelte';
+export { default as BookmarksAction } from './BookmarksAction.svelte';
 export { default as CancelAction } from './CancelAction.svelte';
 export { default as ContestantTopBarActions } from './ContestantTopBarActions.svelte';
 export { default as FeedbackAction } from './FeedbackAction.svelte';

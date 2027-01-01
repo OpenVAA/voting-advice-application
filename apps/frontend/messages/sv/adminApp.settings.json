@@ -48,6 +48,10 @@
         "title": "Resultat",
         "intro": "Vad resultaten visar och vad som står på korten."
       },
+      "voterTools": {
+        "title": "Svar och bokmärken i resultaten",
+        "intro": "Vad väljarna kan göra med sina resultat: ändra sina svar där och markera det som är viktigt för dem."
+      },
       "entityDetails": {
         "title": "Kandidat- och partisidor",
         "intro": "Vad sidan för en kandidat, ett parti eller en allians visar."
@@ -74,7 +78,7 @@
       },
       "privacy": {
         "title": "Dataskyddsuppgifter",
-        "intro": "Vem som ansvarar för personuppgifterna. Integritetssidorna visar dessa vid sidan av det som apparna härleder ur de övriga inställningarna."
+        "intro": "Vem som ansvarar för personuppgifterna. Integritetssidorna visar dessa vid sidan av det som apparna härleder ur de övriga inställningarna. Sidorna räknar dessutom upp de tjänster som behandlar uppgifterna och läsarens rättigheter; vill du uttrycka dem med andra ord ändrar du texterna under ”privacy.details” på sidan Texter."
       }
     },
     "fields": {
@@ -150,7 +154,9 @@
           "electionIdHint": "Utan val visas det aktuella valet eller väljarens första.",
           "contents": "Vad förhandsvisningen visar bredvid varje namn",
           "initiallyOpen": "Börja med förhandsvisningen öppen"
-        }
+        },
+        "allowPinning": "Låt väljarna fästa frågor",
+        "allowPinningHint": "En fäst fråga ligger överst bland åsikterna hos varje kandidat och parti."
       },
       "matching": {
         "minimumAnswers": "Svar som krävs för resultat",
@@ -272,6 +278,22 @@
         "expireFromHint": "Om inget val har ett datum, eller om dagen för borttagning har passerat, tas sparade svar bort 30 dagar efter väljarens senaste ändring.",
         "expireAfterDays": "Ta bort sparade svar efter (dagar)",
         "expireAfterDaysHint": "Med 0 finns de kvar tills väljaren rensar dem."
+      },
+      "answerEditing": {
+        "inResults": "Låt väljare ändra sina svar på resultatsidan",
+        "inResultsHint": "En knapp högst upp i resultaten öppnar väljarens svar, och listan följer varje ändring.",
+        "showResultsPreview": "Visa de bästa matchningarna ovanför svaren",
+        "showResultsPreviewHint": "Används när väljare kan ändra sina svar på resultatsidan.",
+        "inEntityDetails": "Låt väljarna ändra sina svar bland en kandidats eller ett partis åsikter",
+        "inEntityDetailsHint": "Väljaren trycker på en fråga för att ändra sitt svar, och resultaten ändras genast.",
+        "inComparison": "Låt väljare ändra sina svar i jämförelsen",
+        "inComparisonHint": "Väljarna trycker på en fråga för att ändra sitt svar. Används när väljarna kan jämföra sina bokmärken."
+      },
+      "bookmarks": {
+        "enabled": "Låt väljare bokmärka kandidater och partier",
+        "enabledHint": "Bokmärkena finns på en egen sida, och väljaren kan ta med sig listan som text.",
+        "comparison": "Låt väljare jämföra sina bokmärken",
+        "comparisonHint": "Väljarna ser sida vid sida vad två eller flera bokmärkta kandidater eller partier har svarat. Används när väljarna kan lägga till bokmärken."
       }
     },
     "options": {
@@ -421,7 +443,9 @@
       "locked": "Kandidater och partier kan inte längre ändra något, och ingen kan registrera sig.",
       "registration": "Öppna inbjudningar av ett slag som du tagit bort slutar fungera tills det tillåts igen.",
       "analyticsOff": "Användningen av apparna räknas inte längre, inte heller sidvisningar.",
-      "consentFree": "Väljarna tillfrågas inte om samtycke: vad de gör i appen räknas utan att fråga."
+      "consentFree": "Väljarna tillfrågas inte om samtycke: vad de gör i appen räknas utan att fråga.",
+      "deleteContestantData": "Från och med den här dagen kan kandidater och partier inte längre registrera sig eller bjudas in, och deras inloggningskonton, inbjudningar, meddelanden som skickats till dem och responsen raderas. Detta kan inte ångras.",
+      "deleteContestantDataNow": "Den här dagen har redan kommit: raderingen görs vid nästa nattliga rensning."
     },
     "errors": {
       "number": "Skriv ett heltal.",

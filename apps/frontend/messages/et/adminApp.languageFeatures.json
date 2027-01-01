@@ -10,7 +10,8 @@
       "reasons": {
         "noLanguage": "See tööriist ei toeta ühtegi projekti keelt.",
         "noElection": "Valige kõigepealt valimised.",
-        "noQuestions": "Valige vähemalt üks küsimus."
+        "noQuestions": "Valige vähemalt üks küsimus.",
+        "aiProcessingOff": "Lülitage esmalt seadetes sisse „Tehisintellekti tööriistad töötlevad kandidaatide tekste“. Kandidaatidele öeldakse siis, et nende tekste töödeldakse."
       }
     },
     "review": {
@@ -20,11 +21,14 @@
       "loadingFailed": "Mustandeid ei saanud laadida. Uuesti proovimiseks laadi leht uuesti.",
       "approve": "Kiida heaks",
       "discard": "Lükka tagasi",
+      "approveNamed": "Kiida heaks: {name}",
+      "discardNamed": "Lükka tagasi: {name}",
       "approved": "Tekstid kiideti heaks ja on nüüd avaldatud.",
       "discarded": "Mustandid lükati tagasi.",
       "changed": "Mustandid muutusid pärast seda, kui lehe avasid. Loe praegused mustandid läbi ja otsusta uuesti.",
       "failed": "Muudatust ei saanud salvestada. Proovi uuesti.",
       "generated": "Loodud {time} mudeliga {model}",
+      "generatedAt": "Loodud {time}",
       "kind": {
         "arguments": "Argumendid",
         "infoSections": "Teabeosad",

@@ -57,7 +57,7 @@ function userPrefsHandle(consent: ConsentStatus | undefined, coversTrackingId?: 
 }
 
 function activeProjection(consentMode: ConsentMode = 'gated', visitIdMode: VisitIdMode = 'memory') {
-  return handle<AnalyticsProjection>({ active: true, consentMode, visitIdMode });
+  return handle<AnalyticsProjection>({ active: true, consentMode, visitIdMode, researchPriorConsent: false });
 }
 
 /** The service inputs: an active gated projection, `trackEvents` on and no consent, unless overridden. */

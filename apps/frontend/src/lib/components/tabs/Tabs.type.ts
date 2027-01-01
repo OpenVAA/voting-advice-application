@@ -21,6 +21,10 @@ export type TabsProps<TTab extends Tab = Tab> = SvelteHTMLElements['div'] & {
    * Opt-in: when `true`, the local `activeTab` state mutation on tab switch is wrapped in a View Transition (cross-fade), gated by `shouldAnimate`. Use for tabs that switch via LOCAL state (e.g. the entity-detail drawer) where the global root-layout `onNavigate` hook never fires. Navigation-driven tab callsites should leave this `false` (the default) so the global hook owns their animation. @default false
    */
   transitionOnChange?: boolean;
+  /**
+   * Whether the tabs stand on a `base-100` background, with the active one shaded, rather than the other way round. @default false
+   */
+  inverted?: boolean;
 };
 
 export interface Tab {
@@ -28,4 +32,6 @@ export interface Tab {
   label: string;
   /** A stable key for the tab, independent of the localized `label`. @default label */
   id?: string;
+  /** How many things the tab holds, shown after the label. */
+  count?: number;
 }

@@ -9,6 +9,7 @@ The sections of a privacy page that the app generates from the project's setting
 - `settings`: The project's effective settings, read as described below.
 - `audience`: The app the page is in, `voter` or `contestant`. Mail, bank identification and AI processing are described to contestants only.
 - `analyticsActive`: Whether an analytics provider receives usage data.
+- `headingClass`: Classes of the section headings, for a page whose own layout does not space them. Default: none.
 
 ### Settings
 
@@ -24,61 +25,64 @@ The sections of a privacy page that the app generates from the project's setting
 
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { privacyDetails } from './privacyDetails';
+  import { privacyFacts } from './privacyFacts';
   import type { PrivacyDetailsProps } from './PrivacyDetails.type';
 
-  const { settings, audience, analyticsActive }: PrivacyDetailsProps = $props();
+  const { settings, audience, analyticsActive, headingClass = '' }: PrivacyDetailsProps = $props();
 
   const { t, translate, locale } = getComponentContext();
 
-  const details = $derived(privacyDetails({ settings, audience, analyticsActive }));
-  const ownProcessors = $derived(translate(details.ownProcessors));
+  const facts = $derived(privacyFacts({ settings, audience, analyticsActive }));
+  const processors = $derived(translate(facts.processors));
   const deletionDate = $derived(
-    details.deletionDate &&
-      new Date(`${details.deletionDate}T00:00:00Z`).toLocaleDateString(locale, { dateStyle: 'long', timeZone: 'UTC' })
+    facts.deleteContestantDataOn &&
+      new Date(`${facts.deleteContestantDataOn}T00:00:00Z`).toLocaleDateString(locale, {
+        dateStyle: 'long',
+        timeZone: 'UTC'
+      })
   );
 </script>
 
-{#if details.controllerName || details.contactEmail || details.dataProtectionOfficer}
+{#if facts.controllerName || facts.contactEmail || facts.dataProtectionOfficer}
   <section data-testid="privacy-details-controller">
-    <h2 class="mt-lg mb-md">{t('privacy.details.controllerTitle')}</h2>
-    {#if details.controllerName}
-      <p>{t('privacy.details.controller', { name: details.controllerName })}</p>
+    <h2 class={headingClass}>{t('privacy.details.controllerTitle')}</h2>
+    {#if facts.controllerName}
+      <p>{t('privacy.details.controller', { name: facts.controllerName })}</p>
     {/if}
-    {#if details.contactEmail}
-      <p>{t('privacy.details.contact', { email: details.contactEmail })}</p>
+    {#if facts.contactEmail}
+      <p>{t('privacy.details.contact', { email: facts.contactEmail })}</p>
     {/if}
-    {#if details.dataProtectionOfficer}
-      <p>{t('privacy.details.officer', { officer: details.dataProtectionOfficer })}</p>
+    {#if facts.dataProtectionOfficer}
+      <p>{t('privacy.details.officer', { officer: facts.dataProtectionOfficer })}</p>
     {/if}
   </section>
 {/if}
 <section data-testid="privacy-details-processors">
-  <h2 class="mt-lg mb-md">{t('privacy.details.processorsTitle')}</h2>
+  <h2 class={headingClass}>{t('privacy.details.processorsTitle')}</h2>
   <ul class="ps-lg list-disc">
-    {#each details.processors as processor (processor)}
+    {#each facts.generatedProcessors as processor (processor)}
       <li data-testid="privacy-details-processor-{processor}">{t(`privacy.details.${processor}`)}</li>
     {/each}
   </ul>
-  {#if ownProcessors}
-    <p class="mt-md whitespace-pre-line">{ownProcessors}</p>
+  {#if processors}
+    <p class="mt-md whitespace-pre-line">{processors}</p>
   {/if}
 </section>
 {#if deletionDate}
   <section data-testid="privacy-details-deletion">
-    <h2 class="mt-lg mb-md">{t('privacy.details.deletionTitle')}</h2>
+    <h2 class={headingClass}>{t('privacy.details.deletionTitle')}</h2>
     <p>{t('privacy.details.deletion', { date: deletionDate })}</p>
   </section>
 {/if}
 <section data-testid="privacy-details-rights">
-  <h2 class="mt-lg mb-md">{t('privacy.details.rightsTitle')}</h2>
+  <h2 class={headingClass}>{t('privacy.details.rightsTitle')}</h2>
   <p>{t('privacy.details.rights')}</p>
   <p>
-    {details.supervisoryAuthority
-      ? t('privacy.details.authority', { authority: details.supervisoryAuthority })
+    {facts.supervisoryAuthority
+      ? t('privacy.details.authority', { authority: facts.supervisoryAuthority })
       : t('privacy.details.authorityGeneric')}
-    {#if details.supervisoryAuthorityUrl}
-      <a href={details.supervisoryAuthorityUrl} rel="noopener noreferrer">{details.supervisoryAuthorityUrl}</a>
+    {#if facts.supervisoryAuthorityUrl}
+      <a href={facts.supervisoryAuthorityUrl} rel="noopener noreferrer">{facts.supervisoryAuthorityUrl}</a>
     {/if}
   </p>
 </section>

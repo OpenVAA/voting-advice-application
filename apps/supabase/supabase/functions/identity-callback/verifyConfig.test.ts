@@ -10,7 +10,11 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import * as jose from 'jose';
 import { describe, expect, it } from 'vitest';
-import { ID_TOKEN_KEY_WRAP_ALGORITHMS, requireVerifyClaimBinding } from './verifyConfig';
+import {
+  ID_TOKEN_KEY_MANAGEMENT_ALGORITHM,
+  ID_TOKEN_SIGNATURE_ALGORITHM,
+  requireVerifyClaimBinding
+} from './verifyConfig';
 
 const EXPECTED_AUDIENCE = 'our-client-id';
 const EXPECTED_ISSUER = 'https://good-idp.example';
@@ -103,7 +107,7 @@ describe('the jose this file runs', () => {
   });
 });
 
-describe('ID_TOKEN_KEY_WRAP_ALGORITHMS', () => {
+describe('ID_TOKEN_KEY_MANAGEMENT_ALGORITHM', () => {
   async function sealed(alg: string): Promise<{ token: string; privateKey: jose.CryptoKey }> {
     const { publicKey, privateKey } = await jose.generateKeyPair(alg);
     const token = await new jose.CompactEncrypt(new TextEncoder().encode('inner'))
@@ -115,7 +119,7 @@ describe('ID_TOKEN_KEY_WRAP_ALGORITHMS', () => {
   it('lets a token wrapped with RSA-OAEP-256 through', async () => {
     const { token, privateKey } = await sealed('RSA-OAEP-256');
     const { plaintext } = await jose.compactDecrypt(token, privateKey, {
-      keyManagementAlgorithms: ID_TOKEN_KEY_WRAP_ALGORITHMS
+      keyManagementAlgorithms: [ID_TOKEN_KEY_MANAGEMENT_ALGORITHM]
     });
     expect(new TextDecoder().decode(plaintext)).toBe('inner');
   });
@@ -123,7 +127,32 @@ describe('ID_TOKEN_KEY_WRAP_ALGORITHMS', () => {
   it('refuses a token whose header names RSA-OAEP, before any decryption', async () => {
     const { token, privateKey } = await sealed('RSA-OAEP');
     await expect(
-      jose.compactDecrypt(token, privateKey, { keyManagementAlgorithms: ID_TOKEN_KEY_WRAP_ALGORITHMS })
+      jose.compactDecrypt(token, privateKey, { keyManagementAlgorithms: [ID_TOKEN_KEY_MANAGEMENT_ALGORITHM] })
+    ).rejects.toMatchObject({ code: 'ERR_JOSE_ALG_NOT_ALLOWED' });
+  });
+});
+
+describe('ID_TOKEN_SIGNATURE_ALGORITHM', () => {
+  async function signed(alg: string): Promise<{ token: string; publicKey: jose.CryptoKey }> {
+    const { publicKey, privateKey } = await jose.generateKeyPair(alg);
+    const token = await new jose.SignJWT({ sub: 'test-subject' })
+      .setProtectedHeader({ alg })
+      .setExpirationTime('1h')
+      .sign(privateKey);
+    return { token, publicKey: publicKey as jose.CryptoKey };
+  }
+
+  it('lets a token signed with RS256 through', async () => {
+    const { token, publicKey } = await signed('RS256');
+    const { payload } = await jose.jwtVerify(token, publicKey, { algorithms: [ID_TOKEN_SIGNATURE_ALGORITHM] });
+    expect(payload.sub).toBe('test-subject');
+  });
+
+  it('refuses a token signed with PS256, though its own public key verifies it', async () => {
+    const { token, publicKey } = await signed('PS256');
+    await expect(jose.jwtVerify(token, publicKey)).resolves.toBeDefined();
+    await expect(
+      jose.jwtVerify(token, publicKey, { algorithms: [ID_TOKEN_SIGNATURE_ALGORITHM] })
     ).rejects.toMatchObject({ code: 'ERR_JOSE_ALG_NOT_ALLOWED' });
   });
 });

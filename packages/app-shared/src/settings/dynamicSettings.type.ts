@@ -215,9 +215,54 @@ export type DynamicSettings = {
     expireAfterDays: number;
   };
   /**
+   * Where the voter can change their answers, and the weights they give to questions, after the question pages. Read them with `resolveVoterTools`, because some depend on others.
+   */
+  answerEditing: {
+    /**
+     * Whether the voter can change their answers on the results page.
+     * @defaultValue true
+     */
+    inResults: boolean;
+    /**
+     * Whether the voter's best matches show above the questions while the voter changes answers on the results page. They are left out where the questions stand beside the results, on a wide screen. It has no effect while `inResults` is off.
+     * @defaultValue true
+     */
+    showResultsPreview: boolean;
+    /**
+     * Whether the voter can change their answers among the opinions of a candidate, party or alliance.
+     * @defaultValue true
+     */
+    inEntityDetails: boolean;
+    /**
+     * Whether the voter can change their answers in the comparison. It has no effect while `bookmarks.comparison` is off.
+     * @defaultValue true
+     */
+    inComparison: boolean;
+  };
+  /**
+   * Settings for the candidates, parties and alliances the voter bookmarks. Read them with `resolveVoterTools`.
+   */
+  bookmarks: {
+    /**
+     * Whether the voter can bookmark entities and see them as a list.
+     * @defaultValue true
+     */
+    enabled: boolean;
+    /**
+     * Whether the voter can compare the bookmarked entities. It has no effect while `enabled` is off.
+     * @defaultValue true
+     */
+    comparison: boolean;
+  };
+  /**
    * Settings related to the question view.
    */
   questions: {
+    /**
+     * Whether the voter can pin a question to the top of the lists of questions shown after the question pages.
+     * @defaultValue true
+     */
+    allowPinning: boolean;
     /**
      * Settings related to the optional category intro pages.
      */

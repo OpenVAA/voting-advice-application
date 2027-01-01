@@ -48,6 +48,10 @@
         "title": "Tulokset",
         "intro": "Mitä tuloksissa luetellaan ja mitä korteilla näkyy."
       },
+      "voterTools": {
+        "title": "Vastaukset ja kirjanmerkit tuloksissa",
+        "intro": "Mitä äänestäjä voi tehdä tuloksillaan: muuttaa niissä vastauksiaan ja merkitä itselleen tärkeää."
+      },
       "entityDetails": {
         "title": "Ehdokkaiden ja puolueiden sivut",
         "intro": "Mitä yksittäisen ehdokkaan, puolueen tai vaaliliiton sivulla näkyy."
@@ -74,7 +78,7 @@
       },
       "privacy": {
         "title": "Tietosuojatiedot",
-        "intro": "Kuka vastaa henkilötiedoista. Tietosuojasivut näyttävät nämä sen rinnalla, minkä sovellukset päättelevät muista asetuksista."
+        "intro": "Kuka vastaa henkilötiedoista. Tietosuojasivut näyttävät nämä sen rinnalla, minkä sovellukset päättelevät muista asetuksista. Sivuilla luetellaan lisäksi tietoja käsittelevät palvelut ja lukijan oikeudet; jos haluat sanoa ne toisin, muuta Tekstit-sivulla tekstejä, joiden avain alkaa ”privacy.details”."
       }
     },
     "fields": {
@@ -150,7 +154,9 @@
           "electionIdHint": "Ilman valintaa näytetään esillä olevat tai äänestäjän ensimmäiset vaalit.",
           "contents": "Mitä esikatselu näyttää nimen vieressä",
           "initiallyOpen": "Näytä esikatselu aluksi avattuna"
-        }
+        },
+        "allowPinning": "Äänestäjä voi kiinnittää väittämiä",
+        "allowPinningHint": "Kiinnitetty väittämä pysyy ylimpänä jokaisen ehdokkaan ja puolueen mielipiteissä."
       },
       "matching": {
         "minimumAnswers": "Tuloksiin tarvittavat vastaukset",
@@ -272,6 +278,22 @@
         "expireFromHint": "Jos vaaleille ei ole asetettu päivää tai poistopäivä on jo ohi, tallennetut vastaukset poistetaan 30 päivän kuluttua äänestäjän viimeisestä muutoksesta.",
         "expireAfterDays": "Poista tallennetut vastaukset, kun on kulunut (päivää)",
         "expireAfterDaysHint": "0 säilyttää vastaukset, kunnes äänestäjä tyhjentää ne."
+      },
+      "answerEditing": {
+        "inResults": "Anna äänestäjien muokata vastauksiaan tulossivulla",
+        "inResultsHint": "Tulosten yläreunan painike avaa äänestäjän vastaukset, ja lista muuttuu jokaisen muutoksen mukana.",
+        "showResultsPreview": "Näytä parhaat vastineet vastausten yläpuolella",
+        "showResultsPreviewHint": "Käytössä, kun äänestäjät voivat muokata vastauksiaan tulossivulla.",
+        "inEntityDetails": "Äänestäjä voi muuttaa vastauksiaan ehdokkaan tai puolueen mielipiteiden luona",
+        "inEntityDetailsHint": "Äänestäjä muuttaa vastaustaan napauttamalla väittämää, ja tulokset muuttuvat heti.",
+        "inComparison": "Äänestäjät voivat muuttaa vastauksiaan vertailussa",
+        "inComparisonHint": "Äänestäjä muuttaa vastaustaan napauttamalla väittämää. Käytössä, kun äänestäjät voivat vertailla kirjanmerkkejään."
+      },
+      "bookmarks": {
+        "enabled": "Anna äänestäjien tallentaa ehdokkaita ja puolueita kirjanmerkkeihin",
+        "enabledHint": "Kirjanmerkit ovat omalla sivullaan, ja äänestäjä voi ottaa listan mukaansa tekstinä.",
+        "comparison": "Äänestäjät voivat vertailla kirjanmerkkejään",
+        "comparisonHint": "Äänestäjä näkee rinnakkain, mitä kaksi tai useampi kirjanmerkkeihin lisätty ehdokas tai puolue on vastannut. Käytössä, kun äänestäjät voivat lisätä kirjanmerkkejä."
       }
     },
     "options": {
@@ -421,7 +443,9 @@
       "locked": "Ehdokkaat ja puolueet eivät voi enää muuttaa mitään, eikä kukaan voi rekisteröityä.",
       "registration": "Poistamasi tyyppiset avoimet kutsut eivät toimi, ennen kuin tapa sallitaan uudelleen.",
       "analyticsOff": "Sovellusten käyttöä ei enää tilastoida, ei myöskään sivujen katseluja.",
-      "consentFree": "Äänestäjiltä ei pyydetä suostumusta: heidän toimintansa sovelluksessa tilastoidaan kysymättä."
+      "consentFree": "Äänestäjiltä ei pyydetä suostumusta: heidän toimintansa sovelluksessa tilastoidaan kysymättä.",
+      "deleteContestantData": "Tästä päivästä alkaen ehdokkaat ja puolueet eivät voi enää rekisteröityä eikä heitä voi kutsua, ja heidän kirjautumistunnuksensa, kutsunsa, heille lähetetyt viestit ja palautteet poistetaan. Tätä ei voi perua.",
+      "deleteContestantDataNow": "Tämä päivä on jo koittanut: poisto tehdään seuraavassa yöllisessä siivouksessa."
     },
     "errors": {
       "number": "Kirjoita kokonaisluku.",

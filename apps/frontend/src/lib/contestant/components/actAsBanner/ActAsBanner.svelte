@@ -93,7 +93,6 @@ Accesses `ContestantContext`.
     href={exitHref}
     text={t('contestantApp.actAs.exit')}
     icon="previous"
-    iconPos="left"
     class="min-h-touch w-full justify-start"
     data-testid="contestant-act-as-exit" />
 </section>

@@ -171,7 +171,7 @@ run "environment_split" {
       sort([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name])
       == sort([
         for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name
-        if v.source == "value" && try(v.identity_providers, null) == null && try(v.project_resolution, null) != "host"
+        if v.source == "value" && try(v.identity_providers, null) == null && try(v.project_resolution, null) != "host" && !can(v.module_input)
       ])
     )
     error_message = "With no identity provider and no tenant zone, the container's environment must hold exactly the list's value entries that name no identity provider, less the three host-mode entries."
@@ -212,7 +212,7 @@ run "environment_split" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host"])
+    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host" && !can(v.module_input)])
     error_message = "With nothing omitted, no tenant zone and connected programs switched off, the task must receive every entry of the list but the three host-mode ones and the programs' secret."
   }
 }
@@ -266,7 +266,7 @@ run "identity_provider_idura" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host"]) + length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if contains(try(v.identity_providers, []), "idura-ftn")])
+    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host" && !can(v.module_input)]) + length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if contains(try(v.identity_providers, []), "idura-ftn")])
     error_message = "With Idura and no tenant zone, the task must also receive every entry that names it."
   }
 }
@@ -344,7 +344,7 @@ run "omit_removes_an_entry" {
   }
 
   assert {
-    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host"]) - 1
+    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host" && !can(v.module_input)]) - 1
     error_message = "An omitted name must be the only one missing from the task's names."
   }
 }
@@ -513,7 +513,7 @@ run "host_mode_from_the_tenant_zone" {
       sort(output.task_environment_names)
       == sort([
         for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name
-        if !can(v.identity_providers) && !can(v.switched_on_by) && !contains(["ORIGIN", "PUBLIC_PROJECT_ID"], v.name)
+        if !can(v.identity_providers) && !can(v.switched_on_by) && !contains(["ORIGIN", "PUBLIC_PROJECT_ID"], v.name) && !can(v.module_input)
       ])
     )
     error_message = "With tenant_zone set the task must receive the list less ORIGIN and PUBLIC_PROJECT_ID, plus the three host-mode entries."
@@ -547,6 +547,49 @@ run "host_mode_value_given_by_the_root_fails" {
   }
 
   expect_failures = [aws_ecs_task_definition.app]
+}
+
+run "prior_consent_declaration_fails_with_a_tenant_zone" {
+  command = plan
+
+  variables {
+    tenant_zone = "vaa.test.example.org"
+    environment_values = {
+      PUBLIC_SUPABASE_URL              = "https://example.supabase.co"
+      ADDRESS_HEADER                   = "x-forwarded-for"
+      XFF_DEPTH                        = "2"
+      KEEP_ALIVE_TIMEOUT               = "65"
+      HEADERS_TIMEOUT                  = "66"
+      BODY_SIZE_LIMIT                  = "16M"
+      SHUTDOWN_TIMEOUT                 = "25"
+      PUBLIC_LOG_LEVEL                 = "warn"
+      ANALYTICS_PROVIDER               = "none"
+      ANALYTICS_CONSENT_MODE           = "gated"
+      ANALYTICS_VISIT_ID_MODE          = "memory"
+      ANALYTICS_POSTHOG_HOST           = "https://eu.i.posthog.com"
+      ANALYTICS_FLUSH_INTERVAL_MS      = "2000"
+      ANALYTICS_RESEARCH_PRIOR_CONSENT = "true"
+      DEPLOYMENT_DIAGNOSTICS           = "false"
+      CONNECTED_PROGRAMS               = "false"
+    }
+  }
+
+  expect_failures = [aws_ecs_task_definition.app]
+}
+
+run "prior_consent_declaration_passes_without_a_tenant_zone" {
+  command = plan
+
+  variables {
+    environment_overrides = {
+      ANALYTICS_RESEARCH_PRIOR_CONSENT = "true"
+    }
+  }
+
+  assert {
+    condition     = contains([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.value if e.name == "ANALYTICS_RESEARCH_PRIOR_CONSENT"], "true")
+    error_message = "Without a tenant zone the task must receive the declaration the root gives."
+  }
 }
 
 run "central_host_label_refuses_upper_case" {
@@ -1332,6 +1375,16 @@ run "managed_rules_block_with_relay_limit" {
     )
     error_message = "With both set the web ACL must hold the rate rule and the two managed groups, the groups with their own actions."
   }
+
+  assert {
+    condition = (
+      length(one([for r in aws_wafv2_web_acl.relay[0].rule : r if r.name == "AWSManagedRulesCommonRuleSet"]).statement[0].managed_rule_group_statement[0].rule_action_override) == 1
+      && one([for r in aws_wafv2_web_acl.relay[0].rule : r if r.name == "AWSManagedRulesCommonRuleSet"]).statement[0].managed_rule_group_statement[0].rule_action_override[0].name == "SizeRestrictions_BODY"
+      && length(one([for r in aws_wafv2_web_acl.relay[0].rule : r if r.name == "AWSManagedRulesCommonRuleSet"]).statement[0].managed_rule_group_statement[0].rule_action_override[0].action_to_use[0].count) == 1
+      && length(one([for r in aws_wafv2_web_acl.relay[0].rule : r if r.name == "AWSManagedRulesKnownBadInputsRuleSet"]).statement[0].managed_rule_group_statement[0].rule_action_override) == 0
+    )
+    error_message = "The common group's body-size rule must only count while the group blocks, and the known-bad-inputs group must carry no override."
+  }
 }
 
 run "managed_rules_refuses_another_word" {
@@ -1384,12 +1437,12 @@ run "security_event_alarm_off" {
 
   assert {
     condition     = length(aws_cloudwatch_metric_alarm.security_events) == 0 && length(aws_cloudwatch_log_metric_filter.security_events) == 0
-    error_message = "With security_event_alarm unset the module must create no alarm and no metric filter."
+    error_message = "With security_event_alarm_threshold unset the module must create no alarm and no metric filter."
   }
 
   assert {
     condition     = [for s in jsondecode(aws_sns_topic_policy.deployments.policy).Statement : s.Sid] == ["DeploymentFailedRule"]
-    error_message = "With security_event_alarm unset only the deployment rule may publish to the topic."
+    error_message = "With security_event_alarm_threshold unset only the deployment rule may publish to the topic."
   }
 }
 
@@ -1397,7 +1450,7 @@ run "security_event_alarm_on" {
   command = apply
 
   variables {
-    security_event_alarm = 20
+    security_event_alarm_threshold = 20
   }
 
   assert {
@@ -1421,7 +1474,7 @@ run "security_event_alarm_on" {
 
   assert {
     condition     = [for s in jsondecode(aws_sns_topic_policy.deployments.policy).Statement : s.Sid] == ["DeploymentFailedRule", "SecurityEventAlarm"]
-    error_message = "With security_event_alarm set the alarm may publish to the topic too."
+    error_message = "With security_event_alarm_threshold set the alarm may publish to the topic too."
   }
 }
 
@@ -1447,6 +1500,11 @@ run "llm_on" {
     )
     error_message = "With llm set the task must receive the provider, the model and the module's region."
   }
+
+  assert {
+    condition     = length(setsubtract(["LLM_BEDROCK_REGION", "LLM_MODEL", "LLM_PROVIDER"], output.task_environment_names)) == 0
+    error_message = "With llm set the task's names must hold the three LLM_ entries of the list."
+  }
 }
 
 run "llm_off" {
@@ -1456,6 +1514,22 @@ run "llm_off" {
     condition     = length([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name if startswith(e.name, "LLM_")]) == 0
     error_message = "Without llm the task must receive no LLM_ variable."
   }
+}
+
+run "llm_value_given_by_the_root_fails" {
+  command = plan
+
+  variables {
+    llm = {
+      model         = "eu.anthropic.claude-haiku-5-5"
+      task_role_arn = "arn:aws:iam::000000000000:role/openvaa/openvaa-test-frontend-task"
+    }
+    environment_overrides = {
+      LLM_MODEL = "eu.another-model"
+    }
+  }
+
+  expect_failures = [aws_ecs_task_definition.app]
 }
 
 run "llm_refuses_a_model_outside_the_eu_profiles" {

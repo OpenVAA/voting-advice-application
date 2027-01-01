@@ -3,6 +3,8 @@ import {
   createAdminPasswordResetPage,
   expect,
   recoverPasswordInTheAdminApp,
+  recoverPasswordWithSecondFactor,
+  setUpSecondFactor,
   signInThenLoseEveryGrant,
   test
 } from '../../fixtures/admin/admin-account-flows';
@@ -32,6 +34,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  * - An admin invited to the project, with no account, starts from the Admin App's login: "I have not set a password yet" leads to the forgot-password page, the address is typed there and the request is sent. The "email sent" page shows the recovery wording and the address; the mailed link names the Admin App, and opened it shows the Admin App's set-password view, after which the Admin home renders.
  * - A project admin with an account and a password who forgot it presses "Forgot Password?" on the Admin App's login and sends the request; the recovery link names the Admin App and lands on its password-reset page, where a new password is set and the Admin home renders. Signed out again, the old password is refused at the Admin login and the new one admitted.
  * - An admin of the suite project's account, who holds no grant on the project itself, recovers a password the same way: an account grant on the project's account earns the recovery mail. So does a global admin, whose one grant is at global scope.
+ * - A global admin whose account already has a second factor recovers a password: the password-reset page asks for the factor's code before its form.
  * - An admin invited to the project, with no account, starts from the Contestant App's forgot-password page. The mailed link names no app and lands in the Contestant App, which sends a session whose grants open only the Admin App on to the Admin App's contestant list: the Admin App's set-password view is shown there and the Contestant App's never is, and once a password is saved the list is shown.
  * - A project admin with a password who is also the editor of the spec's reserved candidate signs in to the Admin App and reaches its home, and, signed out, signs in to the Contestant App with the same password and reaches the candidate's home there.
  * - A candidate invited by email, with no account, starts from the Admin App's login: "I have not set a password yet" leads to its forgot-password page and the request is sent. The mailed link names the Admin App, but the claim gives the user only the candidate's editor grant, so the link lands in the Contestant App, which asks for a password; once one is saved the Contestant App's set-password view is gone, and the password signs the user in to the Contestant App.
@@ -42,7 +45,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  *
  * ## What it scans
  *
- * Five states, each in the light theme and in a browser context created dark, through `declareEntryScans`: the login page with both of its links to the forgot-password page, the forgot-password page as it opens, the "email sent" page after a request for an address nobody holds (which is mailed nothing), the set-password view an invited admin is shown on the Admin home, and the password-reset page a signed-in admin opens.
+ * Seven states, each in the light theme and in a browser context created dark, through `declareEntryScans`: the login page with both of its links to the forgot-password page, the forgot-password page as it opens, the "email sent" page after a request for an address nobody holds (which is mailed nothing), the set-password view an invited admin is shown on the Admin home, the second-factor view a global admin with no factor is shown there, with the set-up's QR code and secret, the password-reset page a signed-in admin opens, and the code view that page shows an admin whose session owes the factor. Each theme reaches the second-factor view with an account of its own, because a set-up started for an account replaces the one before it.
  *
  * ## What it writes
  *
@@ -230,6 +233,26 @@ test.describe("the Admin App's account flows", () => {
       email,
       password,
       { secondFactor: true }
+    );
+  });
+
+  test('a global admin who already has a second factor gives its code on the password-reset page before the new password', async ({
+    page,
+    invitationFlow,
+    adminLoginPage,
+    adminForgotPasswordPage,
+    adminPasswordResetPage
+  }) => {
+    const { email, password } = await invitationFlow.createUserWithPassword();
+    await new SupabaseAdminClient().grantGlobal(email, 'admin');
+    expect(await invitationFlow.grantRowsOf(email)).toEqual([
+      { scope: 'global', target_type: null, target_id: null, role: 'admin' }
+    ]);
+
+    await recoverPasswordWithSecondFactor(
+      { page, invitationFlow, adminLoginPage, adminForgotPasswordPage, adminPasswordResetPage },
+      email,
+      password
     );
   });
 
@@ -438,7 +461,7 @@ test.describe('a link the Admin App asked for that cannot be used', () => {
     await openMailedLink(page, `${confirmPage}?token_hash=a-token-nobody-issued&type=magiclink&next=%2Fadmin`);
     await adminLoginPage.expectSaysLinkFailed();
 
-    await page.goto(`${confirmPage}?type=magiclink&next=%2Fadmin`);
+    await openMailedLink(page, `${confirmPage}?type=magiclink&next=%2Fadmin`);
     await adminLoginPage.expectSaysLinkFailed();
   });
 });
@@ -509,6 +532,23 @@ test.describe("the Admin App's entry screens", () => {
       marker: { testId: testIds.admin.setPasswordGate.container }
     },
     {
+      // The second-factor view a global admin whose account has no factor is shown on the Admin home, once the set-up shows its secret.
+      name: 'admin-second-factor-setup',
+      routeId: 'AdminAppHome',
+      reach: async (page) => {
+        const { email, password } = await scanFlow.createUserWithPassword();
+        await new SupabaseAdminClient().grantGlobal(email, 'admin');
+        const loginPage = createAdminLoginPage(page);
+        await loginPage.goToPage();
+        await loginPage.login(email, password);
+        await expect(page.getByTestId(testIds.admin.secondFactor.gate)).toBeVisible({
+          timeout: ADMIN_LOGIN_REDIRECT_TIMEOUT
+        });
+      },
+      marker: { testId: testIds.admin.secondFactor.secret },
+      alsoShown: [{ testId: testIds.admin.secondFactor.gate }]
+    },
+    {
       // The password-reset page, opened by a signed-in admin.
       name: 'admin-password-reset',
       routeId: 'AdminAppResetPassword',
@@ -524,6 +564,28 @@ test.describe("the Admin App's entry screens", () => {
         await passwordResetPage.expectShown();
       },
       marker: { testId: testIds.admin.passwordReset.page }
+    },
+    {
+      // The code view of the password-reset page, opened by a global admin who has a factor and has given only the password.
+      name: 'admin-password-reset-second-factor',
+      routeId: 'AdminAppResetPassword',
+      reach: async (page) => {
+        const { email, password } = await scanFlow.createUserWithPassword();
+        await new SupabaseAdminClient().grantGlobal(email, 'admin');
+        const loginPage = createAdminLoginPage(page);
+        await loginPage.goToPage();
+        await loginPage.login(email, password);
+        await setUpSecondFactor(page);
+        await loginPage.expectAdminHome();
+        await page.context().clearCookies();
+        await loginPage.goToPage();
+        await loginPage.login(email, password);
+        await expect(page.getByTestId(testIds.admin.secondFactor.gate)).toBeVisible({
+          timeout: ADMIN_LOGIN_REDIRECT_TIMEOUT
+        });
+        await createAdminPasswordResetPage(page).openDirectly();
+      },
+      marker: { testId: testIds.admin.secondFactor.passwordReset }
     }
   ]);
 });

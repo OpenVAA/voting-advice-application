@@ -101,7 +101,7 @@
               <dt class="mt-md font-bold first:mt-0">{term.title || term.triggers[0]}</dt>
               <dd class="ps-lg">
                 {#if aiProvenanceOf(term)}
-                  {term.content}
+                  <span class="whitespace-pre-line">{term.content}</span>
                   <AiGeneratedLabel />
                 {:else}
                   {@html sanitizeHtml(term.content)}

@@ -8,7 +8,7 @@ import { LIST_TEST_IDS as QUESTION_LIST_TEST_IDS } from '../../utils/adminQuesti
 import { buildRoute } from '../../utils/buildRoute';
 import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import type { Page } from '@playwright/test';
+import type { APIResponse, Page } from '@playwright/test';
 
 /**
  * # Admin App access, end to end
@@ -184,13 +184,27 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
       'no election resolved in the project this admin is scoped to — the submission below would name nothing'
     ).toBe('one election');
     const electionId = resolved.id;
+    const job = { electionId, questionIds: [UNRESOLVABLE_QUESTION_ID], language: 'en' };
 
-    // The failure-path submission. Question RESOLUTION raises for an id that resolves to nothing, and it raises UPSTREAM of the language-model provider's construction — so the whole write path runs and no completion is ever requested. That is deliberate on both counts: a real provider call in an end-to-end walk is non-deterministic AND a real charge.
-    //
-    // It is also DOWNSTREAM of the two branches that would make this gate vacuous: the feature ends the job as `completed` and returns success when no supported question survives filtering, and again when no nominated entity is found. Asserting the written row's end status rather than the response is what makes those outcomes fail here.
-    const submission = await page.request.post('/api/admin/commands/condenseArguments', {
-      data: { electionId, questionIds: [UNRESOLVABLE_QUESTION_ID], language: 'en' }
-    });
+    // Condensation sends candidates' texts to a language model, so the Command starts no job while the project's settings do not tell candidates of it. The setting is on for the submission below alone, and is put back as soon as that submission has answered, also when an expectation in between fails.
+    const privacyBefore = (await client.requireAppSettings()).privacy as { aiProcessing?: unknown } | undefined;
+    let submission: APIResponse;
+    try {
+      await client.updateAppSettings({ privacy: { aiProcessing: false } });
+      const unannounced = await page.request.post('/api/admin/commands/condenseArguments', { data: job });
+      expect(
+        { transport: unannounced.status(), result: await unannounced.json() },
+        'a job on candidates’ texts must be refused while the notice to candidates is off'
+      ).toEqual({ transport: 409, result: { type: 'failure', status: 409, data: { type: 'notice-off' } } });
+      await client.updateAppSettings({ privacy: { aiProcessing: true } });
+
+      // The failure-path submission. Question RESOLUTION raises for an id that resolves to nothing, and it raises UPSTREAM of the language-model provider's construction — so the whole write path runs and no completion is ever requested. That is deliberate on both counts: a real provider call in an end-to-end walk is non-deterministic AND a real charge.
+      //
+      // It is also DOWNSTREAM of the two branches that would make this gate vacuous: the feature ends the job as `completed` and returns success when no supported question survives filtering, and again when no nominated entity is found. Asserting the written row's end status rather than the response is what makes those outcomes fail here.
+      submission = await page.request.post('/api/admin/commands/condenseArguments', { data: job });
+    } finally {
+      await client.updateAppSettings({ privacy: { aiProcessing: privacyBefore?.aiProcessing === true } });
+    }
     const result = (await submission.json()) as { type?: string; status?: number; error?: { message?: string } };
     expect(
       {

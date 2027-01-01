@@ -5,7 +5,7 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@ai-sdk/amazon-bedrock@npm:5.0.147":
+"@ai-sdk/amazon-bedrock@npm:^5.0.147":
   version: 5.0.147
   resolution: "@ai-sdk/amazon-bedrock@npm:5.0.147"
   dependencies:
@@ -59,7 +59,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ai-sdk/openai@npm:4.0.123":
+"@ai-sdk/openai@npm:4.0.123, @ai-sdk/openai@npm:^4.0.123":
   version: 4.0.123
   resolution: "@ai-sdk/openai@npm:4.0.123"
   dependencies:
@@ -68,18 +68,6 @@ __metadata:
   peerDependencies:
     zod: ^3.25.76 || ^4.1.8
   checksum: 10c0/2bd366e966dc04717a3f9116625286e14dce4e33fd936f49cfc4c6a84835871a536ce1eb52e3615bdd1c7fa593766015721f8e4aa5b404cd546f93f5a722e7e7
-  languageName: node
-  linkType: hard
-
-"@ai-sdk/openai@npm:^4.0.122":
-  version: 4.0.122
-  resolution: "@ai-sdk/openai@npm:4.0.122"
-  dependencies:
-    "@ai-sdk/provider": "npm:4.0.39"
-    "@ai-sdk/provider-utils": "npm:5.0.83"
-  peerDependencies:
-    zod: ^3.25.76 || ^4.1.8
-  checksum: 10c0/6fcf96c1852285fa82fcec22a712febef7fa76dd5d0cc62e04417077be3a6769a43a4ee3ace7b0c0c837e6b816eee4eed158300490bcc66635058956e7dab5e7
   languageName: node
   linkType: hard
 
@@ -2088,9 +2076,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@openvaa/llm@workspace:packages/llm"
   dependencies:
-    "@ai-sdk/amazon-bedrock": "npm:5.0.147"
+    "@ai-sdk/amazon-bedrock": "npm:^5.0.147"
     "@ai-sdk/google": "npm:^4.0.124"
-    "@ai-sdk/openai": "npm:^4.0.122"
+    "@ai-sdk/openai": "npm:^4.0.123"
     "@aws-sdk/credential-providers": "npm:^3.1194.0"
     "@openvaa/app-shared": "workspace:^"
     "@openvaa/core": "workspace:^"
@@ -8096,10 +8084,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:8.0.5":
-  version: 8.0.5
-  resolution: "tar@npm:8.0.5"
-  checksum: 10c0/7cd9daf67c4e0892122205185dc76bed338f0c7fde888d87fbb4be3a77dc7ef063eefbf7600da92d12373f0da5d570296ededf201573e09721d83cb225067fc3
+"tar@npm:8.1.12":
+  version: 8.1.12
+  resolution: "tar@npm:8.1.12"
+  checksum: 10c0/1468caaa2414da3e98290f83872dc4c45823a0c930a8509938ef5a836e43f2f267488ad319f5dc641615c555b93970fc77ad6dd23710d92238e1df0bf011febf
   languageName: node
   linkType: hard
 
@@ -8245,14 +8233,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tslib@npm:2.8.1, tslib@npm:^2.1.0, tslib@npm:^2.4.0, tslib@npm:^2.8.1":
+"tslib@npm:2.8.1":
   version: 2.8.1
   resolution: "tslib@npm:2.8.1"
   checksum: 10c0/9c4759110a19c53f992d9aae23aac5ced636e99887b51b9e61def52611732872ff7668757d4e4c61f19691e36f4da981cd9485e869b4a7408d689f6bf1f14e62
   languageName: node
   linkType: hard
 
-"tslib@npm:^2.6.2":
+"tslib@npm:^2.1.0, tslib@npm:^2.4.0, tslib@npm:^2.6.2, tslib@npm:^2.8.1":
   version: 2.9.1
   resolution: "tslib@npm:2.9.1"
   checksum: 10c0/8ff46e7a4d19fa62c23483c89cf5ccc3906e742ef6e6d60bd3826b686143b300b4f6f04161cc1cf31a6b11fe70e1058ae4d4e4a108b5c68326d469684736a83c

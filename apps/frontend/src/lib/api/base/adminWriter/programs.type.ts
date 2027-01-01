@@ -10,7 +10,7 @@ export interface ProgramAdminWriter {
    */
   getProgramRequest(authorizationId: string): Promise<ProgramRequest>;
   /**
-   * The projects a program may be let into: for the user, those whose content they may read; for a program, the chosen ones whose content its user may still read, and those it reads nothing of because `programs_on` is false or `allow_again` true.
+   * The projects a program may be let into: for the user, those whose content they may read; for a program, the chosen ones whose content its user may still read, and those it reads nothing of because `programs_on` is false or `must_allow_again` true.
    * @returns The projects by name, or `undefined` when they could not be read.
    */
   listProgramProjects(): Promise<Array<ProgramProject> | undefined>;
@@ -78,7 +78,7 @@ export type ProgramProject = {
   /** False for a program whose user lets it only read. */
   can_change: boolean;
   /** True for a program that reaches nothing until its user, who must give a second factor, allows it again. */
-  allow_again: boolean;
+  must_allow_again: boolean;
 };
 
 /** What the user's answer to a program's request comes to: `answered` once it has been taken, and `failed` when it could not be. */
@@ -87,9 +87,9 @@ export type ProgramAnswer = Exclude<ProgramRequest, { type: 'request' }>;
 /** A program allowed so far. `access` is `null` for one with no stored choice, which reaches nothing. */
 export type AllowedProgram = ConnectedProgram & { access: ProgramAccess | null };
 
-/** What the user lets a program do: in which projects, and whether it may change content there or only read it. It reaches nothing in a project whose `programs_on` is false, and nothing at all while `allowAgain` is true: the user must give a second factor and allowed it without one. */
+/** What the user lets a program do: in which projects, and whether it may change content there or only read it. It reaches nothing in a project whose `programs_on` is false, and nothing at all while `mustAllowAgain` is true: the user must give a second factor and allowed it without one. */
 export type ProgramAccess = {
   projects: Array<Pick<ProgramProject, 'id' | 'name' | 'programs_on'>>;
   canChange: boolean;
-  allowAgain: boolean;
+  mustAllowAgain: boolean;
 };

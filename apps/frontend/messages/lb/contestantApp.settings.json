@@ -3,7 +3,8 @@
     "deleteAccount": {
       "confirm": "Jo, mäi Kont läschen",
       "error": "Äre Kont konnt net geläscht ginn. Probéiert nach eng Kéier oder kontaktéiert de Support.",
-      "info": "Dëst läscht Äre Login-Kont an alles, wat domat gespäichert ass. Ären ëffentleche Profil an Är Äntwerte bleiwen, bis den Organisateur vun dëser Applikatioun se ewechhëlt: frot dat iwwer de Support. Dëst kann net réckgängeg gemaach ginn.",
+      "info": "Dëst läscht Äre Login-Kont an alles, wat domat gespäichert ass. Ären ëffentleche Profil an Är Äntwerte bleiwen, bis den Editeur vun dëser Applikatioun se ewechhëlt: frot dat iwwer de Support. Dëst kann net réckgängeg gemaach ginn.",
+      "refused": "Dëse Kont administréiert och dëse Service, dofir kann en net hei geläscht ginn. Kontaktéiert de Support.",
       "start": "Mäi Kont läschen",
       "title": "Äre Kont läschen"
     },

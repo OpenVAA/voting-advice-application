@@ -331,6 +331,8 @@
         "longText": "Pikk vastus",
         "longTextHint": "Näita vastuse jaoks mitmerealist välja.",
         "maxlength": "Suurim pikkus (märki)",
+        "maxUploadBytes": "Suurim failimaht (baiti)",
+        "maxUploadBytesHint": "Täisarv vahemikus 1048576 (1 MB) kuni 20971520 (20 MB). Jäta tühjaks, et lubada kuni 20 MB faile.",
         "min": "Väikseim väärtus",
         "max": "Suurim väärtus",
         "rangeHint": "Määra mõlemad, et kasutada küsimust sobitamisel.",

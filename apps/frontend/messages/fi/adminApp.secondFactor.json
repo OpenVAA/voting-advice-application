@@ -11,6 +11,7 @@
       "stepApp": "Avaa puhelimessasi todennussovellus, esimerkiksi Google Authenticator, Microsoft Authenticator tai 1Password.",
       "stepCode": "Anna sovelluksen näyttämä kuusinumeroinen koodi.",
       "stepScan": "Lisää sovellukseen tili skannaamalla tämä QR-koodi.",
+      "throttled": "Koodeja on yritetty liian monta. Odota hetki ja anna sitten koodi, jonka sovellus näyttää.",
       "tryAgain": "Yritä uudelleen",
       "wrongCode": "Koodi ei ole oikea tai se on vanhentunut. Anna koodi, jonka sovellus näyttää nyt."
     },
@@ -26,7 +27,11 @@
       "on": "Kaksivaiheinen kirjautuminen on käytössä tililläsi.",
       "remove": "Poista kaksivaiheinen kirjautuminen käytöstä",
       "removeFailed": "Kaksivaiheista kirjautumista ei voitu poistaa käytöstä. Yritä uudelleen.",
-      "title": "Kaksivaiheinen kirjautuminen"
+      "replace": "Ota käyttöön uusi todennussovellus",
+      "requiredInfo": "Tililläsi on oltava kaksivaiheinen kirjautuminen, joten sitä ei voi poistaa käytöstä. Voit vaihtaa todennussovelluksen: nykyinen lakkaa toimimasta, ja otat uuden käyttöön heti.",
+      "title": "Kaksivaiheinen kirjautuminen",
+      "turnedOff": "Kaksivaiheinen kirjautuminen on nyt poistettu käytöstä tililläsi.",
+      "turnedOn": "Kaksivaiheinen kirjautuminen on nyt käytössä tililläsi."
     }
   }
 }

@@ -432,6 +432,30 @@
     {
       "file": "00107_question_moves_and_scales.sql",
       "sha256": "2272227c40a96747db490a8a86f4c4d92d2b4dcbd2d4475b67a196b655b3d731"
+    },
+    {
+      "file": "00108_retention_settings_and_names.sql",
+      "sha256": "058541d64765197e4b74c43f3a9e75e9c401a95e10bdde5ccb85cf7bba4a22c0"
+    },
+    {
+      "file": "00109_upload_limits.sql",
+      "sha256": "bf673ce523cb92ba81c5e0ce2d56ee169c165e8fdb18fb0f121e7c9387075692"
+    },
+    {
+      "file": "00110_second_factor_programs_public_settings.sql",
+      "sha256": "3d11db344e7c78d5f7231e9194f3d8706d244af4e7989a61bf4c72c2d7c0270e"
+    },
+    {
+      "file": "00111_question_ai_drafts.sql",
+      "sha256": "5548f5b979733e4a288021906512b58d133e911356d6ef78653d3229b3acd347"
+    },
+    {
+      "file": "00112_drop_merge_question_custom_data_locale.sql",
+      "sha256": "b263d8398fd04e2c36c5d1cc5d6e39785060fa79ff1dbd2b1c00066310b3db68"
+    },
+    {
+      "file": "00113_voter_tools_settings.sql",
+      "sha256": "22106af8ed079f04b5743d0a18b0d2af447d796f84ea2617249b94495c68a504"
     }
   ]
 }

@@ -54,7 +54,8 @@ export type RegistrationValue = Partial<Record<ServedEntityType, { registrationM
 /** The value of a `cardContents` field. */
 export type CardContentsValue = Array<string | QuestionInCardContent>;
 
-const EmailSchema = z.email().max(254);
+/** An email address as the settings take it. */
+export const EmailSchema = z.email().max(254);
 
 /**
  * Read a form of settings: check every changed value and tell the stored members a save changes. A value that the form left as it was is not checked, so that a setting stored by other means never keeps another one from being saved.

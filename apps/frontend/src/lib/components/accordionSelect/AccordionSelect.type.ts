@@ -17,4 +17,8 @@ export type AccordionSelectProps<TOption> = SvelteHTMLElements['div'] & {
    * Callback for when the active option changes. The event `details` contains the active option as `option` as well as its `index`.
    */
   onChange?: (details: { index?: number; option: TOption }) => void;
+  /**
+   * Whether the control is on a dark (`base-300`) background. @default false
+   */
+  onShadedBg?: boolean;
 };

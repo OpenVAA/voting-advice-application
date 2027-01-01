@@ -141,13 +141,12 @@ An official nomination list compared with the project, and the nominations confi
     for (const kind of PERSONAL_IDENTIFIER_KINDS) {
       if (!criteria.includes(kind)) continue;
       const given = rows.filter(({ identifiers }) => identifiers[kind]);
-      const result = await commands.matchIdentifiers({
-        kind,
-        // The election whose date an age is counted on.
-        ...(kind === 'birth_date' && { electionId: data.election.id }),
-        // An identifier longer than any there is names nobody.
-        values: given.map(({ identifiers }) => identifiers[kind]!.slice(0, OFFICIAL_LIST_MAX_VALUE_LENGTH))
-      });
+      // An identifier longer than any there is names nobody.
+      const values = given.map(({ identifiers }) => identifiers[kind]!.slice(0, OFFICIAL_LIST_MAX_VALUE_LENGTH));
+      const result = await commands.matchIdentifiers(
+        // An age among the birth dates is counted on the day of the election.
+        kind === 'birth_date' ? { kind, electionId: data.election.id, values } : { kind, values }
+      );
       if (result.type !== 'success') {
         busy = undefined;
         const ages = kind === 'birth_date' && given.some(({ identifiers }) => isAge(identifiers.birth_date!));
@@ -435,7 +434,6 @@ An official nomination list compared with the project, and the nominations confi
     <p>{t('adminApp.officialList.choose.createHint')}</p>
     <Button
       type="button"
-      class="w-auto"
       text={t('adminApp.officialList.choose.create')}
       onclick={() => {
         if (picking) settle({ [picking.compared.row.index]: 'create' });

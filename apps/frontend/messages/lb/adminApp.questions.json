@@ -331,6 +331,8 @@
         "longText": "Laang Äntwert",
         "longTextHint": "E Feld mat méi Zeile fir d’Äntwert weisen.",
         "maxlength": "Maximal Längt (Zeechen)",
+        "maxUploadBytes": "Gréisste Fichier (Bytes)",
+        "maxUploadBytesHint": "Eng ganz Zuel vun 1048576 (1 MB) bis 20971520 (20 MB). Eidel loossen, fir Fichiere bis 20 MB z’erlaben.",
         "min": "Klengste Wäert",
         "max": "Gréisste Wäert",
         "rangeHint": "Setzt allebéid, fir d’Fro beim Matching ze benotzen.",

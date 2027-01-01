@@ -10,7 +10,8 @@
       "reasons": {
         "noLanguage": "Tämä työkalu ei tue mitään projektin kielistä.",
         "noElection": "Valitse ensin vaalit.",
-        "noQuestions": "Valitse vähintään yksi väittämä."
+        "noQuestions": "Valitse vähintään yksi väittämä.",
+        "aiProcessingOff": "Ota ensin asetuksista käyttöön ”Tekoälytyökalut käsittelevät ehdokkaiden tekstejä”. Ehdokkaille kerrotaan silloin, että heidän tekstejään käsitellään."
       }
     },
     "review": {
@@ -20,11 +21,14 @@
       "loadingFailed": "Luonnoksia ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
       "approve": "Hyväksy",
       "discard": "Hylkää",
+      "approveNamed": "Hyväksy: {name}",
+      "discardNamed": "Hylkää: {name}",
       "approved": "Tekstit hyväksyttiin ja ne on nyt julkaistu.",
       "discarded": "Luonnokset hylättiin.",
       "changed": "Luonnokset muuttuivat sen jälkeen, kun avasit sivun. Lue nykyiset luonnokset ja päätä uudelleen.",
       "failed": "Muutosta ei voitu tallentaa. Yritä uudelleen.",
       "generated": "Luotu {time} mallilla {model}",
+      "generatedAt": "Luotu {time}",
       "kind": {
         "arguments": "Perustelut",
         "infoSections": "Taustatieto-osiot",

@@ -20,7 +20,7 @@ const VIEW: View = {
 const PAGEVIEW: PageviewDraft = { ...VIEW, duration: 12_345 };
 
 function projection(consentMode: ConsentMode = 'gated', visitIdMode: VisitIdMode = 'memory'): AnalyticsProjection {
-  return { active: true, consentMode, visitIdMode };
+  return { active: true, consentMode, visitIdMode, researchPriorConsent: false };
 }
 
 /** A buffered event built from the vocabulary's valid sample of `name`. */

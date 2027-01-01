@@ -158,8 +158,8 @@ const CLASS_NAMES = {
 // ── The classification table ──
 // One row per local key: its class, the hosted group and key where there is one, the comparison, and a `why` that a
 // finding prints. Comparisons: `same`, `inverted`, `set` (a local list against a comma-separated hosted string, as a
-// set), `list` (the same, in order), `maxRows` (three ways), `atMost`, `atLeast`, `durationAtLeast`, `hoursAtMost`, `requirements`,
-// `origin` and `redirects`.
+// set), `list` (the same, in order), `maxRows` (three ways), `atMost`, `atLeast`, `durationSecondsAtLeast`,
+// `durationHoursAtMost`, `requirements`, `origin` and `redirects`.
 
 const agree = (table, key, group, hostedKey, compare, why) => ({
   table,
@@ -397,21 +397,21 @@ const ROWS = [
     'auth.sessions',
     'timebox',
     'sessions_timebox',
-    'hoursAtMost',
+    'durationHoursAtMost',
     'a session that outlives the tested limit stays usable on a lost or shared device'
   ),
   stricter(
     'auth.sessions',
     'inactivity_timeout',
     'sessions_inactivity_timeout',
-    'hoursAtMost',
+    'durationHoursAtMost',
     'a session that outlives the tested limit stays usable on a lost or shared device'
   ),
   stricter(
     'auth.email',
     'max_frequency',
     'smtp_max_frequency',
-    'durationAtLeast',
+    'durationSecondsAtLeast',
     'a shorter hosted interval lets a caller have mail sent to an address more often'
   ),
   stricter(
@@ -1403,7 +1403,7 @@ function compareRow(row, local, hosted, pageSize) {
         ? null
         : `hosted ${name} ${hosted} is weaker than local ${local}; it must be ${row.compare === 'atMost' ? 'at most' : 'at least'} the local value`;
     }
-    case 'durationAtLeast': {
+    case 'durationSecondsAtLeast': {
       const seconds = durationSeconds(local);
       if (seconds === null)
         return `the local ${show(local)} is not a duration of hours, minutes and seconds this guard can read`;
@@ -1412,7 +1412,7 @@ function compareRow(row, local, hosted, pageSize) {
         ? null
         : `hosted ${name} ${hosted} s is weaker than the local ${local} (${seconds} s); it must be at least the local value`;
     }
-    case 'hoursAtMost': {
+    case 'durationHoursAtMost': {
       const seconds = durationSeconds(local);
       if (seconds === null)
         return `the local ${show(local)} is not a duration of hours, minutes and seconds this guard can read`;

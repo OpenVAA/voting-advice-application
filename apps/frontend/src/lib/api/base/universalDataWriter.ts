@@ -27,6 +27,7 @@ import type {
   RequestSignInLinkOptions,
   SecondFactorEnrollment,
   SecondFactorState,
+  SecondFactorVerifyResult,
   SetAnswersOptions,
   SetAnswersResult,
   SetEntityNominationsOptions,
@@ -148,8 +149,14 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._enrollSecondFactor();
   }
 
-  verifySecondFactor(opts: { code: string; factorId?: string }): DWReturnType<DataApiActionResult> {
-    return this._verifySecondFactor(opts);
+  async verifySecondFactor(opts: { code: string; factorId?: string }): DWReturnType<SecondFactorVerifyResult> {
+    const result = await this._verifySecondFactor(opts);
+    // The server records a refusal; the answer to the user does not wait on that.
+    if (result.type === 'failure')
+      void this.post({
+        url: `${UNIVERSAL_API_ROUTES.secondFactorRefused}${result.reason === 'throttled' ? '?throttled' : ''}`
+      }).catch(() => undefined);
+    return result;
   }
 
   removeSecondFactor(): DWReturnType<DataApiActionResult> {
@@ -247,7 +254,10 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _deleteAccount(): DWReturnType<DataApiActionResult>;
   protected abstract _getSecondFactor(): DWReturnType<SecondFactorState>;
   protected abstract _enrollSecondFactor(): DWReturnType<SecondFactorEnrollment>;
-  protected abstract _verifySecondFactor(opts: { code: string; factorId?: string }): DWReturnType<DataApiActionResult>;
+  protected abstract _verifySecondFactor(opts: {
+    code: string;
+    factorId?: string;
+  }): DWReturnType<SecondFactorVerifyResult>;
   protected abstract _removeSecondFactor(): DWReturnType<DataApiActionResult>;
   protected abstract _acceptTermsOfUse(): DWReturnType<DataApiActionResult>;
   /**

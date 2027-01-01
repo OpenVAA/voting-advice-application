@@ -91,7 +91,7 @@ export function createEntityDetails(page: Page) {
     },
 
     /**
-     * All `entity-opinion-question` blocks inside the currently-active opinions tab container.
+     * All `opinion-question` blocks inside the currently-active opinions tab container.
      */
     getQuestionDisplays(): Locator {
       return activeContainer().getByTestId(testIds.voter.entityDetail.opinionQuestion);
@@ -100,20 +100,19 @@ export function createEntityDetails(page: Page) {
     /**
      * Assert a question display matches `target` (heading text), with optional matchers for voter / entity answers, numSelected count, and infoText (missing-answer marker text).
      *
-     * Uses `filter({ hasText: target })` on the entity-opinion-question div directly (more robust than a heading-role filter, which fails to match against the [<id>] prefix on heading text).
+     * Uses `filter({ hasText: target })` on the opinion-question div directly (more robust than a heading-role filter, which fails to match against the [<id>] prefix on heading text).
      */
     async expectQuestionDisplay(
       target: RegExp | string,
       options?: {
         voterAnswer?: RegExp | string;
-        entityAnswer?: RegExp | string;
         numSelected?: number;
         /**
          * Count of CHECKED voter inputs (radios + checkboxes unioned). For MultipleChoiceCategorical (checkbox) displays the voter answer is ≥1 checked checkbox — the radio-only reads used by single-select types are invisible to it.
          */
         voterSelectedCount?: number;
         /**
-         * Count of ENTITY selected-answer markers inside the block. The single-select `entityAnswer` accessible-name path assumes exactly one marker; multi-select entity answers surface N markers, so they are asserted by count.
+         * Count of ENTITY selected-answer markers inside the block. A multi-select answer has as many as it has choices.
          */
         entitySelectedCount?: number;
         infoText?: RegExp | string;
@@ -149,55 +148,28 @@ export function createEntityDetails(page: Page) {
         const voter = block.getByRole('radio', { checked: true }).or(block.getByRole('checkbox', { checked: true }));
         await expect(voter).toHaveAccessibleName(options.voterAnswer);
       }
-      if (options?.entityAnswer !== undefined) {
-        const entity = block.getByTestId(testIds.voter.entityDetail.entitySelectedAnswer);
-        await expect(entity).toHaveAccessibleName(options.entityAnswer);
-      }
     },
 
     /**
-     * Assert the number-scale dual-marker read-only display inside the question block matching `target`. Derived from NumberScaleInput.svelte's display-mode markup:
-     *   - the disabled `question-number-slider` carries `value = voter ?? entity ?? midpoint` (voter wins) — asserted as the authoritative numeric.
-     *   - the voter and entity markers encode each value in a `left: {pct}%` inline style; when voter === entity a SINGLE combined voter marker renders (bothEqual), otherwise one marker per present value.
-     *
-     * `min`/`max` default to the base number question's 0/10 range (used only to compute the expected marker offset).
+     * Assert the values listed under the number scale inside the question block matching `target`: the voter's, marked on the line by `number-scale-voter-marker`, and the entity's, by `number-scale-entity-marker`.
      */
     async expectNumberQuestionDisplay(
       target: RegExp | string,
-      {
-        voterValue,
-        entityValue,
-        min = 0,
-        max = 10
-      }: { voterValue?: number; entityValue?: number; min?: number; max?: number }
+      { voterValue, entityValue }: { voterValue?: number; entityValue?: number }
     ): Promise<void> {
       const block = this.getQuestionDisplays().filter({ hasText: target });
       await expect(block).toHaveCount(1);
-      const container = block.getByTestId(testIds.voter.questions.numberScaleInput);
-      await expect(container).toBeVisible();
-
-      // The display slider's value attribute is `voter ?? entity ?? midpoint`.
-      const displayValue = voterValue ?? entityValue;
-      if (displayValue !== undefined) {
-        await expect(container.getByTestId(testIds.voter.questions.numberSlider)).toHaveValue(String(displayValue));
-      }
-
-      const pct = (v: number): number =>
-        max === min ? 0 : Math.min(100, Math.max(0, ((v - min) / (max - min)) * 100));
-      const voterMarker = container.getByTestId(testIds.voter.questions.numberScaleVoterMarker);
-      const markers = voterMarker.or(container.getByTestId(testIds.voter.questions.numberScaleEntityMarker));
-
-      if (voterValue != null && entityValue != null && voterValue === entityValue) {
-        // bothEqual → a single combined marker at the shared position.
-        await expect(markers).toHaveCount(1);
-        await expect(markers.first()).toHaveAttribute('style', new RegExp(`left:\\s*${pct(voterValue)}%`));
-      } else {
-        const expectedCount = (voterValue != null ? 1 : 0) + (entityValue != null ? 1 : 0);
-        await expect(markers).toHaveCount(expectedCount);
-        if (voterValue != null) {
-          await expect(voterMarker).toHaveAttribute('style', new RegExp(`left:\\s*${pct(voterValue)}%`));
-        }
-      }
+      const scale = block.getByTestId(testIds.voter.questions.numberScaleInput);
+      await expect(scale).toBeVisible();
+      for (const [value, marker] of [
+        [voterValue, testIds.voter.questions.numberScaleVoterMarker],
+        [entityValue, testIds.voter.questions.numberScaleEntityMarker]
+      ] as const)
+        await expect(scale.getByTestId(marker)).toHaveCount(value === undefined ? 0 : 1);
+      const values = [voterValue, entityValue].filter((value) => value !== undefined).sort((a, b) => a - b);
+      await expect(scale.getByTestId(testIds.voter.questions.numberScaleValues).getByRole('listitem')).toHaveText(
+        values.map((value) => new RegExp(`\\D${value}$`))
+      );
     },
 
     /**

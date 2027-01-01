@@ -22,7 +22,7 @@ Hold the selection with `createRowSelection`, and give the bar to the `Collectio
   label={t('adminApp.support.bulk.label')}
   count={t('adminApp.support.bulk.selected', { count: selection.rows.length })}
   onClear={selection.clear}>
-  <Button type="button" text={t('adminApp.support.bulk.delete')} icon="delete" iconPos="left" class="w-auto" />
+  <Button type="button" text={t('adminApp.support.bulk.delete')} icon="delete" />
 </SelectionBar>
 ```
 -->

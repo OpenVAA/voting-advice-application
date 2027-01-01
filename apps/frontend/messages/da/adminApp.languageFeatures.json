@@ -10,7 +10,8 @@
       "reasons": {
         "noLanguage": "Dette værktøj understøtter ingen af projektets sprog.",
         "noElection": "Vælg først et valg.",
-        "noQuestions": "Vælg mindst ét spørgsmål."
+        "noQuestions": "Vælg mindst ét spørgsmål.",
+        "aiProcessingOff": "Slå først „AI-værktøjer behandler kandidaternes tekster“ til i indstillingerne. Kandidaterne får så at vide, at deres tekster behandles."
       }
     },
     "review": {
@@ -20,11 +21,14 @@
       "loadingFailed": "Kladderne kunne ikke indlæses. Genindlæs siden for at prøve igen.",
       "approve": "Godkend",
       "discard": "Kassér",
+      "approveNamed": "Godkend: {name}",
+      "discardNamed": "Kassér: {name}",
       "approved": "Teksterne blev godkendt og er nu offentliggjort.",
       "discarded": "Kladderne blev kasseret.",
       "changed": "Kladderne blev ændret, efter at du åbnede siden. Læs de nuværende kladder, og tag stilling igen.",
       "failed": "Ændringen kunne ikke gemmes. Prøv igen.",
       "generated": "Oprettet {time} med {model}",
+      "generatedAt": "Oprettet {time}",
       "kind": {
         "arguments": "Argumenter",
         "infoSections": "Informationsafsnit",

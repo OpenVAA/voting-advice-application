@@ -128,7 +128,7 @@ export interface DataWriter {
    * Change a user’s password. A session that began with a password must give the current one; a session a mailed link began needs none.
    * @param password - The new password.
    * @param currentPassword - The password the account has now.
-   * @returns A `Promise` resolving to a {@link SetPasswordResult}.
+   * @returns A `Promise` resolving to a {@link SetPasswordResult}: `success`, `refused` with its `reason` when the current password is missing or wrong, or `failure`.
    */
   setPassword: (opts: SetPasswordOptions) => DWReturnType<SetPasswordResult>;
 
@@ -143,7 +143,7 @@ export interface DataWriter {
   ////////////////////////////////////////////////////////////////////
 
   /**
-   * Whether the signed-in account has a second factor and whether this session owes one.
+   * Whether the signed-in account has a second factor, whether this session owes one and whether the deployment requires one of the account.
    * @returns The state, as the database answers it for the caller alone.
    */
   getSecondFactor: () => DWReturnType<SecondFactorState>;
@@ -156,9 +156,9 @@ export interface DataWriter {
    * Confirm a code of the account's authenticator app. A right code makes the session one that gave a second factor.
    * @param code - The code the app shows.
    * @param factorId - The factor a set-up started; the account's verified factor when left out.
-   * @returns `success`, or `failure` for a code that is wrong or too old.
+   * @returns `success`, or `failure` with its `reason`: `wrong` for a code that is wrong or too old, `throttled` after too many of them.
    */
-  verifySecondFactor: (opts: { code: string; factorId?: string }) => DWReturnType<DataApiActionResult>;
+  verifySecondFactor: (opts: { code: string; factorId?: string }) => DWReturnType<SecondFactorVerifyResult>;
   /**
    * Remove the account's second factor. Only a session that gave it may.
    * @returns A `Promise` resolving to an `DataApiActionResult` object.
@@ -248,7 +248,7 @@ export interface DataWriter {
    * @param target.id - The id of the entity.
    * @param answers - A `LocalizedAnswers` object containing the answers to update.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; `questionsChanged` when an answer is to a question made a draft since the questions were read; `answerOutsideLimit` when an answer is outside a limit of its question; `answersLocked` when the project's answers are locked; or `storageFull` when the project's account has no room for a file of the write. Nothing was stored unless the write was saved.
+   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; `questionsChanged` when an answer is to a question made a draft since the questions were read; `answerOutsideLimit` when an answer is outside a limit of its question; `answersLocked` when the project's answers are locked; `storageFull` when the project's account has no room for a file of the write; or `fileTooLarge` when a file of the write is larger than its question takes. Nothing was stored unless the write was saved.
    * @throws An error when the write fails for any other reason.
    */
   updateAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult>;
@@ -258,7 +258,7 @@ export interface DataWriter {
    * @param target.id - The id of the entity.
    * @param answers - A `LocalizedAnswers` object containing the new `answers`.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; `questionsChanged` when an answer is to a question made a draft since the questions were read; `answerOutsideLimit` when an answer is outside a limit of its question; `answersLocked` when the project's answers are locked; or `storageFull` when the project's account has no room for a file of the write. Nothing was stored unless the write was saved.
+   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; `questionsChanged` when an answer is to a question made a draft since the questions were read; `answerOutsideLimit` when an answer is outside a limit of its question; `answersLocked` when the project's answers are locked; `storageFull` when the project's account has no room for a file of the write; or `fileTooLarge` when a file of the write is larger than its question takes. Nothing was stored unless the write was saved.
    * @throws An error when the write fails for any other reason.
    */
   overwriteAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult>;
@@ -269,7 +269,7 @@ export interface DataWriter {
    * @param properties - The properties to store, of the entity's own type: {@link CandidateEditableProps} or {@link OrganizationEditableProps}, with an image as a {@link WrittenImage}.
    * @param locale - The locale the written names are translated to in the result, as `getEntityUserData` translates them.
    * @param expectedVersion - The version of the entity row the properties were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to an {@link UpdateEntityPropertiesResult}: the properties as stored with the row's new version; the name-refused result when the backend refuses a changed name because the entity has been confirmed; `changed` when the row has been written since `expectedVersion`; `answersLocked` when the project's answers are locked; or `storageFull` when the project's account has no room for the image. Nothing of the call was stored unless it was saved.
+   * @returns A `Promise` resolving to an {@link UpdateEntityPropertiesResult}: the properties as stored with the row's new version; the name-refused result when the backend refuses a changed name because the entity has been confirmed; `changed` when the row has been written since `expectedVersion`; `answersLocked` when the project's answers are locked; `storageFull` when the project's account has no room for the image; or `fileTooLarge` when the image is larger than the field takes. Nothing of the call was stored unless it was saved.
    * @throws An error if no property is given, if `properties.image` is neither `null` nor carries a file, if a property does not belong to the entity's type, if a value does not have the form its property is stored in, or if the write fails for a reason that is not one of the results.
    */
   updateEntityProperties: (opts: SetPropertiesOptions) => DWReturnType<UpdateEntityPropertiesResult>;
@@ -410,6 +410,7 @@ export type LocalizedAnswers = {
  * - `answerOutsideLimit`: the answer sent to the question `questionId` names is outside one of its limits, which the inputs refuse unless the limit has changed since the questions were read. Nothing was stored, and no write that carries that answer can be until the answer is corrected.
  * - `answersLocked`: the project's answers are locked. Nothing was stored.
  * - `storageFull`: the project's account has no room for a file of the write. Nothing was stored.
+ * - `fileTooLarge`: a file of the write is larger than its question takes, `maxBytes` at most. Nothing was stored.
  */
 export type SetAnswersResult =
   | { type: 'saved'; answers: LocalizedAnswers; version: string }
@@ -418,7 +419,8 @@ export type SetAnswersResult =
   | { type: 'questionsChanged' }
   | { type: 'answerOutsideLimit'; questionId: Id }
   | { type: 'answersLocked' }
-  | { type: 'storageFull' };
+  | { type: 'storageFull' }
+  | { type: 'fileTooLarge'; maxBytes: number };
 
 /**
  * `CandidateData` with localized `answers`. Used for editing.
@@ -719,13 +721,15 @@ export type SavedEntityProps = SavedCandidateProps | SavedOrganizationProps;
  * - `changed`: the entity row has been written since the version the write carried. Nothing of the call was stored.
  * - `answersLocked`: the project's answers are locked. Nothing of the call was stored.
  * - `storageFull`: the project's account has no room for the image. Nothing of the call was stored.
+ * - `fileTooLarge`: the image is larger than the field takes, `maxBytes` at most. Nothing of the call was stored.
  */
 export type UpdateEntityPropertiesResult =
   | { type: 'saved'; properties: SavedEntityProps; localizedNames: Partial<LocalizedEntityNames>; version: string }
   | { type: 'nameRefused' }
   | { type: 'changed' }
   | { type: 'answersLocked' }
-  | { type: 'storageFull' };
+  | { type: 'storageFull' }
+  | { type: 'fileTooLarge'; maxBytes: number };
 
 /**
  * What starts an admin job's `admin_jobs` row.
@@ -857,14 +861,6 @@ export type GetNoticesOptions = {
 
 /** The outcome of dismissing a notice. */
 export type DismissNoticeResult = { type: 'success' } | { type: 'failure' };
-
-export type SetQuestionLocaleOptions = WithTargetId & {
-  /** The locale whose lists are written. */
-  locale: string;
-  data: { customData: QuestionLocaleCustomData };
-  /** The question's version the lists were read at. A question at another version is not written. Left out, the lists are written whatever the version. */
-  expectedVersion?: string;
-};
 
 export type GetUserEntitiesOptions = {
   locale?: string;
@@ -1009,7 +1005,7 @@ export type WithUserSettings = {
 };
 
 /**
- * One locale's lists of the question `customData` keys stored for each locale. Each list given replaces that locale's list and leaves the other locales' lists as they are.
+ * One locale's lists of the question `customData` keys stored for each locale, as a language model writes them.
  */
 export type QuestionLocaleCustomData = {
   arguments?: Array<QuestionArguments>;
@@ -1023,7 +1019,14 @@ export type SecondFactorState = {
   enrolled: boolean;
   /** Whether this session must give a second factor before its administrative access counts. */
   owed: boolean;
+  /** Whether the deployment requires a second factor of the account, whether or not it has one. */
+  required: boolean;
 };
+
+/**
+ * The outcome of confirming a code of the authenticator app. A failure names its `reason`: the code is wrong or too old, or too many codes were tried and the next must wait.
+ */
+export type SecondFactorVerifyResult = { type: 'success' } | { type: 'failure'; reason: 'wrong' | 'throttled' };
 
 /** What an authenticator app is given when a second factor is set up. */
 export type SecondFactorEnrollment = {
@@ -1034,11 +1037,18 @@ export type SecondFactorEnrollment = {
   secret: string;
 };
 
-export type SetPasswordOptions = { password: string; currentPassword?: string };
+/** The new password, and the current one when the session began with a password. */
+export type SetPasswordOptions = {
+  /** The new password. */
+  password: string;
+  /** The password the account has now. A session a mailed link began gives none. */
+  currentPassword?: string;
+};
 
 /**
- * The outcome of a password change. A failure the user can mend names its `reason`: the current password was not given though the session needs it, or it is not the account's.
+ * The outcome of a password change. A refusal the user can mend names its `reason`: the current password was not given though the session needs it, or it is not the account's.
  */
-export type SetPasswordResult = DataApiActionResult & {
-  reason?: 'current-password-required' | 'current-password-wrong';
-};
+export type SetPasswordResult =
+  | { type: 'success' }
+  | { type: 'refused'; reason: 'current-password-required' | 'current-password-wrong' }
+  | { type: 'failure' };

@@ -26,6 +26,11 @@ export function removeOpenDialog(dialog: HTMLDialogElement | undefined): void {
   stack = stack.filter((d) => d !== dialog);
 }
 
+/** Whether any modal dialog is open. */
+export function hasOpenDialog(): boolean {
+  return stack.length > 0;
+}
+
 /**
  * Whether a dialog is the topmost open modal, the one an Escape belongs to.
  * @param dialog - The dialog to test.

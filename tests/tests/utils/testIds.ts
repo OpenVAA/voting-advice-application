@@ -257,6 +257,13 @@ export const testIds = {
       newPassword: 'settings-new-password',
       // The password confirmation input's id is `shared.account.passwordSetter.confirm`, which PasswordSetter.svelte sets itself.
       updateButton: 'settings-update-password',
+      currentPassword: 'settings-current-password',
+      currentPasswordError: 'settings-current-password-error',
+      // The status region that says the password was changed.
+      passwordUpdated: 'settings-password-updated',
+      // Deleting the account: the button that asks, and the one that deletes.
+      deleteAccountStart: 'settings-delete-account-start',
+      deleteAccountConfirm: 'settings-delete-account-confirm',
       // The locked control holding the account's address, or the pending address while it awaits its link.
       email: 'settings-email',
       // "Send again" for a pending address, the count at the end of its label and its polite status region.
@@ -413,6 +420,15 @@ export const testIds = {
       subdomain: 'admin-start-subdomain',
       create: 'admin-start-create'
     },
+    secondFactor: {
+      // The second-factor view shown in place of a protected page: its root, the secret a set-up shows as text, the button that confirms a code and the code field's error.
+      gate: 'admin-second-factor-gate',
+      // The view the password-reset page shows in place of its form while the session owes the factor.
+      passwordReset: 'password-reset-second-factor',
+      secret: 'second-factor-secret',
+      submit: 'second-factor-submit',
+      error: 'second-factor-error'
+    },
     forgotPassword: {
       // The forgot-password page's root.
       page: 'admin-forgot-password'
@@ -485,7 +501,13 @@ export const testIds = {
         href: 'branding-partner-logo-href'
       }
     },
+    // The notice that the project is suspended, on the home page and in the settings.
+    suspended: 'admin-suspended',
+    // The notice that the project's plan leaves a feature out, followed by `-<feature>`.
+    planNotice: 'plan-notice',
     support: {
+      // The switch for the mails of new tickets.
+      optIn: 'admin-support-opt-in',
       // The count of tickets that pass the filters, in a polite live region.
       total: 'admin-support-total',
       // The search field.
@@ -504,6 +526,7 @@ export const testIds = {
       // The bar of bulk actions and its resolve button.
       bulk: 'admin-support-bulk',
       bulkResolve: 'admin-support-bulk-resolve',
+      bulkDelete: 'admin-support-bulk-delete',
       // The report of the last action, in a polite live region.
       status: 'admin-support-status',
       // The empty state of a page past the last, and its link to the first page.
@@ -577,15 +600,15 @@ export const testIds = {
     answerSaving: {
       // The two answers to whether the voter's answers are saved on the device, on the page before the questions and in the popup.
       save: 'voter-answer-saving-save',
-      dontSave: 'voter-answer-saving-dont-save'
+      dontSave: 'voter-answer-saving-dont-save',
+      popup: 'voter-answer-saving-popup'
     },
     questions: {
       answerOption: 'question-choice',
       // The group of the choices where answers are shown; where a question is answered the group is `answerInput`.
       answerChoices: 'question-choices',
-      // The line that joins the choices of a scale, and, where answers are shown, the words that say whose answer a choice is.
+      // The line that joins the choices of a scale.
       answerLine: 'question-choices-line',
-      answererLabel: 'question-choice-answerer',
       heading: 'voter-questions-heading',
       // The question's number among all questions, in the heading; beside a category tag only while `questions.showQuestionNumber` is on.
       headingNumber: 'question-heading-number',
@@ -614,9 +637,10 @@ export const testIds = {
       numberValue: 'question-number-value',
       // NumberScaleInput.svelte root <div> (both answer + display modes). Scopes the dual-marker display-mode readout inside an entity-detail opinion block.
       numberScaleInput: 'number-scale-input',
-      // NumberScaleInput.svelte display-mode answer markers, each encoding its value in a `left: {pct}%` inline style. The voter marker is also the single combined marker rendered when both answers are equal.
+      // The answers marked on the line in NumberScaleInput.svelte, and the list of their values under it, rendered when there are others to compare with.
       numberScaleVoterMarker: 'number-scale-voter-marker',
       numberScaleEntityMarker: 'number-scale-entity-marker',
+      numberScaleValues: 'number-scale-values',
       multipleTextRow: 'multiple-text-row',
       multipleTextAdd: 'multiple-text-add',
       multipleTextRemove: 'multiple-text-remove',
@@ -671,7 +695,11 @@ export const testIds = {
       allianceSection: 'voter-results-alliance-section',
       entityTabs: 'voter-results-entity-tabs',
       ingress: 'voter-results-ingress',
-      // Shown while the voter has answers. Its question and buttons carry the id followed by `-prompt`, `-confirm` and `-cancel`.
+      // The tip to bookmark at the end of the ingress, while `bookmarks.enabled` is on.
+      bookmarkHint: 'voter-results-bookmark-hint',
+      // Opens the answers for editing; shown while the voter has answers.
+      editAnswers: 'voter-results-edit-answers',
+      // In its place while `answerEditing.inResults` is off.
       clearAnswers: 'voter-results-clear-answers',
       // The results page's hero, under the same rule as `voter.intro.hero`.
       hero: 'voter-results-hero',
@@ -695,32 +723,75 @@ export const testIds = {
       filterOption: 'entity-filter-option',
       filterNumericMin: 'entity-filter-numeric-min',
       filterNumericMax: 'entity-filter-numeric-max',
-      filterDialog: 'entity-filter-dialog',
-      filterDialogReset: 'entity-filter-dialog-reset',
-      filterDialogApply: 'entity-filter-dialog-apply',
       cardSubcard: 'entity-card-subcard',
       // The single select-all/none toggle button on EnumeratedEntityFilter.svelte.
       // Renders only `{#if values.length > 3}` and its label flips selectAll/unselectAll via `allSelected` — it is ONE toggle, not two buttons. The entityFilters fixture clicks it to select-all when not-all-selected and to select-none when all-selected.
       filterSelectAllToggle: 'entity-filter-select-all-toggle'
+    },
+    // Changing answers, in the results and in an entity's opinions.
+    voterTools: {
+      answerEditor: 'answer-editor',
+      // Switches the editor in the drawer between one question and all.
+      grip: 'answer-editor-grip',
+      topMatches: 'answer-editor-top-matches',
+      unansweredOnly: 'answer-editor-unanswered',
+      searchQuestions: 'answer-editor-search',
+      clearAnswers: 'answer-editor-clear',
+      // In the dialog that asks whether to clear the answers. Each place that opens the dialog has its own, so hidden ones can be in the document beside the open one.
+      clearAnswersConfirm: 'voter-clear-answers-confirm',
+      questionEdit: 'opinion-question-edit',
+      questionDone: 'opinion-question-done',
+      questionPin: 'opinion-question-pin'
+    },
+    bookmarks: {
+      button: 'entity-bookmark',
+      link: 'voter-banner-bookmarks',
+      list: 'bookmarks-list',
+      compareLink: 'bookmarks-compare-link',
+      compareEntity: 'bookmarks-compare-entity',
+      compareClose: 'bookmarks-compare-close',
+      compareScores: 'entity-scores-table',
+      order: 'entity-comparison-order',
+      exportOpen: 'bookmarks-export-open',
+      copy: 'bookmarks-copy',
+      exportStatus: 'bookmarks-export-status',
+      // In the question whether to clear the answers, while there are bookmarks.
+      clearWithAnswers: 'clear-bookmarks-option',
+      resultsLink: 'voter-results-bookmarks',
+      addOpen: 'bookmarks-add-open',
+      addDialog: 'bookmarks-add',
+      addStatus: 'bookmarks-add-status',
+      addDone: 'bookmarks-add-done',
+      compareAdd: 'bookmarks-compare-add',
+      clear: 'bookmarks-clear',
+      clearConfirm: 'bookmarks-clear-confirm'
+    },
+    // The dialog that tells a returning voter of the answers saved in the browser.
+    savedAnswers: {
+      dialog: 'saved-answers',
+      results: 'saved-answers-results'
     },
     entityDetail: {
       container: 'voter-entity-detail',
       infoTab: 'voter-entity-detail-info',
       opinionsTab: 'voter-entity-detail-opinions',
       childrenTab: 'voter-entity-detail-children',
-      // Wraps a single opinion-question display block inside EntityOpinions.svelte (heading + optional missing-answer message + optional OpinionQuestionInput).
+      // Wraps a single opinion-question display block by OpinionQuestion.svelte (its text, an optional missing-answer notice and its answers).
       // Consumed by the entityDetails fixture's expectQuestionDisplay.
-      opinionQuestion: 'entity-opinion-question',
-      // The voter's weight under a question's heading in EntityOpinions.svelte, rendered only for a weight other than the default.
-      opinionWeight: 'entity-opinion-weight',
-      // sr-only sibling marker on QuestionChoices.svelte's radio whose `otherSelected == id` (i.e. the entity's chosen answer in display mode).
+      opinionQuestion: 'opinion-question',
+      // The voter's weight of a question shown by OpinionQuestion.svelte, rendered only for a weight other than the default.
+      opinionWeight: 'opinion-question-weight',
+      // The marker with the entity's initials inside the choice it picked in QuestionChoices.svelte.
       // Used by the voter-journey classifyVoterEntityRows helper.
       entitySelectedAnswer: 'entity-selected-answer',
-      // testid on the QuestionOpenAnswer wrapper rendered inside EntityOpinions.svelte when the candidate has authored info AND customData.allowOpen is not false. Used by the perm-disable-allow-open voter-side assertion to verify Q1 info visible / Q2 info hidden.
-      opinionOpenAnswer: 'entity-opinion-open-answer'
+      // testid on the QuestionOpenAnswer wrapper rendered by OpinionQuestion.svelte when the candidate has authored info AND customData.allowOpen is not false. Used by the perm-disable-allow-open voter-side assertion to verify Q1 info visible / Q2 info hidden.
+      opinionOpenAnswer: 'opinion-question-open-answer'
     },
     nav: {
-      resultsLink: 'voter-nav-results'
+      resultsLink: 'voter-nav-results',
+      bookmarksLink: 'voter-nav-bookmarks',
+      // The switch for whether the answers are saved on the device.
+      answerSaving: 'voter-nav-answer-saving'
     },
     about: {
       content: 'voter-about-content',
@@ -745,6 +816,8 @@ export const testIds = {
     privacy: {
       content: 'voter-privacy-content',
       returnButton: 'voter-privacy-return',
+      // Who is responsible for the data, rendered when the settings name them.
+      controller: 'privacy-details-controller',
       // The paragraphs that name the tab's test condition and its research tracking id, each rendered while the tab has one.
       testCondition: 'voter-privacy-test-condition',
       trackingId: 'voter-privacy-tracking-id'

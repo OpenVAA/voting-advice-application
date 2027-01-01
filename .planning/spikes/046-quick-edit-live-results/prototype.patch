@@ -1,0 +1,750 @@
+diff --git a/apps/frontend/src/lib/dynamic-components/entityDetails/EntityOpinions.svelte b/apps/frontend/src/lib/dynamic-components/entityDetails/EntityOpinions.svelte
+index 8df7bc594..f12c8fe89 100644
+--- a/apps/frontend/src/lib/dynamic-components/entityDetails/EntityOpinions.svelte
++++ b/apps/frontend/src/lib/dynamic-components/entityDetails/EntityOpinions.svelte
+@@ -27,9 +27,12 @@ An answer the question does not accept, such as a ranking of choices the questio
+   import { OpinionQuestionInput, QuestionOpenAnswer, QuestionWeightInput } from '#lib/components/questions/index.ts';
+   import { getAppContext } from '#lib/contexts/app/index.ts';
+   import { unwrapEntity } from '#lib/utils/entities.ts';
++  import CompactQuestion from '#lib/spike/voterCompare/CompactQuestion.svelte';
++  import { spike } from '#lib/spike/voterCompare/spikeState.svelte.ts';
+   import type { AnyEntityVariant } from '@openvaa/data';
+   import type { EntityOpinionsProps } from './EntityOpinions.type';
+ 
++  let editing = $state<string>();
+   let { entity, questions, answers, questionWeights }: EntityOpinionsProps = $props();
+ 
+   const ctx = getAppContext();
+@@ -37,13 +40,15 @@ An answer the question does not accept, such as a ranking of choices the questio
+   // appSettings is a reactive accessor — read via ctx.X, never destructure.
+   const appSettings = $derived(ctx.appSettings);
+ 
++  const spikeSort = (qs: typeof questions) => qs.toSorted((a, b) => Number(spike.isPinned(b.id)) - Number(spike.isPinned(a.id)));
++
+   const unwrapped = $derived(unwrapEntity(entity));
+   let nakedEntity: AnyEntityVariant = $derived(unwrapped.entity);
+   let shortName: string = $derived(nakedEntity.shortName);
+ </script>
+ 
+ <div class="mt-xl gap-xxl px-lg pb-safelgb grid">
+-  {#each questions as question}
++  {#each spikeSort(questions) as question (question.id)}
+     {@const { id, text, category } = question}
+     {@const answer = nakedEntity.getAnswer(question)}
+     {@const voterAnswer = question.ensureAnswer(answers?.answers?.[id])}
+@@ -86,17 +91,24 @@ An answer the question does not accept, such as a ranking of choices the questio
+         </div>
+       {/if}
+ 
+-      {#if voterAnswer != null || answer != null}
++      {#if appType.current === 'voter' && editing === id}
++        <CompactQuestion {question} others={[nakedEntity]} hideText />
++        <button type="button" class="btn btn-ghost min-h-touch text-primary justify-self-center" data-testid="opinion-edit-done" onclick={() => (editing = undefined)}>Done</button>
++      {:else if voterAnswer != null || answer != null}
+         <OpinionQuestionInput
+           {question}
+           mode="display"
+           answer={voterAnswer}
+           otherAnswer={answer}
+           otherLabel={shortName} />
++        <!-- spike -->
+         {#if answer?.info && customData?.allowOpen !== false}
+           <QuestionOpenAnswer content={answer.info} class="mt-md" data-testid="entity-opinion-open-answer" />
+         {/if}
+       {/if}
++      {#if appType.current === 'voter' && editing !== id}
++        <button type="button" class="btn btn-ghost min-h-touch text-primary justify-self-center" data-testid="opinion-edit" onclick={() => (editing = id)}>{voterAnswer == null ? 'Answer this' : 'Change your answer'}</button>
++      {/if}
+     </div>
+   {/each}
+ </div>
+diff --git a/apps/frontend/src/lib/dynamic-components/entityList/EntityList.svelte b/apps/frontend/src/lib/dynamic-components/entityList/EntityList.svelte
+index 8c6ca33d1..28356574a 100644
+--- a/apps/frontend/src/lib/dynamic-components/entityList/EntityList.svelte
++++ b/apps/frontend/src/lib/dynamic-components/entityList/EntityList.svelte
+@@ -31,6 +31,9 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
+ 
+ <script lang="ts">
+   import { onDestroy } from 'svelte';
++  import { flipInView } from '#lib/spike/voterCompare/flipInView.ts';
++  import SaveButton from '#lib/spike/voterCompare/SaveButton.svelte';
++  import { unwrapEntity } from '#lib/utils/entities.ts';
+   import { Button } from '#lib/components/button/index.ts';
+   import { getComponentContext } from '#lib/contexts/component/index.ts';
+   import { EntityCard } from '#lib/dynamic-components/entityCard/index.ts';
+@@ -49,27 +52,21 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
+ 
+   const { t } = getComponentContext();
+ 
+-  let pages: Array<EntityListProps['cards']> = $state([]);
+   let currentPage: number = $state(0);
+-  const PAGE_CLASS = 'vaa-entity-list-page';
+   let div: HTMLDivElement;
+   let scrollTimeout: NodeJS.Timeout;
+ 
+-  $effect(() => {
+-    const newPages: Array<EntityListProps['cards']> = [];
+-    let start = 0;
+-    while (start < cards.length) {
+-      let end = start + itemsPerPage;
+-      if (cards.length - end <= Math.ceil(itemsPerPage * itemsTolerance)) end = cards.length;
+-      newPages.push(cards.slice(start, end));
+-      start = end;
+-    }
+-    pages = newPages;
+-    currentPage = 0;
++  const keyOf = (card: EntityListProps['cards'][number]) => {
++    const { nomination, entity } = unwrapEntity(card.entity);
++    return nomination?.id ?? entity.id;
++  };
++  const shownCount = $derived.by(() => {
++    const end = (currentPage + 1) * itemsPerPage;
++    return cards.length - end <= Math.ceil(itemsPerPage * itemsTolerance) ? cards.length : end;
+   });
+-
++  const shown = $derived(cards.slice(0, shownCount));
+   $effect(() => {
+-    itemsShown = pages.slice(0, currentPage + 1).reduce((acc, page) => acc + page.length, 0);
++    itemsShown = shown.length;
+   });
+ 
+   onDestroy(() => {
+@@ -84,7 +81,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
+   function scrollToCard(index: number) {
+     if (scrollTimeout) clearTimeout(scrollTimeout);
+     scrollTimeout = setTimeout(() => {
+-      const target = div?.querySelectorAll(`.${PAGE_CLASS}`)?.[index];
++      const target = div?.children[index * itemsPerPage];
+       if (target instanceof HTMLElement) {
+         target.scrollIntoView({ behavior: 'smooth' });
+         target.focus();
+@@ -95,24 +92,13 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
+ 
+ <!-- bind: keep — div is plain let HTMLDivElement; single ref read in scrollToCard (event handler via setTimeout) -->
+ <div bind:this={div} data-testid="entity-list" {...concatClass(restProps, 'flex flex-col gap-md')}>
+-  {#each pages as items, i}
+-    {#if i <= currentPage + 1}
+-      <div class="{PAGE_CLASS} gap-md flex flex-col" id="div-{i}">
+-        {#if i <= currentPage}
+-          {#each items as item}
+-            <EntityCard {...item} />
+-          {/each}
+-        {/if}
+-        {#if i > 0}
+-          <Button
+-            onclick={() => showPage(i)}
+-            class="mt-lg self-center {i <= currentPage ? '!sr-only' : ''}"
+-            disabled={i <= currentPage}
+-            variant="main"
+-            data-testid="entity-list-show-more"
+-            text={t('entityList.showMore')} />
+-        {/if}
+-      </div>
+-    {/if}
++  {#each shown as item (keyOf(item))}
++    <div class="relative" data-key={keyOf(item)} style="content-visibility: auto; contain-intrinsic-size: auto 214px" animate:flipInView>
++      <EntityCard {...item} />
++      <SaveButton entity={item.entity} class="absolute end-0 top-[4.1rem]" />
++    </div>
+   {/each}
++  {#if shownCount < cards.length}
++    <Button onclick={() => showPage(currentPage + 1)} class="mt-lg self-center" variant="main" data-testid="entity-list-show-more" text={t('entityList.showMore')} />
++  {/if}
+ </div>
+diff --git a/apps/frontend/src/lib/spike/voterCompare/CompactQuestion.svelte b/apps/frontend/src/lib/spike/voterCompare/CompactQuestion.svelte
+new file mode 100644
+index 000000000..5a948f1aa
+--- /dev/null
++++ b/apps/frontend/src/lib/spike/voterCompare/CompactQuestion.svelte
+@@ -0,0 +1,133 @@
++<!--@component
++Spike 046/047. One opinion question in as little space as its answers need: a row of buttons for the types that fit on one, the full input behind a disclosure for the rest. `others` puts entities on the choices they picked.
++-->
++<script lang="ts">
++  import { Avatar } from '#lib/components/avatar/index.ts';
++  import { OpinionQuestionInput, QuestionWeightInput } from '#lib/components/questions/index.ts';
++  import { getVoterContext } from '#lib/contexts/voter/index.ts';
++  import { answerId, answerText, compactChoices } from './compactChoices';
++  import { spike } from './spikeState.svelte';
++  import type { AnyEntityVariant, AnyQuestionVariant } from '@openvaa/data';
++
++  let {
++    question,
++    others = [],
++    showWeights = true,
++    showPin = false,
++    heading = 'h4',
++    hideText = false
++  }: {
++    question: AnyQuestionVariant;
++    others?: Array<AnyEntityVariant>;
++    showWeights?: boolean;
++    showPin?: boolean;
++    heading?: 'h3' | 'h4';
++    /** The surrounding view already shows the question; keep its text for screen readers only. */
++    hideText?: boolean;
++  } = $props();
++
++  const voterCtx = getVoterContext();
++  const { t, answers, questionWeights } = voterCtx;
++  const uid = $props.id();
++  let expanded = $state(false);
++
++  const choices = $derived(compactChoices(question, t as never));
++  const long = $derived(!!choices && (choices.length > 5 || choices.some((c) => c.label.length > 34)));
++  const voterAnswer = $derived(answers.answers[question.id]);
++  const voterChoice = $derived(answerId(question, voterAnswer));
++  const silent = $derived(others.filter((e) => answerText(question, e.getAnswer(question), t as never) === undefined));
++
++  /** The choice is painted first and the results follow in the next frame, so a slow phone answers the touch at once. */
++  function pick(value: unknown) {
++    requestAnimationFrame(() => setTimeout(() => answers.setAnswer(question.id, value as never)));
++  }
++  function clear() {
++    answers.deleteAnswer(question.id);
++    questionWeights.resetWeight(question.id);
++  }
++</script>
++
++{#snippet marks(id: string)}
++  {@const here = others.filter((e) => answerId(question, e.getAnswer(question)) === id)}
++  {#if here.length}
++    <span class="flex flex-wrap justify-center" style="gap: 2px" aria-hidden="true">
++      {#each here as e (e.id)}<Avatar entity={e} size="sm" />{/each}
++    </span>
++    <span class="sr-only">, {here.map((e) => e.name).join(', ')}</span>
++  {/if}
++{/snippet}
++
++<section class="gap-sm flex flex-col" aria-labelledby="{uid}-text" data-testid="compact-question" data-answered={!!voterAnswer}>
++  <div class={hideText ? 'sr-only' : 'gap-sm flex items-start'}>
++    <svelte:element this={heading} id="{uid}-text" class="text-md grow font-bold">{question.text}</svelte:element>
++    {#if showPin}
++      <button
++        type="button"
++        class="btn btn-ghost btn-sm min-h-touch"
++        aria-pressed={spike.isPinned(question.id)}
++        aria-label="Keep first: {question.text}"
++        data-testid="compact-pin"
++        onclick={() => spike.togglePinned(question.id)}>
++        <svg viewBox="0 0 24 24" width="20" height="20" class="fill-current" aria-hidden="true"
++          ><path
++            d={spike.isPinned(question.id)
++              ? 'M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5a3 3 0 0 1-3 3v2h5.97v7l1 1 1-1v-7H19v-2a3 3 0 0 1-3-3z'
++              : 'M14 4v5c0 1.12.37 2.16 1 3H9c.65-.86 1-1.9 1-3V4h4m3-2H7a1 1 0 0 0 0 2h1v5a3 3 0 0 1-3 3v2h5.97v7l1 1 1-1v-7H19v-2a3 3 0 0 1-3-3V4h1a1 1 0 0 0 0-2z'} /></svg>
++      </button>
++    {/if}
++  </div>
++
++  {#if choices && !long}
++    <div role="radiogroup" aria-labelledby="{uid}-text" class="grid gap-[2px]" style="grid-template-columns: repeat({choices.length}, minmax(0, 1fr))">
++      {#each choices as c, i (c.id)}
++        <label
++          class="min-h-touch px-xs py-xs bg-base-200 hover:bg-base-300 has-[:checked]:bg-primary has-[:checked]:text-primary-content has-[:focus-visible]:outline-base-content flex cursor-pointer flex-col items-center justify-center text-center text-xs leading-tight has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 {i === 0 ? 'rounded-s-lg' : ''} {i === choices.length - 1 ? 'rounded-e-lg' : ''}"
++          data-testid="compact-choice">
++          <input type="radio" class="sr-only" name="{uid}-choice" checked={voterChoice === c.id} onchange={() => pick(c.value)} />
++          <span class="wrap-anywhere">{c.label}</span>
++        </label>
++      {/each}
++      {#if others.length}
++        {#each choices as c (c.id)}
++          <div class="flex min-h-24 justify-center">{@render marks(c.id)}</div>
++        {/each}
++      {/if}
++    </div>
++  {:else}
++    <div class="gap-sm flex flex-wrap items-center">
++      <p class="text-md m-0 grow">
++        <span class="text-secondary">You:</span>
++        {answerText(question, voterAnswer, t as never) ?? '—'}
++      </p>
++      <button type="button" class="btn btn-ghost btn-sm min-h-touch text-primary" aria-expanded={expanded} data-testid="compact-expand" onclick={() => (expanded = !expanded)}>
++        {expanded ? 'Close' : voterAnswer ? 'Change' : 'Answer'}
++      </button>
++    </div>
++    {#if expanded}
++      <OpinionQuestionInput {question} answer={voterAnswer} onChange={({ value }) => (value == null || (Array.isArray(value) && !value.length) ? clear() : pick(value))} />
++    {/if}
++    {#each others as e (e.id)}
++      {@const text = answerText(question, e.getAnswer(question), t as never)}
++      {#if text}
++        <p class="text-md gap-sm m-0 flex items-center"><Avatar entity={e} size="sm" /><span><span class="text-secondary">{e.shortName}:</span> {text}</span></p>
++      {/if}
++    {/each}
++  {/if}
++
++  {#if silent.length && silent.length < others.length + 1}
++    <p class="text-secondary m-0 text-xs">No answer: {silent.map((e) => e.name).join(', ')}</p>
++  {/if}
++
++  {#if voterAnswer && showWeights}
++    <div class="gap-md flex items-center justify-between">
++      {#if questionWeights.enabled}
++        <QuestionWeightInput
++          class="!w-auto !flex-row"
++          options={questionWeights.options}
++          selected={questionWeights.getWeight(question.id)}
++          onChange={(w) => questionWeights.setWeight(question.id, w)} />
++      {:else}<span></span>{/if}
++      <button type="button" class="btn btn-ghost btn-sm min-h-touch text-secondary" data-testid="compact-clear" onclick={clear}>Remove answer</button>
++    </div>
++  {/if}
++</section>
+diff --git a/apps/frontend/src/lib/spike/voterCompare/Compare.svelte b/apps/frontend/src/lib/spike/voterCompare/Compare.svelte
+new file mode 100644
+index 000000000..91ebd5e76
+--- /dev/null
++++ b/apps/frontend/src/lib/spike/voterCompare/Compare.svelte
+@@ -0,0 +1,148 @@
++<!--@component
++Spike 047. Compares the saved nominations, question by question. `layout="scale"` puts each one on the choice it picked, on the same compact row the quick edit uses; `layout="table"` gives each one a column.
++-->
++<script lang="ts">
++  import { flip } from 'svelte/animate';
++  import { Avatar } from '#lib/components/avatar/index.ts';
++  import { getVoterContext } from '#lib/contexts/voter/index.ts';
++  import { unwrapEntity } from '#lib/utils/entities.ts';
++  import { prefersReducedMotion } from '#lib/utils/motion.ts';
++  import { findNomination } from '#lib/utils/matches.ts';
++  import CompactQuestion from './CompactQuestion.svelte';
++  import { portal } from './portal';
++  import { answerDistance, answerText } from './compactChoices';
++  import { spike } from './spikeState.svelte';
++  import type { AnyEntityVariant, AnyQuestionVariant } from '@openvaa/data';
++
++  let { onClose }: { onClose: () => void } = $props();
++  const voterCtx = getVoterContext();
++  const { answers, questionWeights, t } = voterCtx;
++
++  type Sort = 'differences' | 'you' | 'agree' | 'order';
++  const SORTS: Record<Sort, string> = {
++    differences: 'Where they differ most',
++    you: 'Where they differ from you',
++    agree: 'What all agree on',
++    order: 'Question order'
++  };
++  let sort = $state<Sort>('differences');
++  let layout = $state<'scale' | 'table'>('scale');
++  let off = $state<Array<string>>([]);
++  let copied = $state(false);
++
++  const items = $derived(
++    spike.saved.flatMap((s) => {
++      const found = findNomination({ matches: voterCtx.matches, entityType: s.entityType, nominationId: s.nominationId });
++      return found ? [unwrapEntity(found.match)] : [];
++    })
++  );
++  const active = $derived(items.filter((i) => !off.includes(i.entity.id)).map((i) => i.entity));
++
++  const mean = (xs: Array<number | undefined>) => {
++    const d = xs.filter((x) => x !== undefined);
++    return d.length ? d.reduce((a, b) => a + b, 0) / d.length : undefined;
++  };
++  function between(q: AnyQuestionVariant, es: Array<AnyEntityVariant>) {
++    const pairs = es.flatMap((a, i) => es.slice(i + 1).map((b) => answerDistance(q, a.getAnswer(q), b.getAnswer(q))));
++    return mean(pairs);
++  }
++  function fromVoter(q: AnyQuestionVariant, es: Array<AnyEntityVariant>) {
++    return mean(es.map((e) => answerDistance(q, answers.answers[q.id], e.getAnswer(q))));
++  }
++  const rows = $derived.by(() => {
++    const scored = voterCtx.opinionQuestions.map((q, i) => {
++      const all = [between(q, active), fromVoter(q, active)];
++      const key = sort === 'differences' ? all[0] : sort === 'you' ? all[1] === undefined ? undefined : all[1] * questionWeights.getWeight(q.id) : sort === 'agree' ? (all[0] === undefined ? undefined : -all[0]) : -i;
++      return { q, i, key: key ?? -Infinity, pinned: spike.isPinned(q.id) };
++    });
++    return scored.toSorted((a, b) => Number(b.pinned) - Number(a.pinned) || b.key - a.key || a.i - b.i);
++  });
++
++  const asText = $derived(
++    items
++      .map(({ entity, nomination }) =>
++        [
++          nomination?.electionSymbol,
++          entity.name,
++          nomination?.parentNomination ? `(${nomination.parentNomination.entity.name})` : undefined,
++          '-',
++          `${nomination?.election.name}, ${nomination?.constituency.name}`
++        ]
++          .filter(Boolean)
++          .join(' ')
++      )
++      .join('\n')
++  );
++  async function copy() {
++    await navigator.clipboard.writeText(asText);
++    copied = true;
++  }
++  const chip = 'btn btn-sm min-h-touch';
++</script>
++
++<div {@attach portal} class="bg-base-100 fixed inset-0 z-20 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Compare" data-testid="compare">
++  <div class="px-md py-md gap-md mx-auto flex max-w-screen-lg flex-col">
++    <header class="flex items-center justify-between">
++      <h2>Saved ({items.length})</h2>
++      <button type="button" class="btn btn-ghost min-h-touch" onclick={onClose} data-testid="compare-close">Close</button>
++    </header>
++    <div class="gap-sm flex flex-wrap" role="group" aria-label="Who to compare">
++      {#each items as { entity, match } (entity.id)}
++        {@const on = !off.includes(entity.id)}
++        <button type="button" class="{chip} {on ? 'btn-primary' : 'btn-ghost border-base-300 border'} gap-sm" aria-pressed={on} onclick={() => (off = on ? [...off, entity.id] : off.filter((x) => x !== entity.id))}>
++          <Avatar entity={entity} size="sm" aria-hidden="true" />{entity.shortName}{#if match}&nbsp;{match.score} %{/if}
++        </button>
++      {/each}
++    </div>
++    <div class="gap-sm flex flex-wrap items-center">
++      <button type="button" class="{chip} btn-ghost text-primary" onclick={copy} data-testid="copy">{copied ? 'Copied' : 'Copy the list'}</button>
++      <a class="{chip} btn-ghost text-primary" href="mailto:?subject={encodeURIComponent('My saved candidates')}&body={encodeURIComponent(asText)}">Send by e-mail</a>
++    </div>
++    <div class="gap-sm flex flex-wrap items-center">
++      <label class="gap-sm text-md flex items-center">First
++        <select class="select min-h-touch" bind:value={sort} data-testid="sort">
++          {#each Object.entries(SORTS) as [id, label] (id)}<option value={id}>{label}</option>{/each}
++        </select>
++      </label>
++      <button type="button" class="{chip} btn-ghost text-primary" onclick={() => (layout = layout === 'scale' ? 'table' : 'scale')} data-testid="layout">
++        {layout === 'scale' ? 'Show as a table' : 'Show on scales'}
++      </button>
++    </div>
++    {#if layout === 'scale'}
++      <div class="gap-xl flex flex-col">
++        {#each rows as { q } (q.id)}
++          <div animate:flip={{ duration: prefersReducedMotion() ? 0 : 400 }}>
++            <CompactQuestion question={q} others={active} showPin showWeights={false} heading="h3" />
++          </div>
++        {/each}
++      </div>
++    {:else}
++      <div class="relative overflow-x-auto" role="region" aria-label="Comparison table" tabindex="0">
++        <table class="text-sm" style="border-collapse: separate; border-spacing: 0; min-width: {(active.length + 1) * 6.5}rem; width: 100%; table-layout: fixed">
++          <thead class="bg-base-100 sticky top-0">
++            <tr>
++              <th scope="col" class="p-xs text-start align-bottom">You</th>
++              {#each active as e (e.id)}<th scope="col" class="p-xs text-start align-bottom"><Avatar entity={e} size="sm" /><span class="block font-bold">{e.shortName}</span></th>{/each}
++            </tr>
++          </thead>
++          {#each rows as { q, pinned } (q.id)}
++            <tbody>
++              <tr><th colspan={active.length + 1} scope="colgroup" class="pt-md px-xs text-start font-bold">
++                <span class="sticky start-0 inline-block max-w-[calc(100vw-2rem)]">{pinned ? '📌 ' : ''}{q.text}</span></th></tr>
++              <tr>
++                {#each [undefined, ...active] as e (e?.id ?? 'you')}
++                  {@const a = e ? e.getAnswer(q) : answers.answers[q.id]}
++                  {@const d = e ? answerDistance(q, answers.answers[q.id], a) : undefined}
++                  <td class="p-xs bg-base-200 border-base-100 border-2 align-top" style={d === undefined ? '' : `border-inline-start-color: var(${d <= 0.25 ? '--color-success' : d >= 0.75 ? '--color-error' : '--color-warning'})`}>
++                    {answerText(q, a, t as never) ?? '—'}
++                    {#if d !== undefined}<span class="sr-only">, {d <= 0.25 ? 'close to you' : d >= 0.75 ? 'far from you' : 'somewhat apart'}</span>{/if}
++                  </td>
++                {/each}
++              </tr>
++            </tbody>
++          {/each}
++        </table>
++      </div>
++    {/if}
++  </div>
++</div>
+diff --git a/apps/frontend/src/lib/spike/voterCompare/QuickEdit.svelte b/apps/frontend/src/lib/spike/voterCompare/QuickEdit.svelte
+new file mode 100644
+index 000000000..dc35173a6
+--- /dev/null
++++ b/apps/frontend/src/lib/spike/voterCompare/QuickEdit.svelte
+@@ -0,0 +1,89 @@
++<!--@component
++Spike 046. The voter's answers beside the results list, editable, with the list following. Non-modal: the list stays usable.
++
++- phone: a sheet at the bottom with one question at a time, so that the list is seen moving above it. `variant="all"` shows every question in a tall sheet with the top three pinned above.
++- desktop: a side panel with every question.
++-->
++<script lang="ts">
++  import { flip } from 'svelte/animate';
++  import { Avatar } from '#lib/components/avatar/index.ts';
++  import { getVoterContext } from '#lib/contexts/voter/index.ts';
++  import { unwrapEntity } from '#lib/utils/entities.ts';
++  import { prefersReducedMotion } from '#lib/utils/motion.ts';
++  import CompactQuestion from './CompactQuestion.svelte';
++  import { portal } from './portal';
++
++  let { variant = 'stepper', top, onClose }: { variant?: 'stepper' | 'all'; top: Array<MaybeWrappedEntityVariant>; onClose: () => void } = $props();
++
++  const voterCtx = getVoterContext();
++  const { answers } = voterCtx;
++
++  const questions = $derived(voterCtx.opinionQuestions);
++  const answered = $derived(questions.filter((q) => answers.answers[q.id]).length);
++  let onlyUnanswered = $state(false);
++  /** The questions in view are fixed when the filter is turned on, so that one does not vanish as it is answered. */
++  let frozen = $state.raw<Array<string>>([]);
++  const shown = $derived(onlyUnanswered ? questions.filter((q) => frozen.includes(q.id)) : questions);
++  let index = $state(0);
++  const current = $derived(shown[Math.min(index, shown.length - 1)]);
++  let width = $state(0);
++  const stepper = $derived(width < 1024 && variant === 'stepper');
++
++  // The list makes room for the side panel instead of lying under it.
++  $effect(() => {
++    if (width < 1024) return;
++    document.body.style.paddingInlineEnd = '26rem';
++    return () => (document.body.style.paddingInlineEnd = '');
++  });
++
++  function toggleUnanswered() {
++    onlyUnanswered = !onlyUnanswered;
++    frozen = questions.filter((q) => !answers.answers[q.id]).map((q) => q.id);
++    index = 0;
++  }
++</script>
++
++<svelte:window bind:innerWidth={width} />
++
++<aside
++  {@attach portal}
++  aria-label="Your answers"
++  data-testid="quick-edit"
++  class="bg-base-100 border-base-300 z-10 fixed inset-x-0 bottom-0 flex flex-col rounded-t-lg border-t shadow-xl lg:inset-x-auto lg:end-0 lg:top-[3.5rem] lg:w-[26rem] lg:rounded-none lg:border-s lg:border-t-0"
++  style={stepper ? '' : width < 1024 ? 'height: 82dvh' : ''}>
++  <header class="px-md pt-sm gap-sm flex items-center">
++    <h3 class="text-md grow font-bold">Your answers <span class="text-secondary font-normal">{answered} of {questions.length}</span></h3>
++    <button type="button" class="btn btn-ghost btn-sm min-h-touch text-primary" aria-pressed={onlyUnanswered} disabled={!onlyUnanswered && answered === questions.length} onclick={toggleUnanswered} data-testid="quick-unanswered">
++      {onlyUnanswered ? 'Show all' : 'Unanswered only'}
++    </button>
++    <button type="button" class="btn btn-ghost btn-sm min-h-touch" onclick={onClose} data-testid="quick-close">Done</button>
++  </header>
++  {#if variant === 'all' && width < 1024}
++    <ol role="list" class="px-md gap-sm m-0 flex list-none border-b pb-8">
++      {#each top.slice(0, 3) as m, i (unwrapEntity(m).nomination?.id ?? unwrapEntity(m).entity.id)}
++        {@const u = unwrapEntity(m)}
++        <li class="gap-xs flex min-w-0 flex-1 items-center text-xs" animate:flip={{ duration: prefersReducedMotion() ? 0 : 400 }}>
++          <b>{i + 1}</b><Avatar entity={m} size="sm" /><span class="truncate">{u.entity.shortName}<br />{u.match ? `${u.match.score} %` : ''}</span>
++        </li>
++      {/each}
++    </ol>
++  {/if}
++  {#if stepper}
++    {#if current}
++      <div class="px-md pb-sm">
++        {#key current.id}<CompactQuestion question={current} />{/key}
++      </div>
++    {/if}
++    <footer class="px-md pb-safelgb flex items-center justify-between">
++      <button type="button" class="btn btn-ghost btn-sm min-h-touch" disabled={index === 0} onclick={() => index--} data-testid="quick-prev">Previous</button>
++      <span class="text-secondary text-sm" aria-live="polite">{Math.min(index, shown.length - 1) + 1} / {shown.length}</span>
++      <button type="button" class="btn btn-ghost btn-sm min-h-touch" disabled={index >= shown.length - 1} onclick={() => index++} data-testid="quick-next">Next</button>
++    </footer>
++  {:else}
++    <div class="gap-lg px-md py-md pb-safelgb flex flex-col overflow-y-auto">
++      {#each shown as question (question.id)}
++        <CompactQuestion {question} />
++      {/each}
++    </div>
++  {/if}
++</aside>
+diff --git a/apps/frontend/src/lib/spike/voterCompare/SaveButton.svelte b/apps/frontend/src/lib/spike/voterCompare/SaveButton.svelte
+new file mode 100644
+index 000000000..ab6e7039e
+--- /dev/null
++++ b/apps/frontend/src/lib/spike/voterCompare/SaveButton.svelte
+@@ -0,0 +1,20 @@
++<script lang="ts">
++  import { unwrapEntity } from '#lib/utils/entities.ts';
++  import { spike } from './spikeState.svelte';
++  let { entity, class: cls = '' }: { entity: MaybeWrappedEntityVariant; class?: string } = $props();
++  const u = $derived(unwrapEntity(entity));
++  const on = $derived(!!u.nomination && spike.isSaved(u.nomination.id));
++</script>
++
++{#if u.nomination}
++  <button
++    type="button"
++    aria-pressed={on}
++    aria-label="Save {u.entity.name}"
++    data-testid="save-toggle"
++    class="btn btn-ghost btn-sm min-h-touch min-w-touch text-primary {cls}"
++    onclick={() => spike.toggleSaved({ nominationId: u.nomination!.id, entityType: u.entity.type, electionId: u.nomination!.election.id })}>
++    <svg viewBox="0 0 24 24" width="24" height="24" class="fill-current" aria-hidden="true"
++      ><path d={on ? 'M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2z' : 'M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2zm0 15-5-2.18L7 18V5h10v13z'} /></svg>
++  </button>
++{/if}
+diff --git a/apps/frontend/src/lib/spike/voterCompare/compactChoices.ts b/apps/frontend/src/lib/spike/voterCompare/compactChoices.ts
+new file mode 100644
+index 000000000..9c6ceecb7
+--- /dev/null
++++ b/apps/frontend/src/lib/spike/voterCompare/compactChoices.ts
+@@ -0,0 +1,68 @@
++import {
++  isBooleanQuestion,
++  isMultipleChoiceCategoricalQuestion,
++  isNumberQuestion,
++  isPreferenceOrderQuestion,
++  isSingleChoiceQuestion
++} from '@openvaa/data';
++import { isMissingValue } from '@openvaa/core';
++import type { Answer } from '@openvaa/core';
++import type { AnyQuestionVariant } from '@openvaa/data';
++
++export type CompactChoice = { id: string; label: string; value: unknown };
++type T = (key: 'common.answer.yes' | 'common.answer.no') => string;
++
++/** The choices of a question that fits on one row of buttons, or `undefined` for a type that needs its own input. */
++export function compactChoices(question: AnyQuestionVariant, t: T): Array<CompactChoice> | undefined {
++  if (isSingleChoiceQuestion(question))
++    return question.choices.map((c) => ({ id: c.id, label: c.label, value: c.id }));
++  if (isBooleanQuestion(question))
++    return [
++      { id: 'no', label: t('common.answer.no'), value: false },
++      { id: 'yes', label: t('common.answer.yes'), value: true }
++    ];
++  return undefined;
++}
++
++export function answerId(question: AnyQuestionVariant, answer: Answer | null | undefined): string | undefined {
++  const value = question.ensureValue(answer?.value);
++  if (isMissingValue(value)) return undefined;
++  if (isBooleanQuestion(question)) return value ? 'yes' : 'no';
++  return typeof value === 'string' ? value : undefined;
++}
++
++/** The answer as text, for any opinion question type. */
++export function answerText(question: AnyQuestionVariant, answer: Answer | null | undefined, t: T): string | undefined {
++  const value = question.ensureValue(answer?.value);
++  if (isMissingValue(value) || value == null) return undefined;
++  if (isBooleanQuestion(question)) return t(value ? 'common.answer.yes' : 'common.answer.no');
++  if (isNumberQuestion(question)) return String(value);
++  if (isSingleChoiceQuestion(question)) return question.getChoice(value as string)?.label;
++  if (isPreferenceOrderQuestion(question))
++    return question.getChoices(value as Array<string>).map((c, i) => `${i + 1}. ${c.label}`).join('  ');
++  if (isMultipleChoiceCategoricalQuestion(question))
++    return question.getChoices(value as Array<string>).map((c) => c.label).join(', ');
++  return undefined;
++}
++
++/** Distance between two answers from 0 to 1, or `undefined` when either is missing. */
++export function answerDistance(
++  question: AnyQuestionVariant,
++  a: Answer | null | undefined,
++  b: Answer | null | undefined
++): number | undefined {
++  const [x, y] = [a, b].map((v) => question.normalizeValue(question.ensureValue(v?.value) as never));
++  const xs = [x].flat();
++  const ys = [y].flat();
++  let sum = 0;
++  let n = 0;
++  xs.forEach((v, i) => {
++    const w = ys[i];
++    if (isMissingValue(v) || isMissingValue(w)) return;
++    sum += Math.abs((v as number) - (w as number));
++    n++;
++  });
++  if (!n) return undefined;
++  const max = question.normalizedDimensions && xs.length > 1 && isSingleChoiceQuestion(question) ? 2 : n;
++  return Math.min(1, sum / max);
++}
+diff --git a/apps/frontend/src/lib/spike/voterCompare/flipInView.ts b/apps/frontend/src/lib/spike/voterCompare/flipInView.ts
+new file mode 100644
+index 000000000..784af11ca
+--- /dev/null
++++ b/apps/frontend/src/lib/spike/voterCompare/flipInView.ts
+@@ -0,0 +1,9 @@
++import { flip } from 'svelte/animate';
++import { prefersReducedMotion } from '#lib/utils/motion.ts';
++
++/** `flip` for the cards that start or end in view; the others take their place at once. */
++export function flipInView(node: Element, rects: { from: DOMRect; to: DOMRect }) {
++  const inView = (r: DOMRect) => r.bottom > 0 && r.top < innerHeight;
++  if (prefersReducedMotion() || !(inView(rects.from) || inView(rects.to))) return { duration: 0 };
++  return flip(node, rects, { duration: 400 });
++}
+diff --git a/apps/frontend/src/lib/spike/voterCompare/portal.ts b/apps/frontend/src/lib/spike/voterCompare/portal.ts
+new file mode 100644
+index 000000000..93dc7fda8
+--- /dev/null
++++ b/apps/frontend/src/lib/spike/voterCompare/portal.ts
+@@ -0,0 +1,5 @@
++/** The results container is a containing block (`content-visibility`), so a fixed panel inside it is not fixed to the window. */
++export const portal = (node: HTMLElement) => {
++  document.body.append(node);
++  return () => node.remove();
++};
+diff --git a/apps/frontend/src/lib/spike/voterCompare/spikeState.svelte.ts b/apps/frontend/src/lib/spike/voterCompare/spikeState.svelte.ts
+new file mode 100644
+index 000000000..7ed0c8af1
+--- /dev/null
++++ b/apps/frontend/src/lib/spike/voterCompare/spikeState.svelte.ts
+@@ -0,0 +1,28 @@
++import { localStorageState } from '#lib/contexts/utils/persistedState.svelte.ts';
++import type { Id } from '@openvaa/core';
++import type { EntityType } from '@openvaa/data';
++
++/** A saved nomination: ids only, so names and answers are always read from the data root. */
++export type SavedItem = { nominationId: Id; entityType: EntityType; electionId: Id };
++
++const saved = localStorageState<ReadonlyArray<SavedItem>>('VoterContext-spikeSaved', []);
++const pinned = localStorageState<ReadonlyArray<Id>>('VoterContext-spikePinned', []);
++
++export const spike = {
++  get saved() {
++    return saved.current;
++  },
++  isSaved: (id: Id) => saved.current.some((s) => s.nominationId === id),
++  toggleSaved: (item: SavedItem) =>
++    saved.set(
++      saved.current.some((s) => s.nominationId === item.nominationId)
++        ? saved.current.filter((s) => s.nominationId !== item.nominationId)
++        : [...saved.current, item]
++    ),
++  get pinned() {
++    return pinned.current;
++  },
++  isPinned: (id: Id) => pinned.current.includes(id),
++  togglePinned: (id: Id) =>
++    pinned.set(pinned.current.includes(id) ? pinned.current.filter((p) => p !== id) : [...pinned.current, id])
++};
+diff --git a/apps/frontend/src/routes/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]/+page.svelte b/apps/frontend/src/routes/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]/+page.svelte
+index c451f7529..abca0faf4 100644
+--- a/apps/frontend/src/routes/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]/+page.svelte
++++ b/apps/frontend/src/routes/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]/+page.svelte
+@@ -29,8 +29,12 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
+ -->
+ 
+ <script lang="ts">
++  import Compare from '#lib/spike/voterCompare/Compare.svelte';
++  import QuickEdit from '#lib/spike/voterCompare/QuickEdit.svelte';
++  import { spike } from '#lib/spike/voterCompare/spikeState.svelte.ts';
+   import { log } from '@openvaa/app-shared';
+   import { isMatch } from '@openvaa/matching';
++  import { onMount } from 'svelte';
+   import { Loading } from '#lib/components/loading/index.ts';
+   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+   import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
+@@ -138,6 +142,13 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
+       reset: false
+     });
+   }
++
++  let quickOpen = $state(false);
++  let compareOpen = $state(false);
++  let quickVariant = $state<'stepper' | 'all'>('stepper');
++  onMount(() => {
++    quickVariant = localStorage.getItem('spikeVariant') === 'all' ? 'all' : 'stepper';
++  });
+ </script>
+ 
+ <!--
+@@ -164,6 +175,10 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
+             </span>
+           {/if}
+         </h3>
++        <div class="mx-10 mb-md gap-sm flex flex-wrap">
++          <button type="button" class="btn btn-primary min-h-touch" data-testid="quick-open" aria-expanded={quickOpen} onclick={() => (quickOpen = !quickOpen)}>Change your answers</button>
++          <button type="button" class="btn btn-ghost min-h-touch" data-testid="compare-open" onclick={() => (compareOpen = true)}>Saved ({spike.saved.length})</button>
++        </div>
+         <EntityListWithControls entities={activeMatches} class="mb-lg mx-10" data-testid="voter-results-list" />
+       {/key}
+     </div>
+@@ -171,3 +186,6 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
+     <Loading />
+   {/if}
+ {/if}
++
++{#if quickOpen}<QuickEdit variant={quickVariant} top={activeMatches ?? []} onClose={() => (quickOpen = false)} />{/if}
++{#if compareOpen}<Compare onClose={() => (compareOpen = false)} />{/if}

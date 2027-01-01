@@ -3,7 +3,7 @@
  *
  * Pure functions of the identity-callback Edge Function, kept out of `index.ts` so they can be tested. This module has NO Deno imports (no Deno.env, no Deno.serve, no URL imports from deno.land) so it can be imported by both the Edge Function and vitest.
  *
- * WHAT IS READ FROM A TOKEN. The match value, the two name parts and the configured personal identifiers, and nothing else. The account stores the provider, the match property and the match value; the names go to the account's user metadata and to a candidate's row. The identifiers -- a personal identity code and a birth date -- are answered apart, by {@link extractIdentifiers}, for the one database call that keeps them in a table no API role reads: they never reach the account's `app_metadata`, which rides in every access token, nor a log line or an answer.
+ * WHAT IS READ FROM A TOKEN. The match value, the two name parts and the configured personal identifiers, and nothing else. The account stores the provider, the match property and the match value; the names go to the account's user metadata and to a candidate's row. The identifiers the provider's `identifierProps` names -- for Idura the birth date, and never the personal identity code -- are answered apart, by {@link extractIdentifiers}, for the one database call that keeps them in a table no API role reads: they never reach the account's `app_metadata`, which rides in every access token, nor a log line or an answer.
  *
  * THE NAMES ARE SMART-CASED. A provider may send a name all in capitals; {@link extractIdentityClaims} answers such a name name-cased, each word upper-case first, and any other name as it was sent (`nameCase.ts`). The match value is never changed.
  */

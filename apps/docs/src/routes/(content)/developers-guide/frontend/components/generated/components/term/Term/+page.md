@@ -12,7 +12,7 @@ Show a definition popup when hovering over a term.
 
 ### Accessibility
 
-The trigger is a focusable `button` (W3C APG tooltip pattern) whose accessible name is the term text; the definition popup uses the `tooltip` role and is linked via `aria-describedby` while shown. The popup stays while the pointer is over it (WCAG 2.1 SC 1.4.13).
+The trigger is a focusable `button` (W3C APG tooltip pattern) whose accessible name is the term text; the definition popup uses the `tooltip` role and is linked via `aria-describedby` while shown. The popup stays while the pointer is over it, and `Escape` hides it without closing a drawer or a modal the term is in (WCAG 2.1 SC 1.4.13).
 
 ### Usage
 

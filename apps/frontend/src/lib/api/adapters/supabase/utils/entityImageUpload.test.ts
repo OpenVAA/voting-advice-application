@@ -166,9 +166,17 @@ describe('uploadEntityFileToSlot', () => {
   });
 
   it.each([
-    ['the database refuses the slot', { data: null, error: { message: 'no' } }],
-    ['the answer is no slot', { data: { path: '' }, error: null }]
-  ])('uploads nothing when %s', async (_case, slot) => {
+    [
+      'the database refuses the slot',
+      { data: null, error: { message: 'no' } },
+      /^Image upload failed: no upload slot$/
+    ],
+    [
+      'the answer is no slot',
+      { data: { path: '' }, error: null },
+      /^The answer of request_upload_slot did not match its schema at: path, maxBytes$/
+    ]
+  ])('uploads nothing when %s', async (_case, slot, message) => {
     const { client, upload } = slotClient(slot);
     await expect(
       uploadEntityFileToSlot({
@@ -178,7 +186,7 @@ describe('uploadEntityFileToSlot', () => {
         field: 'image',
         file: new File(['x'], 'a.png')
       })
-    ).rejects.toThrow(/^Image upload failed: /);
+    ).rejects.toThrow(message);
     expect(upload).not.toHaveBeenCalled();
   });
 });

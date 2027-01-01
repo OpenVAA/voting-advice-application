@@ -48,6 +48,10 @@
         "title": "Tulemused",
         "intro": "Mida tulemustes loetletakse ja mida kaardid näitavad."
       },
+      "voterTools": {
+        "title": "Vastused ja järjehoidjad tulemustes",
+        "intro": "Mida valijad saavad oma tulemustega teha: seal oma vastuseid muuta ja endale olulist märkida."
+      },
       "entityDetails": {
         "title": "Kandidaatide ja erakondade lehed",
         "intro": "Mida ühe kandidaadi, erakonna või valimisliidu leht näitab."
@@ -74,7 +78,7 @@
       },
       "privacy": {
         "title": "Andmekaitse andmed",
-        "intro": "Kes vastutab isikuandmete eest. Privaatsuslehed näitavad neid selle kõrval, mille rakendused tuletavad muudest seadetest."
+        "intro": "Kes vastutab isikuandmete eest. Privaatsuslehed näitavad neid selle kõrval, mille rakendused tuletavad muudest seadetest. Lehed loetlevad lisaks teenused, mis andmeid töötlevad, ja lugeja õigused; kui soovid neid teisiti sõnastada, muuda lehel Tekstid tekste, mille võti algab „privacy.details“."
       }
     },
     "fields": {
@@ -150,7 +154,9 @@
           "electionIdHint": "Valikuta näidatakse vaates olevaid või valija esimesi valimisi.",
           "contents": "Mida eelvaade iga nime juures näitab",
           "initiallyOpen": "Näita eelvaadet alguses avatuna"
-        }
+        },
+        "allowPinning": "Luba valijatel küsimusi kinnitada",
+        "allowPinningHint": "Kinnitatud küsimus püsib iga kandidaadi ja erakonna seisukohtade seas kõige ees."
       },
       "matching": {
         "minimumAnswers": "Tulemusteks vajalik vastuste arv",
@@ -272,6 +278,22 @@
         "expireFromHint": "Kui ühelgi valimisel pole kuupäeva või eemaldamise päev on möödas, eemaldatakse salvestatud vastused 30 päeva pärast valija viimast muudatust.",
         "expireAfterDays": "Eemalda salvestatud vastused pärast (päeva)",
         "expireAfterDaysHint": "Väärtusega 0 säilivad vastused, kuni valija need tühjendab."
+      },
+      "answerEditing": {
+        "inResults": "Luba valijatel tulemuste lehel oma vastuseid muuta",
+        "inResultsHint": "Tulemuste ülaosas olev nupp avab valija vastused ja loend järgib iga muudatust.",
+        "showResultsPreview": "Näita parimaid vasteid vastuste kohal",
+        "showResultsPreviewHint": "Kasutusel, kui valijad saavad tulemuste lehel oma vastuseid muuta.",
+        "inEntityDetails": "Luba valijatel muuta oma vastuseid kandidaadi või erakonna seisukohtade juures",
+        "inEntityDetailsHint": "Valija puudutab vastuse muutmiseks küsimust ja tulemused muutuvad kohe.",
+        "inComparison": "Luba valijatel võrdluses oma vastuseid muuta",
+        "inComparisonHint": "Valijad puudutavad küsimust, et oma vastust muuta. Kasutusel, kui valijad saavad oma järjehoidjaid võrrelda."
+      },
+      "bookmarks": {
+        "enabled": "Luba valijatel kandidaate ja erakondi järjehoidjatesse lisada",
+        "enabledHint": "Järjehoidjad on omaette lehel ja valija saab nimekirja tekstina kaasa võtta.",
+        "comparison": "Luba valijatel oma järjehoidjaid võrrelda",
+        "comparisonHint": "Valijad näevad kõrvuti, mida kaks või enam järjehoidjatesse lisatud kandidaati või erakonda on vastanud. Kasutusel, kui valijad saavad järjehoidjaid lisada."
       }
     },
     "options": {
@@ -421,7 +443,9 @@
       "locked": "Kandidaadid ja erakonnad ei saa enam midagi muuta ning keegi ei saa registreeruda.",
       "registration": "Eemaldatud liiki avatud kutsed ei tööta, kuni see liik on taas lubatud.",
       "analyticsOff": "Rakenduste kasutust, ka lehevaatamisi, enam ei loendata.",
-      "consentFree": "Valijatelt nõusolekut ei küsita: nende tegevust rakenduses loendatakse küsimata."
+      "consentFree": "Valijatelt nõusolekut ei küsita: nende tegevust rakenduses loendatakse küsimata.",
+      "deleteContestantData": "Alates sellest päevast ei saa kandidaadid ja erakonnad enam registreeruda ega neid kutsuda ning nende sisselogimiskontod, kutsed, neile saadetud sõnumid ja tagasiside kustutatakse. Seda ei saa tagasi võtta.",
+      "deleteContestantDataNow": "See päev on juba käes: kustutamine tehakse järgmise öise puhastuse ajal."
     },
     "errors": {
       "number": "Kirjuta täisarv.",

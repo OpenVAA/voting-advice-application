@@ -31,8 +31,11 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { isMatch } from '@openvaa/matching';
+  import { untrack } from 'svelte';
   import { Loading } from '#lib/components/loading/index.ts';
+  import { drawerHost } from '#lib/components/modal/drawerHost/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { RESULTS_LIST_ID } from '#lib/dynamic-components/answerEditor/index.ts';
   import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
   import { EntityListWithControls } from '#lib/dynamic-components/entityList/index.ts';
   import { buildListRoute, narrowEntityPlural, pluralForEntityType } from '#lib/routes/index.ts';
@@ -113,30 +116,44 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   // The drawer renders nothing in this file: the hook hands its payload to the `DrawerHost` mounted once in the voter app's root layout, and `voter-results-drawer` rides on that payload's `testId`.
   openEntityDrawer(() => (drawerVisible ? drawerEntity : undefined), handleDrawerClose);
 
+  /** The entity in a column beside the list. */
+  const besideId = $derived(drawerVisible && drawerEntity && drawerHost.hasRoom ? page.params.id : undefined);
+
   ////////////////////////////////////////////////////////////////////
   // Track events
   ////////////////////////////////////////////////////////////////////
 
-  // Drawer-view tracking — fires on drawer open transitions (covers both matched and unmatched entity pools through the `results_ranked_entity` / `results_browse_entity` event pair).
+  /** What the open drawer shows, whatever its score is. */
+  const viewedKey = $derived(
+    drawerVisible && drawerEntity
+      ? [page.params.entity, page.params.id, page.url.searchParams.get('nominationId')].join('/')
+      : undefined
+  );
+
+  // Fires once for each opening, and not when an answer edited in the drawer changes the score.
   $effect(() => {
-    if (!drawerVisible || !drawerEntity) return;
-    const entityType = page.params.entity as EntityType;
-    if (isMatch(drawerEntity)) {
-      track('results_ranked_entity', { entityType, score: drawerEntity.score });
-    } else {
-      track('results_browse_entity', { entityType });
-    }
+    if (!viewedKey) return;
+    untrack(() => {
+      const entityType = page.params.entity as EntityType;
+      if (isMatch(drawerEntity)) {
+        track('results_ranked_entity', { entityType, score: drawerEntity.score });
+      } else {
+        track('results_browse_entity', { entityType });
+      }
+    });
   });
 
   ////////////////////////////////////////////////////////////////////
   // Handlers
   ////////////////////////////////////////////////////////////////////
 
+  const listRoute = $derived(
+    buildListRoute(activeElectionId, _urlPlural ?? pluralForEntityType(activeEntityType), page)
+  );
+
   function handleDrawerClose(): void {
     // `reset: false` mirrors the entity-card open path (EntityCard's `cardAction` snippet sets `data-sveltekit-reset="false"` on its anchor branch). Without it, SvelteKit's default scroll-on-navigation snaps the list back to the top, which reads as "the page scrolls when the drawer closes".
-    goto(buildListRoute(activeElectionId, _urlPlural ?? pluralForEntityType(activeEntityType), page), {
-      reset: false
-    });
+    goto(listRoute, { reset: false });
   }
 </script>
 
@@ -145,7 +162,10 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
 -->
 {#if activeEntityType}
   {#if activeMatches}
+    <!-- Beside an open entity, another takes its place in the history too, so that Back closes it. While the answers are edited beside the list, no card is followed as it moves. -->
     <div
+      class={drawerHost.columnSide === 'start' ? '[overflow-anchor:none]' : undefined}
+      data-sveltekit-replacestate={besideId ? 'true' : 'false'}
       data-testid={activeEntityType === 'candidate'
         ? 'voter-results-candidate-section'
         : activeEntityType === 'organization'
@@ -164,7 +184,13 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
             </span>
           {/if}
         </h3>
-        <EntityListWithControls entities={activeMatches} class="mb-lg mx-10" data-testid="voter-results-list" />
+        <EntityListWithControls
+          entities={activeMatches}
+          currentId={besideId}
+          currentAction={listRoute}
+          listId={RESULTS_LIST_ID}
+          class="mb-lg mx-10"
+          data-testid="voter-results-list" />
       {/key}
     </div>
   {:else}

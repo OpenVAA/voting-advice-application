@@ -272,3 +272,21 @@ describe('ModalContainer — the initial focus', () => {
     expect(vi.getTimerCount()).toBe(pendingBefore);
   });
 });
+
+describe('ModalContainer — `autofocusId`', () => {
+  it('takes an element that is not in the Tab order', async () => {
+    const children = createRawSnippet(() => ({
+      render: () => '<div><button>First</button><p id="start" tabindex="-1">Start</p></div>'
+    }));
+    const target = document.body.appendChild(document.createElement('div'));
+    const modal = mount(ModalContainer, { target, props: { title: 'The title', autofocusId: 'start', children } });
+    flushSync();
+    teardown.push(() => {
+      unmount(modal);
+      target.remove();
+    });
+    modal.openModal();
+    flushSync();
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('start'));
+  });
+});

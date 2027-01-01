@@ -1,7 +1,7 @@
 {
   "adminApp.programs": {
     "list": {
-      "allowAgain": "Kann net an Ärem Numm handelen, well Dir en ouni d’Umeldung an zwee Schrëtt erlaabt hutt. Wann Dir de Programm nees benotze wëllt, huelt en ewech a verbannt en nei.",
+      "mustAllowAgain": "Kann net an Ärem Numm handelen, well Dir en ouni d’Umeldung an zwee Schrëtt erlaabt hutt. Wann Dir de Programm nees benotze wëllt, huelt en ewech a verbannt en nei.",
       "canChange": "Däerf liesen an änneren: {projects}",
       "canRead": "Däerf liesen: {projects}",
       "empty": "Kee Programm däerf an Ärem Numm handelen.",

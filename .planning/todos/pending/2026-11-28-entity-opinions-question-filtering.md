@@ -41,3 +41,7 @@ On an entity's details, `EntityOpinions` lists all opinion questions flat. With 
 ## Solution
 
 Add a reusable question-list toolbar: text search (like the results name search), category headings/grouping, and a sort by disagreement with the voter. Make it reusable for the voter and contestant question overview pages; keep state in the voter context if it should persist.
+
+## Left after v2.27
+
+Built: category headings and pinned questions first in an entity's opinions, a search in the voter's answer editor, and four sort orders in the comparison, two of them from `@openvaa/matching` (`orderByDistance` is the disagreement with the voter). Not built: a search and a sort in `EntityOpinions` itself, and anything on the contestant's question overview.

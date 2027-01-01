@@ -445,7 +445,6 @@ Return follows it and leads to the entity's home wherever the main button leads 
                     bind:open={() => confirming === nomination.id, (open) => setConfirming(nomination, open)}
                     text={t('contestantApp.nominations.delete')}
                     icon="removeFromList"
-                    iconPos="left"
                     color="warning"
                     disabled={deleting}
                     modalTitle={t('contestantApp.nominations.deletePrompt')}
@@ -458,7 +457,6 @@ Return follows it and leads to the entity's home wherever the main button leads 
                   <Button
                     text={t('contestantApp.nominations.edit')}
                     icon="create"
-                    iconPos="left"
                     href={editHref}
                     data-testid="contestant-nomination-edit" />
                 {/if}
@@ -473,7 +471,6 @@ Return follows it and leads to the entity's home wherever the main button leads 
         class="mt-lg"
         text={t('contestantApp.nominations.add')}
         icon="add"
-        iconPos="left"
         href={getRoute.current('ContestantAppNominationElections')}
         data-testid="contestant-nominations-add" />
     {/if}

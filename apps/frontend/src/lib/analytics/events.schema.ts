@@ -9,7 +9,7 @@
  *
  * `name`, `ago` (the event's age in whole milliseconds when the batch is sent; the relay subtracts it from its own receive time) and `attributes`. Every event but the pageview may also carry `visitId`, which must be a UUIDv7. The pageview never has a `visitId` member, and its route id and locale are those of the batch it travels in.
  */
-import { CONTESTANT_LINK_MAILS, REGISTRATION_MODES, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+import { AI_WRITTEN_LISTS, CONTESTANT_LINK_MAILS, REGISTRATION_MODES, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
 import { CLIENT_ERROR_KINDS } from '#lib/clientErrors/clientErrorReport.ts';
@@ -151,6 +151,15 @@ export const EventSchema = z.discriminatedUnion('name', [
       duration: z.number().int().min(0)
     })
   }),
+  /** An administrator approved or discarded the drafts a language model wrote for one list of a question in one language. It carries no id, language or text. */
+  z.strictObject({
+    name: z.literal('adminAiDrafts_reviewed'),
+    ...COMMON,
+    attributes: z.strictObject({
+      decision: z.enum(['approve', 'discard']),
+      kind: z.enum(AI_WRITTEN_LISTS)
+    })
+  }),
   /** An administrator's save, move, removal or reset on the branding page landed: in which group. */
   z.strictObject({
     name: z.literal('adminBranding_saved'),
@@ -251,6 +260,12 @@ export const EventSchema = z.discriminatedUnion('name', [
       access: z.enum(['read', 'change']).optional()
     })
   }),
+  /** An administrator set up the second factor of their own account, or turned it off. It carries no id of the account or of the factor. */
+  z.strictObject({
+    name: z.literal('adminSecondFactor_changed'),
+    ...COMMON,
+    attributes: z.strictObject({ action: z.enum(['setUp', 'remove']) })
+  }),
   /** An administrator's save of one group of the project's settings landed. */
   z.strictObject({
     name: z.literal('adminSettings_saved'),
@@ -266,6 +281,7 @@ export const EventSchema = z.discriminatedUnion('name', [
         'answer-saving',
         'matching',
         'results',
+        'voter-tools',
         'entity-details',
         'pages',
         'header',
@@ -304,6 +320,39 @@ export const EventSchema = z.discriminatedUnion('name', [
     ...COMMON,
     attributes: z.strictObject({ questionId: IdSchema })
   }),
+  /** The voter pinned a question to the top of the opinions, or unpinned it. */
+  z.strictObject({
+    name: z.literal('question_pin'),
+    ...COMMON,
+    attributes: z.strictObject({ questionId: IdSchema, pinned: z.boolean() })
+  }),
+  /** The voter bookmarked an entity, or removed its bookmark. It does not say which entity. */
+  z.strictObject({
+    name: z.literal('entity_bookmark'),
+    ...COMMON,
+    attributes: z.strictObject({ entityType: EntityTypeSchema, bookmarked: z.boolean() })
+  }),
+  /** The voter took their list of bookmarks along: by which means, and of how many entities. It names none of them, and no address, app or recipient. A copy that failed is not reported. */
+  z.strictObject({
+    name: z.literal('bookmarks_export'),
+    ...COMMON,
+    attributes: z.strictObject({
+      method: z.enum(['copy', 'email']),
+      numBookmarks: z.number().int().positive()
+    })
+  }),
+  /** The voter removed bookmarks other than by the bookmark button of an entity, or cleared them with their answers. It says how many, and names none of them. */
+  z.strictObject({
+    name: z.literal('bookmarks_clear'),
+    ...COMMON,
+    attributes: z.strictObject({ numBookmarks: z.number().int().positive() })
+  }),
+  /** A dialog told a returning voter that their earlier answers are in use, and they went to the results or the questions, or chose to clear the answers. */
+  z.strictObject({
+    name: z.literal('returningVoter_chosen'),
+    ...COMMON,
+    attributes: z.strictObject({ choice: z.enum(['results', 'questions', 'clear']) })
+  }),
   /** The voter was asked where to keep their answers, on the page before the questions or in the popup. */
   z.strictObject({
     name: z.literal('answerSaving_shown'),
@@ -319,6 +368,8 @@ export const EventSchema = z.discriminatedUnion('name', [
       from: z.enum(['beforeQuestions', 'popup', 'menu'])
     })
   }),
+  /** A contestant deleted their own account on the settings page. It carries nothing of the account. */
+  z.strictObject({ name: z.literal('contestantAccount_deleted'), ...COMMON, attributes: NO_ATTRIBUTES }),
   /** A contestant's answer stored, on the questions list or on the question's own page. It carries no answer value. */
   z.strictObject({
     name: z.literal('contestantAnswer_saved'),
@@ -413,6 +464,16 @@ export const EventSchema = z.discriminatedUnion('name', [
     name: z.literal('registration_modeChosen'),
     ...COMMON,
     attributes: z.strictObject({ mode: RegistrationModeSchema })
+  }),
+  /** The voter opened their answers for editing on the results page. */
+  z.strictObject({
+    name: z.literal('answerEditor_open'),
+    ...COMMON,
+    attributes: z.strictObject({
+      electionId: IdSchema,
+      entityType: EntityTypeSchema,
+      numAnswers: NumAnswersSchema
+    })
   }),
   /** The voter opened the results preview on the question pages, by hand or by itself once enough questions were answered. */
   z.strictObject({
@@ -519,14 +580,16 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id. Nor is the administrator's branding change (`adminBranding_saved`), which carries a group and an action and no colour, font, file, address or text. Nor are the administrator's other events: a row, settings or text edit (`adminRow_saved`, `adminSettings_saved`, `adminTexts_saved`) carries the collection, settings group or kind of action; the setup of a project (`adminProject_setUp`) a count of elections and how the constituencies are arranged; the answer to a program (`adminProgram_answered`) which answer it was and whether the program may change content; an export or import (`adminRows_exported`, `adminRows_imported`) what the file holds and its format or two counts; and the work with contestants (`adminContestants_codesCreated`, `adminContestants_linkMade`, `adminMailing_started`, `adminOfficialList_saved`) an entity type, a kind or a count. None carries an id, name, address, code, link, value or wording. Nor is `share`, which says how the front page's link was shared, never a result page's, and carries no address, app or recipient. Nor is the support form's `support_error`, which says only why a request could not be filed and carries no category, text, address or reference.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them or that they pinned it, which type of entity they bookmarked, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the changes a person makes to their own account (`adminSecondFactor_changed`, `contestantAccount_deleted`), which say that a second factor was set up or turned off or that an account was deleted, and carry no id of the account or of the factor. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id. Nor is the administrator's branding change (`adminBranding_saved`), which carries a group and an action and no colour, font, file, address or text. Nor is the review of a language model's drafts (`adminAiDrafts_reviewed`), which carries the decision and the kind of text and no question, language or wording. Nor are the administrator's other events: a row, settings or text edit (`adminRow_saved`, `adminSettings_saved`, `adminTexts_saved`) carries the collection, settings group or kind of action; the setup of a project (`adminProject_setUp`) a count of elections and how the constituencies are arranged; the answer to a program (`adminProgram_answered`) which answer it was and whether the program may change content; an export or import (`adminRows_exported`, `adminRows_imported`) what the file holds and its format or two counts; and the work with contestants (`adminContestants_codesCreated`, `adminContestants_linkMade`, `adminMailing_started`, `adminOfficialList_saved`) an entity type, a kind or a count. None carries an id, name, address, code, link, value or wording. Nor is `share`, which says how the front page's link was shared, never a result page's, and carries no address, app or recipient. Nor is `bookmarks_export`, which says by which means a list of bookmarks was taken along and how long it is, and nothing of what is on it. Nor is `bookmarks_clear`, which says how many bookmarks were removed at once, and no entity or type. Nor is `returningVoter_chosen`, which says where a returning voter went from the dialog about their earlier answers. Nor is the support form's `support_error`, which says only why a request could not be filed and carries no category, text, address or reference.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',
   'answer_delete',
   'answer_setWeight',
   'answer_resetWeight',
+  'question_pin',
   'question_skip',
+  'entity_bookmark',
   'results_ranked_entity',
   'results_browse_entity',
   'resultsPreview_entity',

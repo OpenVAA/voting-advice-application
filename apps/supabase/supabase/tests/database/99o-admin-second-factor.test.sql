@@ -12,7 +12,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (18);
+  plan (21);
 
 SELECT
   create_test_data ();
@@ -57,7 +57,7 @@ SELECT
 SELECT
   is (
     get_caller_second_factor (),
-    '{"enrolled": false, "owed": true}'::jsonb,
+    '{"enrolled": false, "owed": true, "required": true}'::jsonb,
     'a global admin with one factor and no factor enrolled owes one'
   );
 
@@ -106,7 +106,7 @@ SELECT
 SELECT
   is (
     get_caller_second_factor (),
-    '{"enrolled": false, "owed": false}'::jsonb,
+    '{"enrolled": false, "owed": false, "required": false}'::jsonb,
     'and owes no factor'
   );
 
@@ -189,7 +189,7 @@ SELECT
 SELECT
   is (
     get_caller_second_factor (),
-    '{"enrolled": true, "owed": true}'::jsonb,
+    '{"enrolled": true, "owed": true, "required": false}'::jsonb,
     'and is told so'
   );
 
@@ -209,7 +209,7 @@ SELECT
 SELECT
   is (
     get_caller_second_factor (),
-    '{"enrolled": true, "owed": false}'::jsonb,
+    '{"enrolled": true, "owed": false, "required": false}'::jsonb,
     'and then owes nothing'
   );
 
@@ -242,6 +242,24 @@ SELECT
   );
 
 SELECT
+  is (
+    get_caller_second_factor (),
+    '{"enrolled": false, "owed": true, "required": true}'::jsonb,
+    'and is told that the deployment requires a factor of them'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      'SELECT public.set_admin_contact_opt_in(%L, true)',
+      test_id ('project_b')
+    ),
+    '42501',
+    NULL,
+    'and does not change whether the project''s support requests are mailed to them'
+  );
+
+SELECT
   test_set_aal ('aal2');
 
 SELECT
@@ -252,6 +270,15 @@ SELECT
       'project.edit_structure'
     ),
     'and with two factors administers the project'
+  );
+
+SELECT
+  lives_ok (
+    format(
+      'SELECT public.set_admin_contact_opt_in(%L, true)',
+      test_id ('project_b')
+    ),
+    'and changes whether its support requests are mailed to them'
   );
 
 -- A contestant keeps one factor

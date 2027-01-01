@@ -1,4 +1,5 @@
 import { ENTITY_TYPE } from '@openvaa/data';
+import { isMatch } from '@openvaa/matching';
 import { oneNominationPerEntity, unwrapEntity } from './entities';
 import { compareMaybeWrappedEntities } from './sorting';
 import type { Id } from '@openvaa/core';
@@ -11,6 +12,42 @@ import type {
 } from '@openvaa/data';
 import type { Match } from '@openvaa/matching';
 import type { MatchTree } from '#lib/contexts/voter/matchState.svelte.ts';
+
+/**
+ * The best matches of a list, best first.
+ * @param matches - The ranked entities. Those without a match are left out.
+ * @param numResults - The greatest number of matches to return.
+ * @param locale - The locale whose collation breaks ties between equal matches.
+ */
+export function topMatches(
+  matches: Array<MaybeWrappedEntityVariant>,
+  numResults: number,
+  locale: string
+): Array<MaybeWrappedEntityVariant> {
+  const ranked = matches.filter((m) => isMatch(m));
+  if (!ranked.length) return [];
+  const scores = ranked.map(scoreOf).toSorted((a, b) => b - a);
+  const cutoff = scores[Math.min(numResults, scores.length) - 1];
+  return ranked
+    .filter((m) => scoreOf(m) >= cutoff)
+    .toSorted(compareMaybeWrappedEntities(locale))
+    .slice(0, numResults);
+}
+
+function scoreOf(match: MaybeWrappedEntityVariant): number {
+  return unwrapEntity(match).match!.score;
+}
+
+/**
+ * The entity with its present match, or as given when the match tree does not hold its nomination.
+ * @param matches - The `MatchTree`
+ * @param entity - The entity, possibly with the match it had before.
+ */
+export function currentMatch(matches: MatchTree, entity: MaybeWrappedEntityVariant): MaybeWrappedEntityVariant {
+  const { entity: naked, nomination } = unwrapEntity(entity);
+  if (!nomination) return entity;
+  return findNomination({ matches, entityType: naked.type, nominationId: nomination.id })?.match ?? entity;
+}
 
 /**
  * Find a `Nomination` by its id in the match tree.

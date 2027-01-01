@@ -56,9 +56,12 @@ See `+page.ts` for possible redirects.
   /** The listed elections that can be selected. */
   const selectable = $derived(elections.filter((e) => !disabledIds.includes(e.id)));
 
-  // The elections chosen earlier stay selected, less any unavailable one; with none of them left, every selectable election is.
+  // The elections chosen earlier, or saved with the voter's answers, stay selected, less any that cannot be selected; with none of them left, every selectable election is.
   let selected = $derived.by<Array<Id>>(() => {
-    const chosen = voterCtx.selectedElections.map((e) => e.id).filter((id) => !disabledIds.includes(id));
+    const earlier = voterCtx.selectedElections.length
+      ? voterCtx.selectedElections
+      : (voterCtx.savedSelection?.elections ?? []);
+    const chosen = earlier.map((e) => e.id).filter((id) => selectable.some((e) => e.id === id));
     return chosen.length ? chosen : selectable.map((e) => e.id);
   });
 

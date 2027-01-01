@@ -11,6 +11,7 @@
       "stepApp": "Åbn en godkendelsesapp på din telefon, for eksempel Google Authenticator, Microsoft Authenticator eller 1Password.",
       "stepCode": "Indtast den sekscifrede kode, som appen viser.",
       "stepScan": "Tilføj en konto i appen ved at scanne denne QR-kode.",
+      "throttled": "Der er prøvet for mange koder. Vent et øjeblik, og indtast så den kode, som appen viser.",
       "tryAgain": "Prøv igen",
       "wrongCode": "Koden er forkert eller for gammel. Indtast den kode, som appen viser nu."
     },
@@ -26,7 +27,11 @@
       "on": "Totrinslogin er slået til for din konto.",
       "remove": "Slå totrinslogin fra",
       "removeFailed": "Totrinslogin kunne ikke slås fra. Prøv igen.",
-      "title": "Totrinslogin"
+      "replace": "Sæt en ny godkendelsesapp op",
+      "requiredInfo": "Din konto skal have totrinslogin, så det kan ikke slås fra. Du kan skifte godkendelsesapp: den, du bruger nu, holder op med at virke, og du sætter en ny op med det samme.",
+      "title": "Totrinslogin",
+      "turnedOff": "Totrinslogin er nu slået fra for din konto.",
+      "turnedOn": "Totrinslogin er nu slået til for din konto."
     }
   }
 }

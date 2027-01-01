@@ -276,7 +276,6 @@ The row above an Admin App list: how many rows there are and the search at the e
         href={clearHref}
         data-sveltekit-reset={false}
         text={t('adminApp.common.filters.clear')}
-        class="w-auto"
         data-testid="{testIdPrefix}-filters-clear" />
     </div>
   {/if}

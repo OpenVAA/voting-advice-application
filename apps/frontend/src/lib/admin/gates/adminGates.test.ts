@@ -11,7 +11,7 @@ import type { BasicUserData, SecondFactorState } from '#lib/api/base/dataWriter.
 import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
 
 /** A session that owes no second factor. */
-const NOT_OWED: SecondFactorState = { enrolled: false, owed: false };
+const NOT_OWED: SecondFactorState = { enrolled: false, owed: false, required: false };
 
 /**
  * User-level data of an admin.
@@ -45,12 +45,12 @@ function adminWith(
 }
 
 describe('ADMIN_GATES — the gates of the Admin App, in the order they are asked', () => {
-  it('holds the set-password gate, then the second factor', () => {
+  it('holds the second factor a password waits for, the set-password gate, then the second factor', () => {
     expect(
       ADMIN_GATES.map((gate) => gate.id),
       'The gate list changed. A gate added without its own cases in this file would ship a gate nothing here measures; add the cases with the entry.'
-    ).toEqual(['setPassword', 'secondFactor']);
-    expect(ADMIN_GATES[0]).toBe(SET_PASSWORD_GATE);
+    ).toEqual(['secondFactor', 'setPassword', 'secondFactor']);
+    expect(ADMIN_GATES[1]).toBe(SET_PASSWORD_GATE);
   });
 
   it('is frozen, and a write to it throws', () => {
@@ -58,7 +58,7 @@ describe('ADMIN_GATES — the gates of the Admin App, in the order they are aske
     expect(() => {
       (ADMIN_GATES as Array<unknown>).push({ id: 'other', isNeeded: () => true });
     }, 'Appending to the gate list did not throw.').toThrow();
-    expect(ADMIN_GATES.map((gate) => gate.id)).toEqual(['setPassword', 'secondFactor']);
+    expect(ADMIN_GATES.map((gate) => gate.id)).toEqual(['secondFactor', 'setPassword', 'secondFactor']);
   });
 });
 
@@ -67,10 +67,22 @@ describe('firstNeededGate over ADMIN_GATES', () => {
     expect(firstNeededGate({ user: adminWith(false), secondFactor: NOT_OWED }, ADMIN_GATES)).toBe('setPassword');
   });
 
-  it('asks an admin whose session owes a second factor for it, after the password', () => {
-    const secondFactor = { enrolled: true, owed: true };
-    expect(firstNeededGate({ user: adminWith(true), secondFactor }, ADMIN_GATES)).toBe('secondFactor');
+  it('asks an admin who has no factor yet and owes one for the password, then for the factor', () => {
+    const secondFactor = { enrolled: false, owed: true, required: true };
     expect(firstNeededGate({ user: adminWith(false), secondFactor }, ADMIN_GATES)).toBe('setPassword');
+    expect(firstNeededGate({ user: adminWith(true), secondFactor }, ADMIN_GATES)).toBe('secondFactor');
+  });
+
+  it('asks a passwordless admin whose account has a factor for it before the password', () => {
+    const user = adminWith(false);
+    const secondFactor = { enrolled: true, owed: true, required: true };
+    expect(firstNeededGate({ user, secondFactor }, ADMIN_GATES)).toBe('secondFactor');
+    expect(firstNeededGate({ user, secondFactor: { ...secondFactor, owed: false } }, ADMIN_GATES)).toBe('setPassword');
+  });
+
+  it('asks an admin with a password for a factor the session owes', () => {
+    const secondFactor = { enrolled: true, owed: true, required: true };
+    expect(firstNeededGate({ user: adminWith(true), secondFactor }, ADMIN_GATES)).toBe('secondFactor');
   });
 
   it('asks an admin with a password for nothing', () => {

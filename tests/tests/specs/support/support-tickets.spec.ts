@@ -42,6 +42,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * 2. An admin of the project finds both on the Support page by searching, with their details; a page past the last shows the empty page with a link back to the first. The paging itself is proven by the unit and pgTAP tests.
  * 3. The admin resolves both tickets at once with the versions the page listed, and each resolve leaves an audit row that holds no address.
  * 4. A contestant gets no Support page, and the RPC refuses their session.
+ *    The admin turns the mails of new tickets on and off with the page's switch, opens the voter's ticket by the address such a mail holds, and deletes it.
  * 5. The error page, the admin sign-in screen, both forgot-password screens and the email-sent screen each open the support form; the contestant login screen has no support button and leads to the help page.
  * 6. Sending feedback keeps the page's address.
  * 7. With two admins of the project opted in to the ticket notifications, neither address is in the settings, the form's answer, the HTML of the Voter App's front page, the contestant login, the Help page or the error page, or any `mailto:` link, read signed out and as the reporter, from the server's answer and from the hydrated page. It runs last, so that a failure of it skips nothing after it.
@@ -438,6 +439,36 @@ test('refusal: a user without feedback.read gets no Support page and no ticket',
   );
   expect(answer.status, 'the queue refuses a contestant').toBe(403);
   expect(JSON.stringify(answer.body).includes(references.voter), 'the refusal lists no ticket').toBe(false);
+});
+
+test('admin: the switch for the mails of new tickets is stored, and the address in such a mail opens its ticket, which is then deleted', async ({
+  page
+}) => {
+  await signInToAdminApp(page, admin);
+  const support = createSupportPage(page);
+  const optIn = page.getByTestId(testIds.admin.support.optIn);
+  const status = page.getByTestId(testIds.admin.support.status);
+  await support.open();
+  await expect(optIn).not.toBeChecked();
+  await optIn.click();
+  await expect(status).toContainText(messageOf('adminApp.support', 'optIn.on'));
+  await support.open();
+  await expect(optIn).toBeChecked();
+  await optIn.click();
+  await expect(status).toContainText(messageOf('adminApp.support', 'optIn.off'));
+
+  const { id } = await ticketByReference(service, projectId, references.voter);
+  await support.open(`ticket=${id}`);
+  const details = support.row(references.voter).getByTestId(testIds.admin.support.details);
+  await expect(details).toHaveAttribute('open', '');
+  await expect(details.getByTestId(testIds.admin.support.message)).toContainText(RUN_TAG);
+
+  // Resolved, it is among the tickets that a search of every state lists.
+  await support.select(references.voter);
+  await support.deleteSelected(1);
+  expect((await ticketsByMarker(service, projectId, RUN_TAG)).map((ticket) => ticket.reference)).not.toContain(
+    references.voter
+  );
 });
 
 test('entry points: the error page, the admin sign-in screen, both forgot-password screens and the email-sent screen open the support form, and the contestant login screen leads to the help page', async ({

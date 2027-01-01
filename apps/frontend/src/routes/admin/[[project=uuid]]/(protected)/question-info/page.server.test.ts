@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('#lib/api/adminWriter.ts', () => ({
   createAdminWriter: vi.fn(() => ({
     getEnabledFeatures: mocks.getEnabledFeatures,
-    listQuestionInterchangeRows: async () => ({ type: 'success', categories: [], questions: [], imageCount: 0 })
+    listQuestionAiDrafts: async () => ({ type: 'success', questions: [] })
   }))
 }));
 vi.mock('#lib/server/admin/features/generateQuestionInfo.ts', () => ({ generateQuestionInfo: vi.fn() }));

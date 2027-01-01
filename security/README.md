@@ -7,7 +7,7 @@ The audit of this repository against its security, privacy and AI standards, and
 | `POLICY.md`                                  | The rules for every change, release and deployment, each with its source, its check and its current status                     |
 | `STANDARDS.md`                               | Which standards apply, in which version, and when each is re-checked                                                           |
 | `SYSTEM.md`                                  | What the system is: components, trust boundaries, personal data, AI use                                                        |
-| `FINDINGS.md`                                | Every open finding, with what it is, why it matters and how to fix it                                                          |
+| `FINDINGS.md`                                | Every finding, open or closed, with what it is, why it matters and how to fix it                                               |
 | `KEYS.md`                                    | The keys and secrets of a deployment: purpose, form, store, interval and how each is changed                                   |
 | `RETENTION.md`                               | How long each store of personal data is kept, what removes it, and the periods a deployment sets                               |
 | `LOGGING.md`                                 | What a deployment logs, where and for how long, the security events the server records and what watches them                   |

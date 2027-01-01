@@ -730,7 +730,7 @@ resource "aws_iam_role_policy_attachment" "deploy_scaling" {
   policy_arn = aws_iam_policy.deploy_scaling.arn
 }
 
-# Hardening: what the frontend root's optional inputs managed_rules and relay_rate_limit (the distribution's web ACL), log_bucket (the network's flow logs) and security_event_alarm (a metric filter and its alarm) create. Attached only to a deployment whose entry sets hardening, and each resource is held to the deployment by its name or by its tags.
+# Hardening: what the frontend root's optional inputs managed_rules and relay_rate_limit (the distribution's web ACL), log_bucket (the network's flow logs) and security_event_alarm_threshold (a metric filter and its alarm) create. Attached only to a deployment whose entry sets hardening, and each resource is held to the deployment by its name or by its tags.
 data "aws_iam_policy_document" "deploy_hardening" {
   count = var.hardening ? 1 : 0
 

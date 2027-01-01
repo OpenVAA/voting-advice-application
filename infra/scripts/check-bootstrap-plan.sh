@@ -23,7 +23,7 @@
 #
 #   --plan-json <file>  REQUIRED. The plan document to check.
 #   --new-key <key>     OPTIONAL, repeatable. A deployment key under which this plan may create resources. A key starts with a lower-case letter and holds only lower-case letters, digits and hyphens.
-#   --new-module <name> OPTIONAL, repeatable. An account-wide module of the root, such as audit_logging, in which this plan may create resources. A name starts with a lower-case letter and holds only lower-case letters, digits and underscores.
+#   --new-module <name> OPTIONAL, repeatable. An account-wide module of the root, such as account_logs, in which this plan may create resources. A name starts with a lower-case letter and holds only lower-case letters, digits and underscores.
 #   --pure-move         OPTIONAL. Also refuse every update and every create: the plan may only move addresses.
 #   -h, --help          Print this header and exit 0.
 #

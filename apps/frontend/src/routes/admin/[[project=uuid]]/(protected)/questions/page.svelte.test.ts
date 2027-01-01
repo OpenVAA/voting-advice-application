@@ -405,7 +405,7 @@ describe('the questions list page', () => {
     expect(byTestId(render(), 'admin-questions-drafts')).toBeNull();
     const target = render({
       drafts: [
-        { questionId: 'q1', version: 'v', questionName: 'Q', locale: 'en', kind: 'terms', items: [{ lines: ['Text'] }] }
+        { questionId: 'q1', version: 'v', name: { en: 'Q' }, locale: 'en', kind: 'terms', items: [{ lines: ['Text'] }] }
       ]
     });
     expect(byTestId(target, 'admin-questions-drafts')?.textContent).toContain('Text');

@@ -243,7 +243,7 @@ async function expectQuestionAndAdvance({
     // A bare page-wide `getByTestId('question-choice').count()` then captures the stale/combined set, making `optionIndex(n) = nth(n-1)` resolve to a NON-last option for some questions, which would corrupt the polar-MAX voter profile and flip the results ranking. Anchor to `questionChoices-<id>` (the option `name` QuestionChoices.svelte gives each choice; mirrors voter-journey.fixture) so count()/nth() only ever see THIS question's options.
     const questionId = new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? '';
     // eslint-disable-next-line playwright/no-restricted-locators -- testid+name conjunction not expressible via getByTestId/getByRole
-    const answerOptions = page.locator(`[data-testid="question-choice"][name="questionChoices-${questionId}"]`);
+    const answerOptions = page.locator(`[data-testid="question-choice"][name$="questionChoices-${questionId}"]`);
     await expect(answerOptions.first()).toBeVisible({ timeout: TIMEOUTS.element });
 
     const nOptions = await answerOptions.count();
@@ -299,7 +299,7 @@ async function expectMultiChoiceQuestionAndAdvance({
     await expect(questionHeading).toHaveText(text, { timeout: TIMEOUTS.element });
     const questionId = new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? '';
     // eslint-disable-next-line playwright/no-restricted-locators -- testid+name conjunction not expressible via getByTestId/getByRole
-    const choices = page.locator(`[data-testid="question-choice"][name="questionChoices-${questionId}"]`);
+    const choices = page.locator(`[data-testid="question-choice"][name$="questionChoices-${questionId}"]`);
     await expect(choices.first()).toBeVisible({ timeout: TIMEOUTS.element });
     // Click the first 2 checkboxes → valid in-range selection (min 2 / max 3).
     await choices.nth(0).click();
@@ -340,7 +340,7 @@ async function expectExactOneMultiChoiceQuestionAndAdvance({
     await expect(questionHeading).toHaveText(text, { timeout: TIMEOUTS.element });
     const questionId = new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? '';
     // eslint-disable-next-line playwright/no-restricted-locators -- testid+name conjunction not expressible via getByTestId/getByRole
-    const choices = page.locator(`[data-testid="question-choice"][name="questionChoices-${questionId}"]`);
+    const choices = page.locator(`[data-testid="question-choice"][name$="questionChoices-${questionId}"]`);
     await expect(choices.first()).toBeVisible({ timeout: TIMEOUTS.element });
 
     // ---- helper-text lock ---- The helper paragraph is emitted only for a multi-choice question carrying authored min/max (`{#if mode === 'answer' && multiConstraints}`), and its text is the branch output. Exact string → a raw-key regression fails here.
@@ -895,6 +895,14 @@ test.describe('voter journey', () => {
       // Uncheck QG-Opin-Opt-B for later use
       await toggleCategoryListItem({ page, label: TEXT_RE.optionalOpinionsB, checked: false });
 
+      // The voter's selection is kept over a reload.
+      await page.reload();
+      await expect(categoryCheckboxes).toHaveCount(5, { timeout: TIMEOUTS.slowPage });
+      await expect(
+        categoryCheckboxes.and(page.getByRole('checkbox', { name: TEXT_RE.optionalOpinionsB }))
+      ).not.toBeChecked();
+      await expect(categoryCheckboxes.and(page.getByRole('checkbox', { name: TEXT_RE.baseOpinion }))).toBeChecked();
+
       await questionsStart.click();
     });
 
@@ -1056,7 +1064,7 @@ test.describe('voter journey', () => {
       });
       await expectNumberQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion6Number });
       await expectMultiChoiceQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion7MultiChoice });
-      // Second pass — on a question whose answer was DELETED and is being re-entered, so the helper text is re-asserted against a freshly remounted QuestionChoices (deleteEpoch bump) rather than only the first-paint one.
+      // Second pass — on a question whose answer was DELETED and is being re-entered, so the helper text is re-asserted against a freshly remounted QuestionChoices rather than only the first-paint one.
       await expectExactOneMultiChoiceQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion8MultiChoiceExact });
       // The deleted ranking is answered again from an empty ranking, the bounds gating Next as on the first pass.
       await expectRankingQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion9Ranking });
@@ -1421,8 +1429,8 @@ test.describe('voter journey', () => {
 
       // Number and multi-choice drawer displays. CA-AA-Special answered base-6 number=10 and base-7 multi-choice=['a','b'] (case (a), both answered, per base.ts); the max-walk voter answered number 10 (slider End) and multi-choice a,b (first-2 checkboxes). So:
       //   - multi-choice: voter 2 checked + entity 2 markers (mutual agreement).
-      //   - number: voter 10 === entity 10 → a SINGLE combined dual-marker.
-      // Consumes the entity-details fixture extensions: expectQuestionDisplay checkbox counting + expectNumberQuestionDisplay number dual-marker. HARD (no soft).
+      //   - number: voter 10 === entity 10 → both marked and listed.
+      // Consumes the entity-details fixture extensions: expectQuestionDisplay checkbox counting + expectNumberQuestionDisplay number values. HARD (no soft).
       await entityDetails.expectQuestionDisplay(TEXT_RE.baseOpinion7MultiChoice, {
         voterSelectedCount: 2,
         entitySelectedCount: 2

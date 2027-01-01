@@ -16,7 +16,7 @@
  * - At a desktop width on which the five labelled weights wrap, the tooltip of a weight in the last row covers no other weight: with it shown, a weight in the first row can be clicked.
  * - Five weights with short labels: at every phone width hovering a weight shows its tooltip and the tooltip stays on screen, that of the outermost weight included.
  * - At 320 px neither the question with the weight control nor the entity's opinions with the weight line scrolls sideways or cuts a text, and each weight's tooltip stays on screen. At every phone width no word of the five answer labels is split.
- * - A scale of seven answers is a column at every phone width and a row from 576 px up, on the question and in the entity's opinions, with whole words, the line through the choices and each display label at its choice. In the column the arrow keys check and save the next choice, and axe finds no violation.
+ * - A scale of seven answers is a column at every phone width and a row from a screen 568 px wide up on the question, and a column at every width in the entity's opinions, with whole words, the line through the choices and each display label at its choice. In the column the arrow keys check and save the next choice, and axe finds no violation.
  *
  * Restore: a test that writes the settings puts back, in `finally`, the whole row `beforeAll` read. `beforeAll` writes nothing, so a worker started after a failure reads the same state. Each test has a fresh browser context, so its `localStorage` starts empty.
  *
@@ -74,8 +74,8 @@ const SHORT_LABELLED_WEIGHTS = {
     ]
   }
 };
-/** The narrowest screen on which a scale of seven answers stands in a row. */
-const ROW_WIDTH = 576;
+/** The narrowest screen on which a scale of seven answers stands in a row: the 528 px (33rem) the scale needs, and the page's padding of 20 px at each side. */
+const ROW_WIDTH = 568;
 
 /** Seven answers with the longest words such a scale usually has: the English ones, and the Finnish 'Jokseenkin'. The ids of the first five are those of the dataset's own scale. */
 const SEVEN_CHOICES = [
@@ -624,33 +624,18 @@ test.describe('perm-question-weights: question weights and answering by keyboard
         .getByTestId(testIds.voter.questions.answerChoices);
     }
 
-    /**
-     * Assert that the two display labels, the entity's at the third answer and the voter's at the fifth, stand level with their answers in a column and above them in a row.
-     */
-    async function expectAnswererLabels(display: Locator, direction: 'column' | 'row'): Promise<void> {
-      const labels = display.getByTestId(testIds.voter.questions.answererLabel);
-      await expect(labels).toHaveCount(2);
-      const answers = display.getByTestId(testIds.voter.questions.answerOption);
-      for (const [index, answer] of [answers.nth(2), answers.nth(4)].entries()) {
-        const labelBox = await labels.nth(index).boundingBox();
-        const answerBox = await answer.boundingBox();
-        if (!labelBox || !answerBox) throw new Error('perm-question-weights: a display label or its answer has no box');
-        const [labelCentre, answerCentre] =
-          direction === 'column'
-            ? [labelBox.y + labelBox.height / 2, answerBox.y + answerBox.height / 2]
-            : [labelBox.x + labelBox.width / 2, answerBox.x + answerBox.width / 2];
-        expect(Math.abs(labelCentre - answerCentre), `display label ${index + 1} is at its answer`).toBeLessThanOrEqual(
-          1
-        );
-        const [labelEnd, answerStart] =
-          direction === 'column'
-            ? [labelBox.x + labelBox.width, answerBox.x]
-            : [labelBox.y + labelBox.height, answerBox.y];
-        expect(labelEnd, `display label ${index + 1} is clear of its answer`).toBeLessThanOrEqual(answerStart);
-      }
+    /** Assert that the entity's marker stands level with the third answer, the entity's own. */
+    async function expectEntityMarker(display: Locator): Promise<void> {
+      const marker = display.getByTestId(testIds.voter.entityDetail.entitySelectedAnswer);
+      await expect(marker).toHaveCount(1);
+      const markerBox = await marker.boundingBox();
+      const answerBox = await display.getByTestId(testIds.voter.questions.answerOption).nth(2).boundingBox();
+      if (!markerBox || !answerBox) throw new Error('perm-question-weights: the marker or its answer has no box');
+      const middle = (box: { y: number; height: number }): number => box.y + box.height / 2;
+      expect(Math.abs(middle(markerBox) - middle(answerBox)), 'the marker is at its answer').toBeLessThanOrEqual(1);
     }
 
-    test('seven answers stand in a row from 576 px up, on the question and in the opinions', async ({
+    test(`seven answers stand in a row from ${ROW_WIDTH} px up on the question, and in a column in the opinions`, async ({
       page
     }, testInfo) => {
       const input = page.getByTestId(testIds.voter.questions.answerInput);
@@ -664,12 +649,12 @@ test.describe('perm-question-weights: question weights and answering by keyboard
         await page.setViewportSize({ width: 1280, height: 720 });
       });
       const display = await openSecondOpinion(page);
-      await expectSevenAnswers(page, display, 'row', 'in the opinions at 1280 px');
-      await expectAnswererLabels(display, 'row');
+      await expectSevenAnswers(page, display, 'column', 'in the opinions at 1280 px');
+      await expectEntityMarker(display);
       await attachFullPage(page, testInfo, 'seven-answers-opinions-1280');
       await page.setViewportSize({ width: ROW_WIDTH, height: 720 });
-      await expectSevenAnswers(page, display, 'row', `in the opinions at ${ROW_WIDTH} px`);
-      await expectAnswererLabels(display, 'row');
+      await expectSevenAnswers(page, display, 'column', `in the opinions at ${ROW_WIDTH} px`);
+      await expectEntityMarker(display);
     });
 
     test.describe('on a phone', () => {
@@ -702,7 +687,7 @@ test.describe('perm-question-weights: question weights and answering by keyboard
         for (const width of PHONE_WIDTHS) {
           await page.setViewportSize({ width, height: NARROW_PHONE.height });
           await expectSevenAnswers(page, display, 'column', `in the opinions at ${width} px`);
-          await expectAnswererLabels(display, 'column');
+          await expectEntityMarker(display);
         }
         await display.scrollIntoViewIfNeeded();
         await attachFullPage(page, testInfo, 'seven-answers-opinions-430');

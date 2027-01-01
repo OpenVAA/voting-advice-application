@@ -61,7 +61,7 @@ export function createContestantQuestionPage(page: Page) {
   function choicesFor(questionId: string, inputType?: ChoiceInputType): Locator {
     const typeSelector = inputType ? `[type="${inputType}"]` : '';
     // eslint-disable-next-line playwright/no-restricted-locators -- testid+name(+type) conjunction not expressible via getByTestId
-    return page.locator(`[data-testid="question-choice"][name="questionChoices-${questionId}"]${typeSelector}`);
+    return page.locator(`[data-testid="question-choice"][name$="questionChoices-${questionId}"]${typeSelector}`);
   }
 
   /** The `aria-labelledby` of the number slider `answerCurrentQuestion` answered last. Each mount of the number input labels its slider with a fresh id, and the question page remounts its input for every question, so a slider still carrying this id belongs to the answered question, not the current one. */

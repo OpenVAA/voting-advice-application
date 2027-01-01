@@ -1,5 +1,5 @@
 <!--
-@component The notice that a text was written by a language model and reviewed by the editors. Its `data-ai-generated` attribute marks the text as machine-written for programs that read the page.
+@component The notice that a text was written by a language model and checked by the publisher. Its `data-ai-generated` attribute marks the text as machine-written for programs that read the page.
 
 ### Properties
 
@@ -22,4 +22,4 @@
   const { t } = getComponentContext();
 </script>
 
-<p data-ai-generated {...concatClass(restProps, 'small-info text-secondary')}>{t('questions.aiGenerated')}</p>
+<p data-ai-generated {...concatClass(restProps, 'small-info')}>{t('questions.aiGenerated')}</p>

@@ -23,7 +23,7 @@ Read from `ctx.analyticsPolicy.current` and `ctx.research`:
 - `trackEvents`: Whether the section describes the usage events at all. With it off only the page view is sent, so the section describes only the page-view count.
 - `projection.consentMode`: Which description of the usage events is shown, `privacy.analytics.content.gated` or `privacy.analytics.content.free`.
 - `projection.visitIdMode`: With `memory`, `trackEvents` on and a `survey.linkTemplate` that holds the `{sessionId}` placeholder, the section says that the visit id is added to the survey link (`privacy.analytics.survey`). With `trackEvents` off no visit id is filled into the link, so the notice is not shown.
-- The research lines follow `ctx.research`, whether or not the provider is active: `testCondition` set shows that the visit is part of a study and that its group's name goes with the usage data (`privacy.analytics.testCondition`), and `holdsTrackingId` shows that the tab holds a research identifier that goes with every usage event and the survey link (`privacy.analytics.trackingId`). The Analytics heading is shown when the provider is active or either line is.
+- The research lines follow `ctx.research`, whether or not the provider is active: `testCondition` set shows that the visit is part of a study and that its group's name goes with the usage data (`privacy.analytics.testCondition`), and `holdsTrackingId` shows that the tab holds a research identifier that goes with the usage events once the visitor has agreed to the collection, and with the survey link (`privacy.analytics.trackingId`). The Analytics heading is shown when the provider is active or either line is.
 - The `DataConsent` component is shown only when the visitor has a choice to make: the relay is usable (`relayUsable`, so not under Global Privacy Control), `trackEvents` is on and the consent mode is `gated`.
 -->
 
@@ -91,7 +91,11 @@ Read from `ctx.analyticsPolicy.current` and `ctx.research`:
 
   <div class="grid" data-testid="voter-privacy-content">
     <Markdown text={t('dynamic.privacy.content')} lang={overrideLang('dynamic.privacy.content')} />
-    <PrivacyDetails settings={ctx.appSettings} audience="voter" analyticsActive={policy.projection.active} />
+    <PrivacyDetails
+      settings={ctx.appSettings}
+      audience="voter"
+      analyticsActive={policy.projection.active}
+      headingClass="mt-lg mb-md" />
     {#if policy.projection.active || showResearchNotice}
       <h2 class="mt-lg mb-md">{t('privacy.analytics.title')}</h2>
       <div>

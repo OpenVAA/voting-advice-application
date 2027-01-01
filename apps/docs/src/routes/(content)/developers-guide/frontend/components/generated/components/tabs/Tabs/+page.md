@@ -4,10 +4,11 @@ Show a tab title bar that can be used to switch between different tabs.
 
 ### Properties
 
-- `tabs`: The tabs, each `{ label, id? }`.
+- `tabs`: The tabs, each `{ label, id?, count? }`.
 - `id`: The base of the tab ids `${id}-tab-${index}` and of the panel id `${id}-panel`. Pass the same value to `tabPanelAttributes`. @default a per-instance id from `$props.id()`
 - `activeTab`: The `id ?? label` of the active tab. Bind to this to change or read the active tab. When it is unset or matches no tab, the first tab is active. @default the first tab
 - `transitionOnChange`: Cross-fade a local tab switch in a View Transition. @default false
+- `inverted`: Whether the tabs stand on a `base-100` background, with the active one shaded, rather than the other way round. @default false
 - Any valid attributes of a `<div>` element
 
 ### Callbacks

@@ -29,21 +29,16 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
 -->
 
 <script lang="ts">
-  import { aiProvenanceOf, getCustomData } from '@openvaa/app-shared';
   import { CategoryTag } from '#lib/components/categoryTag/index.ts';
   import { ElectionTag } from '#lib/components/electionTag/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
-  import { Term } from '#lib/components/term/index.ts';
+  import { QuestionText } from '#lib/components/questions/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { getElectionsToShow } from '#lib/utils/questions/index.ts';
-  import { escapeRegExp } from '#lib/utils/regexp.ts';
-  import type { TermDefinition } from '@openvaa/app-shared';
   import type { QuestionHeadingProps } from './QuestionHeading.type';
-
-  type TitlePart = { text: string; explanation?: string; title?: string };
 
   let { question, questionBlocks, onShadedBg, ...restProps }: QuestionHeadingProps = $props();
 
@@ -59,25 +54,8 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
     voterCtx ? voterCtx.selectedElections : contestantCtx ? contestantCtx.selectedElections : ctx.dataRoot.elections
   );
 
-  let customData = $derived(getCustomData(question));
-  let titleParts: Array<TitlePart> = $derived(addTermsToTitle(customData.terms));
   let blockWithStats = $derived(questionBlocks?.getByQuestion(question));
   let numQuestions = $derived(questionBlocks?.questions.length);
-
-  function addTermsToTitle(terms?: Array<TermDefinition>) {
-    const triggers = terms
-      ?.flatMap((t) => t.triggers ?? [])
-      ?.sort((a, b) => b.length - a.length)
-      .map(escapeRegExp);
-    const parts = triggers ? question.text.split(new RegExp(`(${triggers.join('|')})`)) : [question.text];
-    return parts.map<TitlePart>((part) => {
-      const term = terms?.find((t) => t.triggers?.includes(part));
-      if (!term) return { text: part };
-      // A term a language model defined says so in its definition, which is shown as text.
-      const explanation = aiProvenanceOf(term) ? `${term.content} (${t('questions.aiGenerated')})` : term.content;
-      return { text: part, explanation, title: term.title };
-    });
-  }
 </script>
 
 <!-- z-10: a term's definition opens over the content after the heading, whose positioned elements, such as the answer choices, would otherwise paint above the heading and the definition with it. -->
@@ -103,10 +81,5 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
     {/if}
   </PreHeading>
   <!-- The question's text takes the focus after a navigation, and not the group around it: VoiceOver on iOS enters a focused group at its first text, which is the question's number. -->
-  <h1 data-focus-on-nav tabindex="-1">
-    {#each titleParts as { text, explanation, title }}
-      {#if explanation}<Term definition={title ? `${title}: ${explanation}` : explanation}>{text}</Term
-        >{:else}{text}{/if}
-    {/each}
-  </h1>
+  <h1 data-focus-on-nav tabindex="-1"><QuestionText {question} /></h1>
 </HeadingGroup>

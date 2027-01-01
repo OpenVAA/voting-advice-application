@@ -368,7 +368,7 @@ export class Condenser {
 
       // Load prompt from centralized registry with variables
       const promptId = isFirstBatch ? params.initialBatchPromptId : params.refinementPromptId;
-      const separated = separateUntrustedData(templateVariables);
+      const separated = separateUntrustedData(templateVariables, this.language);
       const { promptText } = await loadPrompt({
         promptId,
         language: this.language,
@@ -378,7 +378,7 @@ export class Condenser {
       });
 
       // Prepare messages for LLM
-      const messages = promptMessages(promptText, separated.dataMessage);
+      const messages = promptMessages(promptText, this.language, separated.dataMessage);
 
       // Track latency for this LLM call
       const callOperationId = `refine_${nodeId}`;
@@ -755,7 +755,7 @@ export class Condenser {
     // Stage 2: transform each item into an LLM input using operation-specific logic
     const llmInputs = await Promise.all(
       items.map(async (item, i) => {
-        const separated = separateUntrustedData(prepareTemplateVars(item, i));
+        const separated = separateUntrustedData(prepareTemplateVars(item, i), this.language);
         const { promptText } = await loadPrompt({
           promptId,
           language: this.language,
@@ -763,7 +763,7 @@ export class Condenser {
           throwIfVarsMissing: false
         });
         return {
-          messages: promptMessages(promptText, separated.dataMessage),
+          messages: promptMessages(promptText, this.language, separated.dataMessage),
           temperature: 0.7
         };
       })

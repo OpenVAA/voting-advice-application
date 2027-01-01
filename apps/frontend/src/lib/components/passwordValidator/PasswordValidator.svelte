@@ -15,6 +15,8 @@ These can be either enforced or non-enforced. Negative rules are shown if they a
 Due to the use of debounced validation, the component will only update after a delay when the user stops typing.
 Therefore, the validity should be also checked on form submit as well and on the server side for security reasons.
 
+The password must also not contain a word of the application's name (`dynamic.appName`) or of the product's own list.
+
 ### Dynamic component
 
 Accesses validation functions from `#lib/utils/password-validation/passwordValidation.ts`.

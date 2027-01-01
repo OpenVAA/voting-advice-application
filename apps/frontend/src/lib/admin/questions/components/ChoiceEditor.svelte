@@ -328,8 +328,6 @@ The choices of a choice question in the Admin App's question editor, as a table:
       <Button
         type="button"
         icon="create"
-        iconPos="left"
-        class="w-auto"
         text={t('adminApp.questions.editor.choices.shared.edit')}
         onclick={() => sharedDialog?.open()}
         data-testid="admin-question-editor-choice-unlock" />
@@ -354,7 +352,6 @@ The choices of a choice question in the Admin App's question editor, as a table:
           : t('adminApp.questions.editor.choices.shared.goesToThis')}
         <Button
           type="button"
-          class="w-auto"
           text={t('adminApp.questions.editor.choices.shared.change')}
           onclick={() => sharedDialog?.open()} />
       {/if}
@@ -484,8 +481,6 @@ The choices of a choice question in the Admin App's question editor, as a table:
       <Button
         type="button"
         icon="add"
-        iconPos="left"
-        class="w-auto"
         text={t('adminApp.questions.editor.choices.add')}
         id="{id}-choice-add"
         data-testid="admin-question-editor-choice-add"
@@ -493,7 +488,6 @@ The choices of a choice question in the Admin App's question editor, as a table:
       {#if ordinal}
         <Button
           type="button"
-          class="w-auto"
           color="secondary"
           id="{id}-by-hand"
           text={t(`adminApp.questions.editor.choices.byHand.${byHand ? 'automatic' : 'open'}`)}

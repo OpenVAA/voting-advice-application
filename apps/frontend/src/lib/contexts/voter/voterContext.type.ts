@@ -1,4 +1,4 @@
-import type { ResolvedResultsPreview } from '@openvaa/app-shared';
+import type { ResolvedResultsPreview, VoterTools } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
 import type { AppContext } from '../app';
@@ -6,9 +6,12 @@ import type { FilterContext } from '../filter/filterContext.type';
 import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { AnswerSavingState } from './answerSavingState.svelte';
 import type { AnswerState } from './answerState.type';
+import type { BookmarkState } from './bookmarkState.type';
 import type { FilterTree } from './filters/filterState.svelte';
 import type { MatchTree } from './matchState.svelte';
+import type { PinnedQuestionState } from './pinnedQuestionState.type';
 import type { QuestionWeightState } from './questionWeightState.type';
+import type { SavedSelection } from './savedSelectionState.type';
 
 export type VoterContext = AppContext & {
   /**
@@ -21,6 +24,18 @@ export type VoterContext = AppContext & {
    * The state object is a stable reference that may be destructured. Its members `enabled`, `options` and `weights` are reactive getters: read them as `questionWeights.X` and never destructure them from it (CLAUDE.md Context Destructuring Rule).
    */
   questionWeights: QuestionWeightState;
+  /**
+   * The questions the voter has pinned to the top of the opinions, persisted where the answers are.
+   *
+   * The state object is a stable reference that may be destructured. Its members `enabled` and `ids` are reactive getters: read them as `pinnedQuestions.X` and never destructure them from it (CLAUDE.md Context Destructuring Rule).
+   */
+  pinnedQuestions: PinnedQuestionState;
+  /**
+   * The entities the voter has bookmarked, persisted where the answers are.
+   *
+   * The state object is a stable reference that may be destructured. Its members `enabled` and `items` are reactive getters: read them as `bookmarks.X` and never destructure them from it (CLAUDE.md Context Destructuring Rule).
+   */
+  bookmarks: BookmarkState;
   /**
    * Whether confirming a single-choice or boolean answer moves to the next question: `questions.autoAdvance` when set, otherwise on when weights are off and off when they are on.
    *
@@ -35,6 +50,12 @@ export type VoterContext = AppContext & {
    * Whether `Constituency`s can be selected.
    */
   constituenciesSelectable: boolean | undefined;
+  /**
+   * The elections and constituencies kept with the voter's answers and bookmarks, for when the address names none. `undefined` when none are saved or the project no longer has them all.
+   *
+   * A reactive accessor: read it as `ctx.savedSelection` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  savedSelection: SavedSelection | undefined;
   /**
    * The `Election`s selected by the voter or automatically selected if they can be implied, e.g. when election selection is disabled by the app settings or there is just one election.
    */
@@ -122,6 +143,12 @@ export type VoterContext = AppContext & {
    */
   getMatchAnswerCount: (electionId: Id, entityType: EntityType) => number | undefined;
   /**
+   * The opinion `Question`s of one `Election` and `EntityType`, without the hidden ones, whichever categories the voter chose. Empty when the selection has no such section.
+   *
+   * A stable function that may be destructured, but call it inside a tracking scope.
+   */
+  getOpinionQuestions: (electionId: Id, entityType: EntityType) => Array<AnyQuestionVariant>;
+  /**
    * The currently active `EntityFilter`s for each `Election` and `EntityType`.
    */
   entityFilters: FilterTree;
@@ -140,7 +167,7 @@ export type VoterContext = AppContext & {
    */
   opinionQuestions: Array<AnyQuestionVariant>;
   /**
-   * The `Id`s of the opinion `QuestionCategory`s the user has selected for answering.
+   * The `Id`s of the opinion `QuestionCategory`s the user has selected for answering, among those that apply now. All of them until the user deselects some, and kept as the answers are. Setting it does nothing while the project does not let the user choose.
    */
   selectedQuestionCategoryIds: Array<Id>;
   /**
@@ -156,7 +183,12 @@ export type VoterContext = AppContext & {
    */
   answerSaving: AnswerSavingState;
   /**
-   * Reset all saved voter data, except privacy preferences and survey status.
+   * What the voter can do besides answering the questions on their pages, from the app settings.
    */
-  resetVoterData: () => void;
+  readonly voterTools: VoterTools;
+  /**
+   * Reset all saved voter data, except privacy preferences, survey status and the voter's choice of whether their answers are saved.
+   * @param options.keepBookmarks - Whether the bookmarks stay, with the elections and constituencies they were made for. @default false
+   */
+  resetVoterData: (options?: { keepBookmarks?: boolean }) => void;
 };

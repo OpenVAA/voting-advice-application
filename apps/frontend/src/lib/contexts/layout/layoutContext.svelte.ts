@@ -24,6 +24,7 @@ const context = defineContext<LayoutContext>('Layout');
 export const DEFAULT_TOP_BAR_SETTINGS: TopBarSettings = {
   progress: 'hide',
   actions: {
+    bookmarks: 'hide',
     cancel: 'hide',
     cancelButtonLabel: '',
     feedback: 'hide',
@@ -36,7 +37,10 @@ export const DEFAULT_TOP_BAR_SETTINGS: TopBarSettings = {
   }
 };
 
-export const DEFAULT_PAGE_STYLES: PageStyles = { drawer: { background: 'bg-base-100' } } as const;
+export const DEFAULT_PAGE_STYLES: PageStyles = {
+  drawer: { background: 'bg-base-100' },
+  main: { minWidth: 22, maxWidth: 36 }
+} as const;
 export const DEFAULT_NAVIGATION_SETTINGS: NavigationSettings = { hide: false } as const;
 
 /**

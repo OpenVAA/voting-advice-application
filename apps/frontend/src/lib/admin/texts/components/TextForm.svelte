@@ -171,7 +171,6 @@ The form of one text of the apps: an `EditorForm` with a field per language of t
             </p>
             <Button
               type="button"
-              class="w-auto"
               text={t('adminApp.texts.editor.useShipped')}
               aria-label={t('adminApp.texts.editor.useShippedOf', { language: names[code] })}
               onclick={() => useShipped(code)}

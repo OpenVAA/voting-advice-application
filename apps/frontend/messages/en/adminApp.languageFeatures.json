@@ -10,7 +10,8 @@
       "reasons": {
         "noLanguage": "None of the project’s languages is supported by this tool.",
         "noElection": "Select an election first.",
-        "noQuestions": "Select at least one question."
+        "noQuestions": "Select at least one question.",
+        "aiProcessingOff": "Turn on “AI tools process candidates’ texts” in the settings first. Candidates are then told that their texts are processed."
       }
     },
     "review": {
@@ -20,11 +21,14 @@
       "loadingFailed": "The drafts could not be loaded. Reload the page to try again.",
       "approve": "Approve",
       "discard": "Discard",
+      "approveNamed": "Approve: {name}",
+      "discardNamed": "Discard: {name}",
       "approved": "The texts were approved and are now published.",
       "discarded": "The drafts were discarded.",
       "changed": "These drafts changed after you opened the page. Read the current ones and decide again.",
       "failed": "The change could not be saved. Try again.",
       "generated": "Generated {time} with {model}",
+      "generatedAt": "Generated {time}",
       "kind": {
         "arguments": "Arguments",
         "infoSections": "Info sections",

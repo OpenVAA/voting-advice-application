@@ -149,7 +149,6 @@ The list of one collection in the Admin App: the total, the search and the filte
               <Button
                 href={pagination.href(1)}
                 text={t('adminApp.components.collectionList.firstPage')}
-                class="w-auto"
                 data-testid="{testIdPrefix}-first-page" />
             {/snippet}
           </EmptyState>
@@ -161,7 +160,6 @@ The list of one collection in the Admin App: the total, the search and the filte
                   href={hrefWith(filters, Object.fromEntries(filters.fields.map(({ name }) => [name, ''])))}
                   data-sveltekit-reset={false}
                   text={t('adminApp.components.collectionList.clearAll')}
-                  class="w-auto"
                   data-testid="{testIdPrefix}-clear-all" />
               {/if}
             {/snippet}

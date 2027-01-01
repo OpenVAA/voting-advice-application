@@ -1,0 +1,104 @@
+{
+  "bookmarks": {
+    "title": "Sinu järjehoidjad",
+    "toResults": "Kõik tulemused",
+    "openList": "Sinu järjehoidjad ({numBookmarks})",
+    "toggle": "Lisa järjehoidja: {name}",
+    "empty": "Sul ei ole veel järjehoidjaid. Lisa kandidaate ja erakondi siin või tulemuste järjehoidjanupuga.",
+    "add": {
+      "more": "Lisa veel",
+      "first": "Lisa järjehoidjaid",
+      "one": "Lisa {name}",
+      "title": {
+        "candidate": "Lisa kandidaate",
+        "organization": "Lisa erakondi",
+        "alliance": "Lisa valimisliite"
+      },
+      "info": "Valitud lisatakse sinu järjehoidjatesse.",
+      "added": "{name} on lisatud.",
+      "none": "Kõik on juba sinu järjehoidjates."
+    },
+    "kept": {
+      "onDevice": "Sinu järjehoidjad salvestatakse sellesse seadmesse nagu sinu vastused.",
+      "inTab": "Sinu järjehoidjad säilivad kaardi sulgemiseni nagu sinu vastused."
+    },
+    "otherSelection": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "Veel 1 järjehoidja on valimistest või valimisringkonnast, mis ei ole praegu valitud.",
+          "numBookmarks=*": "Veel {numBookmarks} järjehoidjat on valimistest või valimisringkondadest, mis ei ole praegu valitud."
+        }
+      }
+    ],
+    "gone": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "1 järjehoidjat ei ole enam tulemustes.",
+          "numBookmarks=*": "{numBookmarks} järjehoidjat ei ole enam tulemustes."
+        }
+      }
+    ],
+    "remove": "Eemalda",
+    "clear": {
+      "button": "Tühjenda järjehoidjad",
+      "question": "Kas tühjendada kõik sinu järjehoidjad? Neid ei saa taastada.",
+      "alsoClear": "Tühjenda ka järjehoidjad ({numBookmarks})"
+    },
+    "export": {
+      "open": "Jaga nimekirja",
+      "copy": "Kopeeri nimekiri",
+      "email": "Saada e-kirjaga",
+      "subject": "Minu järjehoidjad: {appName}",
+      "copied": "Nimekiri kopeeritud",
+      "copyFailed": "Nimekirja ei õnnestunud kopeerida",
+      "truncated": "Nimekiri on e-kirja lingi jaoks liiga pikk, seega sisaldab e-kiri ainult selle algust. Kopeeri nimekiri ja kleebi see e-kirja.",
+      "leftOut": [
+        {
+          "declarations": ["input numBookmarks"],
+          "selectors": ["numBookmarks"],
+          "match": {
+            "numBookmarks=1": "…ja veel 1",
+            "numBookmarks=*": "…ja veel {numBookmarks}"
+          }
+        }
+      ]
+    },
+    "compare": {
+      "info": "Saad oma järjehoidjaid ka võrrelda.",
+      "open": "Võrdle kõrvuti",
+      "title": "Võrdle oma järjehoidjaid",
+      "who": "Võrdluses",
+      "include": "Võrdle: {name}",
+      "basicInfo": "Põhiandmed",
+      "comparing": "Võrdluses {entities}",
+      "close": "Sulge võrdlus",
+      "needOne": "Vali vähemalt üks, mida oma vastustega võrrelda.",
+      "score": "Sobivus",
+      "order": {
+        "label": "Küsimuste järjekord",
+        "category": "Teemade järgi",
+        "difference": "Kõigepealt need, milles nad enim erinevad",
+        "distance": "Kõigepealt sinu vastustest kaugeimad",
+        "weight": "Kõigepealt sulle olulisimad",
+        "short": {
+          "category": "Teemade järgi",
+          "difference": "Erinevuse järgi",
+          "distance": "Lahkarvamuse järgi",
+          "weight": "Olulisuse järgi"
+        }
+      }
+    },
+    "hint": {
+      "compare": "Lisa järjehoidjaid, et neid hiljem vaadata ja võrrelda.",
+      "view": "Lisa järjehoidjaid, et neid hiljem vaadata."
+    },
+    "view": {
+      "compare": "Vaata ja võrdle järjehoidjaid",
+      "list": "Vaata järjehoidjaid"
+    }
+  }
+}

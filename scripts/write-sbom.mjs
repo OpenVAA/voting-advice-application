@@ -17,37 +17,21 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/**
- * Reads one locator of `yarn info`, such as `@scope/name@npm:1.2.3` or `name@patch:name@npm%3A1.2.3#…`.
- *
- * @param {string} locator
- * @returns {{ name: string, protocol: string, reference: string }}
- */
-export function parseLocator(locator) {
-  const at = locator.indexOf('@', 1);
-  const [protocol, ...rest] = decodeURIComponent(locator.slice(at + 1)).split(':');
-  return { name: locator.slice(0, at), protocol, reference: rest.join(':') };
-}
-
-/**
- * The CycloneDX component of one resolved package, or `undefined` for a workspace of the repository.
- *
- * @param {{ value: string, children?: { Version?: string } }} entry One line of `yarn info --json`.
- */
-export function toComponent(entry) {
-  const { name, protocol } = parseLocator(entry.value);
-  if (protocol === 'workspace') return undefined;
-  const version = entry.children?.Version ?? '';
-  const [scope, bare] = name.startsWith('@') ? name.split('/') : [undefined, name];
-  const purlName = scope ? `${encodeURIComponent(scope)}/${bare}` : bare;
-  return {
-    type: 'library',
-    ...(scope ? { group: scope } : {}),
-    name: bare,
-    version,
-    purl: `pkg:npm/${purlName}@${version}`,
-    'bom-ref': `pkg:npm/${purlName}@${version}`
-  };
+/** @param {Array<string>} argv */
+function main(argv) {
+  const outFlag = argv.indexOf('--out');
+  const out = outFlag === -1 ? 'sbom.cdx.json' : argv[outFlag + 1];
+  if (!out) throw new Error('--out needs a file name');
+  const yarnInfo = execFileSync('yarn', ['info', '--all', '--recursive', '--json'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024
+  });
+  const { name, version } = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
+  const sbom = buildSbom(yarnInfo, { name: name ?? 'openvaa', version: version ?? '0.0.0' });
+  writeFileSync(out, `${JSON.stringify(sbom, null, 2)}\n`);
+  console.info(`sbom_components=${sbom.components.length}`);
+  console.info(`sbom_file=${out}`);
 }
 
 /**
@@ -74,21 +58,37 @@ export function buildSbom(yarnInfo, root) {
   };
 }
 
-/** @param {Array<string>} argv */
-function main(argv) {
-  const outFlag = argv.indexOf('--out');
-  const out = outFlag === -1 ? 'sbom.cdx.json' : argv[outFlag + 1];
-  if (!out) throw new Error('--out needs a file name');
-  const yarnInfo = execFileSync('yarn', ['info', '--all', '--recursive', '--json'], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-    maxBuffer: 256 * 1024 * 1024
-  });
-  const { name, version } = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
-  const sbom = buildSbom(yarnInfo, { name: name ?? 'openvaa', version: version ?? '0.0.0' });
-  writeFileSync(out, `${JSON.stringify(sbom, null, 2)}\n`);
-  console.info(`sbom_components=${sbom.components.length}`);
-  console.info(`sbom_file=${out}`);
+/**
+ * The CycloneDX component of one resolved package, or `undefined` for a workspace of the repository.
+ *
+ * @param {{ value: string, children?: { Version?: string } }} entry One line of `yarn info --json`.
+ */
+export function toComponent(entry) {
+  const { name, protocol } = parseLocator(entry.value);
+  if (protocol === 'workspace') return undefined;
+  const version = entry.children?.Version ?? '';
+  const [scope, bare] = name.startsWith('@') ? name.split('/') : [undefined, name];
+  const purlName = scope ? `${encodeURIComponent(scope)}/${bare}` : bare;
+  return {
+    type: 'library',
+    ...(scope ? { group: scope } : {}),
+    name: bare,
+    version,
+    purl: `pkg:npm/${purlName}@${version}`,
+    'bom-ref': `pkg:npm/${purlName}@${version}`
+  };
+}
+
+/**
+ * Reads one locator of `yarn info`, such as `@scope/name@npm:1.2.3` or `name@patch:name@npm%3A1.2.3#…`.
+ *
+ * @param {string} locator
+ * @returns {{ name: string, protocol: string, reference: string }}
+ */
+export function parseLocator(locator) {
+  const at = locator.indexOf('@', 1);
+  const [protocol, ...rest] = decodeURIComponent(locator.slice(at + 1)).split(':');
+  return { name: locator.slice(0, at), protocol, reference: rest.join(':') };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));

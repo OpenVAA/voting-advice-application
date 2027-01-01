@@ -1,4 +1,4 @@
-# Results Redraw — View Transitions, the `(located)` load, and the per-app drawer host
+# Results Redraw — View Transitions, the `(located)` load, and the drawer hosts
 
 Implementation blueprint for the voter **results** section: why navigating
 inside it used to redraw the whole subtree, why the page used to paint on top
@@ -82,21 +82,29 @@ reads everything tracked.
   generalise (a route-id allowlist, or an overlay flag on the route data). The
   unit test pins the contract but cannot detect a new overlay being added; that
   is a review obligation.
-- **One host per app, mounted below that app's contexts, is what lets one
-  dialog serve two openers with no context bridge.** `DrawerHost.svelte` owns
-  the only `<dialog>` and is mounted in `routes/(voters)/+layout.svelte` and in
-  `routes/contestant/+layout.svelte`, each below that app's contexts; openers
+- **Hosts mounted below the app's contexts are what lets one dialog serve
+  several openers with no context bridge.** `routes/(voters)/+layout.svelte` and
+  `routes/contestant/+layout.svelte` set `drawers` on their `<Layout>`, which
+  mounts two `DrawerHost`s, one per side of the page; openers
   render no overlay of their own and call `drawerHost.open(payload)` with
   `{key, title, component, props, onDismiss, testId}`. The payload's component
   renders inside the app whose layout mounts the host, so it resolves that
   app's contexts itself. A root-layout host would lose them and need the
   opener's `getAllContexts()` re-provided around the content — spike 034 built
   that bridge, spike 035 measured it away (all three alternatives green; the
-  per-app mount smallest). The Admin App has no host; enabling drawers there is
-  one `<DrawerHost />` in its root layout. `drawerHost.register()` warns on a
-  second concurrent host and `open()` warns when none is mounted. The one host serves
-  both the entity-details and the extended-question-info drawer, and an A → B
-  entity navigation is a content **swap** rather than a close-and-reopen.
+  per-app mount smallest). The Admin App has no host.
+  `drawerHost.register()` warns on a second concurrent host of one side and
+  `open()` warns when none is mounted. An A → B entity navigation is a content
+  **swap** rather than a close-and-reopen.
+- **With room, the host is a column of the page and not a modal (spike 052).**
+  From 900 px, `DrawerHost` opens its `<dialog>` with the `open` attribute in
+  `Layout`'s grid instead of with `showModal()`: `payload.side` says which side
+  (`end` by default), one column is open at a time, and `Layout` moves `main`
+  and keeps the pressed element at its height. A page that needs a wider column
+  says so with `usePageStyles({ main: { minWidth, maxWidth } })`. The invariant
+  above is about a **modal** dialog: `dialog:modal`, not `dialog[open]`, is the
+  test for stripping names. The page beside a column stays usable, so a spec
+  that is about the modal drawer sets a viewport narrower than 900 px.
 - **A hosted payload must render from a last-defined value, because the host
   outlives its opener.** The host keeps rendering the payload through its close
   animation — after the opener has stopped supplying a value (its entity

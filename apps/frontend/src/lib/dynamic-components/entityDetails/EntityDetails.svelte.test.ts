@@ -15,6 +15,7 @@ import { DataRoot, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 
 /** A tab as the setting names it. */
 type TabName = 'info' | 'opinions' | 'children';
@@ -29,6 +30,9 @@ const fake = vi.hoisted(() => ({
   /** The voter's non-default question weights, by question id, and whether weights are on, for the faked voter context. */
   voterWeights: {} as Record<string, number>,
   weightsEnabled: false,
+  /** Whether the voter can edit answers and pin questions here. */
+  editing: false,
+  pinning: false,
   /** The `results.sections` setting the faked app context answers with. */
   sections: [] as Array<string>
 }));
@@ -148,7 +152,10 @@ vi.mock('#lib/contexts/voter/index.ts', () => ({
     fake.appType === 'voter'
       ? {
           answers: { answers: fake.voterAnswers },
+          bookmarks: { canBookmark: () => false },
           matches: undefined,
+          pinnedQuestions: { enabled: fake.pinning, ids: [], isPinned: () => false, toggle: () => undefined },
+          voterTools: { editInEntityDetails: fake.editing },
           questionWeights: {
             get enabled() {
               return fake.weightsEnabled;
@@ -181,6 +188,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   })
 }));
 
+installResizeObserver();
+
 const { default: EntityDetails } = await import('./EntityDetails.svelte');
 
 /** The setting as it is shipped. */
@@ -208,6 +217,8 @@ afterEach(() => {
   fake.voterWeights = {};
   fake.weightsEnabled = false;
   fake.sections = [];
+  fake.editing = false;
+  fake.pinning = false;
 });
 
 /** Mount the details of an entity of the data root under a setting, and return the element they were mounted into. */
@@ -363,7 +374,7 @@ describe('EntityDetails with ranking questions', () => {
 
   /** The opinions tab's block of the question whose heading is `text`. */
   function opinionBlock(target: HTMLElement, text: string): HTMLElement {
-    const block = [...target.querySelectorAll<HTMLElement>('[data-testid="entity-opinion-question"]')].find(
+    const block = [...target.querySelectorAll<HTMLElement>('[data-testid="opinion-question"]')].find(
       (element) => element.querySelector('h3')?.textContent?.trim() === text
     );
     expect(block, `the block of "${text}"`).toBeDefined();
@@ -408,7 +419,7 @@ describe('EntityDetails with ranking questions', () => {
     expect(block.querySelector('[data-testid="ranking-display"]')).toBeNull();
     expect(block.querySelector('[data-testid="opinion-question-input"]')).not.toBeNull();
     expect(block.querySelector('[data-testid="opinion-ranking-heading"]')).toBeNull();
-    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')).toBeNull();
+    expect(block.querySelector('[data-testid="opinion-question-missing-notice"]')).toBeNull();
     expect(opinionBlock(target, LIKERT).querySelector('[data-testid="opinion-question-input"]')).not.toBeNull();
   });
 
@@ -420,7 +431,7 @@ describe('EntityDetails with ranking questions', () => {
       voterAnswers: { 'question-ranking': { value: ['d', 'c'] } }
     });
     const block = opinionBlock(target, RANKING);
-    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+    expect(block.querySelector('[data-testid="opinion-question-missing-notice"]')?.textContent?.trim()).toBe(
       'questions.answers.entityHasntAnswered'
     );
     expect(block.querySelector('[data-testid="opinion-ranking-heading"]')?.textContent?.trim()).toBe(
@@ -433,7 +444,7 @@ describe('EntityDetails with ranking questions', () => {
   it("shows the candidate's ranking under the notice when the voter has not ranked", () => {
     const target = renderCandidate({ id: 'candidate-ranked', tab: 'opinions', appType: 'voter' });
     const block = opinionBlock(target, RANKING);
-    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+    expect(block.querySelector('[data-testid="opinion-question-missing-notice"]')?.textContent?.trim()).toBe(
       'questions.answers.youHaventAnswered'
     );
     expect(block.querySelector('[data-testid="opinion-ranking-heading"]')?.textContent?.trim()).toBe(
@@ -451,7 +462,7 @@ describe('EntityDetails with ranking questions', () => {
       voterAnswers: { 'question-ranking': { value: ['gone'] } }
     });
     const block = opinionBlock(target, RANKING);
-    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+    expect(block.querySelector('[data-testid="opinion-question-missing-notice"]')?.textContent?.trim()).toBe(
       'questions.answers.youHaventAnswered'
     );
     expect(displayedLabels(block)).toEqual(['B', 'A']);
@@ -461,7 +472,7 @@ describe('EntityDetails with ranking questions', () => {
   it('shows only the notice when neither has ranked', () => {
     const target = renderCandidate({ id: 'candidate-unranked', tab: 'opinions', appType: 'voter' });
     const block = opinionBlock(target, RANKING);
-    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+    expect(block.querySelector('[data-testid="opinion-question-missing-notice"]')?.textContent?.trim()).toBe(
       'questions.answers.bothHaventAnswered'
     );
     expect(block.querySelector('[data-testid="ranking-display"]')).toBeNull();
@@ -518,13 +529,13 @@ describe('EntityDetails with question weights', () => {
     return target;
   }
 
-  const WEIGHT = '[data-testid="entity-opinion-weight"]';
+  const WEIGHT = '[data-testid="opinion-question-weight"]';
 
   it("shows the voter's non-default weight under that question's heading only", () => {
     const target = renderOpinions({ appType: 'voter', weightsEnabled: true, voterWeights: { 'question-likert': 2 } });
     const lines = target.querySelectorAll<HTMLElement>(WEIGHT);
     expect(lines).toHaveLength(1);
-    const block = lines[0].closest('[data-testid="entity-opinion-question"]')!;
+    const block = lines[0].closest('[data-testid="opinion-question"]')!;
     expect(block.querySelector('h3')?.textContent?.trim()).toBe('Agree?');
     expect(lines[0].textContent).toContain('2×');
     const described = lines[0].querySelector<HTMLElement>('[aria-describedby]')!;
@@ -545,5 +556,43 @@ describe('EntityDetails with question weights', () => {
   it('has no WCAG 2.1 A or AA violation on the opinions tab with a weight line', async () => {
     const target = renderOpinions({ appType: 'voter', weightsEnabled: true, voterWeights: { 'question-likert': 2 } });
     await expectNoAxeViolations(target.querySelector('[data-testid="voter-entity-detail-opinions"]')!);
+  });
+});
+
+describe('EntityDetails with editing', () => {
+  function renderOpinions(appType: 'contestant' | 'voter'): HTMLElement {
+    fake.contents = { candidate: ['opinions'] };
+    fake.appType = appType;
+    fake.voterAnswers = { 'question-likert': { value: 'no' } };
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    teardown.push(() => target.remove());
+    const component = mount(EntityDetails, {
+      target,
+      props: { entity: dataRoot.getEntity('candidate', 'candidate-ranked') } as never
+    });
+    flushSync();
+    teardown.push(() => unmount(component));
+    return target.querySelector<HTMLElement>('[data-testid="voter-entity-detail-opinions"]')!;
+  }
+
+  it('offers editing and pinning in the voter app when the project does', () => {
+    fake.editing = true;
+    fake.pinning = true;
+    const opinions = renderOpinions('voter');
+    expect(opinions.querySelectorAll('[data-testid="opinion-question-edit"]')).toHaveLength(2);
+    expect(opinions.querySelectorAll('[data-testid="opinion-question-pin"]')).toHaveLength(2);
+  });
+
+  it('has no button when the project offers neither', () => {
+    expect(renderOpinions('voter').querySelector('button')).toBeNull();
+  });
+
+  it("has no button and no notice about the voter in the Contestant App's preview", () => {
+    fake.editing = true;
+    fake.pinning = true;
+    const opinions = renderOpinions('contestant');
+    expect(opinions.querySelector('button')).toBeNull();
+    expect(opinions.querySelector('[data-testid="opinion-question-missing-notice"]')).toBeNull();
   });
 });

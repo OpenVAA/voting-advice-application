@@ -10,7 +10,8 @@
       "reasons": {
         "noLanguage": "Det här verktyget stöder inget av projektets språk.",
         "noElection": "Välj ett val först.",
-        "noQuestions": "Välj minst en fråga."
+        "noQuestions": "Välj minst en fråga.",
+        "aiProcessingOff": "Slå först på ”AI-verktyg behandlar kandidaternas texter” i inställningarna. Kandidaterna får då veta att deras texter behandlas."
       }
     },
     "review": {
@@ -20,11 +21,14 @@
       "loadingFailed": "Utkasten kunde inte laddas. Ladda om sidan för att försöka igen.",
       "approve": "Godkänn",
       "discard": "Förkasta",
+      "approveNamed": "Godkänn: {name}",
+      "discardNamed": "Förkasta: {name}",
       "approved": "Texterna godkändes och är nu publicerade.",
       "discarded": "Utkasten förkastades.",
       "changed": "Utkasten ändrades efter att du öppnade sidan. Läs de nuvarande utkasten och fatta beslutet på nytt.",
       "failed": "Ändringen kunde inte sparas. Försök igen.",
       "generated": "Skapad {time} med {model}",
+      "generatedAt": "Skapad {time}",
       "kind": {
         "arguments": "Argument",
         "infoSections": "Informationsavsnitt",

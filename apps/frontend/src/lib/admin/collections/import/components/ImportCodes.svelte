@@ -65,8 +65,7 @@ The registration codes that an import made: a spreadsheet of them is downloaded 
     <Button
       type="button"
       icon="download"
-      iconPos="left"
-      class="w-auto self-start"
+      class="self-start"
       text={t(texts.download)}
       onclick={download}
       data-testid="admin-import-codes-download" />

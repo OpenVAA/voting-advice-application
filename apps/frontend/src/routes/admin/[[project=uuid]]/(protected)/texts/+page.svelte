@@ -132,8 +132,7 @@ The words of the apps, searched by what they say or by key. Each text links to t
           <Button
             type="button"
             icon="trash"
-            iconPos="left"
-            class="w-auto self-start"
+            class="self-start"
             text={t('adminApp.texts.unused.removeAll')}
             onclick={() => removeDialog?.openModal()}
             data-testid="admin-texts-remove-unused" />

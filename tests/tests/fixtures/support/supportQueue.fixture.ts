@@ -229,6 +229,19 @@ export function createSupportPage(page: Page) {
         fillMessage(messageOf('adminApp.support', 'result.done'), { count }),
         { timeout: TIMEOUTS.slowPage }
       );
+    },
+
+    /**
+     * Delete the selected tickets, through the dialog that asks first, and wait for the action's report.
+     * @param count - How many tickets the report says were deleted.
+     */
+    async deleteSelected(count: number): Promise<void> {
+      await page.getByTestId(ids.bulkDelete).click();
+      await page.getByTestId(`${ids.bulkDelete}-confirm`).click();
+      await expect(page.getByTestId(ids.status)).toContainText(
+        fillMessage(messageOf('adminApp.support', 'result.deleted'), { count }),
+        { timeout: TIMEOUTS.slowPage }
+      );
     }
   };
 }

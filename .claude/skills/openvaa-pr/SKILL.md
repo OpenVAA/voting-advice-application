@@ -336,3 +336,9 @@ Unless the PR is trivial (docs only, a one-file fix, or a dependency bump with n
 - **`.agents/code-review-checklist.md`**: the Supabase Backend item on publication columns now names the `draft` exception on `questions` and `question_categories`. Step 3 reads the checklist whole, so nothing here changes.
 - **`apps/docs/src/routes`**: the branch adds the question interchange format page and edits the Admin App, environment variable, deployment, routing and publishers' guide pages. The paths this skill cites still exist, and `bash .claude/scripts/audit-skill-links.sh openvaa-pr` reports none dangling.
 - **`tests/scripts`**: the branch changes nothing there.
+
+**Reviewed 2026-12-30** against the changes to this skill's targets since `454d90a58`:
+
+- **`.agents/code-review-checklist.md`** gained the sections _Action Chain_ and _Security and privacy policy_ and a project-scoping item. Step 3 reads the checklist whole, so nothing here changes.
+- **`tests/scripts/e2e-run.sh`** gained the host modes (`PLAYWRIGHT_EDGE_HOST_MODE`, `PLAYWRIGHT_FRONTEND_HOST_MODE`), `--no-deps` and the restore of the deployment's second-factor setting. Step 5's command and its reading of the exit status stand.
+- **`apps/docs/src/routes`** changed in 154 pages. The paths this skill cites, `apps/docs/src/routes/(content)/` and the commit guidelines page, still exist.

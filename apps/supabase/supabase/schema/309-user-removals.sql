@@ -55,7 +55,25 @@ CREATE TRIGGER note_users_on_delete
 BEFORE DELETE ON public.projects FOR EACH ROW
 EXECUTE FUNCTION public.note_users_of_deleted_project ();
 
--- Deletes the users noted at least 30 days ago that hold no grant of any kind and are promised none, and answers how many. A user who has been given access again loses the note, so a later loss of access starts nothing by itself.
+-- Is this sign-in user left over, so that the account may be deleted? True when the user holds no grant of any kind, no open invitation (private.invitation_is_open) names p_email as its `email` or its `pending_email`, and no account invitation is addressed to it. The address is compared lower-cased. Stated once for the three deletes of sign-in accounts: private.remove_left_over_users below, and private.run_retention and private.delete_contestant_data_due (534-retention.sql).
+--
+-- In plpgsql because private.invitation_is_open is declared in a later file. It runs as its caller; the callers are definer functions, so no API role holds EXECUTE.
+CREATE OR REPLACE FUNCTION private.user_is_left_over (p_user_id uuid, p_email text) RETURNS boolean LANGUAGE plpgsql STABLE
+SET
+  search_path = '' AS $$
+BEGIN
+  RETURN NOT EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = p_user_id)
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.invitations i
+      WHERE private.invitation_is_open(i)
+        AND lower(p_email) IN (i.email, i.pending_email)
+    )
+    AND NOT EXISTS (SELECT 1 FROM private.account_invitations i WHERE i.email = lower(p_email));
+END;
+$$;
+
+-- Deletes the users noted at least 30 days ago that are left over (private.user_is_left_over), and answers how many. A user who has been given access again loses the note, so a later loss of access starts nothing by itself.
 CREATE OR REPLACE FUNCTION private.remove_left_over_users () RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
@@ -77,13 +95,7 @@ BEGIN
   USING private.user_removals r
   WHERE r.user_id = u.id
     AND r.noted_at <= now() - interval '30 days'
-    AND NOT EXISTS (
-      SELECT 1
-      FROM public.invitations i
-      WHERE private.invitation_is_open(i)
-        AND lower(u.email) IN (i.email, i.pending_email)
-    )
-    AND NOT EXISTS (SELECT 1 FROM private.account_invitations i WHERE i.email = lower(u.email));
+    AND private.user_is_left_over(u.id, u.email);
   GET DIAGNOSTICS v_count = ROW_COUNT;
 
   RETURN v_count;
@@ -92,6 +104,7 @@ $$;
 
 REVOKE
 EXECUTE ON FUNCTION public.note_users_of_deleted_project (),
+private.user_is_left_over (uuid, text),
 private.remove_left_over_users ()
 FROM
   PUBLIC,

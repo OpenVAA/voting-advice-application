@@ -6,8 +6,8 @@
  * 1. **No session** redirects to the login page with no error, and nothing is read.
  * 2. **Admission is a match of the grants that reach this project against the Admin App's grant shapes.** A session whose token holds neither an admin nor a contestant grant is answered `{ admitted: false }` with no read and no gate, and the project's grants are not asked for. One whose token holds an admin grant is admitted only when the writer's read of the grants that reach this project holds one: an admin of another project only is answered `{ admitted: false }`, and an admin grant beside an editor grant is admitted, and so is a project editor of this project. A read of those grants that fails is answered as a failed read of the user-level data is (5).
  * 3. **A refused user at home in the Contestant App alone** is answered `{ admitted: false, home: 'contestant' }`, with no user-level data read: a candidate editor here, and an admin of another project whose only grant here is a candidate editor grant. A contestant token whose grants here open neither app, and one whose read of those grants fails, which is logged, are answered `{ admitted: false }`.
- * 4. **The gate.** An admitted user whose account has no password, on a proved address, gets the set-password gate; one with a password gets none. Either way the answer holds the user-level data and no part of the session.
- * 5. **A failed read signs nobody out.** A read that answers nothing, or user-level data that does not say as a boolean whether the account has a password, asks the request's client whether a session is left: none redirects to the login page with `loginFailed`; one left ends on a 503 in the reader's language.
+ * 4. **The gate.** An admitted user whose account has no password, on a proved address, gets the set-password gate; one with a password gets none. Either way the answer holds the user-level data and no part of the session. A caller who may create a project, on a request with no project, whose session owes a second factor is answered that gate with no user-level data, before the accounts are asked for.
+ * 5. **A failed read signs nobody out.** A read that answers nothing, of the user-level data or of the second factor, or user-level data that does not say as a boolean whether the account has a password, asks the request's client whether a session is left: none redirects to the login page with `loginFailed`; one left ends on a 503 in the reader's language.
  * 6. **The preferred locale.** An admitted user whose stored preferred locale differs from the request's is stored the request's, before the gate; one whose stored locale is the request's is written nothing, and nobody is while the project's locales are not known.
  * 7. **The load reads `params.project` and no other part of the URL.** It reads the param first, so SvelteKit reruns it when the URL names another project and not on a navigation within one; the event's getters for `url` and `route`, and for any other param, throw in every case.
  * 8. **The project choices.** The caller's projects are read for an admitted caller alone: the permissions on the request's project are answered as `permissions`, `null` when the read failed. Only with a project selection registered are the projects answered as `projectChoices`: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line. With no selection registered the answer has no `projectChoices`.
@@ -89,7 +89,7 @@ const PROJECT_EDITOR_GRANT: GrantShape = { scope: 'project', role: 'editor' };
 const ADMITTED = {
   admitted: true,
   gate: null,
-  secondFactor: { enrolled: false, owed: false },
+  secondFactor: { enrolled: false, owed: false, required: false },
   disabledFeatures: [],
   withheldFeatures: [],
   permissions: null,
@@ -217,7 +217,7 @@ beforeEach(() => {
   createSessionWriter.mockReturnValue({ isSignedOut });
   getAllowedFeatures.mockResolvedValue({ type: 'success', features: null });
   listCallerProjects.mockResolvedValue({ type: 'success', projects: [] });
-  getSecondFactor.mockResolvedValue({ enrolled: false, owed: false });
+  getSecondFactor.mockResolvedValue({ enrolled: false, owed: false, required: false });
 });
 
 afterEach(() => {
@@ -244,23 +244,68 @@ describe("the Admin App's protected server load", () => {
     'redirects a caller who may create a project to the start page on a request with no project: %o',
     async (grant, page) => {
       listAccounts.mockResolvedValue({ type: 'success', page });
-      const thrown = await thrownBy(makeEvent([grant], undefined, true));
+      createDataWriter.mockReturnValue({ getSecondFactor });
+      const event = makeEvent([grant], undefined, true);
+      const thrown = await thrownBy(event);
 
       expect(isRedirect(thrown) && { status: thrown.status, location: thrown.location }).toEqual({
         status: 303,
         location: buildRoute({ route: 'AdminAppStart', locale: 'en' })
       });
-      expect(createDataWriter).not.toHaveBeenCalled();
+      // The one writer built reads the second factor, and is built for no project.
+      expect(createDataWriter.mock.calls).toEqual([[{ fetch: event.fetch, locals: event.locals, projectId: null }]]);
+      expect(getBasicUserData).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    [ACCOUNT_ADMIN_GRANT, { enrolled: false, owed: true, required: true }],
+    [GLOBAL_ADMIN_GRANT, { enrolled: true, owed: true, required: true }]
+  ])(
+    'gives a caller who may create a project, on a request with no project, the second-factor gate the session owes, before the accounts are asked for: %o',
+    async (grant, secondFactor) => {
+      createDataWriter.mockReturnValue({ getSecondFactor });
+      getSecondFactor.mockResolvedValue(secondFactor);
+
+      await expect(runLoad(makeEvent([grant], undefined, true))).resolves.toEqual({
+        ...ADMITTED,
+        gate: 'secondFactor',
+        user: null,
+        secondFactor
+      });
+      expect(listAccounts).not.toHaveBeenCalled();
+      expect(listCallerProjects).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    [true, 307],
+    [false, 503]
+  ])(
+    'answers a failed read of the second factor on a request with no project as a failed read, signed out %s: %i',
+    async (signedOut, status) => {
+      vi.spyOn(log, 'error').mockImplementation(() => undefined);
+      createDataWriter.mockReturnValue({ getSecondFactor });
+      getSecondFactor.mockRejectedValue(new Error('no answer'));
+      isSignedOut.mockResolvedValue(signedOut);
+
+      const thrown = await thrownBy(makeEvent([ACCOUNT_ADMIN_GRANT], undefined, true));
+
+      expect((isRedirect(thrown) || isHttpError(thrown)) && thrown.status).toBe(status);
+      if (isRedirect(thrown)) expect(thrown.location).toBe(LOGIN_FAILED_ROUTE);
+      expect(listAccounts).not.toHaveBeenCalled();
     }
   );
 
   it('refuses a caller on a request with no project whose token alone still says they administer an account', async () => {
     listAccounts.mockResolvedValue({ type: 'success', page: { may_operate: false, total: 0 } });
+    createDataWriter.mockReturnValue({ getSecondFactor });
     await expect(runLoad(makeEvent([ACCOUNT_ADMIN_GRANT], undefined, true))).resolves.toEqual({ admitted: false });
   });
 
   it('answers a failed read of the accounts with a 503', async () => {
     listAccounts.mockResolvedValue({ type: 'failure' });
+    createDataWriter.mockReturnValue({ getSecondFactor });
     const thrown = await thrownBy(makeEvent([ACCOUNT_ADMIN_GRANT], undefined, true));
     expect(isHttpError(thrown) && thrown.status).toBe(503);
   });
@@ -400,7 +445,7 @@ describe("the Admin App's protected server load", () => {
     });
   });
 
-  it('gives an admitted user whose session owes a second factor that gate, and one whose read fails too', async () => {
+  it('gives an admitted user whose session owes a second factor that gate', async () => {
     createDataWriter.mockReturnValue({
       getBasicUserData,
       getProjectGrants,
@@ -408,15 +453,40 @@ describe("the Admin App's protected server load", () => {
       updateUserSettings
     });
     getBasicUserData.mockResolvedValue(adminWith(true));
-    getSecondFactor.mockResolvedValue({ enrolled: true, owed: true });
+    getSecondFactor.mockResolvedValue({ enrolled: true, owed: true, required: true });
 
     expect(await runLoad(makeEvent([ADMIN_GRANT]))).toMatchObject({
       admitted: true,
       gate: 'secondFactor',
-      secondFactor: { enrolled: true, owed: true }
+      secondFactor: { enrolled: true, owed: true, required: true }
     });
+  });
 
-    getSecondFactor.mockRejectedValue(new Error('no answer'));
+  it.each([
+    [true, 307],
+    [false, 503]
+  ])(
+    'answers a failed read of the second factor as a failed read and decides no gate, signed out %s: %i',
+    async (signedOut, status) => {
+      const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+      createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
+      getBasicUserData.mockResolvedValue(adminWith(true));
+      getSecondFactor.mockRejectedValue(new Error('no answer'));
+      isSignedOut.mockResolvedValue(signedOut);
+
+      const thrown = await thrownBy(makeEvent([ADMIN_GRANT]));
+
+      expect((isRedirect(thrown) || isHttpError(thrown)) && thrown.status).toBe(status);
+      if (isRedirect(thrown)) expect(thrown.location).toBe(LOGIN_FAILED_ROUTE);
+      expect(logged).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('asks a passwordless user for a factor the account has before the password, on a session that has not given it', async () => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(false));
+    getSecondFactor.mockResolvedValue({ enrolled: true, owed: true, required: false });
+
     expect(await runLoad(makeEvent([ADMIN_GRANT]))).toMatchObject({ gate: 'secondFactor' });
   });
 

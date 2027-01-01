@@ -71,11 +71,6 @@ export async function verifyOidcState(
 }
 
 /**
- * Whether a secret can key the state.
- * @param secret - The configured secret.
- * @returns `false` for a non-string, an empty string or whitespace only.
- */
-/**
  * The PKCE code verifier (RFC 7636) of the flow a state belongs to, and its `S256` challenge.
  *
  * The verifier is derived from the state with a key of the server's secret, so the server keeps nothing between the two requests and nobody who sees the state, which travels through the browser's address, can compute it.
@@ -92,6 +87,11 @@ export function oidcPkcePair(secret: string, state: string): { codeVerifier: str
   return { codeVerifier, codeChallenge: createHash('sha256').update(codeVerifier).digest('base64url') };
 }
 
+/**
+ * Whether a secret can key the state.
+ * @param secret - The configured secret.
+ * @returns `false` for a non-string, an empty string or whitespace only.
+ */
 function isUsableSecret(secret: unknown): secret is string {
   return typeof secret === 'string' && secret.trim() !== '';
 }

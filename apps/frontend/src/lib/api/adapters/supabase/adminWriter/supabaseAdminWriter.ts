@@ -78,7 +78,6 @@ import type { EntityType } from '@openvaa/data';
 import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
 import type { ImportCommit, ImportRowVersion } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
-import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { AdminWriter } from '#lib/api/base/adminWriter/adminWriter.type.ts';
 import type { CustomizationReadOutcome, CustomizationSaveOutcome } from '#lib/api/base/adminWriter/branding.type.ts';
 import type { EntityCollection } from '#lib/api/base/adminWriter/collections.type.ts';
@@ -93,6 +92,11 @@ import type {
   ListContestantsOptions,
   ReplaceInvitationOutcome
 } from '#lib/api/base/adminWriter/contestants.type.ts';
+import type {
+  QuestionAiDraftsOutcome,
+  ResolveQuestionAiDraftsOptions,
+  SaveQuestionAiDraftsOptions
+} from '#lib/api/base/adminWriter/jobs.type.ts';
 import type {
   AdminEntityReadOutcome,
   ApplyNominationActionsOutcome,
@@ -131,7 +135,6 @@ import type {
 } from '#lib/api/base/adminWriter/questions.type.ts';
 import type {
   ListJobRecordsOptions,
-  SetQuestionLocaleOptions,
   StartJobOutcome,
   StartJobRecordOptions,
   UpdateJobRecordOptions
@@ -208,6 +211,23 @@ const AdminQuestionInterchangeRowsSchema = AdminQuestionInterchangeRowSchema.arr
 /** The election and constituency rows an export or an import maps external ids with. */
 const ScopeExternalIdRowsSchema = z.array(z.strictObject({ id: z.string(), external_id: z.string().nullable() }));
 
+/** The lists of one kind of a question's drafts by locale. */
+const AiDraftListsSchema = z.record(z.string(), z.array(z.record(z.string(), z.unknown())));
+
+/** The answer of `list_question_ai_drafts`: each question that has drafts, with the version a decision names. */
+const QuestionAiDraftsAnswerSchema = z.array(
+  z.object({
+    question_id: z.string(),
+    question_name: z.record(z.string(), z.string()).nullable(),
+    version: z.string(),
+    drafts: z.object({
+      arguments: AiDraftListsSchema.optional(),
+      infoSections: AiDraftListsSchema.optional(),
+      terms: AiDraftListsSchema.optional()
+    })
+  })
+);
+
 /** The project row an export names its file after. */
 const ProjectNameRowSchema = z.strictObject({ name: z.string() });
 
@@ -215,7 +235,7 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  * Supabase implementation of admin-specific write operations.
  *
  * It provides the access point for:
- * - A question's custom data in one locale (the merge_question_custom_data_locale RPC)
+ * - The drafts a language model wrote for the questions (the save, list and resolve RPCs of question AI drafts)
  * - The admin job store (admin_jobs table)
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
  * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
@@ -251,24 +271,52 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
     return data === true;
   }
 
-  async updateQuestionLocale({
-    id,
-    locale,
-    data: { customData },
-    expectedVersion
-  }: SetQuestionLocaleOptions): Promise<DataApiActionResult | { type: 'changed' }> {
-    if (!customData || typeof customData !== 'object')
-      throw new Error(`Expected a customData object but got type: ${typeof customData}`);
-
-    const { error } = await this.supabase.rpc('merge_question_custom_data_locale', {
+  async saveQuestionAiDrafts({ id, locale, drafts }: SaveQuestionAiDraftsOptions): Promise<void> {
+    const { error } = await this.supabase.rpc('save_question_ai_drafts', {
       p_question_id: id,
       p_locale: locale,
-      p_patch: customData,
+      p_drafts: drafts as Json
+    });
+    if (error) throw new Error(`saveQuestionAiDrafts: ${error.message}`);
+  }
+
+  async listQuestionAiDrafts(): Promise<QuestionAiDraftsOutcome> {
+    const { data, error } = await this.supabase.rpc('list_question_ai_drafts', { p_project_id: this.projectId });
+    if (error) {
+      reportRpcFailure('list_question_ai_drafts', error.code);
+      return { type: 'failure' };
+    }
+    const rows = QuestionAiDraftsAnswerSchema.safeParse(data);
+    if (!rows.success) return reportAnswerFailure('list_question_ai_drafts', rows.error);
+    return {
+      type: 'success',
+      questions: rows.data.map(({ question_id, question_name, version, drafts }) => ({
+        questionId: question_id,
+        name: question_name,
+        version,
+        drafts
+      }))
+    };
+  }
+
+  async resolveQuestionAiDrafts({
+    id,
+    locale,
+    list,
+    decision,
+    expectedVersion
+  }: ResolveQuestionAiDraftsOptions): Promise<{ type: 'success' } | { type: 'changed' } | { type: 'failure' }> {
+    const { error } = await this.supabase.rpc('resolve_question_ai_drafts', {
+      p_question_id: id,
+      p_locale: locale,
+      p_list: list,
+      p_decision: decision,
       p_expected_version: expectedVersion
     });
-    if (error && isRefusal(error, 'rowChanged')) return { type: 'changed' };
-    if (error) throw new Error(`updateQuestionLocale: ${error.message}`);
-    return { type: 'success' as const };
+    if (!error) return { type: 'success' };
+    if (isRefusal(error, 'rowChanged')) return { type: 'changed' };
+    reportRpcFailure('resolve_question_ai_drafts', error.code);
+    return { type: 'failure' };
   }
 
   /** The database's one-live-job index and its feature rule refuse the insert. A live row whose task has stopped writing is set to `failed` first, so it does not hold the feature. */

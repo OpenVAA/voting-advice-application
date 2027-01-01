@@ -1,0 +1,104 @@
+{
+  "bookmarks": {
+    "title": "Dina bokmärken",
+    "toResults": "Alla resultat",
+    "openList": "Dina bokmärken ({numBookmarks})",
+    "toggle": "Bokmärk {name}",
+    "empty": "Du har inga bokmärken än. Lägg till kandidater och partier här eller med bokmärkesknappen i resultaten.",
+    "add": {
+      "more": "Lägg till fler",
+      "first": "Lägg till bokmärken",
+      "one": "Lägg till {name}",
+      "title": {
+        "candidate": "Lägg till kandidater",
+        "organization": "Lägg till partier",
+        "alliance": "Lägg till valallianser"
+      },
+      "info": "De du väljer läggs till i dina bokmärken.",
+      "added": "{name} har lagts till.",
+      "none": "Alla finns redan bland dina bokmärken."
+    },
+    "kept": {
+      "onDevice": "Dina bokmärken sparas på den här enheten, precis som dina svar.",
+      "inTab": "Dina bokmärken finns kvar tills du stänger fliken, precis som dina svar."
+    },
+    "otherSelection": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "Ytterligare 1 bokmärke gäller ett val eller en valkrets som inte är vald nu.",
+          "numBookmarks=*": "Ytterligare {numBookmarks} bokmärken gäller val eller valkretsar som inte är valda nu."
+        }
+      }
+    ],
+    "gone": [
+      {
+        "declarations": ["input numBookmarks"],
+        "selectors": ["numBookmarks"],
+        "match": {
+          "numBookmarks=1": "1 bokmärke finns inte längre i resultaten.",
+          "numBookmarks=*": "{numBookmarks} bokmärken finns inte längre i resultaten."
+        }
+      }
+    ],
+    "remove": "Ta bort",
+    "clear": {
+      "button": "Rensa bokmärken",
+      "question": "Vill du rensa alla dina bokmärken? De går inte att få tillbaka.",
+      "alsoClear": "Rensa också dina bokmärken ({numBookmarks})"
+    },
+    "export": {
+      "open": "Dela listan",
+      "copy": "Kopiera listan",
+      "email": "Skicka med e-post",
+      "subject": "Mina bokmärken: {appName}",
+      "copied": "Listan kopierades",
+      "copyFailed": "Listan kunde inte kopieras",
+      "truncated": "Listan är för lång för en e-postlänk, så e-postmeddelandet innehåller bara början. Kopiera listan och klistra in den i e-postmeddelandet.",
+      "leftOut": [
+        {
+          "declarations": ["input numBookmarks"],
+          "selectors": ["numBookmarks"],
+          "match": {
+            "numBookmarks=1": "…och 1 till",
+            "numBookmarks=*": "…och {numBookmarks} till"
+          }
+        }
+      ]
+    },
+    "compare": {
+      "info": "Du kan också jämföra dina bokmärken.",
+      "open": "Jämför sida vid sida",
+      "title": "Jämför dina bokmärken",
+      "who": "I jämförelsen",
+      "include": "Jämför {name}",
+      "basicInfo": "Grundinformation",
+      "comparing": "Jämför {entities}",
+      "close": "Stäng jämförelsen",
+      "needOne": "Välj minst en att jämföra med dina svar.",
+      "score": "Matchning",
+      "order": {
+        "label": "Frågornas ordning",
+        "category": "Efter kategori",
+        "difference": "Där de skiljer sig mest först",
+        "distance": "Längst från dina svar först",
+        "weight": "Viktigast för dig först",
+        "short": {
+          "category": "Efter kategori",
+          "difference": "Efter skillnad",
+          "distance": "Efter oenighet",
+          "weight": "Efter vikt"
+        }
+      }
+    },
+    "hint": {
+      "compare": "Bokmärk kandidater och partier för att se och jämföra dem senare.",
+      "view": "Bokmärk kandidater och partier för att se dem senare."
+    },
+    "view": {
+      "compare": "Visa och jämför bokmärken",
+      "list": "Visa bokmärken"
+    }
+  }
+}

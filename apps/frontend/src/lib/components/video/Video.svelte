@@ -1030,7 +1030,7 @@ Pressing the play button starts the main video from the beginning with sound and
         <div class="mt-sm text-center">
           {t('components.video.error')}
         </div>
-        <Button onclick={() => toggleTranscript(true)} text={t('components.video.showTranscript')} />
+        <Button onclick={() => toggleTranscript(true)} text={t('components.video.showTranscript')} class="mx-auto" />
         <Button
           variant="icon"
           icon="close"

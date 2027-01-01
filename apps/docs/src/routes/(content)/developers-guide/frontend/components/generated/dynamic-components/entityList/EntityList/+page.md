@@ -8,9 +8,13 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
 
 ### Properties
 
-- `cards`: The properties for the `EntityCard`s to show.
+- `cards`: The properties for the `EntityCard`s to show. As many stay shown when only their order or scores change.
 - `itemsPerPage`: The number of entities to display on each page of the list. @default `50`
+- `currentId`: The id of the entity that is open beside the list, whose card is marked.
+- `currentAction`: What a press on the card of the open entity does instead of opening it, such as a link to the page without it.
 - `itemsTolerance`: The fraction of `itemsPerPage` that can be exceeded on the last page to prevent showing a short last page. @default `0.2`
+- `compact`: Whether to list the entities in their `'compact'` cards, parted by lines, to pick from many. @default `false`
+- `keepPages`: Whether the pages the user has loaded stay when other entities are listed, for a list that those picked leave one by one. @default `false`
 - `scrollIntoView`: Whether to scroll loaded items into view. This may results in glitches when the list is contained in a modal. @default `true`
 - Any valid attributes of a `<div>` element.
 
@@ -18,9 +22,13 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
 
 - `itemsShown`: The number of items currently shown in the list.
 
+### Movement
+
+When only the order of the cards changes, those in view slide to their new places. A card that enters or leaves the cards shown ranks below them, and slides in or out over the bottom of the screen. With reduced motion they change places at once.
+
 ### Accessibility
 
-- Loading more items happens using a basic `<button>`, which becomes invisible to when clicked but remains in the DOM.
+- After loading more items, focus moves to the first of them.
 
 ### Usage
 

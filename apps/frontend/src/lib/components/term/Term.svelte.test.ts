@@ -1,5 +1,5 @@
 /**
- * `Term.svelte` shows its definition popup while the term is hovered, and keeps it while the pointer moves from the trigger onto the popup (WCAG 2.1 SC 1.4.13, hoverable).
+ * `Term.svelte` shows its definition popup while the term is hovered, and keeps it while the pointer moves from the trigger onto the popup (WCAG 2.1 SC 1.4.13, hoverable). An Escape hides it and closes nothing else.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
@@ -30,6 +30,16 @@ function render(props: Partial<TermProps> = {}): HTMLElement {
 
 function dispatch(element: Element, type: 'mouseenter' | 'mouseleave'): void {
   element.dispatchEvent(new MouseEvent(type));
+  flushSync();
+}
+
+/** A press of the trigger with the events a browser sends for it: a tap hovers and focuses the term only after `pointerdown`. */
+function press(root: HTMLElement, pointer: 'mouse' | 'touch'): void {
+  const trigger = root.querySelector('button')!;
+  trigger.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  if (pointer === 'touch') dispatch(root.firstElementChild!, 'mouseenter');
+  trigger.focus();
+  trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
   flushSync();
 }
 
@@ -66,6 +76,33 @@ describe('Term — content on hover', () => {
     expect(popupOf(root)).toBeNull();
   });
 
+  it('shows the definition at the first tap and hides it at the next', () => {
+    const root = render();
+    press(root, 'touch');
+    expect(popupOf(root)).not.toBeNull();
+    press(root, 'touch');
+    expect(popupOf(root)).toBeNull();
+  });
+
+  it('hides a hovered definition at a click', () => {
+    const root = render();
+    dispatch(root.firstElementChild!, 'mouseenter');
+    press(root, 'mouse');
+    expect(popupOf(root)).toBeNull();
+  });
+
+  it('keeps the definition inside an ancestor that clips it', () => {
+    const root = render({ forceShow: true });
+    root.style.overflowX = 'hidden';
+    root.getBoundingClientRect = () => ({ left: 700, right: 1000 }) as DOMRect;
+    root.firstElementChild!.getBoundingClientRect = () => ({ left: 720, width: 60 }) as DOMRect;
+    popupOf(root)!.getBoundingClientRect = () => ({ width: 200 }) as DOMRect;
+    window.dispatchEvent(new Event('resize'));
+    flushSync();
+    // Centred on the term it would start at 650, 70 short of the ancestor's edge and its 20 of padding.
+    expect(popupOf(root)!.style.transform).toContain('+ 70px');
+  });
+
   it('bridges the gap on the side of the popup that faces the trigger', () => {
     const below = render();
     dispatch(below.firstElementChild!, 'mouseenter');
@@ -76,5 +113,31 @@ describe('Term — content on hover', () => {
     const above = render({ position: 'top' });
     dispatch(above.firstElementChild!, 'mouseenter');
     expect(popupOf(above)!.classList.contains('before:top-full')).toBe(true);
+  });
+});
+
+describe('Term — Escape', () => {
+  /** Dispatch Escape on the body, as the browser does when nothing is focused, and return the event. */
+  function escapeOnBody(): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    flushSync();
+    return event;
+  }
+
+  it('hides the definition and takes the key, and leaves the next one alone', () => {
+    const root = render();
+    dispatch(root.firstElementChild!, 'mouseenter');
+
+    expect(escapeOnBody().defaultPrevented).toBe(true);
+    expect(popupOf(root)).toBeNull();
+    expect(escapeOnBody().defaultPrevented).toBe(false);
+  });
+
+  it('leaves the key alone while the definition is only forced open', () => {
+    const root = render({ forceShow: true });
+
+    expect(escapeOnBody().defaultPrevented).toBe(false);
+    expect(popupOf(root)).not.toBeNull();
   });
 });

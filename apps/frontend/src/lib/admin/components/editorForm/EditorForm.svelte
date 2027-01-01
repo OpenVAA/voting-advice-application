@@ -249,7 +249,6 @@ The form in which one row of a collection is created or edited in the Admin App,
       data-testid="{testIdPrefix}-conflict">
       <Button
         type="button"
-        class="w-auto"
         text={t('adminApp.components.editorForm.reload')}
         onclick={reload}
         data-testid="{testIdPrefix}-reload" />

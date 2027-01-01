@@ -1,5 +1,5 @@
 /**
- * The root server load hands the browser the analytics projection and nothing more: exactly three members, and neither the provider's name nor its key anywhere in what it returns. Beside it go the Supabase cookies, the project's default and offered locales the locale handle applied and the request's project.
+ * The root server load hands the browser the analytics projection and nothing more: exactly four members, and neither the provider's name nor its key anywhere in what it returns. Beside it go the Supabase cookies, the project's default and offered locales the locale handle applied and the request's project.
  *
  * The configuration is resolved at module scope, so each case resets the module registry, mocks the private environment and imports the load afresh.
  *
@@ -63,11 +63,16 @@ afterEach(() => {
 });
 
 describe('root server load', () => {
-  it('returns the projection of a configured provider, with three members and neither the provider nor the key', async () => {
+  it('returns the projection of a configured provider, with four members and neither the provider nor the key', async () => {
     const result = await runLoad({ ANALYTICS_PROVIDER: 'posthog', ANALYTICS_POSTHOG_KEY: PLANTED_KEY });
 
-    expect(result.analytics).toEqual({ active: true, consentMode: 'gated', visitIdMode: 'memory' });
-    expect(Object.keys(result.analytics)).toHaveLength(3);
+    expect(result.analytics).toEqual({
+      active: true,
+      consentMode: 'gated',
+      visitIdMode: 'memory',
+      researchPriorConsent: false
+    });
+    expect(Object.keys(result.analytics)).toHaveLength(4);
     const serialised = JSON.stringify(result);
     expect(serialised).not.toContain('posthog');
     expect(serialised).not.toContain(PLANTED_KEY);

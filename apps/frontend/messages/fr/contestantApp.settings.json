@@ -3,7 +3,8 @@
     "deleteAccount": {
       "confirm": "Oui, supprimer mon compte",
       "error": "Votre compte n’a pas pu être supprimé. Réessayez ou contactez l’assistance.",
-      "info": "Cela supprime votre compte de connexion et tout ce qui y est enregistré. Votre profil public et vos réponses restent jusqu’à ce que l’organisateur de cette application les retire : demandez-le via l’assistance. Cette action est irréversible.",
+      "info": "Cela supprime votre compte de connexion et tout ce qui y est enregistré. Votre profil public et vos réponses restent jusqu’à ce que l’éditeur de cette application les retire : demandez-le via l’assistance. Cette action est irréversible.",
+      "refused": "Ce compte administre aussi ce service : il ne peut donc pas être supprimé ici. Contactez l’assistance.",
       "start": "Supprimer mon compte",
       "title": "Supprimer votre compte"
     },

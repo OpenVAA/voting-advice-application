@@ -1,5 +1,6 @@
 import { log, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
 import { z } from 'zod';
+import { parseRpcAnswer } from './rpcAnswer';
 import { StorageFullError } from './storageFullError';
 import { storageIsFull } from './storageIsFull';
 import type { Database } from '@openvaa/supabase-types';
@@ -50,9 +51,6 @@ export async function uploadEntityImage({
   return storagePath;
 }
 
-/** The entity types whose own editors upload files. */
-export type UploadingEntityType = Database['public']['Enums']['entity_type'];
-
 /**
  * Upload one file an entity's own editor supplied, at the path the database allows for it, and return that path.
  *
@@ -73,7 +71,7 @@ export async function uploadEntityFileToSlot({
   file
 }: {
   client: SupabaseClient<Database>;
-  entityType: UploadingEntityType;
+  entityType: Database['public']['Enums']['entity_type'];
   id: string;
   field: string;
   file: File;
@@ -84,14 +82,14 @@ export async function uploadEntityFileToSlot({
     p_field: field,
     p_extension: extensionOf(file)
   });
-  const slot = UploadSlotSchema.safeParse(data);
-  if (slotError || !slot.success) throw new Error('Image upload failed: no upload slot');
-  if (file.size > slot.data.maxBytes) throw new UploadTooLargeError(slot.data.maxBytes);
+  if (slotError) throw new Error('Image upload failed: no upload slot');
+  const slot = parseRpcAnswer(UploadSlotSchema, data, 'request_upload_slot');
+  if (file.size > slot.maxBytes) throw new UploadTooLargeError(slot.maxBytes);
   const { error } = await client.storage
     .from('public-assets')
-    .upload(slot.data.path, file, { cacheControl: STORED_IMAGE_CACHE_CONTROL, upsert: false });
-  if (error) throw await uploadError(client, slot.data.path.split('/')[0], file, error.message);
-  return slot.data.path;
+    .upload(slot.path, file, { cacheControl: STORED_IMAGE_CACHE_CONTROL, upsert: false });
+  if (error) throw await uploadError(client, slot.path.split('/')[0], file, error.message);
+  return slot.path;
 }
 
 /**

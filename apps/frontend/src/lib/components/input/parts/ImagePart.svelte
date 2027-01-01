@@ -96,9 +96,8 @@ See `ImagePart.type.ts`.
       type="button"
       variant={url ? 'icon' : 'normal'}
       icon={url ? 'sync' : 'photo'}
-      iconPos="left"
       tight={!!url}
-      class={url ? undefined : 'px-sm !w-auto'}
+      class={url ? undefined : 'px-sm'}
       id="{id}-image-label"
       data-testid="input-image-upload"
       aria-labelledby="{id}-label {id}-image-label"

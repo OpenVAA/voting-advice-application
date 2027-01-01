@@ -24,7 +24,7 @@ import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { questionOutsideLimitOf } from '../utils/answerOutsideLimit';
 import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
-import { removeUploadedEntityImages, uploadEntityFileToSlot } from '../utils/entityImageUpload';
+import { removeUploadedEntityImages, uploadEntityFileToSlot, UploadTooLargeError } from '../utils/entityImageUpload';
 import { parseEntityNominations } from '../utils/entityNominations';
 import {
   parseAddressConfirmationAnswer,
@@ -97,6 +97,7 @@ import type {
   SavedOrganizationProps,
   SecondFactorEnrollment,
   SecondFactorState,
+  SecondFactorVerifyResult,
   SetAnswersOptions,
   SetAnswersResult,
   SetEntityNominationsOptions,
@@ -259,8 +260,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       password,
       ...(currentPassword ? { current_password: currentPassword } : {})
     });
-    if (error?.code === 'current_password_required') return { type: 'failure', reason: 'current-password-required' };
-    if (error?.code === 'current_password_invalid') return { type: 'failure', reason: 'current-password-wrong' };
+    if (error?.code === 'current_password_required') return { type: 'refused', reason: 'current-password-required' };
+    if (error?.code === 'current_password_invalid') return { type: 'refused', reason: 'current-password-wrong' };
     if (error) throw new Error(error.message);
     // Whoever else holds a session of this account loses it with the old password. A failure here leaves the new password in place.
     try {
@@ -276,7 +277,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
 
   protected async _deleteAccount(): DWReturnType<DataApiActionResult> {
     const { error } = await this.supabase.rpc('delete_own_account');
-    if (error?.code === '42501') return { type: 'failure' };
+    if (error && isRefusal(error, 'forbidden')) return { type: 'failure' };
     if (error) throw new Error(`deleteAccount: ${error.message}`);
     return { type: 'success' };
   }
@@ -298,7 +299,13 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
   }
 
-  protected async _verifySecondFactor({ code, factorId }: { code: string; factorId?: string }) {
+  protected async _verifySecondFactor({
+    code,
+    factorId
+  }: {
+    code: string;
+    factorId?: string;
+  }): DWReturnType<SecondFactorVerifyResult> {
     if (!factorId) {
       const { data, error } = await this.supabase.auth.mfa.listFactors();
       if (error) throw new Error(`verifySecondFactor: ${error.message}`);
@@ -306,16 +313,10 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       if (!factorId) throw new Error('verifySecondFactor: the account has no second factor');
     }
     const { error } = await this.supabase.auth.mfa.challengeAndVerify({ factorId, code });
-    if (!error) return { type: 'success' as const };
+    if (!error) return { type: 'success' };
     // A wrong or expired code, and too many of them.
-    if (error.status === 422 || error.status === 429) {
-      // The server records the refusal; the answer to the user does not wait on that.
-      if (typeof window !== 'undefined')
-        void fetch(`${ROUTE.AuthSecondFactorRefused}${error.status === 429 ? '?throttled' : ''}`, {
-          method: 'POST'
-        }).catch(() => undefined);
-      return { type: 'failure' as const, status: error.status };
-    }
+    if (error.status === 422) return { type: 'failure', reason: 'wrong' };
+    if (error.status === 429) return { type: 'failure', reason: 'throttled' };
     throw new Error(`verifySecondFactor: ${error.message}`);
   }
 
@@ -762,8 +763,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
         p_expected_version: expectedVersion,
         p_overwrite: overwrite
       });
-    }).catch(nullWhenStorageFull);
-    if (!written) return { type: 'storageFull' };
+    }).catch(uploadRefusalOf);
+    if ('type' in written) return written;
     const { data, error } = written;
     if (error) {
       if (isRefusal(error, 'answersLocked')) return { type: 'answersLocked' };
@@ -833,8 +834,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
         id,
         field: 'image',
         file
-      }).catch(nullWhenStorageFull);
-      if (path === null) return { type: 'storageFull' };
+      }).catch(uploadRefusalOf);
+      if (typeof path !== 'string') return path;
       uploaded.push(path);
       updateFields[imageColumn] = { path };
     }
@@ -1106,11 +1107,12 @@ function entityTableOf(type: EntityType): EntityTable {
 }
 
 /**
- * Take the failure of a write's upload: `null` when there was no room for the file.
+ * Take the failure of a write's upload as the refusal the write answers: `storageFull` when there was no room for the file, `fileTooLarge` when it is over its field's limit.
  * @throws The error itself when it is any other.
  */
-function nullWhenStorageFull(error: unknown): null {
-  if (error instanceof StorageFullError) return null;
+function uploadRefusalOf(error: unknown): { type: 'storageFull' } | { type: 'fileTooLarge'; maxBytes: number } {
+  if (error instanceof StorageFullError) return { type: 'storageFull' };
+  if (error instanceof UploadTooLargeError) return { type: 'fileTooLarge', maxBytes: error.maxBytes };
   throw error;
 }
 

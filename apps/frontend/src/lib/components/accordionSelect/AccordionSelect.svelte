@@ -9,6 +9,7 @@ If there's only one option, it is automatically selected and no interactions are
 - `activeIndex`: The index of the active option. Bind to this to change or read the active option.
 - `labelGetter`: A callback used to get the label for each option. Default: `String`
 - `onChange`: Callback for when the active option changes. The event `details` contains the active option as `option` as well as its `index`.
+- `onShadedBg`: Whether the control is on a dark (`base-300`) background. Default: `false`
 - Any valid attributes of a `<div>` element
 
 ### Usage
@@ -33,6 +34,7 @@ If there's only one option, it is automatically selected and no interactions are
     activeIndex = $bindable(),
     onChange,
     labelGetter = String,
+    onShadedBg = false,
     ...restProps
   }: AccordionSelectProps<unknown> = $props();
 
@@ -111,12 +113,16 @@ If there's only one option, it is automatically selected and no interactions are
     {#if expanded || activeIndex === index}
       <button
         type="button"
-        class="join-item h-touch bg-base-200 hover:bg-base-300 focus:text-primary relative
-          grid w-auto place-items-center px-48
-          transition-all motion-reduce:transition-none"
-        class:bg-base-300={index === activeIndex}
-        class:font-bold={index === activeIndex}
-        class:pointer-events-none={options.length === 1}
+        class={[
+          'join-item h-touch focus:text-primary relative grid w-auto place-items-center px-48 transition-all motion-reduce:transition-none',
+          onShadedBg
+            ? 'bg-base-100 hover:bg-base-200'
+            : index === activeIndex
+              ? 'bg-base-300'
+              : 'bg-base-200 hover:bg-base-300',
+          index === activeIndex && 'font-bold',
+          options.length === 1 && 'pointer-events-none'
+        ]}
         aria-pressed={index === activeIndex}
         aria-expanded={index === activeIndex && options.length > 1 ? expanded : undefined}
         transition:slide={{ duration: prefersReducedMotion() || correcting ? 0 : DELAY.sm }}

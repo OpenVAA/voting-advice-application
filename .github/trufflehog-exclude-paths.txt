@@ -1,7 +1,7 @@
 # Paths excluded from the secret scan, as extended-regex patterns matched against the
 # repo-relative file path. Every entry here is a MEASURED false positive from an observed
 # run of this job (Actions runs 33751423659, 2026-09-03, 36429830379, 2026-09-28,
-# 43405262494, 2026-11-13, 47628579683, 2026-12-06, and 51060921242, 2026-12-22), not a speculative suppression. Keep this list narrow: an exact path, never a directory wildcard.
+# 43405262494, 2026-11-13, 47628579683, 2026-12-06, 51060921242, 2026-12-22, and 52747624701, 2026-12-30), not a speculative suppression. Keep this list narrow: an exact path, never a directory wildcard.
 #
 # Measured findings this file suppresses, by detector:
 #   3x FlatIO   -> yarn.lock                       (dependency integrity hashes)
@@ -64,3 +64,15 @@
 # db.example.test, the input of the test that the resolved target never shows the password.
 ^apps/supabase/scripts/databaseUrl\.test\.ts$
 ^apps/frontend/src/lib/server/auth/centralRelay\.test\.ts$
+#
+# Run 52747624701 (2026-12-30) scanned from the merge-base with the default branch and reported
+# four unverified findings. One URI at line 87 of the 264 verification record: the redirect
+# targets the confirm page refuses, among them an origin written with userinfo on evil.test.
+# Two Privacy at line 2 of the 274 upgrade proof's before and after http.tsv: the project id
+# column of a recorded response row, a UUID of the local stack. One URI at line 37 of
+# apps/supabase/supabase/functions/account-access/signInLink.test.ts: the path the excluded
+# _shared/signInLink.test.ts has in earlier commits. None authenticates anything.
+^\.planning/milestones/v2\.23-phases/264-wildcard-tenant-zone-infrastructure/264-VERIFICATION\.md$
+^\.planning/milestones/v2\.23-phases/274-multi-tenant-sign-off-upgrade-proof-and-docs/upgrade/before/http\.tsv$
+^\.planning/milestones/v2\.23-phases/274-multi-tenant-sign-off-upgrade-proof-and-docs/upgrade/after/http\.tsv$
+^apps/supabase/supabase/functions/account-access/signInLink\.test\.ts$

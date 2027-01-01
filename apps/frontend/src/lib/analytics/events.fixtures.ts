@@ -37,6 +37,12 @@ export const VALID_EVENTS = {
       duration: 12_300
     }
   },
+  adminAiDrafts_reviewed: {
+    name: 'adminAiDrafts_reviewed',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { decision: 'approve', kind: 'arguments' }
+  },
   adminBranding_saved: {
     name: 'adminBranding_saved',
     ago: 200,
@@ -109,6 +115,12 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { action: 'allow', access: 'read' }
   },
+  adminSecondFactor_changed: {
+    name: 'adminSecondFactor_changed',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { action: 'setUp' }
+  },
   adminSettings_saved: {
     name: 'adminSettings_saved',
     ago: 200,
@@ -135,6 +147,36 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { questionId: SAMPLE_ID, weight: 2 }
   },
+  question_pin: {
+    name: 'question_pin',
+    ago: 820,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionId: SAMPLE_ID, pinned: true }
+  },
+  entity_bookmark: {
+    name: 'entity_bookmark',
+    ago: 815,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { entityType: 'candidate', bookmarked: true }
+  },
+  bookmarks_export: {
+    name: 'bookmarks_export',
+    ago: 10,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { method: 'copy', numBookmarks: 4 }
+  },
+  bookmarks_clear: {
+    name: 'bookmarks_clear',
+    ago: 11,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { numBookmarks: 4 }
+  },
+  returningVoter_chosen: {
+    name: 'returningVoter_chosen',
+    ago: 812,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { choice: 'results' }
+  },
   answer_resetWeight: {
     name: 'answer_resetWeight',
     ago: 800,
@@ -153,6 +195,7 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { choice: 'device', from: 'beforeQuestions' }
   },
+  contestantAccount_deleted: { name: 'contestantAccount_deleted', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   contestantAnswer_saved: {
     name: 'contestantAnswer_saved',
     ago: 300,
@@ -234,6 +277,12 @@ export const VALID_EVENTS = {
     ago: 700,
     visitId: SAMPLE_VISIT_ID,
     attributes: { answerCount: 5 }
+  },
+  answerEditor_open: {
+    name: 'answerEditor_open',
+    ago: 500,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { electionId: SAMPLE_ID, entityType: 'candidate', numAnswers: 17 }
   },
   resultsPreview_entity: {
     name: 'resultsPreview_entity',

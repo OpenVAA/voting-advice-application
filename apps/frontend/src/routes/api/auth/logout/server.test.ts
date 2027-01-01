@@ -39,9 +39,9 @@ describe('POST /api/auth/logout', () => {
     expect(await response.json()).toEqual({ ok: true, type: 'success' });
   });
 
-  it('tells the browser to drop its cache of the origin, and nothing else, only when the sign-out succeeded', async () => {
+  it('sends no Clear-Site-Data, which Chrome would hold the answer back for, whether or not the sign-out succeeded', async () => {
     const { event, signOut } = eventWith();
-    expect((await POST(event)).headers.get('clear-site-data')).toBe('"cache"');
+    expect((await POST(event)).headers.has('clear-site-data')).toBe(false);
     signOut.mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError', message: 'fetch failed' } } as never);
     expect((await POST(event)).headers.has('clear-site-data')).toBe(false);
   });

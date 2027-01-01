@@ -1,10 +1,31 @@
 {
   "questions": {
     "additionalActions": "Further actions for this question",
-    "aiGenerated": "Written with AI and checked by the editors.",
+    "aiGenerated": "Written with AI and checked by the publisher.",
     "answers": {
       "bothHaventAnswered": "Neither you nor {entity} has answered this question",
       "entityHasntAnswered": "{entity} hasn’t answered this question",
+      "hideComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Hide 1 comment",
+            "numComments=*": "Hide {numComments} comments"
+          }
+        }
+      ],
+      "noAnswer": "No answer",
+      "showComments": [
+        {
+          "declarations": ["input numComments"],
+          "selectors": ["numComments"],
+          "match": {
+            "numComments=1": "Show 1 comment",
+            "numComments=*": "Show {numComments} comments"
+          }
+        }
+      ],
       "youHaventAnswered": "You haven't answered this question",
       "yourAndOtherAnswer": "You & {other}",
       "yourAnswer": "You"
@@ -28,6 +49,22 @@
         }
       ],
       "skip": "Skip This Category"
+    },
+    "editing": {
+      "allAnswered": "You have answered every question.",
+      "answer": "Answer this question",
+      "clearAll": "Clear all",
+      "done": "Done",
+      "edit": "Edit your answer",
+      "editAll": "Edit your answers",
+      "pin": "Pin to the top",
+      "position": "{position} of {numQuestions}",
+      "progress": "{numAnswered} of {numQuestions}",
+      "search": "Search the questions",
+      "showAll": "Show all questions",
+      "showOne": "Show one question",
+      "title": "Your answers",
+      "unansweredOnly": "Unanswered only"
     },
     "intro": {
       "ingress": {
@@ -83,6 +120,31 @@
     "next": "Next question",
     "previous": "Previous",
     "remove": "Delete answer",
+    "savedAnswers": {
+      "title": "Your earlier answers are in use",
+      "content": [
+        {
+          "declarations": ["input numAnswers"],
+          "selectors": ["numAnswers"],
+          "match": {
+            "numAnswers=1": "You have already answered 1 question.",
+            "numAnswers=*": "You have already answered {numAnswers} questions."
+          }
+        }
+      ],
+      "constituencies": [
+        {
+          "declarations": ["input numConstituencies", "input names"],
+          "selectors": ["numConstituencies"],
+          "match": {
+            "numConstituencies=1": "Constituency: {names}",
+            "numConstituencies=*": "Constituencies: {names}"
+          }
+        }
+      ],
+      "results": "See the results",
+      "questions": "Go on to the questions"
+    },
     "skip": "Skip",
     "skipToResults": "Skip to Results",
     "title": "Opinions",

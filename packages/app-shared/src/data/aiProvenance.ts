@@ -1,10 +1,10 @@
 import type { AiProvenance } from './customData.type';
 
-/** The lists of a question's `custom_data` a language model may write. An item of them that is an unapproved draft is reviewed by an administrator and is not published. `private.ai_text_items` in the database names the same lists. */
+/** The lists of a question's `custom_data` a language model may write. A text a model wrote for them waits as a draft outside the question until an administrator approves it; the database refuses an unapproved one in the question itself. `private.ai_written_list_items` in the database names the same lists. */
 export const AI_WRITTEN_LISTS = ['arguments', 'infoSections', 'terms'] as const;
 
 /**
- * Whether a stored item is a language model's draft that no administrator has approved. Such an item is never part of the published data.
+ * Whether an item is a language model's draft that no administrator has approved. Such an item is never part of the published data: `private.is_ai_draft` in the database states the same rule and keeps it out of a question's lists.
  * @param item - An argument group, an info section or a term definition, as stored.
  */
 export function isAiDraft(item: unknown): boolean {

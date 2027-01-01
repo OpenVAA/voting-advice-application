@@ -97,7 +97,6 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   <Button
     type="button"
     icon="check"
-    class="w-auto"
     text={t('adminApp.pendingTasks.bulk.accept', { count: acceptPlan.actions.length })}
     disabled={pending || acceptPlan.actions.length === 0}
     onclick={() => open('accept')}
@@ -106,7 +105,6 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
     type="button"
     color="warning"
     icon="close"
-    class="w-auto"
     text={t('adminApp.pendingTasks.bulk.reject', { count: rejectPlan.actions.length })}
     disabled={pending || rejectPlan.actions.length === 0}
     onclick={() => open('reject')}

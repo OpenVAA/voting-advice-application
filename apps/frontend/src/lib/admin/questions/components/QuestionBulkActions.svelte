@@ -55,7 +55,6 @@ The actions on the selected questions of the Admin App's list: Publish, Unpublis
 <SelectionBar label={t('adminApp.questions.bulk.label')} {count} onClear={() => selection.clear()} testId={TEST_ID}>
   <Button
     type="button"
-    class="w-auto"
     icon="show"
     text={t('adminApp.questions.publish.question')}
     loading={writing === 'publish'}
@@ -64,7 +63,6 @@ The actions on the selected questions of the Admin App's list: Publish, Unpublis
     data-testid="{TEST_ID}-publish" />
   <Button
     type="button"
-    class="w-auto"
     icon="hide"
     text={t('adminApp.questions.unpublish.question')}
     loading={writing === 'unpublish'}
@@ -73,7 +71,6 @@ The actions on the selected questions of the Admin App's list: Publish, Unpublis
     data-testid="{TEST_ID}-unpublish" />
   <Button
     type="button"
-    class="w-auto"
     icon="move"
     text={t('adminApp.questions.actions.move')}
     disabled={!!writing}
@@ -81,7 +78,6 @@ The actions on the selected questions of the Admin App's list: Publish, Unpublis
     data-testid="{TEST_ID}-move" />
   <Button
     type="button"
-    class="w-auto"
     icon="trash"
     color="warning"
     text={t('adminApp.questions.actions.delete')}

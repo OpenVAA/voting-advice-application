@@ -272,7 +272,7 @@ The description has a visible label, a limit of 4,000 characters and a counter o
       to={appSettings.admin.email}
       subject={emailSubject}
       messageLabel={t('feedback.description.label')} />
-    <Button type="button" onclick={retry} text={t('support.retry')} data-testid="feedback-retry" />
+    <Button type="button" onclick={retry} text={t('support.retry')} class="mx-auto" data-testid="feedback-retry" />
   {/if}
 
   <p bind:this={statusElement} role="status" tabindex="-1" class="sr-only" data-testid="feedback-status">

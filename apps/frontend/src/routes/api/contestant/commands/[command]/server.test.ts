@@ -103,11 +103,14 @@ describe('POST a Command of the Contestant App', () => {
     });
   });
 
-  it.each(['answersLocked', 'storageFull'])('carries the refusal %s to the page', async (type) => {
-    writer.updateAnswers.mockResolvedValue({ type });
-    const { body } = await post('updateAnswers', { target, answers: {}, expectedVersion });
-    expect(await dataOrThrow(Promise.resolve(body))).toEqual({ type });
-  });
+  it.each([{ type: 'answersLocked' }, { type: 'storageFull' }, { type: 'fileTooLarge', maxBytes: 1024 }])(
+    'carries the refusal $type to the page',
+    async (refusal) => {
+      writer.updateAnswers.mockResolvedValue(refusal);
+      const { body } = await post('updateAnswers', { target, answers: {}, expectedVersion });
+      expect(await dataOrThrow(Promise.resolve(body))).toEqual(refusal);
+    }
+  );
 
   it('answers a failed write without its reason, and the page rejects', async () => {
     writer.acceptTermsOfUse.mockRejectedValue(new Error('secret'));

@@ -192,6 +192,15 @@ describe('StoredSettingsSchema', () => {
     expect(result.success === false && result.error.issues[0]).toMatchObject({ keys: ['autoplay'] });
   });
 
+  it.each([
+    ['answerEditing', { inEntityDetails: false }],
+    ['bookmarks', { enabled: false }],
+    ['questions', { allowPinning: false }]
+  ])('accepts some members of `%s` and rejects an unknown one', (key, stored) => {
+    expect(StoredSettingsSchema.parse({ [key]: stored })).toEqual({ [key]: stored });
+    expect(StoredSettingsSchema.safeParse({ [key]: { ...stored, bogus: true } }).success).toBe(false);
+  });
+
   it('LEVEL 2: rejects an unknown key inside `frontPage`', () => {
     const result = StoredSettingsSchema.safeParse({ frontPage: { showSteps: true, bogus: 1 } });
     expect(result.success).toBe(false);

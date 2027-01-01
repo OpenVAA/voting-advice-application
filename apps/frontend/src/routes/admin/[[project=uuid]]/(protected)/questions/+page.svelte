@@ -808,7 +808,6 @@ The project's questions in one table, below the headings of their categories, wi
     variant="main"
     class="w-auto"
     icon="add"
-    iconPos="left"
     text={t('adminApp.questions.actions.addCategory')}
     data-testid="{TEST_ID}-add-category" />
 {/snippet}
@@ -819,7 +818,6 @@ The project's questions in one table, below the headings of their categories, wi
     variant="main"
     class="w-auto"
     icon="add"
-    iconPos="left"
     text={t('adminApp.questions.editor.addQuestion')}
     data-testid="{TEST_ID}-add-question" />
 {/snippet}
@@ -844,7 +842,6 @@ The project's questions in one table, below the headings of their categories, wi
         {#if status.stale}
           <Button
             type="button"
-            class="w-auto"
             text={t('adminApp.questions.reorder.reload')}
             onclick={async () => {
               await reload();

@@ -47,7 +47,7 @@
 
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { attemptFocus, focusFirstDescendant } from '#lib/utils/aria/focus.ts';
+  import { focusFirstDescendant } from '#lib/utils/aria/focus.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import { isTopmostDialog, pushOpenDialog, removeOpenDialog } from './openDialogs';
@@ -162,8 +162,8 @@
       if (focused !== focusedOnOpen && focused !== modalContainer && modalContainer?.contains(focused)) return;
       if (modalContainer) {
         if (autofocusId) {
-          const el = modalContainer.querySelector(`#${autofocusId}`);
-          if (el) attemptFocus(el);
+          // Also what is not in the Tab order, which `attemptFocus` refuses
+          modalContainer.querySelector<HTMLElement>(`#${CSS.escape(autofocusId)}`)?.focus();
         } else if (autofocusId !== false) {
           focusFirstDescendant(modalContainer);
         }

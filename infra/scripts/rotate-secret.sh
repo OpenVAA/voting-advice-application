@@ -66,6 +66,8 @@ SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=../../scripts/lib/cli.sh
 . "$SCRIPT_DIR/../../scripts/lib/cli.sh"
+# shellcheck source=../../scripts/lib/steps.sh
+. "$SCRIPT_DIR/../../scripts/lib/steps.sh"
 
 PROCEDURE=""
 PARAMETER_PATH=""
@@ -93,26 +95,6 @@ on_exit() {
 }
 trap on_exit EXIT
 trap 'exit 130' INT TERM HUP
-
-# $1 = a `key=value` result. Printed and appended to the log.
-result() {
-  echo "$1"
-  echo "$1" >> "$LOG"
-}
-
-# $1 = the failed step, $2 = a note. Records `failed=<step>` and exits 1.
-fail() {
-  result "failed=$1"
-  note "$2"
-  note "the log is $LOG"
-  exit 1
-}
-
-# $1 = step, $2 = what was read, $3 = what is expected.
-expect() {
-  [ "$2" = "$3" ] || fail "$1" "expected $3, read $2"
-  result "$1=$2"
-}
 
 # $1 = the option's name, $2 = its value. A usage error when the procedure's option is missing.
 need() {
@@ -235,17 +217,12 @@ running_digest() {
 
 # $1 = the file that holds a Supabase access token, $2 = method, $3 = path, $4 = optional body file. Prints the status.
 management_api() {
-  local body_args=""
-  [ -z "${4:-}" ] || body_args="yes"
-  if [ -n "$body_args" ]; then
-    printf 'header = "Authorization: Bearer %s"\n' "$(cat "$1")" |
-      curl -sS -K - -o "$WORK/api.out" -m 30 -w '%{http_code}' -X "$2" -H 'Content-Type: application/json' \
-        --data-binary @"$4" "${SUPABASE_API_URL:-https://api.supabase.com}$3" 2> /dev/null || printf '000'
-  else
-    printf 'header = "Authorization: Bearer %s"\n' "$(cat "$1")" |
-      curl -sS -K - -o "$WORK/api.out" -m 30 -w '%{http_code}' -X "$2" \
-        "${SUPABASE_API_URL:-https://api.supabase.com}$3" 2> /dev/null || printf '000'
-  fi
+  # Unquoted on purpose: the header and the body are four words when a body file is given, and none otherwise.
+  # shellcheck disable=SC2086
+  printf 'header = "Authorization: Bearer %s"\n' "$(cat "$1")" |
+    curl -sS -K - -o "$WORK/api.out" -m 30 -w '%{http_code}' -X "$2" \
+      ${4:+-H 'Content-Type: application/json' --data-binary "@$4"} \
+      "${SUPABASE_API_URL:-https://api.supabase.com}$3" 2> /dev/null || printf '000'
 }
 
 # $1 = name, $2 = the file that holds the value. Sets a secret of the GitHub environment.

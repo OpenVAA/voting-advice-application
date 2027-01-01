@@ -52,7 +52,8 @@
       ]
     },
     "clearAnswers": {
-      "question": "Tyhjennetäänkö kaikki vastauksesi? Niitä ei voi palauttaa."
+      "question": "Tyhjennetäänkö kaikki vastauksesi? Niitä ei voi palauttaa.",
+      "pinsToo": "Myös kiinnittämäsi väittämät tyhjennetään."
     },
     "faction": {
       "numShown": [

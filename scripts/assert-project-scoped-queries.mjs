@@ -356,6 +356,10 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `admin_save_questions` changes several questions of one project in one call, and refuses a caller
  * who does not hold `project.edit_questions` on it. It takes the project as a required argument and
  * refuses a question of another project, so it is held to check 4.
+ * `list_question_ai_drafts` reads the unapproved AI drafts of one project's questions and takes the
+ * project as its one required argument, so it is held to check 4. `save_question_ai_drafts` and
+ * `resolve_question_ai_drafts` take a question id: each reads the project from the question's own
+ * row and refuses a caller who does not hold `project.edit_questions` on it.
  *
  * `admin_question_answers_fit` answers, for each submitted question of one project, whether its
  * stored answers fit a submitted type, choices and settings, and returns no row to a caller who does
@@ -468,6 +472,11 @@ const PROJECT_SCOPED_RPCS = {
   admin_question_answer_counts: 'requires p_project_id',
   admin_reorder_questions: 'requires p_project_id',
   admin_save_questions: 'requires p_project_id',
+  save_question_ai_drafts:
+    "scoped-by-identity: a question id argument, whose project the body reads from the question's row and authorises with user_can (project.edit_questions)",
+  list_question_ai_drafts: 'requires p_project_id',
+  resolve_question_ai_drafts:
+    "scoped-by-identity: a question id argument, whose project the body reads from the question's row and authorises with user_can (project.edit_questions)",
   admin_question_answers_fit: 'requires p_project_id',
   admin_import_questions: 'requires p_project_id',
   admin_save_structure_row: 'requires p_project_id',
@@ -565,7 +574,6 @@ const PROJECT_SCOPED_RPCS = {
   upsert_answers: 'scoped-by-identity: entity type + entity id + RLS',
   update_entity_properties: 'scoped-by-identity: entity type + entity id + RLS',
   set_entity_nominations: 'scoped-by-identity: entity type + entity id + RLS',
-  merge_question_custom_data_locale: 'scoped-by-identity: question id + RLS',
   project_open_for_voters: 'requires p_project_id',
   project_default_locale: 'requires p_project_id',
   project_locale_settings: 'requires p_project_id',

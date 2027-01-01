@@ -103,7 +103,7 @@ describe('NotEditableNote', () => {
 
     const button = root.querySelector<HTMLElement>(SUPPORT_BUTTON);
     expect(button).not.toBeNull();
-    for (const cls of ['btn-ghost', 'w-full', 'justify-start', 'flex-row', 'min-h-touch'])
+    for (const cls of ['btn-ghost', 'justify-start', 'flex-row', 'min-h-touch'])
       expect(button!.classList, cls).toContain(cls);
     expect(button!.classList).not.toContain('flex-row-reverse');
   });

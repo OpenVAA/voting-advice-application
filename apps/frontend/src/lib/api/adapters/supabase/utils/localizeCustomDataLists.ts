@@ -1,9 +1,9 @@
-import { AI_WRITTEN_LISTS, isAiDraft, isPlainObject } from '@openvaa/app-shared';
+import { isPlainObject } from '@openvaa/app-shared';
 import { pickLocalized } from '@openvaa/core';
 import type { PickLocalizedOptions } from '@openvaa/core';
 
 /**
- * The question `custom_data` keys that may be stored keyed by locale, each with the guard its value in one locale passes. `merge_question_custom_data_locale` writes one locale of the lists.
+ * The question `custom_data` keys that may be stored keyed by locale, each with the guard its value in one locale passes. `resolve_question_ai_drafts` writes one locale of a list when an administrator approves a language model's texts.
  */
 const LOCALIZED_KEYS = {
   arguments: Array.isArray,
@@ -28,8 +28,6 @@ export function localizeCustomDataLists(
     const stored = result[key];
     const value = isValid(stored) ? stored : isPlainObject(stored) ? pickLocalized(stored, options) : undefined;
     if (!isValid(value)) delete result[key];
-    else if (AI_WRITTEN_LISTS.some((list) => list === key) && Array.isArray(value))
-      result[key] = value.filter((item) => !isAiDraft(item));
     else result[key] = value;
   }
   return result;

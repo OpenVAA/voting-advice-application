@@ -48,6 +48,10 @@
         "title": "Results",
         "intro": "What the results list, and what the cards in it show."
       },
+      "voterTools": {
+        "title": "Answers and bookmarks in the results",
+        "intro": "What voters can do with their results: change their answers there, and mark what matters to them."
+      },
       "entityDetails": {
         "title": "Candidate and party pages",
         "intro": "What the page of one candidate, party or alliance shows."
@@ -74,7 +78,7 @@
       },
       "privacy": {
         "title": "Privacy details",
-        "intro": "Who is responsible for the personal data. The privacy pages show these beside what the apps work out from the other settings."
+        "intro": "Who is responsible for the personal data. The privacy pages show these beside what the apps work out from the other settings. The pages also list the services that process the data and the reader’s rights; to say these in other words, change the texts under “privacy.details” on the Texts page."
       }
     },
     "fields": {
@@ -150,7 +154,9 @@
           "electionIdHint": "Without a choice, the election in view or the voter’s first one.",
           "contents": "What the preview shows beside each name",
           "initiallyOpen": "Start with the preview open"
-        }
+        },
+        "allowPinning": "Let voters pin questions",
+        "allowPinningHint": "A pinned question stays at the top of the opinions of every candidate and party."
       },
       "matching": {
         "minimumAnswers": "Answers needed for results",
@@ -272,6 +278,22 @@
         "expireFromHint": "If no election has a date, or the day of removal has passed, saved answers are removed 30 days after the voter’s last change.",
         "expireAfterDays": "Remove saved answers after (days)",
         "expireAfterDaysHint": "0 keeps them until the voter clears them."
+      },
+      "answerEditing": {
+        "inResults": "Let voters change their answers on the results page",
+        "inResultsHint": "A button at the top of the results opens the voter’s answers, and the list follows each change.",
+        "showResultsPreview": "Show the best matches above the answers",
+        "showResultsPreviewHint": "Used when voters can change their answers on the results page.",
+        "inEntityDetails": "Let voters change their answers among a candidate’s or party’s opinions",
+        "inEntityDetailsHint": "Voters tap a question to change their answer, and their matches change at once.",
+        "inComparison": "Let voters change their answers in the comparison",
+        "inComparisonHint": "Voters tap a question to change their answer. Used when voters can compare their bookmarks."
+      },
+      "bookmarks": {
+        "enabled": "Let voters bookmark candidates and parties",
+        "enabledHint": "Voters find their bookmarks on a page of their own, and can take the list along as text.",
+        "comparison": "Let voters compare their bookmarks",
+        "comparisonHint": "Voters see what two or more bookmarked candidates or parties have answered, side by side. Used when voters can bookmark."
       }
     },
     "options": {
@@ -421,7 +443,9 @@
       "locked": "Candidates and parties can no longer change anything, and nobody can register.",
       "registration": "Open invitations of a kind you removed stop working until it is allowed again.",
       "analyticsOff": "The use of the apps is no longer counted, page views included.",
-      "consentFree": "Voters are not asked for consent: what they do in the app is counted without asking."
+      "consentFree": "Voters are not asked for consent: what they do in the app is counted without asking.",
+      "deleteContestantData": "From this day candidates and parties can no longer register or be invited, and their sign-in accounts, their invitations, the messages sent to them and the feedback are deleted. This cannot be undone.",
+      "deleteContestantDataNow": "This day has already come: the deletion is made at the next nightly clean-up."
     },
     "errors": {
       "number": "Write a whole number.",

@@ -50,13 +50,13 @@ A program cannot:
 
 - change or remove an answer that a candidate or party has given to an opinion question, though it can add one that is missing
 - change what an answered question asks; it can give the question a new wording that means the same
-- publish an argument, a background section or an explanation of a term that it adds to a question or rewords; the text waits until you approve it below the list on the **Questions** page, and voters then see a note that it was written with AI
+- publish an argument, a background section or an explanation of a term that it adds to a question or rewords; the text waits as a draft, which no voter can see, until you approve it below the list on the **Questions** page, and voters then see a note that it was written with AI. You approve or discard one list of a question in one language at a time, and the approved texts are added after the ones that list shows when you approve; nothing it shows is replaced, and a text removed in the meantime stays removed
 - invite people or send mail
 - open the application to voters or close it.
 
 Check its work [as you would check a file's](#what-to-check-yourself). To end its access, open **Connected programs** in the Admin App and remove it. To change what it may do, remove it and connect it again.
 
-If you allowed a program after signing in without the six-digit code, it stops working when the service asks administrators for the code. Sign in with the code, remove the program and connect it again.
+If you allowed a program after signing in without [the six-digit code](/publishers-guide/data-collection/setting-up-in-the-admin-app#two-step-sign-in), it stops working when the service asks administrators for the code. Sign in with the code, remove the program and connect it again.
 
 ## Personal data
 

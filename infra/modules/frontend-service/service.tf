@@ -65,7 +65,7 @@ resource "aws_ecs_task_definition" "app" {
   lifecycle {
     precondition {
       condition     = length(local.unknown_values) == 0
-      error_message = "Every key of environment_values and environment_overrides must be an entry of task-environment.json whose source is \"value\" and that the task receives with this identity_provider_type; PUBLIC_IDENTITY_PROVIDER_TYPE is set from identity_provider_type, and ${join(", ", local.host_mode_names)} from tenant_zone, and none of them is ever given. Not such an entry: ${join(", ", local.unknown_values)}."
+      error_message = "Every key of environment_values and environment_overrides must be an entry of task-environment.json whose source is \"value\" and that the task receives with this identity_provider_type; PUBLIC_IDENTITY_PROVIDER_TYPE is set from identity_provider_type, ${join(", ", local.host_mode_names)} from tenant_zone, and ${join(", ", local.module_input_names)} from llm, and none of them is ever given. Not such an entry: ${join(", ", local.unknown_values)}."
     }
 
     precondition {
@@ -76,6 +76,12 @@ resource "aws_ecs_task_definition" "app" {
     precondition {
       condition     = length(local.unknown_omitted) == 0
       error_message = "Every name in omit_environment must be an entry of task-environment.json. Not an entry: ${join(", ", local.unknown_omitted)}."
+    }
+
+    # The declaration of a consent given beforehand is the deployment's, so in host mode it would cover every project the deployment serves.
+    precondition {
+      condition     = var.tenant_zone == null || lower(trimspace(lookup(local.environment_values, "ANALYTICS_RESEARCH_PRIOR_CONSENT", "false"))) != "true"
+      error_message = "ANALYTICS_RESEARCH_PRIOR_CONSENT declares a consent given beforehand for every project the deployment serves, so it cannot be \"true\" with tenant_zone set, where the deployment serves many projects. Leave it \"false\", or serve the research prototype from a deployment of its own."
     }
 
     # The stop timeout covers the server's drain and then its shutdown flush: the analytics forward timeout of 10 seconds and a margin of 5.

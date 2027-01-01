@@ -152,7 +152,7 @@ describe('issueCentralRecoveryLink: an eligible address', () => {
     await issueCentralRecoveryLink(request(), deps);
     expect(recorded.mails).toHaveLength(1);
     const [mail] = recorded.mails;
-    const link = `${ADMIN_ORIGIN}/en/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery&next=%2Fadmin`;
+    const link = `${ADMIN_ORIGIN}/en/auth/confirm?type=recovery&next=%2Fadmin#token_hash=${RECOVERY_TOKEN_HASH}`;
     expect(mail).toEqual({ to: ADDRESS, ...renderRecoveryMail('en', link) });
     expect(mail.text).toContain(link);
   });
@@ -211,7 +211,7 @@ describe('issueCentralRecoveryLink: an address that is only invited', () => {
   it('mails a link on the Admin App origin that lands on the Admin App, with no project settings', async () => {
     const { deps, recorded } = harness(invited);
     await issueCentralRecoveryLink(request({ locale: 'fi' }), deps);
-    const link = `${ADMIN_ORIGIN}/fi/auth/confirm?token_hash=magichash&type=magiclink&next=%2Fadmin`;
+    const link = `${ADMIN_ORIGIN}/fi/auth/confirm?type=magiclink&next=%2Fadmin#token_hash=magichash`;
     expect(recorded.mails).toEqual([{ to: ADDRESS, ...renderSignInMail('fi', link) }]);
     expect(recorded.senders).toEqual([EMPTY_MAIL_SETTINGS]);
   });

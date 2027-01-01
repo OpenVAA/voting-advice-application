@@ -11,6 +11,7 @@
       "stepApp": "Maacht eng Authentifizéierungs-App op Ärem Telefon op, zum Beispill Google Authenticator, Microsoft Authenticator oder 1Password.",
       "stepCode": "Gitt de sechsstellege Code an, deen d’App weist.",
       "stepScan": "Setzt e Kont an der App derbäi, andeems Dir dëse QR-Code scannt.",
+      "throttled": "Et goufen ze vill Coden ausprobéiert. Waart e Moment a gitt dann de Code an, deen d’App weist.",
       "tryAgain": "Nach eng Kéier probéieren",
       "wrongCode": "Dëse Code ass net richteg oder ze al. Gitt de Code an, deen d’App elo weist."
     },
@@ -26,7 +27,11 @@
       "on": "D’Umeldung an zwee Schrëtt ass fir Äre Kont ageschalt.",
       "remove": "Umeldung an zwee Schrëtt ausschalten",
       "removeFailed": "D’Umeldung an zwee Schrëtt konnt net ausgeschalt ginn. Probéiert nach eng Kéier.",
-      "title": "Umeldung an zwee Schrëtt"
+      "replace": "Eng nei Authentifizéierungs-App ariichten",
+      "requiredInfo": "Äre Kont muss d’Umeldung an zwee Schrëtt hunn, dofir kann se net ausgeschalt ginn. Dir kënnt d’Authentifizéierungs-App ersetzen: déi, déi Dir elo benotzt, fonctionéiert dann net méi, an Dir riicht direkt eng nei an.",
+      "title": "Umeldung an zwee Schrëtt",
+      "turnedOff": "D’Umeldung an zwee Schrëtt ass elo fir Äre Kont ausgeschalt.",
+      "turnedOn": "D’Umeldung an zwee Schrëtt ass elo fir Äre Kont ageschalt."
     }
   }
 }

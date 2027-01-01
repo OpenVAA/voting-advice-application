@@ -365,6 +365,21 @@ describe('validateQuestionModel', () => {
     ]);
   });
 
+  it('takes an image upload limit from 1 MiB to 20 MiB, whole', () => {
+    expect(errorsOf(formFor('image', { 'settings.maxUploadBytes': '' }))).toEqual([]);
+    expect(errorsOf(formFor('image', { 'settings.maxUploadBytes': '20971520' }))).toEqual([]);
+    expect(errorsOf(formFor('image', { 'settings.maxUploadBytes': '20971521' }))).toEqual([
+      { field: 'settings:maxUploadBytes', code: 'atMost', params: { max: 20971520 } }
+    ]);
+    expect(errorsOf(formFor('image', { 'settings.maxUploadBytes': '1048576' }))).toEqual([]);
+    expect(errorsOf(formFor('image', { 'settings.maxUploadBytes': '1048575' }))).toEqual([
+      { field: 'settings:maxUploadBytes', code: 'atLeast', params: { min: 1048576 } }
+    ]);
+    expect(errorsOf(formFor('image', { 'settings.maxUploadBytes': '1.5' }))).toEqual([
+      { field: 'settings:maxUploadBytes', code: 'wholeNumber' }
+    ]);
+  });
+
   it('refuses a multiple text question whose fewest rows exceed its most rows', () => {
     expect(errorsOf(formFor('multipleText', { 'settings.minItems': '3', 'settings.maxItems': '2' }))).toEqual([
       { field: 'settings:minItems', code: 'minAboveMax' }

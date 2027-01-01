@@ -24,6 +24,7 @@ const runCommand = vi.fn();
 const context = {
   t,
   commands: fakeAdminCommands(runCommand),
+  getRoute: { current: ({ route, group }: { route: string; group: string }) => `/${route}/${group}` },
   jobs: { activeJobsByFeature },
   get locale() {
     return 'en';
@@ -71,12 +72,12 @@ afterEach(() => {
  * Mount the page.
  * @param languages - The languages the page's load offers.
  */
-function render(languages: Array<string> = ['en', 'fi']): HTMLElement {
-  return renderWith({ data: { languages } });
+function render(languages: Array<string> = ['en', 'fi'], noticeOff = false): HTMLElement {
+  return renderWith({ data: { languages, noticeOff } });
 }
 
 /** Mount the page with the given props, which may be reactive. */
-function renderWith(props: { data: { languages: Array<string> } }): HTMLElement {
+function renderWith(props: { data: { languages: Array<string>; noticeOff?: boolean } }): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
   const mounted = mount(Page as Component<never>, { target, props: props as never });
   flushSync();
@@ -131,6 +132,18 @@ describe('the argument condensation page', () => {
     expect(generate(target).getAttribute('aria-disabled')).toBe('true');
     expect(reasonOf(target)).toBe('adminApp.languageFeatures.generate.reasons.noLanguage');
     expect(languageSelector).not.toHaveBeenCalled();
+  });
+
+  it('says that the notice to candidates is off, with a link to the privacy settings, and keeps Generate disabled', () => {
+    const target = render(['en'], true);
+    chooseElection(target);
+    expect(generate(target).getAttribute('aria-disabled')).toBe('true');
+    expect(reasonOf(target)).toContain('adminApp.languageFeatures.generate.reasons.aiProcessingOff');
+    const link = target.querySelector('[data-testid="admin-argument-condensation-privacy-settings"]')!;
+    expect(link.getAttribute('href')).toBe('/AdminAppSettingsGroup/privacy');
+    expect(link.textContent?.trim()).toBe('adminApp.settings.groups.privacy.title');
+    generate(target).click();
+    expect(runCommand).not.toHaveBeenCalled();
   });
 
   it('says that an election is needed while none is chosen', () => {

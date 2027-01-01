@@ -83,8 +83,7 @@ One mail to many contestants: its texts, preview and sending while it is a draft
       <Button
         type="button"
         icon="trash"
-        iconPos="left"
-        class="w-auto self-start"
+        class="self-start"
         text={t('adminApp.mailings.delete.action')}
         onclick={() => deleteDialog?.openModal()}
         data-testid="admin-mailing-delete" />

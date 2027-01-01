@@ -7,11 +7,10 @@
  *
  * `drafts` holds what a language model or a connected program wrote and nobody has approved yet, so that it can be reviewed also in a project without the generation tools; it is undefined when it cannot be read.
  *
- * The rows are read from the tables, not through `get_questions`, which leaves drafts out. The rows and the answer counts are read in parallel. The load returns the rows exactly as the writer read them and the counts keyed by question id. When the counts cannot be read, `counts` is null and the list is still returned; when the rows cannot be read, `error` is true. It never returns any part of the session.
+ * The rows are read from the tables, not through `get_questions`, which leaves draft questions out. The rows and the answer counts are read in parallel. The load returns the rows exactly as the writer read them and the counts keyed by question id. When the counts cannot be read, `counts` is null and the list is still returned; when the rows cannot be read, `error` is true. It never returns any part of the session.
  */
 
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { getLocale } from '#lib/paraglide/runtime.js';
 import { readAiDrafts } from '#lib/server/admin/features/aiDrafts.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { AnswerCountsOutcome, AnswerTotal } from '#lib/api/adminWriter.ts';
@@ -35,7 +34,7 @@ export async function load({ fetch, locals, parent }) {
   const [rows, counts, drafts] = await Promise.all([
     writer.listQuestionsAndCategories(),
     writer.getQuestionAnswerCounts(),
-    readAiDrafts(writer, getLocale())
+    readAiDrafts(writer)
   ]);
   if (rows.type !== 'success') return { ...empty, error: true };
 

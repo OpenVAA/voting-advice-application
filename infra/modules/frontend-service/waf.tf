@@ -1,4 +1,4 @@
-# The optional web ACL in front of the distribution. It exists only when relay_rate_limit or managed_rules is set: then every request to the distribution passes through it. With relay_rate_limit it refuses a viewer address that sends more than the limit to /api/usage within the window, and answers that address 429 until its count falls back under the limit. With managed_rules it counts or refuses what AWS's common and known-bad-inputs rule groups match. Everything else is allowed.
+# The optional web ACL in front of the distribution. It exists only when relay_rate_limit or managed_rules is set: then every request to the distribution passes through it. With relay_rate_limit it refuses a viewer address that sends more than the limit to /api/usage within the window, and answers that address 429 until its count falls back under the limit. With managed_rules it counts or refuses what AWS's common and known-bad-inputs rule groups match. The common group's body-size rule only counts in both modes. Everything else is allowed.
 
 locals {
   web_acl_wanted = var.relay_rate_limit != null || var.managed_rules != null
@@ -99,6 +99,19 @@ resource "aws_wafv2_web_acl" "relay" {
         managed_rule_group_statement {
           vendor_name = "AWS"
           name        = rule.key
+
+          # The common group's body-size rule matches every body over 8 KB, which the Admin App's imports and uploads exceed. It only counts in both modes, so the server's BODY_SIZE_LIMIT stays the one limit on a body's size.
+          dynamic "rule_action_override" {
+            for_each = rule.key == "AWSManagedRulesCommonRuleSet" ? [true] : []
+
+            content {
+              name = "SizeRestrictions_BODY"
+
+              action_to_use {
+                count {}
+              }
+            }
+          }
         }
       }
 

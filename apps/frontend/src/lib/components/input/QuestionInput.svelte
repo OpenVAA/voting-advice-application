@@ -5,7 +5,7 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
 
 ### Properties
 
-- `question`: The `Question` for which to show the input. Not reactive. A preference-order question renders the `ranking` kind with its choices, its effective bounds and its range labels.
+- `question`: The `Question` for which to show the input. Not reactive. A preference-order question renders the `ranking` kind with its choices, its effective bounds and its range labels. An image question's `maxUploadBytes` is the input's `maxFilesize`.
 - `answer`: The `Answer` object to the question. Not reactive.
 - `disableMultilingual`:  If `true`, text inputs will not be multilingual. @default `false`
 - `error`: Bindable: the input's inline error, as in `Input`. It is set when the input refuses an entry, such as a web address that is not one, whose value is then not passed to `onChange`, so a caller binds it to know that the field holds an entry that will not be saved.
@@ -133,6 +133,8 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
       props = { ...baseProps, minItems, maxItems } as InputProps;
     } else if (isNumberQuestion(question)) {
       props = { ...baseProps, min: question.min ?? undefined, max: question.max ?? undefined } as InputProps;
+    } else if (type === 'image' && typeof customData.maxUploadBytes === 'number') {
+      props = { ...baseProps, maxFilesize: customData.maxUploadBytes } as InputProps;
     } else {
       props = baseProps as InputProps;
     }

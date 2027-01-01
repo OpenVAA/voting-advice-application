@@ -116,7 +116,6 @@ One translatable field of an Admin form: a `<fieldset>` whose legend names the f
       <Button
         type="button"
         icon={open ? 'hide' : 'language'}
-        class="w-auto"
         text={open
           ? t('components.input.hideTranslations')
           : t('adminApp.components.localizedField.translations', { filled, total: locales.length })}

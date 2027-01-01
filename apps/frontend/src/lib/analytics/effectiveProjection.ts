@@ -16,7 +16,7 @@ export function effectiveProjection(
   return {
     active: deployment.active && project?.enabled !== false,
     ...effectiveModes(deployment, project),
-    ...(deployment.researchPriorConsent ? { researchPriorConsent: true as const } : {})
+    researchPriorConsent: deployment.researchPriorConsent
   };
 }
 

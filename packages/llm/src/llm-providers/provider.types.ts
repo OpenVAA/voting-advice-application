@@ -28,7 +28,7 @@ export interface LLMModelConfig {
   useCachedInput?: boolean;
 }
 
-/** One call to a model, as it is reported to {@link ProviderLimits.onCall}. It holds no prompt and no output text. */
+/** One call to a model, as it is reported to the `onCall` of the provider's configuration. It holds no prompt and no output text. */
 export interface LLMCallRecord {
   model: string;
   outcome: 'success' | 'error' | 'refused-budget';
@@ -37,14 +37,12 @@ export interface LLMCallRecord {
   latencyMs: number;
 }
 
-/** The bounds of one provider instance, which serves one job. */
+/** The bounds of one provider instance, which serves one job. They hold for every call the instance makes, streamed or not. */
 export interface ProviderLimits {
   /** The most tokens one answer may hold. Defaults to {@link DEFAULT_MAX_OUTPUT_TOKENS}. */
   maxOutputTokens?: number;
   /** The most tokens, input and output together, the instance may use. A call that starts at or over it is refused with {@link LLMBudgetExceededError}. Unlimited when unset. */
   tokenBudget?: number;
-  /** Called once per call to a model, also for a failed or refused one. */
-  onCall?: (record: LLMCallRecord) => void;
 }
 
 /** The most tokens one answer holds when the configuration sets no other number. */
@@ -58,21 +56,25 @@ export class LLMBudgetExceededError extends Error {
   }
 }
 
-/** A provider called with an API key of the deployment's own account with it. */
-export interface KeyedProviderConfig {
-  provider: 'openai' | 'google';
-  apiKey: string;
+/** What every provider's configuration holds. */
+interface BaseProviderConfig {
   modelConfig: LLMModelConfig;
   limits?: ProviderLimits;
+  /** Called once per call to a model, also for a failed or refused one. */
+  onCall?: (record: LLMCallRecord) => void;
+}
+
+/** A provider called with an API key of the deployment's own account with it. */
+export interface KeyedProviderConfig extends BaseProviderConfig {
+  provider: 'openai' | 'google';
+  apiKey: string;
 }
 
 /** Amazon Bedrock, called with the AWS credentials of the environment (a task role, a profile or the standard variables) and never with a key held here. */
-export interface BedrockProviderConfig {
+export interface BedrockProviderConfig extends BaseProviderConfig {
   provider: 'bedrock';
   /** The AWS Region the requests are sent to. With a geographic inference profile as the model, such as `eu.anthropic.claude-haiku-5-5`, the request is processed in a Region of that geography. */
   region: string;
-  modelConfig: LLMModelConfig;
-  limits?: ProviderLimits;
 }
 
 /** An LLM provider orchestrates LLM calls. This configures how the LLM provider will be used. */

@@ -200,8 +200,8 @@ describe('check-bootstrap-plan.sh', () => {
 
   it('passes a create in an account-wide module named with --new-module', () => {
     const { status, stdout } = guard(
-      [change('module.audit_logging[0].aws_s3_bucket.this', ['create'])],
-      ['--new-module', 'audit_logging']
+      [change('module.account_logs[0].aws_s3_bucket.this', ['create'])],
+      ['--new-module', 'account_logs']
     );
     expect(lines(stdout)).toMatchObject({ bootstrap_plan_unexpected_create: '0', bootstrap_plan_guard: 'pass' });
     expect(status).toBe(0);
@@ -209,8 +209,8 @@ describe('check-bootstrap-plan.sh', () => {
 
   it('does not take a module that only begins like the named one', () => {
     const { status, stdout } = guard(
-      [change('module.audit_logging_two.aws_s3_bucket.this', ['create'])],
-      ['--new-module', 'audit_logging']
+      [change('module.account_logs_two.aws_s3_bucket.this', ['create'])],
+      ['--new-module', 'account_logs']
     );
     expect(lines(stdout)).toMatchObject({ bootstrap_plan_unexpected_create: '1', bootstrap_plan_guard: 'fail' });
     expect(status).toBe(1);

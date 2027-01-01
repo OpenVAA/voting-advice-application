@@ -81,7 +81,9 @@ describe('matchIdentifiers', () => {
     { kind: 'sub', values: [] },
     { kind: 'other', values: 'x' },
     { kind: 'other', values: ['a'.repeat(65)] },
-    { kind: 'birth_date', values: ['37'], electionId: 'x' }
+    { kind: 'birth_date', values: ['37'], electionId: 'x' },
+    { kind: 'birth_date', values: ['37'] },
+    { kind: 'other', values: ['a'], electionId: ID }
   ])('refuses %j', async (payload) => {
     expect(await runTestCommand('matchIdentifiers', payload, { writer })).toMatchObject({ status: 400 });
     expect(writer.matchIdentifiers).not.toHaveBeenCalled();
@@ -91,9 +93,10 @@ describe('matchIdentifiers', () => {
     writer.matchIdentifiers.mockResolvedValue({ type: 'success', matches: [], unidentified: [] });
     const payload = { kind: 'birth_date', values: ['37'], electionId: ID };
     expect(await runTestCommand('matchIdentifiers', payload, { writer })).toMatchObject({
+      type: 'success',
       data: { type: 'matched', matches: [], unidentified: [] }
     });
-    expect(writer.matchIdentifiers).toHaveBeenCalledWith('birth_date', ['37'], ID);
+    expect(writer.matchIdentifiers).toHaveBeenCalledWith(payload);
   });
 
   it('logs and answers no identifier when the look-up fails', async () => {

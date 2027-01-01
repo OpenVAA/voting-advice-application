@@ -1,14 +1,14 @@
 -- =====================================================================
 -- Retention and account deletion
 --
--- delete_own_account removes a contestant's sign-in account with its grants and leaves the entity; it refuses an anonymous caller and an administrator. retention_run removes feedback, closed invitations and unused accounts only past a period that is set, and run_retention is the service role's alone.
+-- delete_own_account removes a contestant's sign-in account with its grants and leaves the entity; it refuses an anonymous caller and an administrator. private.run_retention removes feedback, closed invitations, unused accounts, audit rows and mailings only past a period that is set, and public.run_retention is the service role's alone. A project's own deletion date removes its contestants' data from that day, not before, closes its Contestant App, and leaves an invitation to administer it and an account that is invited elsewhere.
 --
--- Schema under test: 531-retention.sql.
+-- Schema under test: 534-retention.sql, with the periods of 109-deployment-settings.sql.
 -- =====================================================================
 BEGIN;
 
 SELECT
-  plan (23);
+  plan (31);
 
 SELECT
   create_test_data ();
@@ -110,7 +110,7 @@ SELECT
     'an account invitation naming the address is removed'
   );
 
--- retention_run: nothing is removed while no period is set
+-- private.run_retention: nothing is removed while no period is set
 INSERT INTO
   public.feedback (project_id, rating, created_at)
 VALUES
@@ -199,20 +199,44 @@ VALUES
 
 SELECT
   is (
-    private.retention_run () - 'support_tickets' - 'throttle_rows' - 'upload_slots' - 'audit_rows' - 'mailings' - 'closed_projects',
+    (
+      SELECT
+        jsonb_build_object(
+          'feedback',
+          r -> 'feedback',
+          'invitations',
+          r -> 'invitations',
+          'accounts',
+          r -> 'accounts'
+        )
+      FROM
+        private.run_retention () r
+    ),
     '{"feedback": 0, "invitations": 0, "accounts": 0}'::jsonb,
     'with no period set, feedback, invitations and accounts are kept'
   );
 
-UPDATE private.retention_settings
+UPDATE private.deployment_settings
 SET
-  feedback_days = 30,
-  invitation_days = 30,
-  unused_account_days = 30;
+  retention_feedback_days = 30,
+  retention_invitation_days = 30,
+  retention_unused_account_days = 30;
 
 SELECT
   is (
-    private.retention_run () - 'support_tickets' - 'throttle_rows' - 'upload_slots' - 'audit_rows' - 'mailings' - 'closed_projects',
+    (
+      SELECT
+        jsonb_build_object(
+          'feedback',
+          r -> 'feedback',
+          'invitations',
+          r -> 'invitations',
+          'accounts',
+          r -> 'accounts'
+        )
+      FROM
+        private.run_retention () r
+    ),
     '{"feedback": 1, "invitations": 1, "accounts": 1}'::jsonb,
     'past the periods, one row of each store is removed'
   );
@@ -268,7 +292,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$UPDATE private.retention_settings SET unused_account_days = 1$$,
+    $$UPDATE private.deployment_settings SET retention_unused_account_days = 1$$,
     '23514',
     NULL,
     'an unused account is kept at least seven days'
@@ -342,15 +366,15 @@ WHERE
 
 SELECT
   is (
-    (private.retention_run () ->> 'audit_rows')::integer + (private.retention_run () ->> 'mailings')::integer,
+    (private.run_retention () ->> 'audit_rows')::integer + (private.run_retention () ->> 'mailings')::integer,
     0,
     'with no period set, audit rows and mailings are kept'
   );
 
-UPDATE private.retention_settings
+UPDATE private.deployment_settings
 SET
-  audit_log_days = 365,
-  mailing_days = 180;
+  retention_audit_log_days = 365,
+  retention_mailing_days = 180;
 
 SELECT
   is (
@@ -363,7 +387,7 @@ SELECT
           r -> 'mailings'
         )
       FROM
-        private.retention_run () r
+        private.run_retention () r
     ),
     '{"audit_rows": 1, "mailings": 1}'::jsonb,
     'past the periods, the old audit row and the old sent mailing are removed'
@@ -401,9 +425,136 @@ ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;
 
 SELECT
   is (
-    private.retention_close_projects () -> 'grants',
+    private.delete_contestant_data_due () -> 'grants',
     '0'::jsonb,
     'a value that is not a date removes nothing'
+  );
+
+-- Feedback and an email invitation in each project, an invitation to administer project B, and an editor of project B's organization whom project A has invited
+DELETE FROM private.access_throttle
+WHERE
+  key LIKE 'feedback:%';
+
+INSERT INTO
+  public.feedback (project_id, rating, created_at)
+VALUES
+  (
+    test_id ('project_a'),
+    3,
+    now() - interval '2 days'
+  ),
+  (
+    test_id ('project_b'),
+    3,
+    now() - interval '2 days'
+  );
+
+INSERT INTO
+  public.invitations (
+    project_id,
+    scope,
+    target_type,
+    target_id,
+    role,
+    email,
+    created_by
+  )
+VALUES
+  (
+    test_id ('project_a'),
+    'entity',
+    'candidate',
+    test_id ('candidate_a'),
+    'editor',
+    'invited-a@test.com',
+    NULL
+  ),
+  (
+    test_id ('project_b'),
+    'entity',
+    'candidate',
+    test_id ('candidate_b'),
+    'editor',
+    'invited-b@test.com',
+    NULL
+  ),
+  (
+    test_id ('project_b'),
+    'project',
+    NULL,
+    test_id ('project_b'),
+    'admin',
+    'new-admin-b@test.com',
+    NULL
+  ),
+  (
+    test_id ('project_a'),
+    'entity',
+    'candidate',
+    test_id ('candidate_a'),
+    'editor',
+    'second-editor-b@test.com',
+    NULL
+  );
+
+INSERT INTO
+  auth.users (
+    id,
+    instance_id,
+    email,
+    encrypted_password,
+    aud,
+    role,
+    created_at,
+    updated_at
+  )
+VALUES
+  (
+    'eeeeeeee-0000-0000-0000-000000000004',
+    '00000000-0000-0000-0000-000000000000',
+    'second-editor-b@test.com',
+    '',
+    'authenticated',
+    'authenticated',
+    now(),
+    now()
+  );
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    'eeeeeeee-0000-0000-0000-000000000004',
+    'entity',
+    'organization',
+    test_id ('org_b'),
+    'editor'
+  );
+
+UPDATE public.app_settings
+SET
+  settings = jsonb_build_object(
+    'privacy',
+    jsonb_build_object(
+      'deleteContestantDataOn',
+      to_char(current_date + 1, 'YYYY-MM-DD')
+    )
+  )
+WHERE
+  project_id = test_id ('project_b');
+
+SELECT
+  is (
+    private.delete_contestant_data_due (),
+    '{"invitations": 0, "feedback": 0, "mailings": 0, "grants": 0, "accounts": 0}'::jsonb,
+    'a date in the future removes nothing'
+  );
+
+SELECT
+  is (
+    private.project_contestant_app_closed (test_id ('project_b')),
+    false,
+    'before the date the Contestant App is not closed by it'
   );
 
 UPDATE public.app_settings
@@ -419,13 +570,91 @@ WHERE
   project_id = test_id ('project_b');
 
 SELECT
+  is (
+    private.project_contestant_app_closed (test_id ('project_b')),
+    true,
+    'from the date on the Contestant App counts as closed'
+  );
+
+SELECT
   cmp_ok (
     (
-      private.retention_close_projects () ->> 'accounts'
+      private.delete_contestant_data_due () ->> 'accounts'
     )::integer,
     '>=',
     1,
     'on the stated date, the project''s contestant accounts are removed'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        public.feedback
+      WHERE
+        project_id = test_id ('project_b')
+    ) + (
+      SELECT
+        count(*)::integer
+      FROM
+        public.invitations
+      WHERE
+        project_id = test_id ('project_b')
+        AND scope = 'entity'
+    ),
+    0,
+    'the project''s feedback and its entity invitations are gone'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        public.feedback
+      WHERE
+        project_id = test_id ('project_a')
+        AND rating = 3
+    ) + (
+      SELECT
+        count(*)::integer
+      FROM
+        public.invitations
+      WHERE
+        project_id = test_id ('project_a')
+        AND email = 'invited-a@test.com'
+    ),
+    2,
+    'another project keeps its feedback and its invitations'
+  );
+
+SELECT
+  isnt_empty (
+    $$SELECT 1 FROM public.invitations WHERE email = 'new-admin-b@test.com'$$,
+    'an invitation to administer the project is kept'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        auth.users
+      WHERE
+        id = 'eeeeeeee-0000-0000-0000-000000000004'
+    ),
+    1,
+    'a contestant whom another project has invited keeps the account'
+  );
+
+SELECT
+  is_empty (
+    $$SELECT 1 FROM public.grants WHERE user_id = 'eeeeeeee-0000-0000-0000-000000000004'$$,
+    'and loses the grant in the project past its date'
   );
 
 SELECT

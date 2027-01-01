@@ -142,8 +142,15 @@ function run(
     plans = [],
     input = '',
     env = {},
-    health
-  }: { plans?: Array<string>; input?: string; env?: Record<string, string>; health?: Array<number> } = {}
+    health,
+    tokens = [OLD]
+  }: {
+    plans?: Array<string>;
+    input?: string;
+    env?: Record<string, string>;
+    health?: Array<number>;
+    tokens?: Array<string>;
+  } = {}
 ): RunResult {
   const dir = mkdtempSync(join(tmpdir(), 'rotate-secret-test-'));
   dirs.push(dir);
@@ -166,7 +173,7 @@ function run(
   writeFileSync(join(state, 'parameter'), OLD);
   writeFileSync(join(state, 'function-secret'), OLD);
   writeFileSync(join(state, 'database-password'), OLD);
-  writeFileSync(join(state, 'tokens'), `${OLD}\n`);
+  writeFileSync(join(state, 'tokens'), tokens.map((token) => `${token}\n`).join(''));
   writeFileSync(join(state, 'health'), (health ?? [200]).map((code) => `${code}\n`).join(''));
   const log = join(dir, 'rotation.log');
   const result = spawnSync('bash', [SCRIPT, ...args, ...(args.length ? ['--log', log] : [])], {
@@ -453,6 +460,24 @@ describe('rotate-secret.sh access-token', () => {
   const ARGS = ['access-token', '--project-ref', 'abcdefgh', '--github-env', 'staging'];
 
   it('checks the new token, sets the deploy secret and proves the old token revoked', () => {
+    const { status, stdout, stderr, log, state, calls } = run(ARGS, {
+      input: `${TYPED}\n\n`,
+      env: { SUPABASE_ACCESS_TOKEN: OLD },
+      tokens: [OLD, TYPED]
+    });
+    expect(status).toBe(0);
+    expect(lines(stdout).slice(2, -3)).toEqual([
+      'old-token-in-use=200',
+      'new-token=200',
+      'github_secret=SUPABASE_ACCESS_TOKEN',
+      'old-token=401'
+    ]);
+    expect(lines(stdout).at(-1)).toBe('rotation=access-token-complete');
+    expect(readFileSync(join(state, 'github-SUPABASE_ACCESS_TOKEN'), 'utf8')).toBe(TYPED);
+    for (const text of [stdout, stderr, log, calls.join('\n')]) expect(text).not.toContain(TYPED);
+  });
+
+  it('stops before setting the secret when the new token does not read the project', () => {
     const { status, stdout, stderr, log, state } = run(ARGS, {
       input: `${TYPED}\n\n`,
       env: { SUPABASE_ACCESS_TOKEN: OLD }
@@ -460,6 +485,7 @@ describe('rotate-secret.sh access-token', () => {
     expect(status).toBe(1);
     // The stand-in knows the new token only once the secret is set, as a token nobody created is refused.
     expect(lines(stdout).at(-1)).toBe('failed=new-token');
+    expect(lines(log).slice(-2)).toEqual(['failed=new-token', 'rotate-secret.sh: expected 200, read 401']);
     expect(existsSync(join(state, 'github-SUPABASE_ACCESS_TOKEN'))).toBe(false);
     for (const text of [stdout, stderr, log]) expect(text).not.toContain(TYPED);
   });

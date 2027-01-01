@@ -5,7 +5,7 @@
 -- - apply_program_preview() - make a change that was previewed
 -- - enforce_program_project_columns on public.projects, enforce_program_app_settings on public.app_settings - the settings a program does not change
 -- - enforce_program_answers on public.candidates and public.organizations - the answers it does not change
--- - enforce_program_ai_texts on public.questions - the texts a language model wrote, which it does not approve
+-- - enforce_program_ai_drafts on public.questions - the lists a language model may write, which it does not add to or reword
 --
 -- A program has no other way to write content: private.program_request_kind lists these functions and none that writes at once. So the server can show the user what a change does before it is made, and what is made is what was tried.
 --
@@ -16,6 +16,7 @@
 -- - 505-question-rpcs.sql (public.admin_question_answer_counts)
 -- - 506-invitation-rpcs.sql (private.access_throttle_take_swept)
 -- - 517-admin-entity-import-rpcs.sql, 518-admin-settings-rpcs.sql (the writes a program may preview)
+-- - 535-question-ai-drafts.sql (private.split_program_ai_drafts, private.save_program_ai_drafts, when private.make_program_change runs)
 --------------------------------------------------------------------------------
 -- program_previews: the latest change each program has previewed in each project
 --
@@ -70,6 +71,8 @@ $$;
 --------------------------------------------------------------------------------
 -- make_program_change: call one of the functions a program may preview
 --
+-- An import's questions may carry texts for the lists a language model may write. The ones the stored question does not hold are taken out of the import and kept as drafts for an administrator's review (private.split_program_ai_drafts, private.save_program_ai_drafts, 535-question-ai-drafts.sql), so nothing a program sends is published before it is approved.
+--
 -- Refusals: 22023 for any other function, and whatever the function refuses. SECURITY INVOKER, as the functions are.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.make_program_change (
@@ -79,10 +82,19 @@ CREATE OR REPLACE FUNCTION private.make_program_change (
 ) RETURNS jsonb LANGUAGE plpgsql VOLATILE
 SET
   search_path = '' AS $$
+DECLARE
+  v_split jsonb;
+  v_result jsonb;
 BEGIN
   CASE p_change
     WHEN 'admin_import_project' THEN
-      RETURN public.admin_import_project(p_project_id, p_arguments -> 'p_data', p_arguments -> 'p_versions');
+      IF jsonb_typeof(p_arguments #> '{p_data,questions}') IS DISTINCT FROM 'array' THEN
+        RETURN public.admin_import_project(p_project_id, p_arguments -> 'p_data', p_arguments -> 'p_versions');
+      END IF;
+      v_split := private.split_program_ai_drafts(p_project_id, p_arguments -> 'p_data');
+      v_result := public.admin_import_project(p_project_id, v_split -> 'data', p_arguments -> 'p_versions');
+      PERFORM private.save_program_ai_drafts(p_project_id, v_split -> 'drafts');
+      RETURN v_result;
     WHEN 'admin_save_app_settings' THEN
       PERFORM public.admin_save_app_settings(p_project_id, p_arguments -> 'p_expected', p_arguments -> 'p_changes');
     WHEN 'admin_save_project_settings' THEN
@@ -274,7 +286,7 @@ SET
   search_path = '' AS $$
 DECLARE
   c_allowed constant text[] := ARRAY[
-    'about', 'elections', 'entities', 'entityDetails', 'footer', 'frontPage', 'header', 'info', 'intro', 'matching', 'questions', 'results', 'video'
+    'about', 'answerEditing', 'bookmarks', 'elections', 'entities', 'entityDetails', 'footer', 'frontPage', 'header', 'info', 'intro', 'matching', 'questions', 'results', 'video'
   ];
   v_before jsonb := '{}'::jsonb;
 BEGIN
@@ -313,13 +325,15 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- program_rule_ai_texts: a text a program adds or rewords waits for an administrator's approval
+-- program_rule_ai_drafts: a program does not add to or reword the lists a language model may write
 --
--- The lists `arguments`, `infoSections` and `terms` of a question's custom data hold texts a language model may have written, each of these with a mark `ai`, and one whose mark is not approved is not published. What a program sends may be a model's text whatever it says of it, so every item it adds or rewords must carry the mark with `approved` not true, also one a person wrote. It must stand in the list of a language, because the Admin App's review shows no other. A program keeps and removes the stored items, approved ones included. SQLSTATE 42501.
+-- The lists `arguments`, `infoSections` and `terms` of a question's custom data are published as they are stored. What a program sends may be a model's text whatever it says of it, so a program adds no item to them and rewords none: SQLSTATE 42501. The texts it sends are kept as drafts for an administrator's review instead, which private.make_program_change does before an import, so this trigger refuses a write that did not come that way, and a text without a language, which no review shows. A program keeps and removes the stored items.
+--
+-- private.ai_written_list_items walks the lists of a value of that shape: one row for each item that is an object, with its list and its locale, the empty string for a list stored without locales.
 --
 -- An AFTER trigger, because an import writes a question by INSERT ... ON CONFLICT DO UPDATE: a BEFORE INSERT trigger would run for a stored question too, with no OLD to compare with.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.ai_text_items (p_custom_data jsonb) RETURNS TABLE (list text, locale text, item jsonb) LANGUAGE sql IMMUTABLE
+CREATE OR REPLACE FUNCTION private.ai_written_list_items (p_custom_data jsonb) RETURNS TABLE (list text, locale text, item jsonb) LANGUAGE sql IMMUTABLE
 SET
   search_path = '' AS $$
   SELECT k.list, l.locale, i.item
@@ -335,7 +349,7 @@ SET
   WHERE jsonb_typeof(i.item) = 'object';
 $$;
 
-CREATE OR REPLACE FUNCTION private.program_rule_ai_texts () RETURNS trigger LANGUAGE plpgsql
+CREATE OR REPLACE FUNCTION private.program_rule_ai_drafts () RETURNS trigger LANGUAGE plpgsql
 SET
   search_path = '' AS $$
 DECLARE
@@ -344,17 +358,11 @@ BEGIN
   IF private.current_program() IS NULL THEN RETURN NULL; END IF;
   IF TG_OP = 'UPDATE' THEN v_before := OLD.custom_data; END IF;
   IF EXISTS (
-    SELECT 1
-    FROM (
-      SELECT * FROM private.ai_text_items(NEW.custom_data)
-      EXCEPT
-      SELECT * FROM private.ai_text_items(v_before)
-    ) n
-    WHERE n.locale = ''
-      OR jsonb_typeof(n.item -> 'ai') IS DISTINCT FROM 'object'
-      OR n.item -> 'ai' -> 'approved' = 'true'::jsonb
+    SELECT * FROM private.ai_written_list_items(NEW.custom_data)
+    EXCEPT
+    SELECT * FROM private.ai_written_list_items(v_before)
   ) THEN
-    RAISE EXCEPTION 'A text a connected program adds or rewords must be in a language and carry `ai` with `approved` false' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'A connected program adds no text to the lists a language model may write and rewords none; its texts are kept as drafts, each in a language' USING ERRCODE = '42501';
   END IF;
   RETURN NULL;
 END;
@@ -376,9 +384,9 @@ CREATE TRIGGER enforce_program_answers
 AFTER UPDATE ON public.organizations FOR EACH ROW WHEN (OLD.answers IS DISTINCT FROM NEW.answers)
 EXECUTE FUNCTION private.program_rule_answers ();
 
-CREATE TRIGGER enforce_program_ai_texts
+CREATE TRIGGER enforce_program_ai_drafts
 AFTER INSERT OR UPDATE OF custom_data ON public.questions FOR EACH ROW
-EXECUTE FUNCTION private.program_rule_ai_texts ();
+EXECUTE FUNCTION private.program_rule_ai_drafts ();
 
 REVOKE
 EXECUTE ON FUNCTION public.count_program_call (),
@@ -392,8 +400,8 @@ private.program_change_max_bytes (),
 private.program_rule_project (),
 private.program_rule_settings (),
 private.program_rule_answers (),
-private.program_rule_ai_texts (),
-private.ai_text_items (jsonb)
+private.program_rule_ai_drafts (),
+private.ai_written_list_items (jsonb)
 FROM
   PUBLIC,
   anon,
@@ -408,4 +416,4 @@ private.make_program_change (uuid, text, jsonb),
 private.store_program_preview (uuid, text, jsonb),
 private.take_program_preview (uuid, uuid),
 private.program_change_max_bytes (),
-private.ai_text_items (jsonb) TO authenticated;
+private.ai_written_list_items (jsonb) TO authenticated;

@@ -356,7 +356,7 @@ SELECT
         'Helper',
         'can_change',
         false,
-        'allow_again',
+        'must_allow_again',
         false,
         'projects',
         jsonb_build_array(
@@ -996,7 +996,7 @@ SELECT
         true,
         'can_change',
         true,
-        'allow_again',
+        'must_allow_again',
         false
       )
     ),

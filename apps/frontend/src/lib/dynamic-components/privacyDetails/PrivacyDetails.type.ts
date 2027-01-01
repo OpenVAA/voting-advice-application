@@ -1,4 +1,4 @@
-import type { PrivacyAudience, PrivacySettingsInput } from './privacyDetails';
+import type { PrivacyAudience, PrivacySettingsInput } from './privacyFacts';
 
 export type PrivacyDetailsProps = {
   /** The project's effective settings. */
@@ -7,4 +7,6 @@ export type PrivacyDetailsProps = {
   audience: PrivacyAudience;
   /** Whether an analytics provider receives usage data. */
   analyticsActive: boolean;
+  /** Classes of the section headings, for a page whose own layout does not space them. */
+  headingClass?: string;
 };

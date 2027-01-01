@@ -79,6 +79,10 @@ export type CustomData = {
      */
     maxSelections?: number;
     /**
+     * For image questions: the most bytes an uploaded answer file holds, a whole number from 1 to 20971520 (20 MiB). Without it the limit is 20 MiB. The database refuses any other value, and refuses an upload slot for a larger file.
+     */
+    maxUploadBytes?: number;
+    /**
      * For number questions: the minimum answer value. When both `min` and `max` are set the question is matchable; the Supabase data provider bridges these into `NumberQuestionData.min`/`max`. The database refuses a smaller answer.
      */
     min?: number;

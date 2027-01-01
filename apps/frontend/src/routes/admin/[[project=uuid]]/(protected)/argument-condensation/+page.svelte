@@ -3,7 +3,7 @@
 
 Page for controlling the argument condensation feature.
 
-The generate form ends in the kit's save row, `FormActions`, with Generate as its primary button. Whenever Generate is disabled and not busy, a visible reason above it says why and describes it: a job already running, no project language the tool supports (the language select is then left out), no election chosen, or no question ticked under "selected questions". A start that fails is reported in the save row's status.
+The generate form ends in the kit's save row, `FormActions`, with Generate as its primary button. Whenever Generate is disabled and not busy, a visible reason above it says why and describes it: a job already running, no project language the tool supports (the language select is then left out), the project's notice to candidates that AI tools process their texts turned off (with a link to the privacy settings), no election chosen, or no question ticked under "selected questions". A start that fails is reported in the save row's status.
 -->
 
 <script lang="ts">
@@ -32,6 +32,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   const {
     t,
     commands,
+    getRoute,
     jobs: { activeJobsByFeature }
   } = ctx;
 
@@ -70,10 +71,14 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   /** The language to condense in. It is derived from the default alone, so a choice outlives a reload of `data`. */
   let language = $derived(defaultLanguage);
 
+  /** The candidates' texts go to the model, so the project must tell candidates of it first. */
+  const NOTICE_OFF = 'adminApp.languageFeatures.generate.reasons.aiProcessingOff';
+
   /** The first condition that keeps Generate disabled, as the sentence Generate is described by. */
   const blocker = $derived.by<TranslationKey | undefined>(() => {
     if (argumentCondensationJob) return 'adminApp.jobs.alreadyRunning';
     if (data.languages.length === 0) return 'adminApp.languageFeatures.generate.reasons.noLanguage';
+    if (data.noticeOff) return NOTICE_OFF;
     if (!selectedElectionId) return 'adminApp.languageFeatures.generate.reasons.noElection';
     if (selectedOption === 'selectedQuestions' && selectedQuestionIds.length === 0)
       return 'adminApp.languageFeatures.generate.reasons.noQuestions';
@@ -195,7 +200,16 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
             id={REASON_ID}
             mode="static"
             tone={shownReason === 'adminApp.jobs.alreadyRunning' ? 'info' : 'warning'}
-            message={t(shownReason)} />
+            message={t(shownReason)}>
+            {#if shownReason === NOTICE_OFF}
+              <a
+                class="link"
+                href={getRoute.current({ route: 'AdminAppSettingsGroup', group: 'privacy' })}
+                data-testid="admin-argument-condensation-privacy-settings">
+                {t('adminApp.settings.groups.privacy.title')}
+              </a>
+            {/if}
+          </StatusBanner>
         {/if}
       {/snippet}
     </FormActions>

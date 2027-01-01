@@ -85,7 +85,13 @@ function policyInput(
 ): SendPolicyInput {
   const { projection, ...rest } = overrides;
   return {
-    projection: { active: true, consentMode: 'gated', visitIdMode: 'memory', ...projection },
+    projection: {
+      active: true,
+      consentMode: 'gated',
+      visitIdMode: 'memory',
+      researchPriorConsent: false,
+      ...projection
+    },
     globalPrivacyControl: false,
     trackEvents: true,
     consent: undefined,

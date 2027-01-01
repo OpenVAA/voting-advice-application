@@ -19,7 +19,7 @@ import type { MailedLinkType } from './mailedLink';
 const TOKEN = 'ab%2Bcd-ef_gh';
 
 /** Everything of a sign-in link after its origin. */
-const PATH_AND_QUERY = `/en/auth/confirm?token_hash=${TOKEN}&type=magiclink`;
+const PATH_AND_QUERY = `/en/auth/confirm?type=magiclink#token_hash=${TOKEN}`;
 
 const RUN_ORIGIN = 'http://localhost:5273';
 
@@ -33,18 +33,13 @@ describe('assertSignInLinkShape', () => {
     expect(assertSignInLinkShape(`http://localhost:5173${PATH_AND_QUERY}`, { locale: 'en' })).toBe('ab+cd-ef_gh');
   });
 
-  it('accepts the parameters in either order', () => {
-    const link = 'http://localhost:5173/fi/auth/confirm?type=magiclink&token_hash=abc';
-    expect(assertSignInLinkShape(link, { locale: 'fi' })).toBe('abc');
-  });
-
   it("refuses the auth service's own verify link", () => {
     const link = 'http://localhost:54321/auth/v1/verify?token=abc&type=magiclink';
     expect(() => assertSignInLinkShape(link, { locale: 'en' })).toThrow(/the path is \/auth\/v1\/verify/);
   });
 
   it('refuses a confirm page link of another locale', () => {
-    const link = 'http://localhost:5173/fi/auth/confirm?token_hash=abc&type=magiclink';
+    const link = 'http://localhost:5173/fi/auth/confirm?type=magiclink#token_hash=abc';
     expect(() => assertSignInLinkShape(link, { locale: 'en' })).toThrow(/expected \/en\/auth\/confirm/);
   });
 
@@ -54,27 +49,27 @@ describe('assertSignInLinkShape', () => {
   });
 
   it('refuses a confirm page link with no locale segment', () => {
-    const link = 'http://localhost:5173/auth/confirm?token_hash=abc&type=magiclink';
+    const link = 'http://localhost:5173/auth/confirm?type=magiclink#token_hash=abc';
     expect(() => assertSignInLinkShape(link, { locale: 'en' })).toThrow(/the path is/);
   });
 
-  it('refuses a third query parameter', () => {
-    const link = 'http://localhost:5173/en/auth/confirm?token_hash=abc&type=magiclink&next=%2Fadmin';
-    expect(() => assertSignInLinkShape(link, { locale: 'en' })).toThrow(/expected exactly \[token_hash, type\]/);
+  it('refuses a second query parameter', () => {
+    const link = 'http://localhost:5173/en/auth/confirm?type=magiclink&next=%2Fadmin#token_hash=abc';
+    expect(() => assertSignInLinkShape(link, { locale: 'en' })).toThrow(/expected exactly \[type\]/);
   });
 
-  it('accepts, asked for a next, a link that carries that next as its third parameter', () => {
-    const link = `http://localhost:5173/en/auth/confirm?token_hash=${TOKEN}&type=recovery&next=%2Fadmin`;
+  it('accepts, asked for a next, a link that carries that next after its type', () => {
+    const link = `http://localhost:5173/en/auth/confirm?type=recovery&next=%2Fadmin#token_hash=${TOKEN}`;
     expect(assertSignInLinkShape(link, { locale: 'en', type: 'recovery', next: '/admin' })).toBe(
       decodeURIComponent(TOKEN)
     );
   });
 
   it('refuses, asked for a next, a link that carries none or another one', () => {
-    const plain = `http://localhost:5173/en/auth/confirm?token_hash=${TOKEN}&type=magiclink`;
-    const other = `${plain}&next=%2Fcontestant`;
+    const plain = `http://localhost:5173/en/auth/confirm?type=magiclink#token_hash=${TOKEN}`;
+    const other = `http://localhost:5173/en/auth/confirm?type=magiclink&next=%2Fcontestant#token_hash=${TOKEN}`;
     expect(() => assertSignInLinkShape(plain, { locale: 'en', next: '/admin' })).toThrow(
-      /expected exactly \[next, token_hash, type\]/
+      /expected exactly \[next, type\]/
     );
     expect(() => assertSignInLinkShape(other, { locale: 'en', next: '/admin' })).toThrow(/the next is not \/admin/);
   });
@@ -90,26 +85,29 @@ describe('assertSignInLinkShape', () => {
   });
 
   it('refuses another type', () => {
-    const link = 'http://localhost:5173/en/auth/confirm?token_hash=abc&type=invite';
+    const link = 'http://localhost:5173/en/auth/confirm?type=invite#token_hash=abc';
     expect(() => assertSignInLinkShape(link, { locale: 'en' })).toThrow(/the type is not magiclink/);
   });
 
   it('refuses an empty token', () => {
-    const link = 'http://localhost:5173/en/auth/confirm?token_hash=&type=magiclink';
+    const link = 'http://localhost:5173/en/auth/confirm?type=magiclink#token_hash=';
     expect(() => assertSignInLinkShape(link, { locale: 'en' })).toThrow(/the token_hash is empty/);
   });
 
-  it('refuses a link with credentials or a fragment', () => {
+  it('refuses a link with credentials, with its token in the query or with a second fragment parameter', () => {
     expect(() =>
-      assertSignInLinkShape('http://user:secret@localhost:5173/en/auth/confirm?token_hash=abc&type=magiclink', {
+      assertSignInLinkShape('http://user:secret@localhost:5173/en/auth/confirm?type=magiclink#token_hash=abc', {
         locale: 'en'
       })
     ).toThrow(/carries credentials/);
     expect(() =>
-      assertSignInLinkShape('http://localhost:5173/en/auth/confirm?token_hash=abc&type=magiclink#x', {
+      assertSignInLinkShape('http://localhost:5173/en/auth/confirm?token_hash=abc&type=magiclink', { locale: 'en' })
+    ).toThrow(/expected exactly \[type\]/);
+    expect(() =>
+      assertSignInLinkShape('http://localhost:5173/en/auth/confirm?type=magiclink#token_hash=abc&x=1', {
         locale: 'en'
       })
-    ).toThrow(/carries a fragment/);
+    ).toThrow(/the fragment does not hold exactly/);
   });
 
   it('refuses a string that is not an absolute URL', () => {
@@ -120,10 +118,10 @@ describe('assertSignInLinkShape', () => {
     const secret = 'S3CR3T-TOKEN-VALUE';
     const links = [
       `http://localhost:54321/auth/v1/verify?token=${secret}&type=magiclink`,
-      `http://localhost:5173/en/auth/confirm?token_hash=${secret}&type=magiclink&extra=${secret}`,
-      `http://localhost:5173/en/auth/confirm?token_hash=${secret}&type=invite`,
-      `http://localhost:5173/en/auth/confirm?token_hash=${secret}&type=magiclink#${secret}`,
-      `/en/auth/confirm?token_hash=${secret}&type=magiclink`
+      `http://localhost:5173/en/auth/confirm?type=magiclink&extra=${secret}#token_hash=${secret}`,
+      `http://localhost:5173/en/auth/confirm?type=invite#token_hash=${secret}`,
+      `http://localhost:5173/en/auth/confirm?type=magiclink#token_hash=${secret}&x=${secret}`,
+      `/en/auth/confirm?type=magiclink#token_hash=${secret}`
     ];
     for (const link of links) {
       const message = (() => {
@@ -143,7 +141,7 @@ describe('assertSignInLinkShape', () => {
 describe('assertSignInLinkShape, asked for the sign-in or the recovery link type', () => {
   /** A confirm page link of a type, for the English locale. */
   function confirmPageLink(type: string): string {
-    return `http://localhost:5173/en/auth/confirm?token_hash=${TOKEN}&type=${type}`;
+    return `http://localhost:5173/en/auth/confirm?type=${type}#token_hash=${TOKEN}`;
   }
 
   /** The message the assertion throws for a link, or the empty string when it accepts the link. */
@@ -161,11 +159,6 @@ describe('assertSignInLinkShape, asked for the sign-in or the recovery link type
     expect(assertSignInLinkShape(confirmPageLink('recovery'), { locale: 'en', type: 'recovery' })).toBe('ab+cd-ef_gh');
   });
 
-  it('asked for recovery, accepts the parameters in either order', () => {
-    const link = 'http://localhost:5173/fi/auth/confirm?type=recovery&token_hash=abc';
-    expect(() => assertSignInLinkShape(link, { locale: 'fi', type: 'recovery' })).not.toThrow();
-  });
-
   it('asked for recovery, refuses a magiclink link', () => {
     expect(refusalOf(confirmPageLink('magiclink'), 'recovery')).toMatch(/the type is not recovery/);
   });
@@ -181,8 +174,8 @@ describe('assertSignInLinkShape, asked for the sign-in or the recovery link type
     );
   });
 
-  it.each<MailedLinkType>(['magiclink', 'recovery'])('asked for %s, refuses a third query parameter', (type) => {
-    expect(refusalOf(`${confirmPageLink(type)}&next=%2Fadmin`, type)).toMatch(/expected exactly \[token_hash, type\]/);
+  it.each<MailedLinkType>(['magiclink', 'recovery'])('asked for %s, refuses a second query parameter', (type) => {
+    expect(refusalOf(confirmPageLink(type).replace('#', '&next=%2Fadmin#'), type)).toMatch(/expected exactly \[type\]/);
   });
 
   it.each<MailedLinkType>(['magiclink', 'recovery'])('asked for %s, refuses another path', (type) => {
@@ -205,9 +198,9 @@ describe('assertSignInLinkShape, asked for the sign-in or the recovery link type
   it('never puts the token of a recovery link into an error message', () => {
     const secret = 'S3CR3T-TOKEN-VALUE';
     const refusals = [
-      refusalOf(`http://localhost:5173/en/auth/confirm?token_hash=${secret}&type=magiclink`, 'recovery'),
-      refusalOf(`http://localhost:5173/en/auth/confirm?token_hash=${secret}&type=recovery`, 'magiclink'),
-      refusalOf(`http://localhost:5173/en/auth/confirm?token_hash=${secret}&type=recovery&x=${secret}`, 'recovery')
+      refusalOf(`http://localhost:5173/en/auth/confirm?type=magiclink#token_hash=${secret}`, 'recovery'),
+      refusalOf(`http://localhost:5173/en/auth/confirm?type=recovery#token_hash=${secret}`, 'magiclink'),
+      refusalOf(`http://localhost:5173/en/auth/confirm?type=recovery&x=${secret}#token_hash=${secret}`, 'recovery')
     ];
     for (const message of refusals) {
       expect(message).not.toBe('');
@@ -219,7 +212,7 @@ describe('assertSignInLinkShape, asked for the sign-in or the recovery link type
 describe('assertSignInLinkShape, asked for an address-confirmation link', () => {
   /** An address-confirmation link as the function mails it, for a locale. */
   function addressConfirmationLink(locale: string): string {
-    return `http://localhost:5173/${locale}/auth/confirm?token_hash=${TOKEN}&type=email_change`;
+    return `http://localhost:5173/${locale}/auth/confirm?type=email_change#token_hash=${TOKEN}`;
   }
 
   it('accepts a confirm page link of type email_change under a locale, and the move to the run origin changes nothing else', () => {
@@ -231,7 +224,7 @@ describe('assertSignInLinkShape, asked for an address-confirmation link', () => 
   });
 
   it.each(['invite', 'signup', 'email'])('asked for email_change, refuses a link of type %s', (type) => {
-    const link = `http://localhost:5173/en/auth/confirm?token_hash=${TOKEN}&type=${type}`;
+    const link = `http://localhost:5173/en/auth/confirm?type=${type}#token_hash=${TOKEN}`;
     expect(() => assertSignInLinkShape(link, { locale: 'en', type: 'email_change' })).toThrow(
       /the type is not email_change/
     );
@@ -239,7 +232,7 @@ describe('assertSignInLinkShape, asked for an address-confirmation link', () => 
 
   it('refuses to be asked for a type it does not name', () => {
     for (const outside of ['invite', 'signup', 'email']) {
-      const link = `http://localhost:5173/en/auth/confirm?token_hash=${TOKEN}&type=${outside}`;
+      const link = `http://localhost:5173/en/auth/confirm?type=${outside}#token_hash=${TOKEN}`;
       expect(() => assertSignInLinkShape(link, { locale: 'en', type: outside as MailedLinkType })).toThrow(
         /can assert only the types/
       );
@@ -255,7 +248,7 @@ describe('toRunOrigin', () => {
   });
 
   it('leaves escapes a parser would rewrite as they are: a lower-case escape, an escaped tilde and a bare one', () => {
-    const rest = '/en/auth/confirm?token_hash=ab%2bcd%7Eef~gh&type=magiclink';
+    const rest = '/en/auth/confirm?type=magiclink#token_hash=ab%2bcd%7Eef~gh';
     const moved = toRunOrigin(`http://localhost:5173${rest}`, RUN_ORIGIN);
     expect(afterOrigin(moved)).toBe(rest);
   });
@@ -390,7 +383,7 @@ describe('openMailedLink', () => {
       goto: async (url: string) => {
         done.push('goto');
         gotoArguments.push(url);
-        current = `${RUN_ORIGIN}/en/auth/confirm?token_hash=${TOKEN}&type=magiclink`;
+        current = `${RUN_ORIGIN}/en/auth/confirm?type=magiclink#token_hash=${TOKEN}`;
         return null;
       },
       getByTestId: (id: string) => {

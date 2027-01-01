@@ -27,7 +27,7 @@ provider "aws" {
   }
 }
 
-# The account-level root. Its account-wide part is what every other root rests on: the bucket their state lives in, the monthly cost budget, the account's GitHub OIDC provider and, when var.audit_logging names a bucket, the account's log bucket and trail. Its per-deployment part comes from var.deployments: for each entry, the image registry, the execution role of the frontend's ECS task, and the plan and deploy roles GitHub Actions assumes. Every IAM resource of this layer comes from the github_oidc_provider, pipeline_roles, frontend_task_role and audit_logging modules, and this root is applied by hand only, so no workflow role can create or change IAM. The root declares no resource of its own and reads no other root's state.
+# The account-level root. Its account-wide part is what every other root rests on: the bucket their state lives in, the monthly cost budget, the account's GitHub OIDC provider and, when var.account_logs names a bucket, the account's log bucket and trail. Its per-deployment part comes from var.deployments: for each entry, the image registry, the execution role of the frontend's ECS task, and the plan and deploy roles GitHub Actions assumes. Every IAM resource of this layer comes from the github_oidc_provider, pipeline_roles, frontend_task_role and account_logs modules, and this root is applied by hand only, so no workflow role can create or change IAM. The root declares no resource of its own and reads no other root's state.
 
 locals {
   registry_names      = { for k, d in var.deployments : k => coalesce(d.registry_name, "${var.name_prefix}-${k}-frontend") }
@@ -61,17 +61,17 @@ module "github_oidc_provider" {
   source = "../modules/github-oidc-provider"
 }
 
-module "audit_logging" {
-  source = "../modules/audit-logging"
-  count  = var.audit_logging == null ? 0 : 1
+module "account_logs" {
+  source = "../modules/account-logs"
+  count  = var.account_logs == null ? 0 : 1
 
-  bucket_name    = var.audit_logging.bucket_name
+  bucket_name    = var.account_logs.bucket_name
   trail_name     = "${var.name_prefix}-audit"
-  retention_days = var.audit_logging.retention_days
+  retention_days = var.account_logs.retention_days
   iam_path       = var.iam_path
-  log_copy = length(var.audit_logging.log_copy_subjects) == 0 ? null : {
+  log_copy = length(var.account_logs.log_copy_subjects) == 0 ? null : {
     oidc_provider_arn = module.github_oidc_provider.oidc_provider_arn
-    subjects          = var.audit_logging.log_copy_subjects
+    subjects          = var.account_logs.log_copy_subjects
   }
 }
 
