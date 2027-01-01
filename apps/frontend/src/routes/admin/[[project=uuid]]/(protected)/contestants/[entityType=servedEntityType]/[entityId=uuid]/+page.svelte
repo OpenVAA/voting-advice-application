@@ -23,6 +23,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
 <script lang="ts">
   import { untrack } from 'svelte';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { SectionTabs } from '#lib/admin/components/sectionTabs/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import {
     AccountSummary,
@@ -224,6 +225,104 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   }
 </script>
 
+{#snippet detailsPart()}
+  {#if contestant}
+    {@const entity = contestant.entity}
+    <section aria-labelledby="{uid}-details" class="gap-md flex flex-col" data-testid="admin-contestant-details">
+      <h2 id="{uid}-details" class="sr-only">{t('adminApp.contestants.summary.entity')}</h2>
+
+      {#key entity.version}
+        <EntityFieldsForm
+          {entity}
+          name={contestantName}
+          changed={fieldsChanged}
+          {confirmedUnder}
+          visibility={data.visibility ?? undefined}
+          {send}
+          status={fieldsStatus
+            ? { message: fieldsStatus.text, tone: fieldsStatus.error ? 'error' : 'success' }
+            : undefined} />
+      {/key}
+    </section>
+  {/if}
+{/snippet}
+
+{#snippet nominationsPart()}
+  {#if contestant}
+    {@const entity = contestant.entity}
+    <NominationsPanel
+      nominations={data.nominations ?? null}
+      entityConfirmed={entity.confirmed}
+      mayConfirm={data.mayConfirm ?? false}
+      entityId={entity.id}
+      entityType={entity.entityType}
+      {contestantName}
+      choices={data.mayEdit ? data.choices : null}
+      rowForms={{ send, pendingTasksHref, changed: nominationsChanged }}
+      onSaved={(text) => {
+        nominationsChanged = false;
+        status = { text, error: false, source: 'nominations' };
+      }} />
+    {#if data.mayEdit && data.nominations && !data.choices}
+      <StatusBanner
+        mode="alert"
+        tone="error"
+        message={t('adminApp.nominations.choicesFailed')}
+        data-testid="admin-nomination-choices-failed" />
+    {/if}
+  {/if}
+{/snippet}
+
+{#snippet accountsPart()}
+  {#if contestant}
+    {@const entity = contestant.entity}
+    <section aria-labelledby="{uid}-accounts" class="gap-md flex flex-col" data-testid="admin-contestant-accounts">
+      <h2 id="{uid}-accounts">{t('adminApp.contestants.summary.accounts')}</h2>
+      {#if contestant.summary.accounts.length === 0}
+        <p data-testid="admin-contestant-no-accounts">{t('adminApp.contestants.summary.noAccounts')}</p>
+      {:else}
+        {#each contestant.summary.accounts as account (account.user_id)}
+          <AccountSummary
+            contestant={{ type: contestant.type, id: entity.id }}
+            {account}
+            {contestantName}
+            bind:revealed={revealed[account.user_id]}
+            noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
+            {send}
+            data-testid="admin-contestant-account" />
+        {/each}
+      {/if}
+    </section>
+
+    <section
+      aria-labelledby="{uid}-invitations"
+      class="gap-md flex flex-col"
+      data-testid="admin-contestant-invitations">
+      <h2 id="{uid}-invitations">{t('adminApp.contestants.summary.invitations')}</h2>
+      <InvitationList
+        contestant={{ type: contestant.type, id: entity.id }}
+        invitations={contestant.summary.invitations}
+        bind:issuedCode
+        {contestantName}
+        modes={invitationModes(ctx.appSettings, contestant.type)}
+        {inviteInputId}
+        {issuedCodeInputId}
+        noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
+        {send} />
+    </section>
+  {/if}
+{/snippet}
+
+{#snippet historyPart()}
+  {#if contestant}
+    {@const entity = contestant.entity}
+    <section aria-labelledby="{uid}-history" class="gap-md flex flex-col" data-testid="admin-contestant-history">
+      <h2 id="{uid}-history" class="sr-only">{t('adminApp.contestants.summary.history')}</h2>
+      <ContestantHistory history={contestant.summary.history} entityType={entity.entityType} />
+    </section>
+  {/if}
+{/snippet}
+
 <AdminPage
   title={contestant ? contestantName : t('adminApp.contestants.title')}
   back={{ href: backHref, label: t('adminApp.contestants.page.back'), testId: 'admin-contestant-back' }}
@@ -282,84 +381,15 @@ Every form calls a Command: a write that landed reloads the page's data, and its
         message={t('adminApp.contestants.page.loadFailed')}
         data-testid="admin-contestant-load-failed" />
     {:else}
-      {@const entity = contestant.entity}
-      <section aria-labelledby="{uid}-details" class="gap-md flex flex-col" data-testid="admin-contestant-details">
-        <h2 id="{uid}-details">{t('adminApp.contestants.summary.entity')}</h2>
-
-        {#key entity.version}
-          <EntityFieldsForm
-            {entity}
-            name={contestantName}
-            changed={fieldsChanged}
-            {confirmedUnder}
-            visibility={data.visibility ?? undefined}
-            {send}
-            status={fieldsStatus
-              ? { message: fieldsStatus.text, tone: fieldsStatus.error ? 'error' : 'success' }
-              : undefined} />
-        {/key}
-      </section>
-
-      <NominationsPanel
-        nominations={data.nominations ?? null}
-        entityConfirmed={entity.confirmed}
-        mayConfirm={data.mayConfirm ?? false}
-        entityId={entity.id}
-        entityType={entity.entityType}
-        {contestantName}
-        choices={data.mayEdit ? data.choices : null}
-        rowForms={{ send, pendingTasksHref, changed: nominationsChanged }}
-        onSaved={(text) => {
-          nominationsChanged = false;
-          status = { text, error: false, source: 'nominations' };
-        }} />
-      {#if data.mayEdit && data.nominations && !data.choices}
-        <StatusBanner
-          mode="alert"
-          tone="error"
-          message={t('adminApp.nominations.choicesFailed')}
-          data-testid="admin-nomination-choices-failed" />
-      {/if}
-
-      <section aria-labelledby="{uid}-accounts" class="gap-md flex flex-col" data-testid="admin-contestant-accounts">
-        <h2 id="{uid}-accounts">{t('adminApp.contestants.summary.accounts')}</h2>
-        {#if contestant.summary.accounts.length === 0}
-          <p data-testid="admin-contestant-no-accounts">{t('adminApp.contestants.summary.noAccounts')}</p>
-        {:else}
-          {#each contestant.summary.accounts as account (account.user_id)}
-            <AccountSummary
-              contestant={{ type: contestant.type, id: entity.id }}
-              {account}
-              {contestantName}
-              bind:revealed={revealed[account.user_id]}
-              noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
-              {send}
-              data-testid="admin-contestant-account" />
-          {/each}
-        {/if}
-      </section>
-
-      <section
-        aria-labelledby="{uid}-invitations"
-        class="gap-md flex flex-col"
-        data-testid="admin-contestant-invitations">
-        <h2 id="{uid}-invitations">{t('adminApp.contestants.summary.invitations')}</h2>
-        <InvitationList
-          contestant={{ type: contestant.type, id: entity.id }}
-          invitations={contestant.summary.invitations}
-          bind:issuedCode
-          {contestantName}
-          modes={invitationModes(ctx.appSettings, contestant.type)}
-          {inviteInputId}
-          {issuedCodeInputId}
-          noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
-          {send} />
-      </section>
-
-      <section aria-labelledby="{uid}-history" class="gap-md flex flex-col" data-testid="admin-contestant-history">
-        <h2 id="{uid}-history">{t('adminApp.contestants.summary.history')}</h2>
-        <ContestantHistory history={contestant.summary.history} entityType={entity.entityType} />
-      </section>
+      <SectionTabs
+        label={t('adminApp.contestants.page.parts')}
+        testIdPrefix="admin-contestant"
+        tabs={[
+          { id: 'details', label: t('adminApp.contestants.summary.entity'), content: detailsPart },
+          { id: 'nominations', label: t('adminApp.contestants.nominations.title'), content: nominationsPart },
+          { id: 'accounts', label: t('adminApp.contestants.summary.accounts'), content: accountsPart },
+          { id: 'history', label: t('adminApp.contestants.summary.history'), content: historyPart }
+        ]} />
     {/if}
   </div>
 </AdminPage>

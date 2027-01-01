@@ -617,6 +617,7 @@ export type TranslationKey =
   | 'adminApp.contestants.page.loadFailed'
   | 'adminApp.contestants.page.noContestantAppHost'
   | 'adminApp.contestants.page.openInContestantApp'
+  | 'adminApp.contestants.page.parts'
   | 'adminApp.contestants.pager.total'
   | 'adminApp.contestants.refusals.duplicate'
   | 'adminApp.contestants.refusals.failure'

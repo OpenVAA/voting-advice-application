@@ -284,7 +284,8 @@
       "back": "Takaisin ehdokkaisiin",
       "loadFailed": "Ehdokasta ei voitu ladata. Yritä uudelleen.",
       "noContestantAppHost": "Tämän projektin ehdokassovellukselle ei löytynyt osoitetta, joten sitä ei voi avata täältä. Jos projektilla on osoite, lataa sivu uudelleen.",
-      "openInContestantApp": "Avaa ehdokassovelluksessa"
+      "openInContestantApp": "Avaa ehdokassovelluksessa",
+      "parts": "Ehdokkaan tai puolueen sivun osat"
     },
     "pager": {
       "total": [

@@ -13,6 +13,7 @@
  */
 
 import { expect } from '@playwright/test';
+import { showSectionPart } from './adminKit.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { PANEL_TEST_IDS } from '../../utils/adminNominationReviewData';
 import { fillMessage, messageOf } from '../../utils/messages';
@@ -103,6 +104,7 @@ export function createNominationsPanel(page: Page) {
 
     /** Wait until the panel lists exactly one nomination, and answer its row. */
     async onlyRow(): Promise<Locator> {
+      await showSectionPart(page, 'admin-contestant', 'nominations');
       const row = panel.getByTestId(PANEL_TEST_IDS.row);
       await expect(row).toHaveCount(1, { timeout: TIMEOUTS.slowPage });
       return row;
@@ -155,11 +157,13 @@ export function createNominationsPanel(page: Page) {
 
     /** Press a row's confirm button, which shows its prompt. */
     async openConfirmPrompt(row: Locator): Promise<void> {
+      await showSectionPart(page, 'admin-contestant', 'nominations');
       await row.getByTestId(PANEL_TEST_IDS.confirm).click();
     },
 
     /** Save a symbol in a row and wait for the panel to be drawn afresh. */
     async saveSymbol(row: Locator, symbol: string): Promise<void> {
+      await showSectionPart(page, 'admin-contestant', 'nominations');
       await write(async () => {
         await row.getByTestId(PANEL_TEST_IDS.symbolInput).fill(symbol);
         await row.getByTestId(PANEL_TEST_IDS.symbolSave).click();
@@ -168,6 +172,7 @@ export function createNominationsPanel(page: Page) {
 
     /** Confirm a row's nomination through its prompt, which says `prompt`, and wait for the panel to be drawn afresh. */
     async confirm(row: Locator, prompt: string): Promise<void> {
+      await showSectionPart(page, 'admin-contestant', 'nominations');
       await write(
         () => answerConfirmPrompt(row, prompt),
         contestantsMessage('nominations.notices.nominationConfirmed')
@@ -176,6 +181,7 @@ export function createNominationsPanel(page: Page) {
 
     /** Remove the confirmation of a row's nomination through its prompt, which says `prompt`, and wait for the panel to be drawn afresh. */
     async unconfirm(row: Locator, prompt: string): Promise<void> {
+      await showSectionPart(page, 'admin-contestant', 'nominations');
       await write(
         () => answerConfirmPrompt(row, prompt),
         contestantsMessage('nominations.notices.nominationUnconfirmed')
@@ -184,6 +190,7 @@ export function createNominationsPanel(page: Page) {
 
     /** Press Confirm all, check that its dialog says `body`, confirm, and wait for the panel to be drawn afresh. */
     async confirmAll(body: string): Promise<void> {
+      await showSectionPart(page, 'admin-contestant', 'nominations');
       await write(async () => {
         await page.getByTestId(PANEL_TEST_IDS.confirmAll).click();
         const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(PANEL_TEST_IDS.confirmAllBody) });

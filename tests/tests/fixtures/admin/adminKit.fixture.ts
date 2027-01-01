@@ -4,6 +4,7 @@
  * Surface:
  *  - `kitSaveRow(scope)` — the save row a `FormActions` renders inside the scope: a group named by the kit's `formActions.label`.
  *  - `fillLocalizedField(page, prefix, values)` — writes texts into a `LocalizedField`, showing its translations when it must.
+ *  - `showSectionPart(page, prefix, part)` — shows a part of a `SectionTabs`, by its tab, when another is shown.
  *  - `openMenu(trigger)` — opens an `ActionMenu`, whose items are then found by their test ids on the page.
  *  - `pressPageTool(page, testId)` — presses one of an `AdminPage`'s tools, in its menu where the page is narrow.
  *  - `openFilters(page, prefix)`, `pickOption(page, input, label)` — a `FilterBar`'s popover, and an option of one of its `Picker`s.
@@ -90,4 +91,28 @@ export async function openFilters(page: Page, prefix: string): Promise<void> {
 export async function pickOption(page: Page, input: Locator, label: string): Promise<void> {
   await input.fill(label);
   await page.getByRole('option', { name: label, exact: true }).click();
+}
+
+/**
+ * Show a part of a `SectionTabs` by pressing its tab, when another part is shown. A control in a part that is not shown cannot be found by its role or pressed.
+ *
+ * @param page - The page.
+ * @param prefix - The test-id prefix of the tabs.
+ * @param part - The id of the part.
+ */
+export async function showSectionPart(page: Page, prefix: string, part: string): Promise<void> {
+  const panel = page.getByTestId(`${prefix}-panel-${part}`);
+  await expect(panel).toBeAttached({ timeout: TIMEOUTS.slowPage });
+  if (await panel.isHidden()) {
+    const { tabs, index } = await panel.evaluate((element) => ({
+      tabs: element.getAttribute('data-section-tabs'),
+      index: [
+        ...document.querySelectorAll(`[data-section-tabs="${element.getAttribute('data-section-tabs')}"]`)
+      ].indexOf(element)
+    }));
+    // reason: a tab carries no test id of its part; its id is the tabs' id and its position, which reads no translated string.
+    // eslint-disable-next-line playwright/no-restricted-locators
+    await page.locator(`[id="${tabs}-tab-${index}"]`).click();
+  }
+  await expect(panel).toBeVisible();
 }

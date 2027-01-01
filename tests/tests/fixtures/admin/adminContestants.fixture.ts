@@ -45,7 +45,7 @@
 import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test as base } from '@playwright/test';
-import { kitSaveRow, openFilters, openMenu } from './adminKit.fixture';
+import { kitSaveRow, openFilters, openMenu, showSectionPart } from './adminKit.fixture';
 import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { createNominationsPanel } from './adminNominationsPanel.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
@@ -668,6 +668,11 @@ export function createAdminContestantPage(page: Page) {
   }
 
   return {
+    /** Show a part of the page, by its tab, when another is shown. */
+    async showPart(part: 'details' | 'nominations' | 'accounts' | 'history'): Promise<void> {
+      await showSectionPart(page, 'admin-contestant', part);
+    },
+
     /** Open a contestant's page by its address and wait until its details are shown. */
     async open(type: 'candidate' | 'organization', id: string): Promise<void> {
       await page.goto(contestantPageAddress(type, id), { waitUntil: 'domcontentloaded' });
@@ -706,11 +711,13 @@ export function createAdminContestantPage(page: Page) {
 
     /** Show every locale's input of a localized name. */
     async openFieldTranslations(column: 'name' | 'short_name'): Promise<void> {
+      await this.showPart('details');
       await multilingual.openTranslations(fieldOf(column));
     },
 
     /** Enter a text into an input of the fields form and leave it, which hands the text to the form. */
     async fillField(column: ContestantPageFieldColumn, value: string, locale?: string): Promise<void> {
+      await this.showPart('details');
       const field = this.field(column, locale);
       await field.fill(value);
       await field.blur();
@@ -718,6 +725,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** Press the fields form's save button. */
     async saveFields(): Promise<void> {
+      await this.showPart('details');
       await page.getByTestId(PAGE_TEST_IDS.fieldsSave).click();
     },
 
@@ -748,6 +756,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** Choose a file for the portrait and save the fields form, which holds it. */
     async uploadImage(path: string): Promise<void> {
+      await this.showPart('details');
       await page.getByTestId(PAGE_TEST_IDS.imageField).getByTestId(testIds.shared.inputImageFile).setInputFiles(path);
       await this.saveFields();
     },
@@ -759,6 +768,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** Turn the Confirmed switch off, on first when it is off, which opens its question. Nothing is saved. */
     async openUnconfirmDialog(): Promise<Locator> {
+      await this.showPart('details');
       if (!(await this.confirmed().isChecked())) await this.confirmed().click();
       await this.confirmed().click();
       const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(PAGE_TEST_IDS.confirmBody) });
@@ -783,6 +793,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** Change an account's address, confirming in the prompt that replaces the button. */
     async changeAddress(account: Locator, email: string): Promise<void> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.changeAddressInput).fill(email);
       await account.getByTestId(PAGE_TEST_IDS.changeAddress).click();
       await account.getByTestId(`${PAGE_TEST_IDS.changeAddress}-confirm`).click();
@@ -790,6 +801,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** Open an account's copy-link dialog, which first shows its warning. */
     async openCopyLinkDialog(account: Locator): Promise<Locator> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.copyLink).click();
       const dialog = page.getByTestId(`${PAGE_TEST_IDS.copyLink}-dialog`);
       await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
@@ -812,16 +824,19 @@ export function createAdminContestantPage(page: Page) {
 
     /** Press an account's send-link button. */
     async sendLink(account: Locator): Promise<void> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.sendLink).click();
     },
 
     /** Press an account's reveal button. */
     async reveal(account: Locator): Promise<void> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.reveal).click();
     },
 
     /** Press an account's detach button, which shows its prompt in place of the button, and return the prompt. */
     async openDetachPrompt(account: Locator): Promise<Locator> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.detach).click();
       const prompt = account.getByTestId(`${PAGE_TEST_IDS.detach}-prompt`);
       await expect(prompt).toBeVisible({ timeout: TIMEOUTS.page });
@@ -830,6 +845,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** In an account's open detach prompt, confirm removing its access. */
     async confirmDetach(account: Locator): Promise<void> {
+      await this.showPart('accounts');
       await account.getByTestId(`${PAGE_TEST_IDS.detach}-confirm`).click();
     },
 
@@ -845,12 +861,14 @@ export function createAdminContestantPage(page: Page) {
 
     /** Invite an address to edit the contestant. */
     async invite(email: string): Promise<void> {
+      await this.showPart('accounts');
       await this.inviteInput().fill(email);
       await page.getByTestId(PAGE_TEST_IDS.createInvitation).click();
     },
 
     /** Reissue an invitation, to a changed address when one is given, confirming in the prompt that replaces the button. */
     async replaceInvitation(invitation: Locator, email?: string): Promise<void> {
+      await this.showPart('accounts');
       if (email !== undefined) await invitation.getByTestId(PAGE_TEST_IDS.replaceInvitationInput).fill(email);
       await invitation.getByTestId(PAGE_TEST_IDS.replaceInvitation).click();
       await invitation.getByTestId(`${PAGE_TEST_IDS.replaceInvitation}-confirm`).click();
