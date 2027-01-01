@@ -23,13 +23,13 @@ describe('a route a page names', () => {
       route: 'ContestantAppNominationConstituencies',
       entityType: 'candidate',
       entityId: 'a',
-      nominationElectionId: 'e1'
+      nominationElectionId: ['e1', 'e2']
     } as const;
     const intent = intentOfRouteTarget(target);
     expect(intent).toEqual({
       view: 'nominationConstituencies',
       entity: { type: 'candidate', id: 'a' },
-      params: { nominationElectionId: 'e1' }
+      params: { nominationElectionId: ['e1', 'e2'] }
     });
     expect(routeOfIntent(intent!)).toEqual(target);
   });

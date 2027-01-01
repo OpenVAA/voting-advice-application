@@ -41,7 +41,7 @@ export const CONTESTANT_MOVE_COMMANDS = {
       entity: ContestantSchema.optional(),
       questionId: IdSchema.optional(),
       /** What the view's address carries beside its entity and question, such as the elections a step of the nomination editor was reached with. */
-      params: z.record(z.string(), z.string()).optional(),
+      params: z.record(z.string(), z.union([z.string(), z.array(z.string())])).optional(),
       /** Whether the view takes the place of the present one in the browser's history. */
       replace: z.boolean().optional()
     }),

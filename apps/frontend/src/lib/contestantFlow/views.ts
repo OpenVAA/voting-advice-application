@@ -59,7 +59,7 @@ export type Intent = {
   readonly entity?: EntityRef;
   readonly questionId?: string;
   /** What the view's address carries beside these. No condition is decided on it. */
-  readonly params?: Readonly<Record<string, string>>;
+  readonly params?: Readonly<Record<string, string | ReadonlyArray<string>>>;
 };
 
 /** The conditions of the views, in the order they are asked. */

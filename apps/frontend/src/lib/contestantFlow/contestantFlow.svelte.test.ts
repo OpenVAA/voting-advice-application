@@ -139,6 +139,11 @@ describe('the moves', () => {
   it("carry the address's other params", async () => {
     await flowOnEntityHome().moves.goTo({ view: 'identityProviderError', params: { error: 'registrationFailed' } });
     expect(goto.mock.calls[0][0]).toMatch(/\?error=registrationFailed$/);
+    await flowOnEntityHome().moves.goTo({
+      view: 'nominationConstituencies',
+      params: { nominationElectionId: ['a', 'b'] }
+    });
+    expect(goto.mock.calls[1][0]).toMatch(/\?nominationElectionId\[0\]=a&nominationElectionId\[1\]=b$/);
   });
 
   it('take the next step, and refuse when there is none', async () => {

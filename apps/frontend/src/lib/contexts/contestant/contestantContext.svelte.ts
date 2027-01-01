@@ -766,10 +766,15 @@ export class ContestantContextProvider implements ContestantContext {
   get flow() {
     return this.#flow;
   }
-  goTo = (to: RouteTarget, options?: { replace?: boolean }): ReturnType<ContestantMoveCommands['goTo']> => {
+  goTo = async (to: RouteTarget, options?: { replace?: boolean }): ReturnType<ContestantMoveCommands['goTo']> => {
     const intent = intentOfRouteTarget(to);
     if (!intent) throw new Error(`Not a view of the Contestant App: ${JSON.stringify(to)}`);
-    return this.#flow.moves.goTo({ ...intent, ...options } as Parameters<ContestantMoveCommands['goTo']>[0]);
+    const moved = await this.#flow.moves.goTo({ ...intent, ...options } as Parameters<
+      ContestantMoveCommands['goTo']
+    >[0]);
+    // The transport logs a move that threw. A refused one would otherwise leave a page where it is with no trace.
+    if (moved.type === 'failure') log.error('A move of the Contestant App was refused.', { view: intent.view, moved });
+    return moved;
   };
   get questionBlocks() {
     return this.#questionBlocks;
