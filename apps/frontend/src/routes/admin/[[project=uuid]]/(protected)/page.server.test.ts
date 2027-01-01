@@ -1,5 +1,5 @@
 /**
- * The Admin home's load: the setup wizard is offered from the project's state, and a request with no project builds no project writer.
+ * The Admin home's load: the setup wizard is offered from the project's state, the project's access is read, and a request with no project builds no project writer.
  *
  * @vitest-environment node
  */
@@ -7,10 +7,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { load } from './+page.server';
 
-const { createAdminWriter, setupOffer } = vi.hoisted(() => ({
+const { createAdminWriter, setupOffer, readProjectAccess } = vi.hoisted(() => ({
   createAdminWriter: vi.fn(),
-  setupOffer: vi.fn()
+  setupOffer: vi.fn(),
+  readProjectAccess: vi.fn()
 }));
+vi.mock('#lib/server/admin/projectAccess.ts', () => ({ readProjectAccess }));
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter }));
 vi.mock('#lib/server/admin/projectSetup.ts', () => ({ setupOffer }));
 
@@ -32,18 +34,20 @@ beforeEach(() => {
     return WRITER;
   });
   setupOffer.mockResolvedValue('new');
+  readProjectAccess.mockResolvedValue('voters');
 });
 
 describe("the Admin home's load", () => {
   it('offers what the state of the project allows', async () => {
     const opened = event(PROJECT, ADMITTED);
-    expect(await load(opened as never)).toEqual({ setupState: 'new' });
+    expect(await load(opened as never)).toEqual({ setupState: 'new', projectAccess: 'voters' });
+    expect(readProjectAccess).toHaveBeenCalledWith(WRITER);
     expect(setupOffer).toHaveBeenCalledWith(WRITER, ADMITTED);
   });
 
   it('offers no wizard and builds no writer on a request with no project', async () => {
     const opened = event(undefined, GATED);
-    expect(await load(opened as never)).toEqual({ setupState: 'closed' });
+    expect(await load(opened as never)).toEqual({ setupState: 'closed', projectAccess: null });
     expect(opened.parent).toHaveBeenCalledTimes(1);
     expect(createAdminWriter).not.toHaveBeenCalled();
     expect(setupOffer).not.toHaveBeenCalled();

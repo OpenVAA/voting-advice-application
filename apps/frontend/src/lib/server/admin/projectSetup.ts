@@ -240,7 +240,7 @@ function changesOf(
 }
 
 /** The value in effect of a stored app setting. */
-function settingOf(settings: unknown, key: string): unknown {
+export function settingOf(settings: unknown, key: string): unknown {
   const field = APP_SETTING_FIELDS.find((candidate) => keyOf(candidate) === key)!;
   return effectiveValue({ store: 'app' }, field, getPath(settings, field.path));
 }

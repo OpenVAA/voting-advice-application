@@ -12,7 +12,10 @@ const fake = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
 vi.mock('$app/state', () => ({ page: fake }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
-  getAppContext: () => ({ t: (key: string) => key, getRoute: { current: (route: string) => `/${route}` } })
+  getAppContext: () => ({
+    t: (key: string) => key,
+    getRoute: { current: (route: string | { route: string }) => `/${typeof route === 'string' ? route : route.route}` }
+  })
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -45,27 +48,33 @@ function linksWith(data: Record<string, unknown>): Array<string | null> {
   return [...document.querySelectorAll('a')].map((a) => a.getAttribute('href'));
 }
 
+/** The pages Home lists. */
+const LISTED = ADMIN_FEATURE_PAGES.filter(({ unlisted }) => !unlisted);
+/** The link below the groups. */
+const OWN = '/AdminAppSecondFactor';
+
 describe('the Admin App home page', () => {
   it.each([{}, { disabledFeatures: [] }, { permissions: null }])(
     'links to every feature page with the data %j',
     (data) => {
-      expect(linksWith(data)).toEqual(ADMIN_FEATURE_PAGES.map(({ route }) => `/${route}`));
+      expect(linksWith(data)).toEqual([...LISTED.map(({ route }) => `/${route}`), OWN]);
     }
   );
 
   it('leaves out the pages of a disabled feature', () => {
-    const expected = ADMIN_FEATURE_PAGES.filter(({ feature }) => feature !== 'llm');
-    expect(linksWith({ disabledFeatures: ['llm'] })).toEqual(expected.map(({ route }) => `/${route}`));
+    const expected = LISTED.filter(({ feature }) => feature !== 'llm');
+    expect(linksWith({ disabledFeatures: ['llm'] })).toEqual([...expected.map(({ route }) => `/${route}`), OWN]);
   });
 
   it("lists a project editor's pages in their groups, without those that need another permission", () => {
     const permissions: Array<GrantPermission> = ['project.edit_questions', 'project.edit_entities'];
     const links = linksWith({ permissions });
-    const expected = ADMIN_FEATURE_PAGES.filter(({ permission }) => permissions.includes(permission));
-    expect(links).toEqual(expected.map(({ route }) => `/${route}`));
+    const expected = LISTED.filter(({ permission }) => permissions.includes(permission));
+    expect(links).toEqual([...expected.map(({ route }) => `/${route}`), OWN]);
     expect(links).not.toContain('/AdminAppSettings');
     expect([...document.querySelectorAll('h2')].map((h2) => h2.textContent)).toEqual([
-      'adminApp.common.groups.people',
+      'adminApp.common.groups.support',
+      'adminApp.common.groups.contestants',
       'adminApp.common.groups.content',
       'adminApp.common.groups.tools'
     ]);
@@ -77,6 +86,23 @@ describe('the Admin App home page', () => {
   ])('offers the setup wizard first while the project is %s to it', (setupState, text) => {
     expect(linksWith({ setupState })[0]).toBe('/AdminAppSetup');
     expect(document.querySelector('a')!.textContent).toContain(text);
+  });
+
+  it.each([
+    [['project.edit_app_settings'], 'A'],
+    [null, 'A'],
+    [['project.edit_entities'], 'SPAN']
+  ])('says who the apps are open to, as a link to the setting for who may change it (%j)', (permissions, tag) => {
+    const links = linksWith({ projectAccess: 'contestants', permissions });
+    const badge = document.querySelector('[data-testid="admin-home-access"]')!;
+    expect(badge.tagName).toBe(tag);
+    expect(badge.textContent).toContain('adminApp.common.access.contestants');
+    expect(links.includes('/AdminAppSettingsGroup')).toBe(tag === 'A');
+  });
+
+  it('shows no access when it could not be read', () => {
+    linksWith({ projectAccess: null });
+    expect(document.querySelector('[data-testid="admin-home-access"]')).toBeNull();
   });
 
   it('does not offer the setup wizard for a project with content of its own', () => {

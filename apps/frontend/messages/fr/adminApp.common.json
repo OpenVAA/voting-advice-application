@@ -44,9 +44,22 @@
       "value": "{field} : {value}"
     },
     "groups": {
-      "people": "Personnes et messages",
+      "support": "Aide aux candidats",
+      "contestants": "Candidats et partis",
+      "configuration": "Configuration",
       "content": "Contenu",
       "tools": "Outils"
-    }
+    },
+    "access": {
+      "closed": "Pas encore ouvert",
+      "contestants": "Ouvert aux candidats",
+      "both": "Ouvert aux candidats et aux électeurs",
+      "voters": "Ouvert aux électeurs",
+      "suspended": "Suspendu",
+      "maintenance": "En maintenance",
+      "archived": "Archivé",
+      "hint": "Qui peut utiliser les applications. À modifier dans les paramètres."
+    },
+    "ownSettings": "Vos paramètres"
   }
 }

@@ -44,9 +44,22 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "Personer og beskeder",
+      "support": "Støtte til kandidater",
+      "contestants": "Kandidater og partier",
+      "configuration": "Konfiguration",
       "content": "Indhold",
       "tools": "Værktøjer"
-    }
+    },
+    "access": {
+      "closed": "Ikke åben endnu",
+      "contestants": "Åben for kandidater",
+      "both": "Åben for kandidater og vælgere",
+      "voters": "Åben for vælgere",
+      "suspended": "Suspenderet",
+      "maintenance": "Under vedligeholdelse",
+      "archived": "Arkiveret",
+      "hint": "Hvem der kan bruge apps. Ændres i indstillingerne."
+    },
+    "ownSettings": "Dine indstillinger"
   }
 }

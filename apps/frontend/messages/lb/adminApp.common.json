@@ -44,9 +44,22 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "Persounen a Messagen",
+      "support": "Ënnerstëtzung fir Kandidaten",
+      "contestants": "Kandidaten a Parteien",
+      "configuration": "Konfiguratioun",
       "content": "Inhalt",
       "tools": "Hëllefsmëttel"
-    }
+    },
+    "access": {
+      "closed": "Nach net op",
+      "contestants": "Op fir Kandidaten",
+      "both": "Op fir Kandidaten a Wieler",
+      "voters": "Op fir Wieler",
+      "suspended": "Suspendéiert",
+      "maintenance": "Ënner Maintenance",
+      "archived": "Archivéiert",
+      "hint": "Wien d’Appe benotze kann. An den Astellungen z’änneren."
+    },
+    "ownSettings": "Är Astellungen"
   }
 }

@@ -44,9 +44,22 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "People and messages",
+      "support": "Contestant support",
+      "contestants": "Contestants",
+      "configuration": "Configuration",
       "content": "Content",
       "tools": "Tools"
-    }
+    },
+    "access": {
+      "closed": "Not open yet",
+      "contestants": "Open to candidates",
+      "both": "Open to candidates and voters",
+      "voters": "Open to voters",
+      "suspended": "Suspended",
+      "maintenance": "Under maintenance",
+      "archived": "Archived",
+      "hint": "Who can use the apps. Change it in the settings."
+    },
+    "ownSettings": "Your settings"
   }
 }

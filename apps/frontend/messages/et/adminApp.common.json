@@ -44,9 +44,22 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "Inimesed ja sõnumid",
+      "support": "Kandidaatide tugi",
+      "contestants": "Kandidaadid ja erakonnad",
+      "configuration": "Seadistus",
       "content": "Sisu",
       "tools": "Tööriistad"
-    }
+    },
+    "access": {
+      "closed": "Pole veel avatud",
+      "contestants": "Avatud kandidaatidele",
+      "both": "Avatud kandidaatidele ja valijatele",
+      "voters": "Avatud valijatele",
+      "suspended": "Peatatud",
+      "maintenance": "Hoolduses",
+      "archived": "Arhiveeritud",
+      "hint": "Kes saavad rakendusi kasutada. Muuda seadetes."
+    },
+    "ownSettings": "Sinu seaded"
   }
 }

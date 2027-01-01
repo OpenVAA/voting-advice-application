@@ -208,6 +208,21 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   function handleTabChange(tab: TypeTab): void {
     goto(listHref({ ...data.query, tab: tab.id, page: 1 }), { reset: false });
   }
+
+  // The page's tools: export and import, and for whoever may confirm nominations the comparison with the official list.
+  const pageTools = $derived([
+    ...transferTools({ t, testId: 'admin-contestants', dialogs: () => transferDialogs }),
+    ...(!data.permissions || data.permissions.includes('nomination.confirm')
+      ? [
+          {
+            label: t('adminApp.officialList.title'),
+            icon: 'checkAll' as const,
+            href: getRoute.current('AdminAppOfficialList'),
+            testId: 'admin-contestants-official-list'
+          }
+        ]
+      : [])
+  ]);
 </script>
 
 {#snippet bulk()}
@@ -220,9 +235,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
     onDone={handleBulkDone} />
 {/snippet}
 
-<AdminPage
-  title={t('adminApp.contestants.title')}
-  tools={listPage ? transferTools({ t, testId: 'admin-contestants', dialogs: () => transferDialogs }) : undefined}>
+<AdminPage title={t('adminApp.contestants.title')} tools={listPage ? pageTools : undefined}>
   {#snippet ingress()}
     <p>{t('adminApp.contestants.intro')}</p>
   {/snippet}

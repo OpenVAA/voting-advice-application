@@ -44,9 +44,22 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "Ihmiset ja viestit",
+      "support": "Ehdokkaiden tuki",
+      "contestants": "Ehdokkaat ja puolueet",
+      "configuration": "Asetukset",
       "content": "Sisältö",
       "tools": "Työkalut"
-    }
+    },
+    "access": {
+      "closed": "Ei vielä avoinna",
+      "contestants": "Avoinna ehdokkaille",
+      "both": "Avoinna ehdokkaille ja äänestäjille",
+      "voters": "Avoinna äänestäjille",
+      "suspended": "Keskeytetty",
+      "maintenance": "Huoltotilassa",
+      "archived": "Arkistoitu",
+      "hint": "Ketkä voivat käyttää sovelluksia. Muuta asetuksista."
+    },
+    "ownSettings": "Omat asetukset"
   }
 }

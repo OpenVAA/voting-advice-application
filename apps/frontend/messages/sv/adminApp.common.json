@@ -44,9 +44,22 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "Personer och meddelanden",
+      "support": "Stöd till kandidater",
+      "contestants": "Kandidater och partier",
+      "configuration": "Konfiguration",
       "content": "Innehåll",
       "tools": "Verktyg"
-    }
+    },
+    "access": {
+      "closed": "Inte öppen ännu",
+      "contestants": "Öppen för kandidater",
+      "both": "Öppen för kandidater och väljare",
+      "voters": "Öppen för väljare",
+      "suspended": "Avstängd",
+      "maintenance": "Underhåll pågår",
+      "archived": "Arkiverad",
+      "hint": "Vem som kan använda apparna. Ändras i inställningarna."
+    },
+    "ownSettings": "Dina inställningar"
   }
 }
