@@ -942,7 +942,9 @@ describe('QuestionForm — save row', () => {
     expect(row(target).contains(status)).toBe(true);
     expect(status.getAttribute('role')).toBeNull();
     expect(status.textContent?.trim()).toBe('Saved it');
-    expect(status.compareDocumentPosition(saveButton(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      status.compareDocumentPosition(target.querySelector('[data-form-save]')!) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('shows a refusal in the row above Save question, dismissible', async () => {

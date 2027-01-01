@@ -82,6 +82,10 @@ export type FormActionsProps = SvelteHTMLElements['div'] &
      */
     messages?: Snippet;
     /**
+     * What else to know before saving, such as where the changes go, shown below the state.
+     */
+    note?: Snippet;
+    /**
      * Whether the bar spans the page and sticks to the bottom of the viewport while its container is on screen. @default true
      */
     sticky?: boolean;

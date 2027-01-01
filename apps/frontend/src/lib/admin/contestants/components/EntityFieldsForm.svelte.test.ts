@@ -330,7 +330,9 @@ describe('EntityFieldsForm', () => {
       expect(banner.textContent).toContain('saved text');
       expect(banner.getAttribute('role')).toBeNull();
       expect(banner.getAttribute('aria-live')).toBeNull();
-      expect(banner.compareDocumentPosition(save(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(
+        banner.compareDocumentPosition(target.querySelector('[data-form-save]')!) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
     });
 
     function save(target: HTMLElement): HTMLButtonElement {

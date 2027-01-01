@@ -264,7 +264,7 @@ describe('the question editor page', () => {
     );
     expect((byTestId(target, 'admin-question-editor-name-en') as HTMLTextAreaElement).value).toBe('Stored');
     expect(versionSent(target)).toBe(NEWER);
-    expect(document.activeElement).toBe(byTestId(target, 'admin-question-editor-save'));
+    expect(document.activeElement).toBe(target.querySelector('[data-form-save]'));
     await expectNoAxeViolations(target);
   });
 
@@ -284,7 +284,7 @@ describe('the question editor page', () => {
       `${E}.saved{"question":"Stored"}`
     );
     expect(versionSent(target)).toBe(saved);
-    await vi.waitFor(() => expect(document.activeElement).toBe(byTestId(target, 'admin-question-editor-save')));
+    await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('[data-form-save]')));
   });
 
   it('a save that lands is followed by focus on Save question when the data is refreshed before the reply', async () => {
@@ -294,7 +294,7 @@ describe('the question editor page', () => {
     flushSync();
     props.form = { type: 'saved', version: NEWER, movedTo: null };
     flushSync();
-    await vi.waitFor(() => expect(document.activeElement).toBe(byTestId(target, 'admin-question-editor-save')));
+    await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('[data-form-save]')));
   });
 
   it('a save into another category also says it is now last there', () => {

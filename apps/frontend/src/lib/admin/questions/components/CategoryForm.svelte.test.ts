@@ -499,7 +499,9 @@ describe('CategoryForm — save row', () => {
     expect(row(target).contains(status)).toBe(true);
     expect(status.getAttribute('role')).toBeNull();
     expect(status.textContent?.trim()).toBe('Saved it');
-    expect(status.compareDocumentPosition(save(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      status.compareDocumentPosition(target.querySelector('[data-form-save]')!) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('shows a write failure in the row above Save category, dismissible', async () => {

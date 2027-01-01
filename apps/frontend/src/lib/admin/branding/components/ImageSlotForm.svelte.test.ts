@@ -389,7 +389,7 @@ describe('removing the light image of a slot with replacements per locale', () =
 describe('Save', () => {
   it('shows the outcome of the latest save in the sticky row that ends the slot, not as a live region', () => {
     render('favicon', EMPTY, { status: { message: 'Saved.' } });
-    const row = saveButton().closest('[role="group"]')!;
+    const row = target.querySelector('[data-form-save]')!.closest('[role="group"]')!;
     expect(row).toBe(target.querySelector('fieldset')!.lastElementChild);
     expect(row.classList).toContain('sticky');
     const status = target.querySelector('[data-testid="branding-image-status-favicon"]')!;

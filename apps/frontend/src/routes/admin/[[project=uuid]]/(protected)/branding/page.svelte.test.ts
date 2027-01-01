@@ -317,7 +317,7 @@ describe('the action results', () => {
     expect(textOf(byTestId(target, 'branding-colors-save-status'))).toContain(`${KEY}.refusals.invalid`);
   });
 
-  it('announces a save, shows it above the same Save, reloads the data and leaves focus where it was', async () => {
+  it('announces a save, shows it above the same Save, reloads the data and keeps focus in the place of Save', async () => {
     const { target } = render(editorData());
     const save = saveOf(target, 'saveColors');
     save.focus();
@@ -330,9 +330,10 @@ describe('the action results', () => {
     expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.colorsSaved`);
     const shown = byTestId(target, 'branding-colors-save-status')!;
     expect(textOf(shown)).toContain(`${KEY}.notices.colorsSaved`);
-    expect(save.closest('[role="group"]')!.contains(shown)).toBe(true);
+    const close = shown.closest('[role="group"]')!.querySelector('[data-form-save]');
+    expect(close).not.toBe(save);
     expect(shown.classList.contains('text-success')).toBe(true);
-    expect(document.activeElement).toBe(save);
+    expect(document.activeElement).toBe(close);
   });
 
   it('shows the result of a page hero save at its own slot alone, and gives a lost focus to its Save', async () => {
@@ -350,7 +351,7 @@ describe('the action results', () => {
     );
     expect(showing.map((each) => each.dataset.testid)).toEqual(['branding-image-status-resultsHero']);
     expect(textOf(showing[0])).toContain(notice);
-    expect(document.activeElement).toBe(saveOfForm(form));
+    expect(document.activeElement).toBe(form.closest('fieldset')!.querySelector('[data-form-save]'));
   });
 
   it('shows the result of an image removal at its slot, and gives the focus to its Save when the Remove is gone', async () => {
@@ -363,7 +364,7 @@ describe('the action results', () => {
       data: { type: 'saved', notice: 'imageRemoved', version: 'v2' }
     });
     expect(textOf(byTestId(target, 'branding-image-status-favicon'))).toContain(`${KEY}.notices.imageRemoved`);
-    expect(document.activeElement).toBe(saveOfForm(byTestId(target, 'branding-image-form-favicon') as HTMLFormElement));
+    expect(document.activeElement).toBe(slot.querySelector('[data-form-save]'));
   });
 
   it('names the slot of a saved image', async () => {

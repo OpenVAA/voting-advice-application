@@ -100,6 +100,39 @@ describe('FormActions', () => {
     expect(hasUnsavedWork()).toBe(false);
   });
 
+  it('after a save that went well shows only the outcome and Close, until something changes', async () => {
+    const { target, props } = await render({
+      dirty: true,
+      onCancel: vi.fn(),
+      note: createRawSnippet(() => ({ render: () => '<span>Goes to 3 questions</span>' }))
+    });
+    expect(target.querySelector('[data-testid="form-actions-note"]')?.textContent).toBe('Goes to 3 questions');
+    props.dirty = false;
+    props.status = { message: 'Saved' };
+    flushSync();
+    expect(target.querySelector('[data-testid="status"]')?.textContent).toContain('Saved');
+    expect(target.querySelector('[data-testid="save"]')).toBeNull();
+    expect(target.querySelector('[data-testid="cancel"]')).toBeNull();
+    expect(target.querySelector('[data-testid="form-actions-note"]')).toBeNull();
+    const bar = target.querySelector('[data-testid="actions"]') as HTMLElement;
+    (target.querySelector('[data-testid="form-actions-close"]') as HTMLElement).click();
+    flushSync();
+    expect(bar.classList.contains('invisible')).toBe(true);
+    props.dirty = true;
+    flushSync();
+    expect(bar.classList.contains('invisible')).toBe(false);
+    expect(target.querySelector('[data-testid="save"]')).not.toBeNull();
+    await expectNoAxeViolations(target);
+  });
+
+  it('keeps Cancel and Save after a save that failed, and where the caller does not say what is unsaved', async () => {
+    const failed = await render({ dirty: false, status: { message: 'Not saved', tone: 'error' } });
+    expect(failed.target.querySelector('[data-testid="save"]')).not.toBeNull();
+    const always = await render({ status: { message: 'Saved' } });
+    expect(always.target.querySelector('[data-testid="save"]')).not.toBeNull();
+    expect(always.target.querySelector('[data-testid="form-actions-close"]')).toBeNull();
+  });
+
   it('renders no Cancel without cancelHref or onCancel', async () => {
     const { target } = await render({});
     expect(byTestId(target, 'cancel')).toBeNull();

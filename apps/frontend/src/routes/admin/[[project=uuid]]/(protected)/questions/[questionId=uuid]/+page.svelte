@@ -2,7 +2,7 @@
 
 # Admin question editor
 
-One question's editor: its texts in every project locale, its type, choices and answer settings, its category and its scope. Opened on a question just created, which `?created=1` says, it says the question was added as a draft and takes the parameter out of the address, so a reload does not say it again. A save stays on the page and says the question was saved, and where it was moved when its category changed; the form is remounted with every new version of the question, so after a save or a reload it shows the question as stored, and focus stays on Save question. Reload question, offered after a save over a newer version, loads the current version, moves focus to the title and says so. Each outcome is shown above Save question, where it can be dismissed, and announced from a live region outside the remounting form. Back to questions leaves, asking first while the form has unsaved changes; Cancel beside Save question leaves without saving and without asking.
+One question's editor: its texts in every project locale, its type, choices and answer settings, its category and its scope. Opened on a question just created, which `?created=1` says, it says the question was added as a draft and takes the parameter out of the address, so a reload does not say it again. A save stays on the page and says the question was saved, and where it was moved when its category changed; the form is remounted with every new version of the question, so after a save or a reload it shows the question as stored, and focus stays where Save question was, on the button that closes the message. Reload question, offered after a save over a newer version, loads the current version, moves focus to the title and says so. Each outcome is shown above Save question, where it can be dismissed, and announced from a live region outside the remounting form. Back to questions leaves, asking first while the form has unsaved changes; Cancel beside Save question leaves without saving and without asking.
 -->
 
 <script lang="ts">
@@ -67,10 +67,10 @@ One question's editor: its texts in every project locale, its type, choices and 
     return form;
   });
 
-  // A save that lands remounts the form before its reply arrives, so focus is returned to Save question once the reply is shown.
+  // A save that lands remounts the form before its reply arrives, so focus is given to what stands in the place of Save question once the reply is shown.
   $effect(() => {
     if (form?.type !== 'saved') return;
-    tick().then(() => formHost?.querySelector<HTMLElement>('form button[type="submit"]')?.focus());
+    tick().then(() => formHost?.querySelector<HTMLElement>('form [data-form-save]')?.focus());
   });
 
   const outcome = $derived.by(() => {
@@ -127,7 +127,7 @@ One question's editor: its texts in every project locale, its type, choices and 
       data-testid="admin-question-editor-announcer">
       {announcer.message}
     </div>
-    <!-- bind: keep — formHost is a $state single ref; Save question is found in it to return focus after a save -->
+    <!-- bind: keep — formHost is a $state single ref; the place of Save question is found in it to return focus after a save -->
     <div bind:this={formHost}>
       {#if !scopeChoices}
         {@render scopeFailed()}
