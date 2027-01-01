@@ -24,9 +24,11 @@ The form of every group of settings the user may edit, with one save: an `Editor
   import { onMount, tick, untrack } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EditorForm } from '#lib/admin/components/editorForm/index.ts';
+  import { FoldSection } from '#lib/admin/components/foldSection/index.ts';
   import { sortedOptions } from '#lib/admin/components/picker/index.ts';
   import { PlanNotice } from '#lib/admin/components/planNotice/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { Toggle } from '#lib/admin/components/toggle/index.ts';
   import { localeName, namedLocales, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
@@ -388,18 +390,12 @@ The form of every group of settings the user may edit, with one save: an `Editor
             onclick={showAll}
             data-testid="admin-settings-show-all" />
         {/if}
-        <button
-          type="button"
-          class={[
-            'px-md cursor-pointer rounded-full border py-4 text-sm font-bold',
-            changedOnly ? 'bg-primary text-primary-content border-primary' : 'border-neutral'
-          ]}
-          aria-pressed={!!changedOnly}
-          title={t('adminApp.settings.list.changedOnlyHint')}
-          onclick={toggleChanged}
-          data-testid="admin-settings-changed-only">
-          {t('adminApp.settings.list.changedOnly')}
-        </button>
+        <Toggle
+          label={t('adminApp.settings.list.changedOnly')}
+          info={t('adminApp.settings.list.changedOnlyHint')}
+          checked={!!changedOnly}
+          onChange={toggleChanged}
+          data-testid="admin-settings-changed-only" />
         {#if foundCount > 0}
           <Button
             type="button"
@@ -423,112 +419,99 @@ The form of every group of settings the user may edit, with one save: an `Editor
       {@const open = isOpen(group)}
       {@const toCheck = group.fields.filter((field) => warningOn(field)).length}
       {@const own = group.fields.filter((field) => differs(group, field)).length}
-      <section
-        class="border-base-300 rounded-lg border"
-        aria-labelledby={headingId(group)}
-        data-testid="admin-settings-group-{group.id}">
-        <h2>
-          <button
-            type="button"
-            id={headingId(group)}
-            class="min-h-touch gap-md p-md flex w-full cursor-pointer items-center text-start"
-            aria-expanded={open}
-            onclick={() => (turned[group.id] = !open)}
-            data-testid="admin-settings-group-{group.id}-toggle">
-            <span class="flex grow flex-col">
-              <span class="text-lg font-bold">{t(group.title)}</span>
-              {#if !open}<span class="small-info font-normal">{t(group.intro)}</span>{/if}
+      <FoldSection
+        title={t(group.title)}
+        summary={t(group.intro)}
+        {open}
+        onToggle={(next) => (turned[group.id] = next)}
+        headingId={headingId(group)}
+        testId="admin-settings-group-{group.id}">
+        {#snippet marks()}
+          {#if toCheck > 0}
+            <span class="small-info gap-xs flex items-center whitespace-nowrap">
+              <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />
+              {t('adminApp.settings.list.groupToCheck', { count: toCheck })}
             </span>
-            {#if toCheck > 0}
-              <span class="small-info gap-xs flex items-center whitespace-nowrap">
-                <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />
-                {t('adminApp.settings.list.groupToCheck', { count: toCheck })}
-              </span>
-            {/if}
-            {#if own > 0 && !filtering}
-              <span class="small-info whitespace-nowrap"
-                >{t('adminApp.settings.list.groupChanged', { count: own })}</span>
-            {/if}
-            <Icon name={open ? 'collapse' : 'expand'} aria-hidden="true" />
-          </button>
-        </h2>
-        {#if open}
-          <div class="gap-xl p-md flex flex-col pt-0">
-            <p class="mb-md">{t(group.intro)}</p>
-            {#if group.id === 'project' || group.id === 'access'}
-              {#each ['voters', 'contestants'] as const as app (app)}
-                {#if data.timeOver[app]}
-                  <StatusBanner
-                    mode="static"
-                    tone="warning"
-                    message={t(`adminApp.settings.timeOver.${app}`)}
-                    data-testid="admin-settings-timeOver-{app}" />
-                {/if}
-              {/each}
-            {/if}
-            <PlanNotice features={featuresOfGroup(group)} />
-            {#each shown as { field, choice } (keyOf(field))}
-              {@const key = keyOf(field)}
-              <div class="gap-sm flex flex-col">
-                {#key returned[key]}
-                  <SettingControl
-                    {field}
-                    value={values[key]}
-                    onChange={(value) => setValue(key, value)}
-                    id={settingId(key)}
-                    error={errorOn(field)}
-                    describedBy={notesOf(group, field)}
-                    {choices} />
-                {/key}
-                {#if choice}
-                  <p class="small-info" data-testid="admin-setting-{key}-found-by">
-                    {t('adminApp.settings.list.foundByChoice', { choice })}
-                  </p>
-                {/if}
+          {/if}
+          {#if own > 0 && !filtering}
+            <span class="small-info whitespace-nowrap">{t('adminApp.settings.list.groupChanged', { count: own })}</span>
+          {/if}
+        {/snippet}
+        <div class="gap-xl flex flex-col">
+          <p class="mb-md">{t(group.intro)}</p>
+          {#if group.id === 'project' || group.id === 'access'}
+            {#each ['voters', 'contestants'] as const as app (app)}
+              {#if data.timeOver[app]}
                 <StatusBanner
+                  mode="static"
                   tone="warning"
-                  message={warningOn(field)}
-                  messageId="{settingId(key)}-warning"
-                  data-testid="admin-setting-{key}-warning" />
-                {#if differs(group, field)}
-                  <div class="gap-md flex flex-wrap items-baseline">
-                    <p class="small-info" id="{settingId(key)}-default" data-testid="admin-setting-{key}-default">
-                      {t('adminApp.settings.default', { value: defaultText(field) })}
-                    </p>
-                    <Button
-                      type="button"
-                      text={t('adminApp.settings.useDefault')}
-                      aria-label={t('adminApp.settings.useDefaultOf', { setting: t(field.label) })}
-                      onclick={() => useDefault(field)}
-                      data-testid="admin-setting-{key}-reset" />
-                  </div>
-                {/if}
-              </div>
+                  message={t(`adminApp.settings.timeOver.${app}`)}
+                  data-testid="admin-settings-timeOver-{app}" />
+              {/if}
             {/each}
-            {#if group.id === 'project' && data.account && !filtering}
-              {@const { status, features, host } = data.account}
-              <section class="gap-sm flex flex-col" data-testid="admin-settings-account">
-                <h3 class="font-bold">{t('adminApp.settings.account.title')}</h3>
-                <p>{t('adminApp.settings.account.intro')}</p>
-                <dl class="gap-x-md grid grid-cols-[auto_1fr]">
-                  <dt class="font-bold">{t('adminApp.settings.account.status')}</dt>
-                  <dd>{t(`adminApp.settings.account.${status}`)}</dd>
-                  <dt class="font-bold">{t('adminApp.settings.account.host')}</dt>
-                  <dd>{host ?? t('adminApp.collections.editor.notSet')}</dd>
-                  <dt class="font-bold">{t('adminApp.settings.account.features')}</dt>
-                  <dd>
-                    {features === null
-                      ? t('adminApp.settings.account.unknown')
-                      : new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' }).format(
-                          features.map(featureName)
-                        ) || t('adminApp.collections.editor.none')}
-                  </dd>
-                </dl>
-              </section>
-            {/if}
-          </div>
-        {/if}
-      </section>
+          {/if}
+          <PlanNotice features={featuresOfGroup(group)} />
+          {#each shown as { field, choice } (keyOf(field))}
+            {@const key = keyOf(field)}
+            <div class="gap-sm flex flex-col">
+              {#key returned[key]}
+                <SettingControl
+                  {field}
+                  value={values[key]}
+                  onChange={(value) => setValue(key, value)}
+                  id={settingId(key)}
+                  error={errorOn(field)}
+                  describedBy={notesOf(group, field)}
+                  {choices} />
+              {/key}
+              {#if choice}
+                <p class="small-info" data-testid="admin-setting-{key}-found-by">
+                  {t('adminApp.settings.list.foundByChoice', { choice })}
+                </p>
+              {/if}
+              <StatusBanner
+                tone="warning"
+                message={warningOn(field)}
+                messageId="{settingId(key)}-warning"
+                data-testid="admin-setting-{key}-warning" />
+              {#if differs(group, field)}
+                <div class="gap-md flex flex-wrap items-baseline">
+                  <p class="small-info" id="{settingId(key)}-default" data-testid="admin-setting-{key}-default">
+                    {t('adminApp.settings.default', { value: defaultText(field) })}
+                  </p>
+                  <Button
+                    type="button"
+                    text={t('adminApp.settings.useDefault')}
+                    aria-label={t('adminApp.settings.useDefaultOf', { setting: t(field.label) })}
+                    onclick={() => useDefault(field)}
+                    data-testid="admin-setting-{key}-reset" />
+                </div>
+              {/if}
+            </div>
+          {/each}
+          {#if group.id === 'project' && data.account && !filtering}
+            {@const { status, features, host } = data.account}
+            <section class="gap-sm flex flex-col" data-testid="admin-settings-account">
+              <h3 class="font-bold">{t('adminApp.settings.account.title')}</h3>
+              <p>{t('adminApp.settings.account.intro')}</p>
+              <dl class="gap-x-md grid grid-cols-[auto_1fr]">
+                <dt class="font-bold">{t('adminApp.settings.account.status')}</dt>
+                <dd>{t(`adminApp.settings.account.${status}`)}</dd>
+                <dt class="font-bold">{t('adminApp.settings.account.host')}</dt>
+                <dd>{host ?? t('adminApp.collections.editor.notSet')}</dd>
+                <dt class="font-bold">{t('adminApp.settings.account.features')}</dt>
+                <dd>
+                  {features === null
+                    ? t('adminApp.settings.account.unknown')
+                    : new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' }).format(
+                        features.map(featureName)
+                      ) || t('adminApp.collections.editor.none')}
+                </dd>
+              </dl>
+            </section>
+          {/if}
+        </div>
+      </FoldSection>
     {/each}
   </div>
 </EditorForm>

@@ -309,7 +309,7 @@ describe('SettingsForm', () => {
   it('leaves the settings that have another value than the default', async () => {
     await render(undefined, { matching: { minimumAnswers: 3 } });
     await toggle('admin-settings-changed-only');
-    expect(byTestId('admin-settings-changed-only')?.getAttribute('aria-pressed')).toBe('true');
+    expect(byTestId<HTMLInputElement>('admin-settings-changed-only')?.checked).toBe(true);
     expect(openGroups()).toEqual(['matching']);
     expect(byTestId('admin-setting-matching.minimumAnswers')).not.toBeNull();
     expect(byTestId('admin-setting-matching.organizationMatching')).toBeNull();
