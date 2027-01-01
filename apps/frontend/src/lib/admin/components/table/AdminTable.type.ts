@@ -100,6 +100,10 @@ export type AdminTableGroups<TRow> = {
    */
   summary?: Snippet<[string, number]>;
   /**
+   * Where a group is edited, linked by a button after its name. `undefined` for a group that is not edited.
+   */
+  edit?: (id: string) => { href: string; label: string } | undefined;
+  /**
    * The actions of a group's own menu.
    */
   actions?: (id: string) => ReadonlyArray<ActionItem>;

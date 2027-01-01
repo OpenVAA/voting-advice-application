@@ -101,14 +101,14 @@ describe('CollectionList', () => {
   });
 
   it('says that the collection is empty, with its action and no bulk actions', async () => {
-    expect(render({ rows: [], total: 0 })).toEqual(['search', 'total', 'empty']);
+    expect(render({ rows: [], total: 0 })).toEqual(['search', 'total', 'table', 'empty']);
     expect(shows('the-action')).toBe(true);
     expect(shows('the-bulk')).toBe(false);
     await expectNoAxeViolations(document.body);
   });
 
   it('says that nothing matches while a filter is in use', () => {
-    expect(render({ rows: [], total: 0, filters: filters('a') })).toEqual(['search', 'total', 'no-result']);
+    expect(render({ rows: [], total: 0, filters: filters('a') })).toEqual(['search', 'total', 'table', 'no-result']);
     expect(document.querySelector('[data-testid="x-clear-all"]')?.getAttribute('href')).toBe('/list?');
   });
 
@@ -116,6 +116,7 @@ describe('CollectionList', () => {
     expect(render({ rows: [], total: 60, pagination: pagination(3) })).toEqual([
       'search',
       'total',
+      'table',
       'pager',
       'out-of-range'
     ]);

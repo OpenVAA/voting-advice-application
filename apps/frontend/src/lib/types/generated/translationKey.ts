@@ -368,6 +368,7 @@ export type TranslationKey =
   | 'adminApp.components.localizedField.translations'
   | 'adminApp.components.pagination.label'
   | 'adminApp.components.pagination.next'
+  | 'adminApp.components.pagination.page'
   | 'adminApp.components.pagination.pageOf'
   | 'adminApp.components.pagination.previous'
   | 'adminApp.components.picker.chosen'

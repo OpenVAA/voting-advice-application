@@ -4,7 +4,8 @@
       "label": "Sidor",
       "previous": "Föregående sida",
       "next": "Nästa sida",
-      "pageOf": "Sida {page} av {pages}"
+      "pageOf": "Sida {page} av {pages}",
+      "page": "Sida {page}"
     },
     "localizedField": {
       "inputLabel": "{field} ({language})",

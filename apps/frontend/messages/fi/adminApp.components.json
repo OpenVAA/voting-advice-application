@@ -4,7 +4,8 @@
       "label": "Sivut",
       "previous": "Edellinen sivu",
       "next": "Seuraava sivu",
-      "pageOf": "Sivu {page}/{pages}"
+      "pageOf": "Sivu {page}/{pages}",
+      "page": "Sivu {page}"
     },
     "localizedField": {
       "inputLabel": "{field} ({language})",

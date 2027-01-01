@@ -4,7 +4,8 @@
       "label": "Pagination",
       "previous": "Page précédente",
       "next": "Page suivante",
-      "pageOf": "Page {page} sur {pages}"
+      "pageOf": "Page {page} sur {pages}",
+      "page": "Page {page}"
     },
     "localizedField": {
       "inputLabel": "{field} ({language})",

@@ -4,7 +4,8 @@
       "label": "Säiten",
       "previous": "Vireg Säit",
       "next": "Nächst Säit",
-      "pageOf": "Säit {page} vun {pages}"
+      "pageOf": "Säit {page} vun {pages}",
+      "page": "Säit {page}"
     },
     "localizedField": {
       "inputLabel": "{field} ({language})",

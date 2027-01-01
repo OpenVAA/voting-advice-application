@@ -14,7 +14,8 @@ A table of the Admin App: a caption, a column header per column and a row per it
 - With `groups`, the rows are listed below the heading of their group, which folds them, selects them together and has its own actions.
 - With `drag`, a row or a group is moved by its handle, and a line shows where it would land, only where it may be dropped. A drag is for the pointer alone, so `actions` must offer the same moves.
 - With a pagination, a `Pagination` is rendered below the table, also when there are no rows.
-- With no rows, no empty group to show and an `empty` snippet, the snippet is rendered in place of the table.
+- With no rows, no empty group to show and an `empty` snippet, the table keeps its columns and shows the snippet in one row.
+- A group whose `edit` gives an address has a button after its name that leads there.
 
 ### Properties
 
@@ -32,7 +33,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
 - `drag`: `{ enabled, onDrop }`.
 - `columnsKey`: the key the choice of columns is kept under.
 - `pagination`: the properties of the `Pagination` below the table.
-- `empty`: rendered in place of the table when it has nothing to show.
+- `empty`: the content of the one row of a table with nothing to show.
 - Any valid attributes of a `<div>` element, given to the region.
 
 ### Usage
@@ -56,6 +57,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
 <script lang="ts" generics="TRow">
   import { SvelteSet } from 'svelte/reactivity';
   import { ActionMenu } from '#lib/admin/components/actionMenu/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
@@ -254,181 +256,193 @@ A table of the Admin App: a caption, a column header per column and a row per it
   {/if}
 {/snippet}
 
-{#if entries.length === 0 && empty}
-  {@render empty()}
-{:else}
-  <!-- svelte-warning: accepted — a region that scrolls sideways must take focus so a keyboard user can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). -->
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div
-    {...concatClass(
-      restProps,
-      cn(
-        'wide @container/table focus-visible:outline-primary focus-visible:outline-2',
-        isFitting ? 'overflow-x-clip' : 'overflow-x-auto'
-      )
-    )}
-    bind:clientWidth={regionWidth}
-    role="region"
-    tabindex={isFitting ? -1 : 0}
-    aria-label={regionLabel}
-    data-testid={regionTestId}>
-    <table class="w-full border-separate border-spacing-0" bind:offsetWidth={tableWidth} data-testid={tableTestId}>
-      <caption class="sr-only">{caption}</caption>
-      <thead class="text-base-content sticky top-0 z-10 text-sm" data-keep-focus-on-nav>
-        <tr>
-          {#if selection}
-            <th scope="col" class={cn(BOX_CLASS, HEAD_CLASS)}>
-              <input
-                type="checkbox"
-                class="checkbox checkbox-primary checkbox-sm align-middle"
-                aria-label={selection.selectAllLabel}
-                checked={isAll(selectableIds)}
-                indeterminate={isSome(selectableIds)}
-                disabled={selectableIds.length === 0}
-                onchange={() => select(selectableIds, !isAll(selectableIds))} />
-            </th>
-          {/if}
-          {#each shownColumns as column (column.id)}
-            {@const direction =
-              column.sortable && sort?.current?.column === column.id ? sort.current.direction : undefined}
-            {@const field = filterFieldOf(column)}
-            <th scope="col" class={classOf(column, HEAD_CLASS)} aria-sort={direction} data-testid={column.headerTestId}>
-              {#if (sort && column.sortable) || field}
-                <ColumnMenu
-                  header={column.header}
-                  sort={sort && column.sortable
-                    ? {
-                        current: direction,
-                        as: column.sortAs ?? (column.numeric ? 'number' : 'text'),
-                        href: (next) => sort.href(next && { column: column.id, direction: next })
-                      }
-                    : undefined}
-                  filter={field && { field, filters: filters! }}
-                  testId={column.headerTestId && `${column.headerTestId}-open`} />
-              {:else}
-                {column.header}
-              {/if}
-            </th>
-          {/each}
-          {#if hasLastCell}
-            <td class={cn(LAST_CLASS, HEAD_CLASS)}>
-              {#if pickable.length}
-                <ColumnPicker
-                  columns={pickable.map((column) => ({
-                    id: column.id,
-                    header: column.header,
-                    on: visibleColumns.includes(column)
-                  }))}
-                  changes={changedColumns}
-                  onPick={pickColumn}
-                  onReset={() => (choice.current = {})}
-                  testId={tableTestId && `${tableTestId}-columns`} />
-              {/if}
-            </td>
-          {/if}
+<!-- svelte-warning: accepted — a region that scrolls sideways must take focus so a keyboard user can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div
+  {...concatClass(
+    restProps,
+    cn(
+      'wide @container/table focus-visible:outline-primary focus-visible:outline-2',
+      isFitting ? 'overflow-x-clip' : 'overflow-x-auto'
+    )
+  )}
+  bind:clientWidth={regionWidth}
+  role="region"
+  tabindex={isFitting ? -1 : 0}
+  aria-label={regionLabel}
+  data-testid={regionTestId}>
+  <table class="w-full border-separate border-spacing-0" bind:offsetWidth={tableWidth} data-testid={tableTestId}>
+    <caption class="sr-only">{caption}</caption>
+    <thead class="text-base-content sticky top-0 z-10 text-sm" data-keep-focus-on-nav>
+      <tr>
+        {#if selection}
+          <th scope="col" class={cn(BOX_CLASS, HEAD_CLASS)}>
+            <input
+              type="checkbox"
+              class="checkbox checkbox-primary checkbox-sm align-middle"
+              aria-label={selection.selectAllLabel}
+              checked={isAll(selectableIds)}
+              indeterminate={isSome(selectableIds)}
+              disabled={selectableIds.length === 0}
+              onchange={() => select(selectableIds, !isAll(selectableIds))} />
+          </th>
+        {/if}
+        {#each shownColumns as column (column.id)}
+          {@const direction =
+            column.sortable && sort?.current?.column === column.id ? sort.current.direction : undefined}
+          {@const field = filterFieldOf(column)}
+          <th scope="col" class={classOf(column, HEAD_CLASS)} aria-sort={direction} data-testid={column.headerTestId}>
+            {#if (sort && column.sortable) || field}
+              <ColumnMenu
+                header={column.header}
+                sort={sort && column.sortable
+                  ? {
+                      current: direction,
+                      as: column.sortAs ?? (column.numeric ? 'number' : 'text'),
+                      href: (next) => sort.href(next && { column: column.id, direction: next })
+                    }
+                  : undefined}
+                filter={field && { field, filters: filters! }}
+                testId={column.headerTestId && `${column.headerTestId}-open`} />
+            {:else}
+              {column.header}
+            {/if}
+          </th>
+        {/each}
+        {#if hasLastCell}
+          <td class={cn(LAST_CLASS, HEAD_CLASS)}>
+            {#if pickable.length}
+              <ColumnPicker
+                columns={pickable.map((column) => ({
+                  id: column.id,
+                  header: column.header,
+                  on: visibleColumns.includes(column)
+                }))}
+                changes={changedColumns}
+                onPick={pickColumn}
+                onReset={() => (choice.current = {})}
+                testId={tableTestId && `${tableTestId}-columns`} />
+            {/if}
+          </td>
+        {/if}
+      </tr>
+    </thead>
+    <tbody {@attach pointer.zone}>
+      {#if entries.length === 0 && empty}
+        <tr data-testid={rowTestId && `${rowTestId}-empty`}>
+          <td colspan={shownColumns.length + 2} class="px-10">{@render empty()}</td>
         </tr>
-      </thead>
-      <tbody {@attach pointer.zone}>
-        {#each entries as { key, row, heading, rows: own }, index (key)}
-          {#if heading}
-            {@const ids = own!.filter(isSelectable).map(rowId)}
-            <tr
-              class={cn(index > 0 && '[&>*]:border-t-base-100 [&>*]:border-t-10', dragClassOf(key, index))}
-              data-entry={key}
-              data-testid={rowTestId && `${rowTestId}-group`}>
-              {#if selection}
-                <td class={cn(BOX_CLASS, BAND_CLASS)}>
+      {/if}
+      {#each entries as { key, row, heading, rows: own }, index (key)}
+        {#if heading}
+          {@const ids = own!.filter(isSelectable).map(rowId)}
+          <tr
+            class={cn(index > 0 && '[&>*]:border-t-base-100 [&>*]:border-t-10', dragClassOf(key, index))}
+            data-entry={key}
+            data-testid={rowTestId && `${rowTestId}-group`}>
+            {#if selection}
+              <td class={cn(BOX_CLASS, BAND_CLASS)}>
+                <input
+                  type="checkbox"
+                  class="checkbox checkbox-primary checkbox-sm align-middle"
+                  aria-label={t('adminApp.components.table.selectGroup', { name: heading.name })}
+                  checked={isAll(ids)}
+                  indeterminate={isSome(ids)}
+                  disabled={!ids.length}
+                  onchange={() => select(ids, !isAll(ids))} />
+              </td>
+            {/if}
+            <th scope="rowgroup" colspan={visibleColumns.length} class={cn(BAND_CLASS, 'px-10 text-start')}>
+              <div class="flex flex-wrap items-center gap-x-10" data-drag-source>
+                {@render handle(key, heading.name)}
+                <button
+                  type="button"
+                  class="min-h-touch flex cursor-pointer items-center gap-4 text-start"
+                  aria-expanded={!folded.has(heading.id)}
+                  onclick={() => toggleGroup(heading.id)}>
+                  <Icon name={folded.has(heading.id) ? 'expand' : 'collapse'} size="sm" />
+                  {heading.name}
+                </button>
+                {#if groups?.edit}
+                  {@const edit = groups.edit(heading.id)}
+                  {#if edit}
+                    <Button
+                      href={edit.href}
+                      variant="icon"
+                      icon="create"
+                      text={edit.label}
+                      data-testid={rowTestId && `${rowTestId}-group-edit`} />
+                  {/if}
+                {/if}
+                {@render groups?.summary?.(heading.id, own!.length)}
+              </div>
+            </th>
+            {#if hasLastCell}
+              <td class={cn(LAST_CLASS, BAND_CLASS)}>
+                {#if groups?.actions}
+                  <ActionMenu
+                    label={t('adminApp.components.table.rowActions', { name: heading.name })}
+                    items={groups.actions(heading.id)}
+                    data-testid={rowTestId && `${rowTestId}-group-actions`} />
+                {/if}
+              </td>
+            {/if}
+          </tr>
+        {:else if row}
+          {@const isSelected = !!selection?.selected.has(key)}
+          <tr
+            class={cn(isSelected ? 'bg-primary/10' : 'hover:bg-base-200', dragClassOf(key, index))}
+            data-entry={key}
+            data-testid={rowTestId}>
+            {#if selection}
+              <td class={cn(BOX_CLASS, LINE_CLASS)}>
+                {#if isSelectable(row)}
                   <input
                     type="checkbox"
                     class="checkbox checkbox-primary checkbox-sm align-middle"
-                    aria-label={t('adminApp.components.table.selectGroup', { name: heading.name })}
-                    checked={isAll(ids)}
-                    indeterminate={isSome(ids)}
-                    disabled={!ids.length}
-                    onchange={() => select(ids, !isAll(ids))} />
-                </td>
-              {/if}
-              <th scope="rowgroup" colspan={visibleColumns.length} class={cn(BAND_CLASS, 'px-10 text-start')}>
-                <div class="flex flex-wrap items-center gap-x-10" data-drag-source>
-                  {@render handle(key, heading.name)}
-                  <button
-                    type="button"
-                    class="min-h-touch flex cursor-pointer items-center gap-4 text-start"
-                    aria-expanded={!folded.has(heading.id)}
-                    onclick={() => toggleGroup(heading.id)}>
-                    <Icon name={folded.has(heading.id) ? 'expand' : 'collapse'} size="sm" />
-                    {heading.name}
-                  </button>
-                  {@render groups?.summary?.(heading.id, own!.length)}
-                </div>
-              </th>
-              {#if hasLastCell}
-                <td class={cn(LAST_CLASS, BAND_CLASS)}>
-                  {#if groups?.actions}
-                    <ActionMenu
-                      label={t('adminApp.components.table.rowActions', { name: heading.name })}
-                      items={groups.actions(heading.id)}
-                      data-testid={rowTestId && `${rowTestId}-group-actions`} />
-                  {/if}
-                </td>
-              {/if}
-            </tr>
-          {:else if row}
-            {@const isSelected = !!selection?.selected.has(key)}
-            <tr
-              class={cn(isSelected ? 'bg-primary/10' : 'hover:bg-base-200', dragClassOf(key, index))}
-              data-entry={key}
-              data-testid={rowTestId}>
-              {#if selection}
-                <td class={cn(BOX_CLASS, LINE_CLASS)}>
-                  {#if isSelectable(row)}
-                    <input
-                      type="checkbox"
-                      class="checkbox checkbox-primary checkbox-sm align-middle"
-                      aria-label={selection.label(row)}
-                      checked={isSelected}
-                      onclick={(event) => handleRowClick(event, key)} />
-                  {/if}
-                </td>
-              {/if}
-              {#each shownColumns as column (column.id)}
-                {#if column.rowHeader}
-                  <th scope="row" class={classOf(column, LINE_CLASS, column.cellClass)} data-testid={column.cellTestId}>
-                    {#if drag}
-                      <div class="flex items-center gap-10" data-drag-source>
-                        {@render handle(key, rowName(row))}
-                        {@render column.cell(row, column.id)}
-                      </div>
-                    {:else}
-                      {@render column.cell(row, column.id)}
-                    {/if}
-                  </th>
-                {:else}
-                  <td
-                    class={classOf(column, LINE_CLASS, 'hyphens-none', column.cellClass)}
-                    data-testid={column.cellTestId}>{@render column.cell(row, column.id)}</td>
+                    aria-label={selection.label(row)}
+                    checked={isSelected}
+                    onclick={(event) => handleRowClick(event, key)} />
                 {/if}
-              {/each}
-              {#if hasLastCell}
-                <td class={cn(LAST_CLASS, LINE_CLASS)}>
-                  {#if actions}
-                    {@const items = actions(row)}
-                    {#if items.length}
-                      <ActionMenu
-                        label={t('adminApp.components.table.rowActions', { name: rowName(row) })}
-                        {items}
-                        data-testid={rowTestId && `${rowTestId}-actions`} />
-                    {/if}
+              </td>
+            {/if}
+            {#each shownColumns as column (column.id)}
+              {#if column.rowHeader}
+                <th scope="row" class={classOf(column, LINE_CLASS, column.cellClass)} data-testid={column.cellTestId}>
+                  {#if drag}
+                    <div class="flex items-center gap-10" data-drag-source>
+                      {@render handle(key, rowName(row))}
+                      {@render column.cell(row, column.id)}
+                    </div>
+                  {:else}
+                    {@render column.cell(row, column.id)}
                   {/if}
-                </td>
+                </th>
+              {:else}
+                <td
+                  class={classOf(column, LINE_CLASS, 'hyphens-none', column.cellClass)}
+                  data-testid={column.cellTestId}>{@render column.cell(row, column.id)}</td>
               {/if}
-            </tr>
-          {/if}
-        {/each}
-      </tbody>
-    </table>
-  </div>
-{/if}
+            {/each}
+            {#if hasLastCell}
+              <td class={cn(LAST_CLASS, LINE_CLASS)}>
+                {#if actions}
+                  {@const items = actions(row)}
+                  {#if items.length}
+                    <ActionMenu
+                      label={t('adminApp.components.table.rowActions', { name: rowName(row) })}
+                      {items}
+                      data-testid={rowTestId && `${rowTestId}-actions`} />
+                  {/if}
+                {/if}
+              </td>
+            {/if}
+          </tr>
+        {/if}
+      {/each}
+    </tbody>
+  </table>
+</div>
 
 {#if pagination}
   <Pagination {...pagination} />

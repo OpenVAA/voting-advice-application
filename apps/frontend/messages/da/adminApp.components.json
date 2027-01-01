@@ -4,7 +4,8 @@
       "label": "Sider",
       "previous": "Forrige side",
       "next": "Næste side",
-      "pageOf": "Side {page} af {pages}"
+      "pageOf": "Side {page} af {pages}",
+      "page": "Side {page}"
     },
     "localizedField": {
       "inputLabel": "{field} ({language})",

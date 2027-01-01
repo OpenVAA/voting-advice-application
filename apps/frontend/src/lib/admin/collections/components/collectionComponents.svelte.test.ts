@@ -48,7 +48,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false, locale: 'en', locales: ['en'] })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
-vi.mock('$app/state', () => ({ page: mocks.page }));
+vi.mock('$app/state', () => ({ page: mocks.page, navigating: { to: null } }));
 vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: mocks.goto, refreshAll: vi.fn() }));
 vi.mock('#lib/admin/components/page/index.ts', async () => ({
   AdminPage: (await import('../fixtures/PageStub.svelte')).default

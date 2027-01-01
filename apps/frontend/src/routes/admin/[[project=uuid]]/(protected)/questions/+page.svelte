@@ -579,6 +579,12 @@ The project's questions in one table, below the headings of their categories, wi
     items: list.categories.map((category) => ({ id: category.id, name: categoryTitle(category, ctx.locale, t) })),
     of: ({ category }: QuestionListRow) => category.id,
     summary: categorySummary,
+    edit: (id: string) => ({
+      href: getRoute.current({ route: 'AdminAppQuestionCategory', categoryId: id }),
+      label: t('adminApp.questions.category.editTitle', {
+        category: categoryTitle(categoryById.get(id)!, ctx.locale, t)
+      })
+    }),
     actions: categoryActions,
     showEmpty: !filtered
   });

@@ -7,6 +7,7 @@ The list of one collection in the Admin App: the total, the search and the filte
 - A list that could not be read says so, in place of the total and the table; the filter bar stays.
 - With no rows it says one of three things: that the page is past the last one, with a link to the first; that nothing matches the search and the filters, with a link that clears them; or that the collection is empty, with `emptyAction`.
 - The total is announced politely when it changes.
+- While another page, order or narrowing of the list is fetched, the table stays, and after a moment it fades under a sign that it waits.
 - While rows are selected, their actions take the place of the total and the search. When the selection ends, focus that was on them goes to the table's first checkbox.
 - The columns can be chosen by the user, and a filter that a column always in view offers is left out of the bar.
 
@@ -49,7 +50,8 @@ The list of one collection in the Admin App: the total, the search and the filte
   import { EmptyState } from '../emptyState';
   import { FilterBar, hrefWith, isNarrowed } from '../filterBar';
   import { StatusBanner } from '../statusBanner';
-  import { AdminTable } from '../table';
+  import { navigating, page } from '$app/state';
+  import { AdminTable, Waiting } from '../table';
   import type { CollectionListProps } from './CollectionList.type';
 
   let {
@@ -86,6 +88,9 @@ The list of one collection in the Admin App: the total, the search and the filte
   );
   const hasSelected = $derived(!!bulk && !!rows?.length && !!selection?.selected.size);
 
+  /** Whether another page, order or narrowing of this list is being fetched. */
+  const isFetching = $derived(navigating.to?.url.pathname === page.url.pathname);
+
   let list = $state<HTMLElement>();
   let hadSelected = false;
   $effect(() => {
@@ -100,7 +105,7 @@ The list of one collection in the Admin App: the total, the search and the filte
   }
 </script>
 
-<div {...concatClass(restProps, 'flex w-full min-w-0 flex-col gap-xs')} bind:this={list}>
+<div {...concatClass(restProps, 'flex w-full min-w-0 grow flex-col gap-xs')} bind:this={list}>
   {#if filters}
     <FilterBar
       {...filters}
@@ -117,57 +122,59 @@ The list of one collection in the Admin App: the total, the search and the filte
   {#if loadError}
     <StatusBanner mode="alert" tone="error" message={loadError} data-testid="{testIdPrefix}-load-failed" />
   {:else if rows}
-    <AdminTable
-      {rows}
-      {rowId}
-      {rowName}
-      {columns}
-      {caption}
-      {regionLabel}
-      {selection}
-      {sort}
-      {filters}
-      {actions}
-      {groups}
-      {drag}
-      columnsKey={testIdPrefix}
-      regionTestId="{testIdPrefix}-scroll-region"
-      tableTestId="{testIdPrefix}-table"
-      rowTestId="{testIdPrefix}-row"
-      pagination={pagination && {
-        ...pagination,
-        navTestId: `${testIdPrefix}-pager`,
-        previousTestId: `${testIdPrefix}-previous`,
-        nextTestId: `${testIdPrefix}-next`
-      }}>
-      {#snippet empty()}
-        {#if pagination && pagination.page > pagination.pageCount}
-          <EmptyState
-            message={t('adminApp.components.collectionList.outOfRange')}
-            data-testid="{testIdPrefix}-out-of-range">
-            {#snippet action()}
-              <Button
-                href={pagination.href(1)}
-                text={t('adminApp.components.collectionList.firstPage')}
-                data-testid="{testIdPrefix}-first-page" />
-            {/snippet}
-          </EmptyState>
-        {:else if narrowed || total > 0}
-          <EmptyState message={noResultsText} data-testid="{testIdPrefix}-no-result">
-            {#snippet action()}
-              {#if filters && narrowed}
+    <Waiting waiting={isFetching}>
+      <AdminTable
+        {rows}
+        {rowId}
+        {rowName}
+        {columns}
+        {caption}
+        {regionLabel}
+        {selection}
+        {sort}
+        {filters}
+        {actions}
+        {groups}
+        {drag}
+        columnsKey={testIdPrefix}
+        regionTestId="{testIdPrefix}-scroll-region"
+        tableTestId="{testIdPrefix}-table"
+        rowTestId="{testIdPrefix}-row"
+        pagination={pagination && {
+          ...pagination,
+          navTestId: `${testIdPrefix}-pager`,
+          previousTestId: `${testIdPrefix}-previous`,
+          nextTestId: `${testIdPrefix}-next`
+        }}>
+        {#snippet empty()}
+          {#if pagination && pagination.page > pagination.pageCount}
+            <EmptyState
+              message={t('adminApp.components.collectionList.outOfRange')}
+              data-testid="{testIdPrefix}-out-of-range">
+              {#snippet action()}
                 <Button
-                  href={hrefWith(filters, Object.fromEntries(filters.fields.map(({ name }) => [name, ''])))}
-                  data-sveltekit-reset={false}
-                  text={t('adminApp.components.collectionList.clearAll')}
-                  data-testid="{testIdPrefix}-clear-all" />
-              {/if}
-            {/snippet}
-          </EmptyState>
-        {:else}
-          <EmptyState message={emptyText} action={emptyAction} data-testid="{testIdPrefix}-empty" />
-        {/if}
-      {/snippet}
-    </AdminTable>
+                  href={pagination.href(1)}
+                  text={t('adminApp.components.collectionList.firstPage')}
+                  data-testid="{testIdPrefix}-first-page" />
+              {/snippet}
+            </EmptyState>
+          {:else if narrowed || total > 0}
+            <EmptyState message={noResultsText} data-testid="{testIdPrefix}-no-result">
+              {#snippet action()}
+                {#if filters && narrowed}
+                  <Button
+                    href={hrefWith(filters, Object.fromEntries(filters.fields.map(({ name }) => [name, ''])))}
+                    data-sveltekit-reset={false}
+                    text={t('adminApp.components.collectionList.clearAll')}
+                    data-testid="{testIdPrefix}-clear-all" />
+                {/if}
+              {/snippet}
+            </EmptyState>
+          {:else}
+            <EmptyState message={emptyText} action={emptyAction} data-testid="{testIdPrefix}-empty" />
+          {/if}
+        {/snippet}
+      </AdminTable>
+    </Waiting>
   {/if}
 </div>

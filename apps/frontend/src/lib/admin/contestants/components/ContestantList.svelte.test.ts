@@ -230,8 +230,8 @@ describe('ContestantList', () => {
   it('passes the pagination and the texts of an empty list', () => {
     const pagination = { page: 2, pageCount: 3, href: (page: number) => `/list?page=${page}` };
     const target = render('candidate', [], { pagination, total: 60 });
-    expect(target.querySelector('table')).toBeNull();
-    expect(target.querySelector('[data-testid="admin-contestants-no-result"]')?.textContent).toContain(
+    expect(target.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(target.querySelector('tbody [data-testid="admin-contestants-no-result"]')?.textContent).toContain(
       'adminApp.contestants.noResults'
     );
     expect(target.querySelector('[data-testid="admin-contestants-previous"]')?.getAttribute('href')).toBe(

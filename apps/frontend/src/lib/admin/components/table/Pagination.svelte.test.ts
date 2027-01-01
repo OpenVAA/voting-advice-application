@@ -56,21 +56,23 @@ describe('Pagination', () => {
     const nav = byTestId(target, 'test-pager')!;
     expect(nav.tagName).toBe('NAV');
     expect(nav.getAttribute('aria-label')).toBe('adminApp.components.pagination.label');
-    for (const cls of ['flex', 'flex-wrap', 'items-center', 'justify-center', 'gap-sm'])
-      expect(nav.classList).toContain(cls);
+    for (const cls of ['sticky', 'bottom-0', 'flex', 'justify-center']) expect(nav.classList).toContain(cls);
     expect(byTestId(target, 'test-previous')).toBeNull();
     expect(nav.querySelector('span')?.textContent).toBe('adminApp.components.pagination.pageOf{"page":1,"pages":3}');
     const next = byTestId(target, 'test-next')!;
     expect(next.tagName).toBe('A');
     expect(next.getAttribute('href')).toBe('/list?page=2');
-    expect(next.textContent).toContain('adminApp.components.pagination.next');
+    expect(next.getAttribute('aria-label')).toBe('adminApp.components.pagination.next');
+    expect(next.dataset.sveltekitReset).toBe('false');
     await expectNoAxeViolations(target);
   });
 
   it('links both ways on a middle page', async () => {
     const target = await render({ page: 2, pageCount: 3, href, ...TEST_IDS });
     expect(byTestId(target, 'test-previous')?.getAttribute('href')).toBe('/list?page=1');
-    expect(byTestId(target, 'test-previous')?.textContent).toContain('adminApp.components.pagination.previous');
+    expect(byTestId(target, 'test-previous')?.getAttribute('aria-label')).toBe(
+      'adminApp.components.pagination.previous'
+    );
     expect(byTestId(target, 'test-next')?.getAttribute('href')).toBe('/list?page=3');
     await expectNoAxeViolations(target);
   });
@@ -94,5 +96,16 @@ describe('Pagination', () => {
     expect(byTestId(target, 'test-previous')?.getAttribute('href')).toBe('/list?page=3');
     expect(byTestId(target, 'test-next')).toBeNull();
     await expectNoAxeViolations(target);
+  });
+
+  it('links the pages by number, the current one marked and no link, and leaves out the far ones of many', async () => {
+    const few = await render({ page: 2, pageCount: 3, href, ...TEST_IDS });
+    expect(byTestId(few, 'test-pager-page-1')?.getAttribute('href')).toBe('/list?page=1');
+    expect(byTestId(few, 'test-pager-page-2')).toBeNull();
+    expect(few.querySelector('[aria-current="page"]')?.textContent).toBe('2');
+    const many = await render({ page: 10, pageCount: 40, href, ...TEST_IDS });
+    const linked = [...many.querySelectorAll('a[data-testid^="test-pager-page-"]')].map((each) => each.textContent);
+    expect(linked).toEqual(['1', '9', '11', '40']);
+    await expectNoAxeViolations(many);
   });
 });

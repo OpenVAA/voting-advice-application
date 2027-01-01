@@ -69,7 +69,8 @@ vi.mock('$app/state', () => ({
     get url() {
       return mocks.url;
     }
-  }
+  },
+  navigating: { to: null }
 }));
 
 vi.mock('#lib/admin/collections/import/writeExportFile.ts', async (importOriginal) => ({
@@ -334,7 +335,7 @@ describe('the questions list page', () => {
     expect(byTestId(target, 'admin-questions-total')?.textContent?.trim()).toBe(
       `${Q}.list.total{"count":3,"categories":3}`
     );
-    expect(target.querySelector('tbody a')?.getAttribute('href')).toBe('/route/AdminAppQuestion/q1');
+    expect(target.querySelector('tbody th[scope="row"] a')?.getAttribute('href')).toBe('/route/AdminAppQuestion/q1');
     expect(byTestId(target, 'admin-questions-add-question')?.getAttribute('href')).toBe('/route/AdminAppQuestionNew');
     expect(byTestId(target, 'admin-questions-add-category')?.getAttribute('href')).toBe(
       '/route/AdminAppQuestionCategoryNew'

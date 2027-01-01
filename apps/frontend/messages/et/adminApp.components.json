@@ -4,7 +4,8 @@
       "label": "Leheküljed",
       "previous": "Eelmine lehekülg",
       "next": "Järgmine lehekülg",
-      "pageOf": "Lehekülg {page}/{pages}"
+      "pageOf": "Lehekülg {page}/{pages}",
+      "page": "Lehekülg {page}"
     },
     "localizedField": {
       "inputLabel": "{field} ({language})",

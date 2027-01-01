@@ -44,7 +44,10 @@ vi.mock('$app/navigation', () => ({
   goto: mocks.goto,
   refreshAll: mocks.refreshAll
 }));
-vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/support') } }));
+vi.mock('$app/state', () => ({
+  page: { url: new URL('http://localhost/admin/support') },
+  navigating: { to: null }
+}));
 
 installResizeObserver();
 
@@ -588,8 +591,8 @@ describe('the Support page', () => {
 
   it('says there are no tickets when the queue is empty', () => {
     const target = render({ rows: [], total: 0 });
-    expect(byTestId(target, 'admin-support-empty')).not.toBeNull();
-    expect(target.querySelector('table')).toBeNull();
+    expect(target.querySelector('tbody [data-testid="admin-support-empty"]')).not.toBeNull();
+    expect(target.querySelectorAll('tbody tr')).toHaveLength(1);
   });
 
   it('says nothing matches when a narrowed view is empty', () => {

@@ -2,18 +2,19 @@
 
 # Pagination
 
-The pager below an admin list: Previous, the sentence "Page X of Y" and Next, in a labelled `<nav>`.
+The pages of an admin list in one low row that stays at the bottom of the window: Previous, the pages by number and Next, in a labelled `<nav>`.
 
 - Nothing is rendered on a single first page. It is rendered on any page past the first, even past the last, so an out-of-range page keeps its way back.
-- Previous is absent on the first page and Next on the last.
-- Previous and Next are links to the pages `href` gives.
+- The current page, its neighbours, the first and the last are linked by number; up to seven pages are all shown.
+- Previous is no link on the first page and Next none on the last.
+- Following a link keeps the scroll position.
 
 ### Properties
 
 - `page`: the current page, counted from 1.
 - `pageCount`: the number of pages.
 - `href`: the URL of a page.
-- `navTestId`, `previousTestId`, `nextTestId`: the `data-testid`s of the `<nav>`, Previous and Next.
+- `navTestId`, `previousTestId`, `nextTestId`: the `data-testid`s of the `<nav>`, Previous and Next. A page's number has `<navTestId>-page-<number>`.
 - Any valid attributes of a `<nav>` element.
 
 ### Usage
@@ -30,7 +31,7 @@ The pager below an admin list: Previous, the sentence "Page X of Y" and Next, in
 -->
 
 <script lang="ts">
-  import { Button } from '#lib/components/button/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { PaginationProps } from './Pagination.type';
@@ -38,19 +39,57 @@ The pager below an admin list: Previous, the sentence "Page X of Y" and Next, in
   let { page, pageCount, href, navTestId, previousTestId, nextTestId, ...restProps }: PaginationProps = $props();
 
   const { t } = getAppContext();
+
+  /** The pages linked by number, with `undefined` where pages are left out. */
+  const numbers = $derived.by(() => {
+    const near = Array.from({ length: pageCount }, (_, index) => index + 1).filter(
+      (number) => pageCount <= 7 || number === 1 || number === pageCount || Math.abs(number - page) <= 1
+    );
+    return near.flatMap((number, index) => (index && number - near[index - 1] > 1 ? [undefined, number] : [number]));
+  });
+
+  const STEP_CLASS = 'min-h-touch min-w-touch flex items-center justify-center rounded-sm';
+  const LINK_CLASS = 'text-primary hover:bg-base-200 focus-visible:outline-primary focus-visible:outline-2';
 </script>
+
+{#snippet step(to: number, name: 'previous' | 'next', testId: string | undefined)}
+  {#if name === 'previous' ? to >= 1 : to <= pageCount}
+    <a
+      href={href(to)}
+      class="{STEP_CLASS} {LINK_CLASS}"
+      aria-label={t(`adminApp.components.pagination.${name}`)}
+      title={t(`adminApp.components.pagination.${name}`)}
+      data-sveltekit-reset="false"
+      data-testid={testId}><Icon {name} size="sm" /></a>
+  {:else}
+    <span class="{STEP_CLASS} text-neutral/20" aria-hidden="true"><Icon {name} size="sm" /></span>
+  {/if}
+{/snippet}
 
 {#if pageCount > 1 || page > 1}
   <nav
-    {...concatClass(restProps, 'flex flex-wrap items-center justify-center gap-sm')}
+    {...concatClass(
+      restProps,
+      'wide bg-base-100 border-base-300 sticky bottom-0 z-10 mt-auto flex flex-wrap items-center justify-center gap-2 border-t py-4 text-sm'
+    )}
     aria-label={t('adminApp.components.pagination.label')}
     data-testid={navTestId}>
-    {#if page > 1}
-      <Button href={href(page - 1)} text={t('adminApp.components.pagination.previous')} data-testid={previousTestId} />
-    {/if}
-    <span>{t('adminApp.components.pagination.pageOf', { page, pages: pageCount })}</span>
-    {#if page < pageCount}
-      <Button href={href(page + 1)} text={t('adminApp.components.pagination.next')} data-testid={nextTestId} />
-    {/if}
+    <span class="sr-only">{t('adminApp.components.pagination.pageOf', { page, pages: pageCount })}</span>
+    {@render step(page - 1, 'previous', previousTestId)}
+    {#each numbers as number, index (number ?? `gap-${index}`)}
+      {#if number === undefined}
+        <span class="px-4" aria-hidden="true">…</span>
+      {:else if number === page}
+        <span class="{STEP_CLASS} bg-base-300 font-bold" aria-current="page">{number}</span>
+      {:else}
+        <a
+          href={href(number)}
+          class="{STEP_CLASS} {LINK_CLASS} tabular-nums"
+          aria-label={t('adminApp.components.pagination.page', { page: number })}
+          data-sveltekit-reset="false"
+          data-testid={navTestId && `${navTestId}-page-${number}`}>{number}</a>
+      {/if}
+    {/each}
+    {@render step(page + 1, 'next', nextTestId)}
   </nav>
 {/if}

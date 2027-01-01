@@ -294,12 +294,13 @@ describe('AdminTable pagination and empty state', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('renders the empty snippet in place of the region, and still the pagination', async () => {
+  it('keeps the columns and shows the empty snippet in one row, and still the pagination', async () => {
     render({ rows: [], empty: EMPTY, pagination: { ...PAGINATION, page: 4, pageCount: 3 } });
     await tick();
-    expect(target.querySelector('[role="region"]')).toBeNull();
-    expect(target.querySelector('table')).toBeNull();
-    const empty = target.querySelector('[data-testid="test-empty"]')!;
+    expect(target.querySelectorAll('thead th').length).toBeGreaterThan(0);
+    const body = target.querySelectorAll('tbody tr');
+    expect(body).toHaveLength(1);
+    const empty = body[0].querySelector('[data-testid="test-empty"]')!;
     const pager = target.querySelector('[data-testid="test-pager"]')!;
     expect(empty.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(target.querySelector('[data-testid="test-previous"]')?.getAttribute('href')).toBe('/list?page=3');
@@ -462,6 +463,23 @@ describe('AdminTable rows', () => {
     expect(menus.map((menu) => menu.getAttribute('aria-label'))).toEqual([
       'adminApp.components.table.rowActions{"name":"Alpha"}',
       'adminApp.components.table.rowActions{"name":"Gamma"}'
+    ]);
+  });
+
+  it('links a group to where it is edited, after its name', () => {
+    renderWith({
+      groups: {
+        items: [
+          { id: 'g1', name: 'One' },
+          { id: 'g2', name: 'Two' }
+        ],
+        of: ({ id }) => (id === 'r3' ? 'g2' : 'g1'),
+        edit: (id) => (id === 'g1' ? { href: '/groups/g1', label: 'Edit One' } : undefined)
+      }
+    });
+    const links = [...target.querySelectorAll<HTMLElement>('[data-testid="test-row-group-edit"]')];
+    expect(links.map((link) => [link.getAttribute('href'), link.getAttribute('aria-label')])).toEqual([
+      ['/groups/g1', 'Edit One']
     ]);
   });
 

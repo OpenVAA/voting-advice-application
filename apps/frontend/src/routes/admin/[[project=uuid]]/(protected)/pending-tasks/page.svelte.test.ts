@@ -53,7 +53,10 @@ vi.mock('#lib/admin/pendingTasks/components/index.ts', async (importOriginal) =>
   };
 });
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), refreshAll: mocks.refreshAll }));
-vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/pending-tasks') } }));
+vi.mock('$app/state', () => ({
+  page: { url: new URL('http://localhost/admin/pending-tasks') },
+  navigating: { to: null }
+}));
 
 const Page = (await import('./+page.svelte')).default;
 
