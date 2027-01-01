@@ -299,6 +299,10 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `project.edit_project_settings` for the project's own settings, and touches no other project's
  * row, so each is held to check 4.
  *
+ * `mark_project_step` marks one step of Getting started done or not done in one project. It takes
+ * the project as a required argument, refuses with 42501 a caller without
+ * `project.edit_app_settings` on it and writes that project's row alone, so it is held to check 4.
+ *
  * `admin_official_list_data`, `admin_match_identifiers` and `admin_apply_official_list` compare an
  * official nomination list with one project and write the choices made from it. Each takes the
  * project as its first argument, refuses with 42501 a caller who may not confirm its nominations,
@@ -492,6 +496,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_save_app_settings: 'requires p_project_id',
   admin_save_project_settings: 'requires p_project_id',
   admin_save_settings: 'requires p_project_id',
+  mark_project_step: 'requires p_project_id',
   admin_save_text_overrides: 'requires p_project_id',
   admin_create_mailing: 'requires p_project_id',
   admin_save_mailing: 'requires p_project_id',

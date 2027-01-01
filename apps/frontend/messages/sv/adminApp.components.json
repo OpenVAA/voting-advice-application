@@ -114,6 +114,10 @@
     "sectionTabs": {
       "changed": "osparade ändringar",
       "problem": "något att åtgärda"
+    },
+    "languagesField": {
+      "default": "Standard",
+      "defaultOf": "{language} är standardspråket"
     }
   }
 }

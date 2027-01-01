@@ -1,7 +1,7 @@
 <!--@component
 # Admin Home Page
 
-The Admin App's landing page: who the project's apps are open to, the offer to set the project up, and the pages the project offers as blocks by group, without those of a disabled feature or that need a permission the admin lacks. Below them the admin's own settings, and which language mail to the admin is sent in.
+The Admin App's landing page: who the project's apps are open to, the way to the list of getting started, and the pages the project offers as blocks by group, without those of a disabled feature or that need a permission the admin lacks. While the project's setup waits for the user, only the settings and the project file are open, and a sentence says why. Below them the admin's own settings, and which language mail to the admin is sent in.
 -->
 
 <script lang="ts">
@@ -24,7 +24,11 @@ The Admin App's landing page: who the project's apps are open to, the offer to s
   } as const;
 
   const access = $derived(page.data.projectAccess as ProjectAccess | null | undefined);
-  const setupState = $derived(page.data.setupState as 'new' | 'again' | 'closed');
+  /** Whether the setup's steps are not all saved, which keeps the other pages closed. */
+  const setupPending = $derived(page.data.setupPending === true);
+
+  /** The pages that are open before the project is set up: its settings hold the access, and the file sets everything up at once. */
+  const EARLY: ReadonlyArray<string> = ['AdminAppSettings', 'AdminAppProjectFile'];
   const maySetAccess = $derived(!page.data.permissions || page.data.permissions.includes('project.edit_app_settings'));
 </script>
 
@@ -53,15 +57,16 @@ The Admin App's landing page: who the project's apps are open to, the offer to s
           >{@render accessBadge(access)}</span>
       {/if}
     {/if}
-    {#if setupState === 'new' || setupState === 'again'}
-      <div class="gap-md flex flex-col items-center" data-testid="admin-home-setup">
-        <p>{t(`adminApp.setup.offer.${setupState}`)}</p>
-        {#if setupState === 'new'}
-          <Button variant="main" href={getRoute.current('AdminAppSetup')} text={t('adminApp.setup.title')} />
-        {:else}
-          <Button href={getRoute.current('AdminAppSetup')} text={t('adminApp.setup.done.change')} icon="settings" />
-        {/if}
-      </div>
+    <Button
+      variant="main"
+      class="w-auto"
+      href={getRoute.current('AdminAppGettingStarted')}
+      text={t(setupPending ? 'adminApp.setup.home.setUp' : 'adminApp.setup.title')}
+      data-testid="admin-home-start" />
+    {#if setupPending}
+      <p id="admin-home-pending" class="small-info" data-testid="admin-home-pending">
+        {t('adminApp.setup.home.pending')}
+      </p>
     {/if}
   </div>
   <div class="wide gap-md mx-auto flex w-full max-w-[64rem] flex-wrap justify-center">
@@ -74,7 +79,14 @@ The Admin App's landing page: who the project's apps are open to, the offer to s
         <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
         <ul class="flex list-none flex-col pl-0" role="list">
           {#each pages as feature (feature.titleKey)}
-            <li><Button href={getRoute.current(pageRoute(feature))} text={t(feature.titleKey)} icon={feature.icon} /></li>
+            <li>
+              <Button
+                href={getRoute.current(pageRoute(feature))}
+                text={t(feature.titleKey)}
+                icon={feature.icon}
+                disabled={setupPending && !EARLY.includes(feature.route)}
+                disabledReasonId={setupPending ? 'admin-home-pending' : undefined} />
+            </li>
           {/each}
         </ul>
       </section>

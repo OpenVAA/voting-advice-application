@@ -1,31 +1,21 @@
-import { INTERCHANGE_CLEAR_TOKEN, PROJECT_FORMAT, REGISTRATION_MODES, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+import { INTERCHANGE_CLEAR_TOKEN, PROJECT_FORMAT, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
 import { DEFAULT_NOMINATION_SHAPE, isNominableInShape, NOMINATION_SHAPE } from '@openvaa/data';
 import { z } from 'zod';
 import { MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
-import { CONTROLLER_NAME_MAX_LENGTH } from '#lib/admin/settings/settingsFields.ts';
-import { EmailSchema, servedTypesOf } from '#lib/admin/settings/settingsForm.ts';
 import { defaultLocaleFirst } from '#lib/i18n/projectLocales.ts';
 import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
-import type { LocalizedString, RegistrationMode, ServedEntityType } from '@openvaa/app-shared';
+import type { LocalizedString, ServedEntityType } from '@openvaa/app-shared';
 import type { NominationShape } from '@openvaa/data';
-import type { RegistrationValue, SettingValues } from '#lib/admin/settings/settingsForm.ts';
+import type { SettingValues } from '#lib/admin/settings/settingsForm.ts';
 
 /**
- * The answers of the project setup wizard, read in the browser and on the server by the same rules: what is wrong with them, and which settings, elections and constituency groups they make.
+ * The answers of the project's setup, read in the browser and on the server by the same rules: what is wrong with them, and which settings, elections and constituency groups they make. They are asked in steps, each saved on its own, and a step is answered after those before it.
  *
- * Every row the wizard makes has a fixed external id, an election's by the number it keeps while others are added and removed. So writing the same answers again changes nothing, the rows are told from those made by other means, and the arrangement of the constituencies is read back from them.
+ * Every row the setup makes has a fixed external id, an election's by the number it keeps while others are added and removed. So writing the same answers again changes nothing, the rows are told from those made by other means, and the arrangement of the constituencies is read back from them.
  */
 
-/** The steps of the wizard, in order. The last one shows the answers. */
-export const SETUP_STEPS = [
-  'languages',
-  'elections',
-  'types',
-  'constituencies',
-  'registration',
-  'privacy',
-  'summary'
-] as const;
+/** The steps of the setup, in order. */
+export const SETUP_STEPS = ['languages', 'elections', 'constituencies'] as const;
 
 /** One of {@link SETUP_STEPS}. */
 export type SetupStep = (typeof SETUP_STEPS)[number];
@@ -48,7 +38,7 @@ export const SETUP_LEVELS = ['larger', 'smaller'] as const;
 /** One of {@link SETUP_LEVELS}. */
 export type SetupLevel = (typeof SETUP_LEVELS)[number];
 
-/** The most elections the wizard takes. */
+/** The most elections the setup takes. */
 export const MAX_SETUP_ELECTIONS = 20;
 
 const NameSchema = z.record(z.string(), z.string().max(2000));
@@ -64,7 +54,7 @@ const SetupElectionSchema = z.strictObject({
   level: z.enum(SETUP_LEVELS)
 });
 
-/** The answers as the wizard sends them. */
+/** The answers as a step sends them: those of the step, and of the other steps as they are stored. */
 export const SetupAnswersSchema = z.strictObject({
   locales: z.array(z.string()),
   defaultLocale: z.string(),
@@ -74,26 +64,17 @@ export const SetupAnswersSchema = z.strictObject({
     .refine((elections) => new Set(elections.map(({ number }) => number)).size === elections.length),
   arrangement: z.enum(SETUP_ARRANGEMENTS).nullable(),
   /** The names of the constituency groups, by external id. Those of an arrangement not chosen are left unread. */
-  groupNames: z.record(z.string(), NameSchema),
-  registration: z.partialRecord(
-    z.enum(SERVED_ENTITY_TYPES),
-    z.strictObject({ registrationModes: z.array(z.enum(REGISTRATION_MODES)) })
-  ),
-  /** What the privacy pages cannot work out from the settings: who the controller is and where to write about personal data. Either can be left empty. */
-  privacy: z.strictObject({
-    controllerName: z.string().max(CONTROLLER_NAME_MAX_LENGTH),
-    contactEmail: z.string().max(254)
-  })
+  groupNames: z.record(z.string(), NameSchema)
 });
 
 /** One election of the answers. */
 export type SetupElection = z.infer<typeof SetupElectionSchema>;
 
-/** The wizard's answers. */
+/** The setup's answers. */
 export type SetupAnswers = z.infer<typeof SetupAnswersSchema>;
 
-/** What the answers are read against: every locale a project can offer, and the ways of registering this deployment has. */
-export type SetupOptions = { pool: ReadonlyArray<string>; modes: ReadonlyArray<RegistrationMode> };
+/** What the answers are read against: every locale a project can offer. */
+export type SetupOptions = { pool: ReadonlyArray<string> };
 
 /** What is wrong with an answer. */
 export type SetupErrorCode = 'missing' | 'missingLanguage' | 'tooLong' | 'invalid';
@@ -101,16 +82,14 @@ export type SetupErrorCode = 'missing' | 'missingLanguage' | 'tooLong' | 'invali
 /** One error: the step it is on and the control it belongs to. `field` is made by {@link setupField}. */
 export type SetupError = { step: SetupStep; field: string; code: SetupErrorCode };
 
-/** The names of the wizard's fields. */
+/** The names of the setup's fields. */
 export const setupField = {
   locales: 'locales',
   defaultLocale: 'defaultLocale',
   elections: 'elections',
   electionName: (index: number) => `election-${index}-name`,
   arrangement: 'arrangement',
-  groupName: (id: string) => `group-${id}`,
-  modes: (type: ServedEntityType) => `registration-${type}`,
-  contactEmail: 'privacy-contactEmail'
+  groupName: (id: string) => `group-${id}`
 } as const;
 
 /** The external id of the group, and of its one constituency, when the whole area is one. */
@@ -121,7 +100,7 @@ const SEPARATE_PREFIX = 'districts-';
 const LEVEL_IDS: Readonly<Record<SetupLevel, string>> = { larger: 'larger-areas', smaller: 'smaller-areas' };
 const ELECTION_PREFIX = 'election-';
 
-/** A stored election or constituency group, as far as the wizard reads it. */
+/** A stored election or constituency group, as far as the setup reads it. */
 export type SetupRow = { id: string; external_id: string | null; [column: string]: unknown };
 
 /** What the project holds that the answers are read back from. */
@@ -131,9 +110,6 @@ export type StoredSetup = {
   defaultLocale: string;
   elections: ReadonlyArray<SetupRow>;
   constituencyGroups: ReadonlyArray<SetupRow>;
-  registration: RegistrationValue | null;
-  contestantApp: boolean;
-  privacy: SetupAnswers['privacy'];
 };
 
 /**
@@ -141,7 +117,7 @@ export type StoredSetup = {
  * @param answers - The answers.
  * @param options - See {@link SetupOptions}.
  */
-export function setupErrors(answers: SetupAnswers, { pool, modes }: SetupOptions): Array<SetupError> {
+export function setupErrors(answers: SetupAnswers, { pool }: SetupOptions): Array<SetupError> {
   const { locales, defaultLocale, elections, arrangement, groupNames } = answers;
   const errors: Array<SetupError> = [];
 
@@ -164,24 +140,24 @@ export function setupErrors(answers: SetupAnswers, { pool, modes }: SetupOptions
     errors.push({ step: 'constituencies', field: setupField.arrangement, code: 'missing' });
   else for (const id of groupIdsOf(answers)) addNameError('constituencies', setupField.groupName(id), groupNames[id]);
 
-  const registration = effectiveRegistration(answers, modes);
-  for (const type of servedTypesOf(registration))
-    if (registration[type]!.registrationModes.length === 0)
-      errors.push({ step: 'registration', field: setupField.modes(type), code: 'missing' });
-
-  const contactEmail = answers.privacy.contactEmail.trim();
-  if (contactEmail && !EmailSchema.safeParse(contactEmail).success)
-    errors.push({ step: 'privacy', field: setupField.contactEmail, code: 'invalid' });
   return errors;
 }
 
 /**
- * The elections, constituency groups and constituencies the answers make, as the content of a project file.
- * @param answers - The answers, without errors.
+ * The elections, constituency groups and constituencies the answers make, as the content of a project file. While the arrangement of the constituencies is not answered in full, the groups whose names are there are made, and an election whose group is not is held in none.
+ * @param answers - The answers, without errors in the languages and the elections.
  */
 export function setupDocument(answers: SetupAnswers) {
   const { elections, groupNames } = answers;
   const locales = setupLocales(answers);
+  const wrong = new Set(
+    setupErrors(answers, { pool: answers.locales })
+      .filter(({ step }) => step === 'constituencies')
+      .map(({ field }) => field)
+  );
+  const groupIds = wrong.has(setupField.arrangement)
+    ? []
+    : groupIdsOf(answers).filter((id) => !wrong.has(setupField.groupName(id)));
   /** A name to store. A language left empty is cleared, so that a text of an earlier setup does not stay. */
   function nameOf(name: LocalizedString | undefined): LocalizedString {
     return Object.fromEntries(locales.map((locale) => [locale, name?.[locale]?.trim() || INTERCHANGE_CLEAR_TOKEN]));
@@ -194,40 +170,44 @@ export function setupDocument(answers: SetupAnswers) {
       name: nameOf(name),
       election_date: date || INTERCHANGE_CLEAR_TOKEN,
       nomination_shape: shape,
-      constituency_groups: [electionGroupId(answers, index)],
+      constituency_groups: groupIds.filter((id) => id === electionGroupId(answers, index)),
       sort_order: index
     })),
-    constituency_groups: groupIdsOf(answers).map((id, index) => ({
+    constituency_groups: groupIds.map((id, index) => ({
       external_id: id,
       name: nameOf(groupNames[id]),
       ...(id === WHOLE_AREA_ID ? { constituencies: [WHOLE_AREA_ID] } : {}),
       sort_order: index
     })),
-    constituencies: groupIdsOf(answers)
+    constituencies: groupIds
       .filter((id) => id === WHOLE_AREA_ID)
       .map((id) => ({ external_id: id, name: nameOf(groupNames[id]) }))
   };
 }
 
 /**
- * The app settings the answers decide, by the key of their field. With nobody to register the Contestant App is closed, and its ways of registering are left as they are. A privacy detail left empty is stored as none.
- * @param answers - The answers, without errors.
- * @param modes - The deployment's ways of registering.
+ * The app settings the answers decide, by the key of their field: the results list shows who the elections nominate.
+ * @param answers - The answers, without errors in the elections.
  */
-export function setupSettings(answers: SetupAnswers, modes: ReadonlyArray<RegistrationMode>): SettingValues {
-  const registration = effectiveRegistration(answers, modes);
-  const served = servedTypesOf(registration).length > 0;
-  return {
-    'access.contestantApp': served,
-    ...(served ? { 'contestantApp.servedEntityTypes': registration } : {}),
-    'results.sections': offeredEntityTypes(answers.elections),
-    'privacy.controllerName': answers.privacy.controllerName.trim() || null,
-    'privacy.contactEmail': answers.privacy.contactEmail.trim() || null
-  };
+export function setupSettings(answers: Pick<SetupAnswers, 'elections'>): SettingValues {
+  return { 'results.sections': offeredEntityTypes(answers.elections) };
 }
 
 /**
- * Whether every row has an external id of the wizard's, so that taking the wizard again replaces nothing made by other means.
+ * Which steps the stored answers complete: the languages once somebody has chosen them, the elections once there is one, and the arrangement once every election is held in a constituency group.
+ * @param stored - What the project holds.
+ * @param answers - The answers read from it, see {@link initialAnswers}.
+ */
+export function savedSteps(stored: StoredSetup, answers: SetupAnswers): Record<SetupStep, boolean> {
+  const arranged =
+    stored.elections.length > 0 &&
+    stored.elections.every((row) => groupIdsHeldIn(row).length > 0) &&
+    !setupErrors(answers, { pool: answers.locales }).some(({ step }) => step === 'constituencies');
+  return { languages: stored.locales !== null, elections: stored.elections.length > 0, constituencies: arranged };
+}
+
+/**
+ * Whether every row has an external id of the setup's, so that answering it again replaces nothing made by other means.
  * @param stored - The stored elections and constituency groups.
  */
 export function isSetupOnly({
@@ -241,11 +221,11 @@ export function isSetupOnly({
 }
 
 /**
- * The answers the wizard starts from: those the project was set up with, or those of an empty project.
+ * The answers the setup starts from: those the project was set up with, or those of an empty project.
  * @param stored - What the project holds, for which {@link isSetupOnly} is true.
  * @param options - See {@link SetupOptions}.
  */
-export function initialAnswers(stored: StoredSetup, { pool, modes }: SetupOptions): SetupAnswers {
+export function initialAnswers(stored: StoredSetup, { pool }: SetupOptions): SetupAnswers {
   const { defaultLocale, constituencyGroups } = stored;
   const groupIds = new Map(constituencyGroups.map(({ id, external_id }) => [id, external_id!]));
   const elections = stored.elections
@@ -260,19 +240,108 @@ export function initialAnswers(stored: StoredSetup, { pool, modes }: SetupOption
     }));
   // A group that no election is held in is left of an earlier arrangement, if its deletion failed.
   const heldIn = stored.elections.flatMap(groupIdsHeldIn).map((id) => groupIds.get(id))[0];
-  const draft: Pick<SetupAnswers, 'elections' | 'registration'> = {
-    elections: elections.length > 0 ? elections : [emptyElection(1)],
-    registration: stored.contestantApp ? (stored.registration ?? {}) : {}
-  };
+  const arrangement = arrangementOfGroup(heldIn ?? constituencyGroups[0]?.external_id ?? null);
   return {
-    ...draft,
+    elections: elections.length > 0 ? elections : [emptyElection(1)],
     locales: pool.filter((locale) => (stored.locales ?? [defaultLocale]).includes(locale)),
     defaultLocale,
-    arrangement: arrangementOfGroup(heldIn ?? constituencyGroups[0]?.external_id ?? null),
-    groupNames: Object.fromEntries(constituencyGroups.map((row) => [row.external_id!, nameIn(row)])),
-    registration: effectiveRegistration(draft, modes),
-    privacy: stored.privacy
+    arrangement:
+      arrangement && offeredArrangements(Math.max(elections.length, 1)).includes(arrangement) ? arrangement : null,
+    groupNames: Object.fromEntries(constituencyGroups.map((row) => [row.external_id!, nameIn(row)]))
   };
+}
+
+/**
+ * The answers a step sends: its own from the draft, and those of the other steps as they are stored.
+ * @param step - The step that is saved.
+ * @param stored - The answers as they are stored.
+ * @param draft - The answers as they are on the page.
+ */
+export function stepAnswers(step: SetupStep, stored: SetupAnswers, draft: SetupAnswers): SetupAnswers {
+  switch (step) {
+    case 'languages':
+      return { ...stored, locales: draft.locales, defaultLocale: draft.defaultLocale };
+    case 'elections': {
+      const levels = new Map(stored.elections.map(({ number, level }) => [number, level]));
+      const elections = draft.elections.map((election) => ({
+        ...election,
+        level: levels.get(election.number) ?? election.level
+      }));
+      const offered = stored.arrangement && offeredArrangements(elections.length).includes(stored.arrangement);
+      return { ...stored, elections, arrangement: offered ? stored.arrangement : null };
+    }
+    case 'constituencies': {
+      const levels = new Map(draft.elections.map(({ number, level }) => [number, level]));
+      return {
+        ...stored,
+        arrangement: draft.arrangement,
+        groupNames: draft.groupNames,
+        elections: stored.elections.map((election) => ({
+          ...election,
+          level: levels.get(election.number) ?? election.level
+        }))
+      };
+    }
+  }
+}
+
+/**
+ * The answers on the page once a step is saved: the step's own as they are now stored, the others as they were on the page.
+ * @param step - The step that was saved.
+ * @param stored - The answers as they are now stored.
+ * @param draft - The answers as they are on the page.
+ */
+export function adoptStep(step: SetupStep, stored: SetupAnswers, draft: SetupAnswers): SetupAnswers {
+  switch (step) {
+    case 'languages':
+      return { ...draft, locales: stored.locales, defaultLocale: stored.defaultLocale };
+    case 'elections': {
+      const levels = new Map(draft.elections.map(({ number, level }) => [number, level]));
+      return {
+        ...draft,
+        elections: stored.elections.map((election) => ({
+          ...election,
+          level: levels.get(election.number) ?? election.level
+        }))
+      };
+    }
+    case 'constituencies':
+      return {
+        ...draft,
+        arrangement: stored.arrangement,
+        groupNames: { ...draft.groupNames, ...stored.groupNames },
+        elections: draft.elections.map((election) => ({
+          ...election,
+          level: stored.elections.find(({ number }) => number === election.number)?.level ?? election.level
+        }))
+      };
+  }
+}
+
+/**
+ * Whether a step's answers on the page differ from the stored ones.
+ * @param step - The step.
+ * @param stored - The answers as they are stored.
+ * @param draft - The answers as they are on the page.
+ */
+export function isStepChanged(step: SetupStep, stored: SetupAnswers, draft: SetupAnswers): boolean {
+  return JSON.stringify(ownAnswers(step, stored)) !== JSON.stringify(ownAnswers(step, draft));
+}
+
+/** The answers that belong to a step. Of the names of the groups, only those the arrangement asks for. */
+function ownAnswers(step: SetupStep, answers: SetupAnswers): unknown {
+  switch (step) {
+    case 'languages':
+      return [answers.locales, answers.defaultLocale];
+    case 'elections':
+      return answers.elections.map(({ number, name, date, shape }) => [number, name, date, shape]);
+    case 'constituencies':
+      return [
+        answers.arrangement,
+        groupIdsOf(answers).map((id) => answers.groupNames[id] ?? {}),
+        answers.arrangement === 'nested' ? answers.elections.map(({ level }) => level) : []
+      ];
+  }
 }
 
 /**
@@ -303,27 +372,7 @@ export function groupIdsOf({ arrangement, elections }: Pick<SetupAnswers, 'arran
 }
 
 /**
- * Who uses the Contestant App and how they register: the answers, without the entity types no election nominates and the ways the deployment does not have.
- * @param answers - The answers.
- * @param modes - The deployment's ways of registering.
- */
-export function effectiveRegistration(
-  { elections, registration }: Pick<SetupAnswers, 'elections' | 'registration'>,
-  modes: ReadonlyArray<RegistrationMode>
-): RegistrationValue {
-  const offered = offeredEntityTypes(elections);
-  return Object.fromEntries(
-    servedTypesOf(registration)
-      .filter((type) => offered.includes(type))
-      .map((type) => [
-        type,
-        { registrationModes: modes.filter((mode) => registration[type]!.registrationModes.includes(mode)) }
-      ])
-  );
-}
-
-/**
- * The entity types that can use the Contestant App: those that some election nominates.
+ * The entity types that some election nominates.
  * @param elections - The elections.
  */
 export function offeredEntityTypes(elections: ReadonlyArray<Pick<SetupElection, 'shape'>>): Array<ServedEntityType> {
@@ -355,7 +404,7 @@ function numberIn(prefix: string, id: string | null): number | null {
   return /^[1-9]\d*$/.test(rest) ? Number(rest) : null;
 }
 
-/** The arrangement a constituency group of the wizard's belongs to, or null for another group. */
+/** The arrangement a constituency group of the setup's belongs to, or null for another group. */
 function arrangementOfGroup(id: string | null): SetupArrangement | null {
   if (id === WHOLE_AREA_ID) return 'single';
   if (id === SHARED_ID) return 'shared';

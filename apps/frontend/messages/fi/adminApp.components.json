@@ -114,6 +114,10 @@
     "sectionTabs": {
       "changed": "tallentamattomia muutoksia",
       "problem": "korjattavaa"
+    },
+    "languagesField": {
+      "default": "Oletus",
+      "defaultOf": "{language} on oletuskieli"
     }
   }
 }

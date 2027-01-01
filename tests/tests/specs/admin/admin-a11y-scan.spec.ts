@@ -35,7 +35,7 @@ import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
  *
  * The scans read and write nothing on the dataset. The contestant page scanned is that of a base-dataset candidate no other spec names, and the question editor scanned is that of a base-dataset question no other spec edits, each found by its external id. On the question-info page the scan first chooses an election and "Selected questions", so that the scrolling question list is laid out, and asserts that the list is capped at half the viewport's height.
  *
- * The states of the official list, a mailing, the nomination dialog, the new-candidate page and the collections' import and export dialogs that show only after an action are checked by `admin-project-setup`. The setup wizard, which a project with content does not show, is checked step by step by `admin-setup-wizard`. The entry screens a visitor with no session meets are scanned by `admin-account-flows`, and the dialogs, banners and no-result states a page reaches only through an action by `admin-contestants` and `admin-nomination-review`.
+ * The states of the official list, a mailing, the nomination dialog, the new-candidate page and the collections' import and export dialogs that show only after an action are checked by `admin-project-setup`. The setup's steps on the list of getting started, which a project with content does not show, are checked by `admin-getting-started`. The entry screens a visitor with no session meets are scanned by `admin-account-flows`, and the dialogs, banners and no-result states a page reaches only through an action by `admin-contestants` and `admin-nomination-review`.
  *
  * ## What it writes
  *
@@ -336,7 +336,7 @@ const COLLECTION_PAGES: Readonly<Record<string, ReadonlyArray<CollectionPage>>> 
     { label: 'admin-mailings-list', route: 'AdminAppMailings', contentTestId: 'admin-mailings-total' },
     { label: 'admin-official-list', route: 'AdminAppOfficialList', contentTestId: 'admin-list-file' },
     { label: 'admin-project-file', route: 'AdminAppProjectFile', contentTestId: 'admin-project-file-export' },
-    { label: 'admin-setup', route: 'AdminAppSetup', contentTestId: 'admin-setup-closed' }
+    { label: 'admin-getting-started', route: 'AdminAppGettingStarted', contentTestId: 'getting-started-count' }
   ]
 };
 

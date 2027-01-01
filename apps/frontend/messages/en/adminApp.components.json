@@ -114,6 +114,10 @@
     "sectionTabs": {
       "changed": "unsaved changes",
       "problem": "something to fix"
+    },
+    "languagesField": {
+      "default": "Default",
+      "defaultOf": "{language} is the default language"
     }
   }
 }

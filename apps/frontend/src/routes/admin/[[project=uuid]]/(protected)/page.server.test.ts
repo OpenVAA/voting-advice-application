@@ -1,5 +1,5 @@
 /**
- * The Admin home's load: the setup wizard is offered from the project's state, the project's access is read, and a request with no project builds no project writer.
+ * The Admin home's load: whether the project's setup waits is read, the project's access is read, and a request with no project builds no project writer.
  *
  * @vitest-environment node
  */
@@ -7,15 +7,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { load } from './+page.server';
 
-const { createAdminWriter, setupOffer, readProjectAccess } = vi.hoisted(() => ({
+const { createAdminWriter, setupPending, readProjectAccess } = vi.hoisted(() => ({
   createAdminWriter: vi.fn(),
-  setupOffer: vi.fn(),
+  setupPending: vi.fn(),
   readProjectAccess: vi.fn()
 }));
 vi.mock('#lib/server/admin/projectAccess.ts', () => ({ readProjectAccess }));
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter }));
-vi.mock('#lib/server/admin/projectSetup.ts', () => ({ setupOffer }));
+vi.mock('#lib/server/admin/projectSetup.ts', () => ({ setupPending }));
+vi.mock('#lib/server/admin/setupOptions.ts', () => ({ setupOptions: () => OPTIONS }));
 
+const OPTIONS = { pool: ['en'] };
 const PROJECT = '00000000-0000-0000-0000-00000000000a';
 const WRITER = { writer: true };
 /** What the protected layout's load answers a session that owes a second factor on a request with no project. */
@@ -33,23 +35,23 @@ beforeEach(() => {
     if (locals.projectId === undefined) throw new Error('No project for this request.');
     return WRITER;
   });
-  setupOffer.mockResolvedValue('new');
+  setupPending.mockResolvedValue(true);
   readProjectAccess.mockResolvedValue('voters');
 });
 
 describe("the Admin home's load", () => {
-  it('offers what the state of the project allows', async () => {
+  it('tells whether the setup waits', async () => {
     const opened = event(PROJECT, ADMITTED);
-    expect(await load(opened as never)).toEqual({ setupState: 'new', projectAccess: 'voters' });
+    expect(await load(opened as never)).toEqual({ setupPending: true, projectAccess: 'voters' });
     expect(readProjectAccess).toHaveBeenCalledWith(WRITER);
-    expect(setupOffer).toHaveBeenCalledWith(WRITER, ADMITTED);
+    expect(setupPending).toHaveBeenCalledWith(WRITER, ADMITTED, OPTIONS);
   });
 
-  it('offers no wizard and builds no writer on a request with no project', async () => {
+  it('tells no setup and builds no writer on a request with no project', async () => {
     const opened = event(undefined, GATED);
-    expect(await load(opened as never)).toEqual({ setupState: 'closed', projectAccess: null });
+    expect(await load(opened as never)).toEqual({ setupPending: false, projectAccess: null });
     expect(opened.parent).toHaveBeenCalledTimes(1);
     expect(createAdminWriter).not.toHaveBeenCalled();
-    expect(setupOffer).not.toHaveBeenCalled();
+    expect(setupPending).not.toHaveBeenCalled();
   });
 });

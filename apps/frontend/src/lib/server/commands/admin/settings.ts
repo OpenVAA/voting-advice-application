@@ -1,4 +1,4 @@
-import { saveProjectSetup } from '#lib/server/admin/projectSetup.ts';
+import { markStep, saveSetupStep } from '#lib/server/admin/projectSetup.ts';
 import { saveSettings, saveSettingsGroups } from '#lib/server/admin/settingsPages.ts';
 import { setupOptions } from '#lib/server/admin/setupOptions.ts';
 import { projectLocales } from '#lib/server/i18n/projectLocales.ts';
@@ -7,7 +7,7 @@ import type { CommandHandlers } from '../command.type';
 import type { AdminCommandContext } from './adminCommandContext.type';
 
 /**
- * The Commands on the project's settings, and the one that sets an empty project up. What each answers is at the function it calls.
+ * The Commands on the project's settings, those of the setup's steps, and the mark of a step of getting started. What each answers is at the function it calls.
  *
  * An answer with `routing` names the languages the project is now served in, since the caller's own address may no longer be.
  */
@@ -28,9 +28,11 @@ export const settingsCommands = {
     return reply;
   },
 
-  setUpProject: ({ writer }, { answers }) =>
-    saveProjectSetup(writer, answers, {
+  saveSetupStep: ({ writer }, { step, answers }) =>
+    saveSetupStep(writer, step, answers, {
       ...setupOptions(),
       onLocalesSaved: () => projectLocales.forget(writer.projectId)
-    })
+    }),
+
+  markStep: ({ writer }, { step, done }) => markStep(writer, step, done)
 } satisfies CommandHandlers<typeof SETTINGS_COMMANDS, AdminCommandContext>;

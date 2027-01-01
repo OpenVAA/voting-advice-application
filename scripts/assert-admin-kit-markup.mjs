@@ -61,7 +61,8 @@ const KIT_DIRS = [
   'dateField',
   'actionMenu',
   'filterBar',
-  'optionList'
+  'optionList',
+  'foldSection'
 ].map((dir) => `apps/frontend/src/lib/admin/components/${dir}/`);
 
 /** The rule of each element or component tag the kit replaces outright. */

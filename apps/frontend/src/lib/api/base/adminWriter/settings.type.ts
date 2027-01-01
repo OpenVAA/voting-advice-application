@@ -49,6 +49,17 @@ export interface SettingsAdminWriter {
     app: { expected: Array<StoredMember>; changes: Array<StoredMember> } | null,
     project: { expected: Record<string, unknown>; changes: Record<string, unknown> } | null
   ): Promise<SaveAppSettingsOutcome>;
+  /**
+   * Read the steps of getting started that were marked as completed by hand.
+   * @returns Their names, or a failure.
+   */
+  getMarkedSteps(): Promise<{ type: 'success'; steps: Array<string> } | { type: 'failure' }>;
+  /**
+   * Mark a step of getting started as completed by hand, or take the mark away.
+   * @param step - The step's name.
+   * @param done - Whether it is marked.
+   */
+  markStep(step: string, done: boolean): Promise<{ type: 'saved' } | AdminRefusal>;
 }
 
 /** A project's own settings, and its status, which an account's administrator sets. */

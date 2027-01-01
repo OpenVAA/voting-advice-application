@@ -1,29 +1,65 @@
 {
   "adminApp.setup": {
-    "title": "De Projet opriichten",
-    "intro": "Äntwert op e puer Froen, an de Projet kritt seng Sproochen, Walen a Walbezierksgruppen. Virum leschte Schrëtt gëtt näischt gespäichert.",
-    "progress": "Schrëtt {step} vun {total}",
+    "title": "Éischt Schrëtt",
+    "intro": "Maacht d’Schrëtt der Rei no. D’Säit riicht sech nom Inhalt vum Projet, esou kënnt Dir zu all Moment fortgoen an erëmkommen.",
+    "count": "{done} vu(n) {total} Schrëtt gemaach",
+    "next": "Maacht dat als Nächst",
+    "stepDone": "gemaach",
+    "saveFirst": "Späichert fir d’éischt „{step}“.",
+    "save": "Späicheren",
+    "saveAndContinue": "Späicheren a weider",
+    "saved": "D’Ännerunge goufe gespäichert.",
+    "moved": "De Projet huet schonn Inhalt, dofir gëtt dat op senger eegener Säit geännert.",
+    "noRight": "En Administrateur vum Projet beäntwert dat.",
+    "markCompleted": "Als gemaach markéieren",
+    "import": "E ganze Projet importéieren",
+    "importHint": "E Projetsfichier oder en ausgefëllten Excel-Aarbechtsbuch riicht dat alles op eemol an.",
     "steps": {
-      "languages": "Sproochen",
-      "elections": "Walen",
-      "types": "Wien untrëtt",
-      "constituencies": "Walbezierker",
-      "registration": "Wien d’Froe beäntwert",
-      "privacy": "Dateschutzinformatiounen",
-      "summary": "Kontrolléiert d’Äntwerten"
+      "languages": {
+        "title": "D’Sprooche wielen"
+      },
+      "elections": {
+        "title": "D’Wale derbäisetzen"
+      },
+      "constituencies": {
+        "title": "D’Walbezierker uerdnen"
+      },
+      "districts": {
+        "title": "D’Walbezierker derbäisetzen",
+        "text": "Setzt se eenzel derbäi oder importéiert e Fichier. Wielt fir all méi klengen dee méi groussen, an deem e läit."
+      },
+      "questions": {
+        "title": "D’Froe schreiwen",
+        "text": "Setzt eng Kategorie mat Meenungsfroen derbäi a verëffentlecht op d’mannst eng Fro dran."
+      },
+      "contestants": {
+        "title": "D’Parteien an d’Kandidaten derbäisetzen",
+        "text": "Setzt se eenzel derbäi oder importéiert e Fichier."
+      },
+      "answers": {
+        "title": "D’Äntwerte sammelen",
+        "text": "Wielt an den Astellungen, wien äntwert, a maacht d’Kandidaten-App op. Invitéiert duerno d’Kandidaten."
+      },
+      "look": {
+        "title": "D’Texter an d’Ausgesi kontrolléieren",
+        "text": "Leet d’Faarwen an de Logo fest a liest d’Texter duerch. D’Dateschutzsäite musse wëssen, wie fir d’perséinlech Date verantwortlech ass: fëllt dat an den Astellungen aus."
+      },
+      "open": {
+        "title": "Fir d’Wieler opmaachen",
+        "text": "Maacht dat als Lescht, an den Astellungen."
+      }
     },
     "languages": {
-      "hint": "Wielt dës als Éischt: all Numm an all Text, deen Dir vun elo u schreift, huet e Feld fir all Sprooch."
+      "label": "Sproochen",
+      "info": "All Numm an all Text, deen Dir schreift, huet e Feld fir jiddereng dovun."
     },
     "elections": {
       "hint": "Setzt all d’Walen derbäi, déi d’Wieler an dëser App fannen. Vill Projeten hunn nëmmen eng.",
       "number": "Wal {number}",
       "dateHint": "Loosst et eidel, wann den Dag nach net bekannt ass.",
       "add": "Nach eng Wal derbäisetzen",
-      "remove": "Wal {number} ewechhuelen"
-    },
-    "types": {
-      "hint": "Dat entscheet, wien Dir an de Projet setzt, an ob d’Wieler Parteien, Kandidaten oder béides gesinn."
+      "remove": "Wal {number} ewechhuelen",
+      "shape": "Wien untrëtt"
     },
     "constituencies": {
       "legend": "Wéi sinn d’Walbezierker opgedeelt?",
@@ -40,50 +76,23 @@
         "smaller": "Wéi déi méi kleng Walbezierker heeschen"
       },
       "singleHint": "Zum Beispill den Numm vum Land, vun der Gemeng oder vun der Organisatioun.",
-      "namesHint": "Ee Wuert fir se all, zum Beispill Gemengen. D’Walbezierker selwer setzt Dir duerno derbäi.",
+      "namesHint": "Ee Wuert fir se all, zum Beispill Gemengen. D’Walbezierker selwer setzt Dir am nächste Schrëtt derbäi.",
       "level": "Walbezierker vun {election}",
       "levels": {
         "larger": "Déi méi grouss",
         "smaller": "Déi méi kleng"
       }
     },
-    "registration": {
-      "hint": "Si äntwere selwer an der Kandidaten-App. Wielt keen, wann Dir d’Äntwerte selwer agitt: d’Kandidaten-App ass dann zou.",
-      "noBankId": "D’Umeldung mat Bank-ID gëtt net ugebueden, well se an dëser Installatioun net a Betrib ass."
-    },
-    "privacy": {
-      "hint": "D’Dateschutzsäite ginn op Basis vun Ären Astellunge geschriwwen. Nëmmen dës zwou Informatioune kënnen net ofgeleet ginn. Dir kënnt se elo eidel loossen a spéider an den Astellungen ausfëllen, zesumme mat deenen aneren Dateschutzinformatiounen."
-    },
-    "summary": {
-      "defaultLanguage": "{language} (Standard)",
-      "heldIn": "Ofgehalen an",
-      "nobody": "Keen: d’Kandidaten-App ass zou.",
-      "closedNote": "D’App bleift fir d’Wieler zou, bis Dir se an den Astellungen opmaacht.",
-      "openNote": "D’App ass schonn op fir d’Wieler, déi dës Wale gesinn. Dir kënnt se an den Astellungen zoumaachen, bis se fäerdeg ass.",
-      "replaceNote": "Déi fréier Äntwerte ginn ersat. Walbezierksgruppen, déi net méi gebraucht ginn, ginn geläscht. D’Walbezierker, déi Dir derbäigesat hutt, bleiwen."
-    },
     "errors": {
       "locales": "Wielt op d’mannst eng Sprooch.",
       "elections": "Setzt op d’mannst eng Wal derbäi.",
       "arrangement": "Wielt, wéi d’Walbezierker opgedeelt sinn.",
-      "modes": "Wielt op d’mannst eng Aart vun Aschreiwung.",
-      "failed": "De Projet konnt net komplett opgeriicht ginn. Probéiert nach eng Kéier: näischt gëtt zweemol derbäigesat."
+      "failed": "De Schrëtt konnt net komplett gespäichert ginn. Probéiert nach eng Kéier: näischt gëtt zweemol derbäigesat."
     },
     "closed": "De Projet huet schonn Inhalt a kann hei net méi opgeriicht ginn. Ännert en op de Säite vun de Walen, de Walbezierker an den Astellungen.",
-    "done": {
-      "message": "De Projet ass opgeriicht.",
-      "next": "Wat als Nächst kënnt",
-      "constituencies": "Setzt d’Walbezierker derbäi a wielt dann déi vun all Walbezierksgrupp.",
-      "nested": "Wielt fir all méi klenge Walbezierk dee méi groussen, zu deem en gehéiert.",
-      "questions": "Schreift d’Froen a verëffentlecht se.",
-      "contestants": "Setzt d’Parteien an d’Kandidate mat hire Kandidaturen derbäi.",
-      "privacy": "Gitt un, wien fir déi perséinlech Donnéeë verantwortlech ass. D’Dateschutzsäite vun den Appe fir Wieler a Kandidaten nennen en.",
-      "change": "D’Äntwerten änneren",
-      "workbook": "Dir kënnt och alles hei uewen an engem eenzege Excel-Workbook ausfëllen. Et ass fir dëse Projet gemaach: exportéiert et, fëllt et aus an importéiert et."
-    },
-    "offer": {
-      "new": "Dëse Projet ass eidel. Äntwert op e puer Froen, a seng Sproochen, Walen a Walbezierksgruppe gi fir Iech ugeluecht.",
-      "again": "De Projet ass opgeriicht. Soulaang e keng Froen, Kandidaten oder Parteien huet, kënnt Dir d’Äntwerten nach änneren."
+    "home": {
+      "setUp": "De Projet opriichten",
+      "pending": "Déi aner Säite ginn op, wann d’Sproochen, d’Walen an d’Uerdnung vun de Walbezierker gespäichert sinn."
     }
   }
 }

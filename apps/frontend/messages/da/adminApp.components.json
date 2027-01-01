@@ -114,6 +114,10 @@
     "sectionTabs": {
       "changed": "ugemte ændringer",
       "problem": "noget at rette"
+    },
+    "languagesField": {
+      "default": "Standard",
+      "defaultOf": "{language} er standardsproget"
     }
   }
 }

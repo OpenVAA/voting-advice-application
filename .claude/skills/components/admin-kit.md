@@ -146,11 +146,13 @@ A new setting needs a field there (the test names any that lacks one), its words
 A settings or text form posts only what the admin edited (`editedValues`, per language for a text), so a save over a newer version leaves
 what somebody else changed alone. Never post a whole group.
 
-### Project setup
+### Project setup and getting started
 
-`lib/admin/setup/projectSetup.ts` holds the setup wizard's rules for the browser and the server: the steps, what is offered, `setupErrors`, and the settings and project-file document the answers make.
-`lib/server/admin/projectSetup.ts` reads and writes. A new question needs a member of `SetupAnswersSchema`, its errors, its place in a step component and its way back in `initialAnswers`.
-Rows made by the wizard are known by their external ids alone (`isSetupOnly`): never change those ids.
+`lib/admin/setup/projectSetup.ts` holds the setup's rules for the browser and the server: the three steps (`SETUP_STEPS`), `setupErrors`, the project-file document the answers make (`setupDocument`, partial while the arrangement is unanswered), `savedSteps`, and `stepAnswers` / `adoptStep` / `isStepChanged` for saving one step at a time.
+`lib/admin/setup/gettingStarted.ts` holds the list's steps and which are done (`gettingStartedSteps`), and `HAND_MARKED_STEPS`, the ones marked by hand (`projects.marked_steps`).
+`lib/server/admin/projectSetup.ts` reads and writes (`loadGettingStarted`, `setupPending`, `saveSetupStep`, `markStep`). A new question needs a member of `SetupAnswersSchema`, its errors, its place in a step component and its way back in `initialAnswers`.
+The page is `GettingStarted.svelte` (cards are the kit's `FoldSection`, one `SetupStepForm` per setup step). That the languages were chosen is the mark `languages`, because a project that offers every language stores no list.
+Rows made by the setup are known by their external ids alone (`isSetupOnly`): never change those ids.
 
 ### Texts
 

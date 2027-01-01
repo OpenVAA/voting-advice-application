@@ -1,29 +1,65 @@
 {
   "adminApp.setup": {
-    "title": "Opsæt projektet",
-    "intro": "Svar på nogle få spørgsmål, så får projektet sine sprog, valg og valgkredsgrupper. Intet gemmes før det sidste trin.",
-    "progress": "Trin {step} af {total}",
+    "title": "Kom i gang",
+    "intro": "Tag trinnene i rækkefølge. Siden følger, hvad projektet indeholder, så du kan forlade den og komme tilbage når som helst.",
+    "count": "{done} af {total} trin udført",
+    "next": "Gør dette som det næste",
+    "stepDone": "udført",
+    "saveFirst": "Gem først »{step}«.",
+    "save": "Gem",
+    "saveAndContinue": "Gem og fortsæt",
+    "saved": "Ændringerne blev gemt.",
+    "moved": "Projektet har allerede indhold, så dette ændres på sin egen side.",
+    "noRight": "En administrator af projektet besvarer dette.",
+    "markCompleted": "Markér som udført",
+    "import": "Importér et helt projekt",
+    "importHint": "En projektfil eller en udfyldt Excel-projektmappe sætter alt dette op på én gang.",
     "steps": {
-      "languages": "Sprog",
-      "elections": "Valg",
-      "types": "Hvem der opstilles",
-      "constituencies": "Valgkredse",
-      "registration": "Hvem der svarer på spørgsmålene",
-      "privacy": "Oplysninger om databeskyttelse",
-      "summary": "Kontrollér svarene"
+      "languages": {
+        "title": "Vælg sprogene"
+      },
+      "elections": {
+        "title": "Tilføj valgene"
+      },
+      "constituencies": {
+        "title": "Ordn valgkredsene"
+      },
+      "districts": {
+        "title": "Tilføj valgkredsene",
+        "text": "Tilføj dem én ad gangen, eller importér en fil. Vælg for hver mindre valgkreds den større, den ligger i."
+      },
+      "questions": {
+        "title": "Skriv spørgsmålene",
+        "text": "Tilføj en kategori med holdningsspørgsmål, og udgiv mindst ét spørgsmål i den."
+      },
+      "contestants": {
+        "title": "Tilføj partierne og kandidaterne",
+        "text": "Tilføj dem én ad gangen, eller importér en fil."
+      },
+      "answers": {
+        "title": "Indsaml svarene",
+        "text": "Vælg i indstillingerne, hvem der svarer, og åbn kandidatappen. Invitér derefter kandidaterne."
+      },
+      "look": {
+        "title": "Tjek teksterne og udseendet",
+        "text": "Indstil farverne og logoet, og læs teksterne igennem. Privatlivssiderne skal vide, hvem der er ansvarlig for personoplysningerne: udfyld det i indstillingerne."
+      },
+      "open": {
+        "title": "Åbn for vælgerne",
+        "text": "Gør dette til sidst, i indstillingerne."
+      }
     },
     "languages": {
-      "hint": "Vælg disse først: hvert navn og hver tekst, du skriver fra nu af, har et felt for hvert sprog."
+      "label": "Sprog",
+      "info": "Hvert navn og hver tekst, du skriver, har et felt til hvert af dem."
     },
     "elections": {
       "hint": "Tilføj alle de valg, som vælgerne finder i denne app. Mange projekter har kun ét.",
       "number": "Valg {number}",
       "dateHint": "Lad feltet være tomt, hvis dagen endnu ikke er kendt.",
       "add": "Tilføj endnu et valg",
-      "remove": "Fjern valg {number}"
-    },
-    "types": {
-      "hint": "Det afgør, hvem du føjer til projektet, og om vælgerne ser partier, kandidater eller begge dele."
+      "remove": "Fjern valg {number}",
+      "shape": "Hvem der opstilles"
     },
     "constituencies": {
       "legend": "Hvordan er valgkredsene inddelt?",
@@ -40,50 +76,23 @@
         "smaller": "Hvad de mindre valgkredse kaldes"
       },
       "singleHint": "For eksempel landets, kommunens eller organisationens navn.",
-      "namesHint": "Ét ord for dem alle, for eksempel Kommuner. Selve valgkredsene tilføjer du bagefter.",
+      "namesHint": "Ét ord for dem alle, for eksempel Kommuner. Selve valgkredsene tilføjer du i næste trin.",
       "level": "Valgkredse i {election}",
       "levels": {
         "larger": "De større",
         "smaller": "De mindre"
       }
     },
-    "registration": {
-      "hint": "De svarer selv i kandidatappen. Vælg ingen, hvis I selv indtaster svarene: så er kandidatappen lukket.",
-      "noBankId": "Login med bank-ID tilbydes ikke, fordi det ikke er taget i brug i denne installation."
-    },
-    "privacy": {
-      "hint": "Siderne om databeskyttelse skrives ud fra dine indstillinger. Kun disse to kan ikke udledes. Du kan lade dem stå tomme nu og udfylde dem senere i Indstillinger sammen med de øvrige oplysninger om databeskyttelse."
-    },
-    "summary": {
-      "defaultLanguage": "{language} (standard)",
-      "heldIn": "Afholdes i",
-      "nobody": "Ingen: kandidatappen er lukket.",
-      "closedNote": "Appen forbliver lukket for vælgerne, indtil du åbner den i indstillingerne.",
-      "openNote": "Appen er allerede åben for vælgerne, som vil se disse valg. Du kan lukke den i indstillingerne, indtil den er klar.",
-      "replaceNote": "De tidligere svar erstattes. Valgkredsgrupper, der ikke længere bruges, slettes. De valgkredse, du har tilføjet, beholdes."
-    },
     "errors": {
       "locales": "Vælg mindst ét sprog.",
       "elections": "Tilføj mindst ét valg.",
       "arrangement": "Vælg, hvordan valgkredsene er inddelt.",
-      "modes": "Vælg mindst én registreringsmåde.",
-      "failed": "Projektet kunne ikke opsættes helt. Prøv igen: intet tilføjes to gange."
+      "failed": "Trinnet kunne ikke gemmes helt. Prøv igen: intet tilføjes to gange."
     },
     "closed": "Projektet har allerede indhold og kan ikke længere opsættes her. Ret det på siderne for valg, valgkredse og indstillinger.",
-    "done": {
-      "message": "Projektet er opsat.",
-      "next": "Hvad du gør nu",
-      "constituencies": "Tilføj valgkredsene, og vælg derefter dem i hver valgkredsgruppe.",
-      "nested": "Vælg for hver mindre valgkreds den større, som den er en del af.",
-      "questions": "Skriv spørgsmålene, og udgiv dem.",
-      "contestants": "Tilføj partierne og kandidaterne med deres opstillinger.",
-      "privacy": "Udfyld, hvem der er ansvarlig for personoplysningerne. Privatlivssiderne i vælgerens og kandidatens apps nævner dem.",
-      "change": "Ret svarene",
-      "workbook": "Du kan også udfylde alt det ovenstående i én Excel-projektmappe. Den er lavet til dette projekt: eksportér den, udfyld den, og importér den."
-    },
-    "offer": {
-      "new": "Dette projekt er tomt. Svar på nogle få spørgsmål, så oprettes dets sprog, valg og valgkredsgrupper for dig.",
-      "again": "Projektet er opsat. Indtil det har spørgsmål, kandidater eller partier, kan du stadig ændre de svar, det blev opsat med."
+    "home": {
+      "setUp": "Opsæt projektet",
+      "pending": "De andre sider åbnes, når sprogene, valgene og valgkredsenes ordning er gemt."
     }
   }
 }

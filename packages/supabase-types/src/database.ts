@@ -1168,6 +1168,7 @@ export type Database = {
           features: string[] | null;
           id: string;
           locales: string[] | null;
+          marked_steps: string[];
           name: string;
           open_for_voters: boolean;
           status: Database['public']['Enums']['project_status'];
@@ -1181,6 +1182,7 @@ export type Database = {
           features?: string[] | null;
           id?: string;
           locales?: string[] | null;
+          marked_steps?: string[];
           name: string;
           open_for_voters?: boolean;
           status?: Database['public']['Enums']['project_status'];
@@ -1193,6 +1195,7 @@ export type Database = {
           features?: string[] | null;
           id?: string;
           locales?: string[] | null;
+          marked_steps?: string[];
           name?: string;
           open_for_voters?: boolean;
           status?: Database['public']['Enums']['project_status'];
@@ -2053,6 +2056,7 @@ export type Database = {
       };
       mailing_claim: { Args: { p_limit: number; p_mailing_id: string }; Returns: Json };
       mailing_record: { Args: { p_continue: boolean; p_mailing_id: string; p_outcomes: Json }; Returns: undefined };
+      mark_project_step: { Args: { p_done: boolean; p_project_id: string; p_step: string }; Returns: undefined };
       merge_jsonb_column: {
         Args: {
           p_column_name: string;

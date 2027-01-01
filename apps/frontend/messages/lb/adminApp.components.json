@@ -114,6 +114,10 @@
     "sectionTabs": {
       "changed": "net gespäichert Ännerungen",
       "problem": "eppes ze korrigéieren"
+    },
+    "languagesField": {
+      "default": "Standard",
+      "defaultOf": "{language} ass d’Standardsprooch"
     }
   }
 }

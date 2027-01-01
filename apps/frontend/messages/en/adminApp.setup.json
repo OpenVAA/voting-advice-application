@@ -1,29 +1,65 @@
 {
   "adminApp.setup": {
-    "title": "Set up the project",
-    "intro": "Answer a few questions, and the project gets its languages, elections and constituency groups. Nothing is saved before the last step.",
-    "progress": "Step {step} of {total}",
+    "title": "Getting started",
+    "intro": "Take the steps in order. The page follows what the project holds, so you can leave and come back at any time.",
+    "count": "{done} of {total} steps done",
+    "next": "Do this next",
+    "stepDone": "done",
+    "saveFirst": "Save “{step}” first.",
+    "save": "Save",
+    "saveAndContinue": "Save and continue",
+    "saved": "The changes were saved.",
+    "moved": "The project has content now, so this is changed on its own page.",
+    "noRight": "An administrator of the project answers this.",
+    "markCompleted": "Mark as completed",
+    "import": "Import a whole project",
+    "importHint": "A project file or a filled-in Excel workbook sets all of this up at once.",
     "steps": {
-      "languages": "Languages",
-      "elections": "Elections",
-      "types": "Who is nominated",
-      "constituencies": "Constituencies",
-      "registration": "Who answers the questions",
-      "privacy": "Privacy details",
-      "summary": "Check the answers"
+      "languages": {
+        "title": "Choose the languages"
+      },
+      "elections": {
+        "title": "Add the elections"
+      },
+      "constituencies": {
+        "title": "Arrange the constituencies"
+      },
+      "districts": {
+        "title": "Add the constituencies",
+        "text": "Add them one by one or import a file. For each smaller one, choose the larger one it lies in."
+      },
+      "questions": {
+        "title": "Write the questions",
+        "text": "Add a category of opinion questions and publish at least one question in it."
+      },
+      "contestants": {
+        "title": "Add the parties and candidates",
+        "text": "Add them one by one or import a file."
+      },
+      "answers": {
+        "title": "Collect the answers",
+        "text": "Choose in the settings who answers and open the Contestant App. Then invite the candidates."
+      },
+      "look": {
+        "title": "Check the texts and the look",
+        "text": "Set the colours and the logo, and read the texts through. The privacy pages need to know who is responsible for the personal data: fill that in in the settings."
+      },
+      "open": {
+        "title": "Open to voters",
+        "text": "Do this last, in the settings."
+      }
     },
     "languages": {
-      "hint": "Choose these first: every name and text you write from now on has a field for each language."
+      "label": "Languages",
+      "info": "Every name and text you write has a field for each of them."
     },
     "elections": {
       "hint": "Add every election that voters find in this application. Many projects have only one.",
       "number": "Election {number}",
       "dateHint": "Leave it empty if the day is not known yet.",
       "add": "Add another election",
-      "remove": "Remove election {number}"
-    },
-    "types": {
-      "hint": "This decides whom you add to the project, and whether voters are shown parties, candidates or both."
+      "remove": "Remove election {number}",
+      "shape": "Who is nominated"
     },
     "constituencies": {
       "legend": "How are the constituencies arranged?",
@@ -40,50 +76,23 @@
         "smaller": "What the smaller constituencies are called"
       },
       "singleHint": "Such as the name of the country, municipality or organisation.",
-      "namesHint": "One word for all of them, such as Municipalities. You add the constituencies themselves afterwards.",
+      "namesHint": "One word for all of them, such as Municipalities. You add the constituencies themselves in the next step.",
       "level": "Constituencies of {election}",
       "levels": {
         "larger": "The larger ones",
         "smaller": "The smaller ones"
       }
     },
-    "registration": {
-      "hint": "They answer in the Contestant App themselves. Choose nobody if you enter the answers yourselves: the Contestant App is then closed.",
-      "noBankId": "Signing in with bank ID is not offered, because it has not been taken into use in this installation."
-    },
-    "privacy": {
-      "hint": "The privacy pages are written from your settings. Only these two cannot be worked out. You can leave them empty for now and fill them in later in Settings, with the other privacy details."
-    },
-    "summary": {
-      "defaultLanguage": "{language} (default)",
-      "heldIn": "Held in",
-      "nobody": "Nobody: the Contestant App is closed.",
-      "closedNote": "The application stays closed to voters until you open it in Settings.",
-      "openNote": "The application is already open to voters, who will see these elections. You can close it in Settings until it is ready.",
-      "replaceNote": "The earlier setup is replaced. Constituency groups that are no longer used are deleted. The constituencies you have added are kept."
-    },
     "errors": {
       "locales": "Choose at least one language.",
       "elections": "Add at least one election.",
       "arrangement": "Choose how the constituencies are arranged.",
-      "modes": "Choose at least one way to register.",
-      "failed": "The project could not be set up completely. Try again: nothing is added twice."
+      "failed": "The step could not be saved completely. Try again: nothing is added twice."
     },
     "closed": "The project already has content, so it cannot be set up here any more. Change it on the pages of its elections, constituencies and settings.",
-    "done": {
-      "message": "The project is set up.",
-      "next": "What to do next",
-      "constituencies": "Add the constituencies, then choose the ones of each constituency group.",
-      "nested": "For each smaller constituency, choose the larger one it is part of.",
-      "questions": "Write the questions and publish them.",
-      "contestants": "Add the parties and candidates with their nominations.",
-      "privacy": "Fill in who is responsible for the personal data. The privacy pages of the voter's and the contestant's apps name them.",
-      "change": "Change the answers",
-      "workbook": "Fill all of the above in one Excel workbook instead, if you like. It is made for this project: export it, fill it in and import it."
-    },
-    "offer": {
-      "new": "This project is empty. Answer a few questions, and its languages, elections and constituency groups are set up for you.",
-      "again": "The project is set up. Until it has questions, candidates or parties, you can still change the answers it was set up with."
+    "home": {
+      "setUp": "Set up the project",
+      "pending": "The other pages open once the languages, the elections and the arrangement of the constituencies are saved."
     }
   }
 }

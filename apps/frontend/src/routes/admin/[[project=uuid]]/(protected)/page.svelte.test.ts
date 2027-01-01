@@ -1,5 +1,5 @@
 /**
- * The Admin App's home page, mounted against a fake app context and a fake `page`: it links to every feature page of the project, in groups with headings, and leaves out those of a feature the protected load answers as disabled or that need a permission the admin lacks. It offers the setup wizard while the project can be set up with it.
+ * The Admin App's home page, mounted against a fake app context and a fake `page`: it links to every feature page of the project, in groups with headings, and leaves out those of a feature the protected load answers as disabled or that need a permission the admin lacks. Its main button leads to the list of getting started, and while the project's setup waits, the other pages are disabled with the reason.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -52,25 +52,27 @@ function linksWith(data: Record<string, unknown>): Array<string | null> {
 const LISTED = ADMIN_FEATURE_PAGES.filter(({ unlisted }) => !unlisted);
 /** The link below the groups. */
 const OWN = '/AdminAppSecondFactor';
+/** The main button. */
+const START = '/AdminAppGettingStarted';
 
 describe('the Admin App home page', () => {
   it.each([{}, { disabledFeatures: [] }, { permissions: null }])(
     'links to every feature page with the data %j',
     (data) => {
-      expect(linksWith(data)).toEqual([...LISTED.map(({ route }) => `/${route}`), OWN]);
+      expect(linksWith(data)).toEqual([START, ...LISTED.map(({ route }) => `/${route}`), OWN]);
     }
   );
 
   it('leaves out the pages of a disabled feature', () => {
     const expected = LISTED.filter(({ feature }) => feature !== 'llm');
-    expect(linksWith({ disabledFeatures: ['llm'] })).toEqual([...expected.map(({ route }) => `/${route}`), OWN]);
+    expect(linksWith({ disabledFeatures: ['llm'] })).toEqual([START, ...expected.map(({ route }) => `/${route}`), OWN]);
   });
 
   it("lists a project editor's pages in their groups, without those that need another permission", () => {
     const permissions: Array<GrantPermission> = ['project.edit_questions', 'project.edit_entities'];
     const links = linksWith({ permissions });
     const expected = LISTED.filter(({ permission }) => permissions.includes(permission));
-    expect(links).toEqual([...expected.map(({ route }) => `/${route}`), OWN]);
+    expect(links).toEqual([START, ...expected.map(({ route }) => `/${route}`), OWN]);
     expect(links).not.toContain('/AdminAppSettings');
     expect([...document.querySelectorAll('h2')].map((h2) => h2.textContent)).toEqual([
       'adminApp.common.groups.support',
@@ -80,12 +82,25 @@ describe('the Admin App home page', () => {
     ]);
   });
 
-  it.each([
-    ['new', 'adminApp.setup.title'],
-    ['again', 'adminApp.setup.done.change']
-  ])('offers the setup wizard first while the project is %s to it', (setupState, text) => {
-    expect(linksWith({ setupState })[0]).toBe('/AdminAppSetup');
-    expect(document.querySelector('a')!.textContent).toContain(text);
+  it('names the main button after the list of getting started once the project is set up', () => {
+    linksWith({ setupPending: false });
+    expect(document.querySelector('[data-testid="admin-home-start"]')!.textContent).toContain('adminApp.setup.title');
+    expect(document.querySelector('[data-testid="admin-home-pending"]')).toBeNull();
+    expect(document.querySelector('[aria-disabled="true"]')).toBeNull();
+  });
+
+  it('keeps only the settings and the project file open while the setup waits, and says why', () => {
+    const links = linksWith({ setupPending: true });
+    expect(links).toEqual([START, '/AdminAppSettings', '/AdminAppProjectFile', OWN]);
+    expect(document.querySelector('[data-testid="admin-home-start"]')!.textContent).toContain(
+      'adminApp.setup.home.setUp'
+    );
+    const disabled = [...document.querySelectorAll('button[aria-disabled="true"]')];
+    expect(disabled).toHaveLength(LISTED.length - 2);
+    expect(disabled.every((button) => button.getAttribute('aria-describedby')?.includes('admin-home-pending'))).toBe(
+      true
+    );
+    expect(document.getElementById('admin-home-pending')!.textContent).toContain('adminApp.setup.home.pending');
   });
 
   it.each([
@@ -103,9 +118,5 @@ describe('the Admin App home page', () => {
   it('shows no access when it could not be read', () => {
     linksWith({ projectAccess: null });
     expect(document.querySelector('[data-testid="admin-home-access"]')).toBeNull();
-  });
-
-  it('does not offer the setup wizard for a project with content of its own', () => {
-    expect(linksWith({ setupState: 'closed' })).not.toContain('/AdminAppSetup');
   });
 });

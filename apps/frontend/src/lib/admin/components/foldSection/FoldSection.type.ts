@@ -23,6 +23,10 @@ export type FoldSectionProps = Omit<SvelteHTMLElements['section'], 'title' | 'ch
    */
   headingId: string;
   /**
+   * What stands before the title, such as a number or a tick. Phrasing content only: it is rendered inside the button.
+   */
+  lead?: Snippet;
+  /**
    * What stands at the end of the heading, before the arrow. Phrasing content only: it is rendered inside the button.
    */
   marks?: Snippet;

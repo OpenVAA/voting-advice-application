@@ -114,6 +114,10 @@
     "sectionTabs": {
       "changed": "salvestamata muudatused",
       "problem": "midagi parandada"
+    },
+    "languagesField": {
+      "default": "Vaikimisi",
+      "defaultOf": "{language} on vaikekeel"
     }
   }
 }

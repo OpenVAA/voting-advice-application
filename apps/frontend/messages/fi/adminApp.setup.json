@@ -1,29 +1,65 @@
 {
   "adminApp.setup": {
-    "title": "Perusta projekti",
-    "intro": "Vastaa muutamaan kysymykseen, niin projekti saa kielensä, vaalinsa ja vaalipiiriryhmänsä. Mitään ei tallenneta ennen viimeistä vaihetta.",
-    "progress": "Vaihe {step}/{total}",
+    "title": "Alkuun pääseminen",
+    "intro": "Tee vaiheet järjestyksessä. Sivu seuraa projektin sisältöä, joten voit poistua ja palata milloin tahansa.",
+    "count": "{done}/{total} vaihetta tehty",
+    "next": "Tee tämä seuraavaksi",
+    "stepDone": "tehty",
+    "saveFirst": "Tallenna ensin ”{step}”.",
+    "save": "Tallenna",
+    "saveAndContinue": "Tallenna ja jatka",
+    "saved": "Muutokset tallennettiin.",
+    "moved": "Projektissa on jo sisältöä, joten tämä muutetaan omalla sivullaan.",
+    "noRight": "Tähän vastaa projektin ylläpitäjä.",
+    "markCompleted": "Merkitse tehdyksi",
+    "import": "Tuo koko projekti",
+    "importHint": "Projektitiedosto tai täytetty Excel-työkirja perustaa kaiken tämän kerralla.",
     "steps": {
-      "languages": "Kielet",
-      "elections": "Vaalit",
-      "types": "Ketkä ovat ehdolla",
-      "constituencies": "Vaalipiirit",
-      "registration": "Ketkä vastaavat kysymyksiin",
-      "privacy": "Tietosuojatiedot",
-      "summary": "Tarkista vastaukset"
+      "languages": {
+        "title": "Valitse kielet"
+      },
+      "elections": {
+        "title": "Lisää vaalit"
+      },
+      "constituencies": {
+        "title": "Järjestä vaalipiirit"
+      },
+      "districts": {
+        "title": "Lisää vaalipiirit",
+        "text": "Lisää ne yksitellen tai tuo tiedostosta. Valitse jokaiselle pienemmälle se suurempi, johon se kuuluu."
+      },
+      "questions": {
+        "title": "Kirjoita kysymykset",
+        "text": "Lisää mielipidekysymysten luokka ja julkaise siihen vähintään yksi kysymys."
+      },
+      "contestants": {
+        "title": "Lisää puolueet ja ehdokkaat",
+        "text": "Lisää ne yksitellen tai tuo tiedostosta."
+      },
+      "answers": {
+        "title": "Kerää vastaukset",
+        "text": "Valitse asetuksista, ketkä vastaavat, ja avaa ehdokassovellus. Kutsu sitten ehdokkaat."
+      },
+      "look": {
+        "title": "Tarkista tekstit ja ulkoasu",
+        "text": "Aseta värit ja logo ja lue tekstit läpi. Tietosuojasivut tarvitsevat tiedon henkilötietojen rekisterinpitäjästä: täytä se asetuksiin."
+      },
+      "open": {
+        "title": "Avaa äänestäjille",
+        "text": "Tee tämä viimeiseksi, asetuksissa."
+      }
     },
     "languages": {
-      "hint": "Valitse nämä ensin: jokaisella nimellä ja tekstillä, jonka tästä lähtien kirjoitat, on kenttä kullekin kielelle."
+      "label": "Kielet",
+      "info": "Jokaisella kirjoittamallasi nimellä ja tekstillä on kenttä kullekin kielelle."
     },
     "elections": {
       "hint": "Lisää kaikki vaalit, jotka äänestäjät löytävät tästä sovelluksesta. Monessa projektissa on vain yhdet.",
       "number": "Vaali {number}",
       "dateHint": "Jätä tyhjäksi, jos päivä ei ole vielä tiedossa.",
       "add": "Lisää toinen vaali",
-      "remove": "Poista vaali {number}"
-    },
-    "types": {
-      "hint": "Tämä ratkaisee, keitä projektiin lisätään ja näytetäänkö äänestäjille puolueet, ehdokkaat vai molemmat."
+      "remove": "Poista vaali {number}",
+      "shape": "Ketkä ovat ehdolla"
     },
     "constituencies": {
       "legend": "Miten vaalipiirit on järjestetty?",
@@ -40,50 +76,23 @@
         "smaller": "Miksi pienempiä vaalipiirejä kutsutaan"
       },
       "singleHint": "Esimerkiksi maan, kunnan tai järjestön nimi.",
-      "namesHint": "Yksi sana niille kaikille, esimerkiksi Kunnat. Itse vaalipiirit lisätään myöhemmin.",
+      "namesHint": "Yksi sana niille kaikille, esimerkiksi Kunnat. Itse vaalipiirit lisätään seuraavassa vaiheessa.",
       "level": "Vaalipiirit: {election}",
       "levels": {
         "larger": "Suuremmat",
         "smaller": "Pienemmät"
       }
     },
-    "registration": {
-      "hint": "He vastaavat itse ehdokassovelluksessa. Älä valitse ketään, jos syötätte vastaukset itse: ehdokassovellus on silloin suljettu.",
-      "noBankId": "Pankkitunnuksilla kirjautumista ei tarjota, koska sitä ei ole otettu käyttöön tässä asennuksessa."
-    },
-    "privacy": {
-      "hint": "Tietosuojasivut kirjoitetaan asetustesi perusteella. Vain näitä kahta ei voi päätellä. Voit jättää ne nyt tyhjiksi ja täyttää ne myöhemmin Asetuksissa muiden tietosuojatietojen kanssa."
-    },
-    "summary": {
-      "defaultLanguage": "{language} (oletus)",
-      "heldIn": "Järjestetään",
-      "nobody": "Ei kukaan: ehdokassovellus on suljettu.",
-      "closedNote": "Sovellus pysyy suljettuna äänestäjiltä, kunnes avaat sen asetuksissa.",
-      "openNote": "Sovellus on jo avoinna äänestäjille, ja he näkevät nämä vaalit. Voit sulkea sen asetuksissa, kunnes se on valmis.",
-      "replaceNote": "Aiempi perustus korvataan. Vaalipiiriryhmät, joita ei enää käytetä, poistetaan. Lisäämäsi vaalipiirit säilyvät."
-    },
     "errors": {
       "locales": "Valitse vähintään yksi kieli.",
       "elections": "Lisää vähintään yksi vaali.",
       "arrangement": "Valitse, miten vaalipiirit on järjestetty.",
-      "modes": "Valitse vähintään yksi rekisteröitymistapa.",
-      "failed": "Projektia ei saatu perustettua kokonaan. Yritä uudelleen: mitään ei lisätä kahdesti."
+      "failed": "Vaihetta ei saatu tallennettua kokonaan. Yritä uudelleen: mitään ei lisätä kahdesti."
     },
     "closed": "Projektissa on jo sisältöä, joten sitä ei voi enää perustaa täällä. Muuta sitä vaalien, vaalipiirien ja asetusten sivuilla.",
-    "done": {
-      "message": "Projekti on perustettu.",
-      "next": "Mitä seuraavaksi",
-      "constituencies": "Lisää vaalipiirit ja valitse sitten kunkin vaalipiiriryhmän vaalipiirit.",
-      "nested": "Valitse kullekin pienemmälle vaalipiirille se suurempi, johon se kuuluu.",
-      "questions": "Kirjoita kysymykset ja julkaise ne.",
-      "contestants": "Lisää puolueet ja ehdokkaat ehdokkuuksineen.",
-      "privacy": "Täytä, kuka vastaa henkilötiedoista. Äänestäjän ja ehdokkaan sovellusten tietosuojasivut nimeävät hänet.",
-      "change": "Muuta vastauksia",
-      "workbook": "Voit myös täyttää kaiken edellä mainitun yhdessä Excel-työkirjassa. Se on tehty tätä projektia varten: vie se, täytä se ja tuo se takaisin."
-    },
-    "offer": {
-      "new": "Tämä projekti on tyhjä. Vastaa muutamaan kysymykseen, niin sen kielet, vaalit ja vaalipiiriryhmät luodaan puolestasi.",
-      "again": "Projekti on perustettu. Voit vielä muuttaa perustamisen vastauksia, kunnes projektissa on kysymyksiä, ehdokkaita tai puolueita."
+    "home": {
+      "setUp": "Perusta projekti",
+      "pending": "Muut sivut avautuvat, kun kielet, vaalit ja vaalipiirien järjestys on tallennettu."
     }
   }
 }

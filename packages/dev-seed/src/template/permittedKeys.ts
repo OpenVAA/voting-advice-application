@@ -311,6 +311,7 @@ const PASS_THROUGH_COLUMNS = {
     'features',
     'id',
     'locales',
+    'marked_steps',
     'name',
     'open_for_voters',
     'status',

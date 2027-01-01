@@ -11,6 +11,7 @@ A bordered section whose heading is a button that shows or folds its contents. T
 - `open`: whether the section shows its contents.
 - `onToggle`: called when the button is pressed, with the state asked for.
 - `headingId`: the id of the button, which an address can name.
+- `lead`: what stands before the title, such as a number or a tick. Phrasing content only.
 - `marks`: what stands at the end of the heading, before the arrow. Phrasing content only.
 - `children`: the contents, rendered only while the section is open.
 - `testId`: the test id of the section; its button has it with `-toggle`.
@@ -34,7 +35,8 @@ A bordered section whose heading is a button that shows or folds its contents. T
   import { concatClass } from '#lib/utils/components.ts';
   import type { FoldSectionProps } from './FoldSection.type';
 
-  let { title, summary, open, onToggle, headingId, marks, children, testId, ...restProps }: FoldSectionProps = $props();
+  let { title, summary, open, onToggle, headingId, lead, marks, children, testId, ...restProps }: FoldSectionProps =
+    $props();
 
   const contentId = $props.id();
 </script>
@@ -52,6 +54,7 @@ A bordered section whose heading is a button that shows or folds its contents. T
       aria-controls={open ? contentId : undefined}
       onclick={() => onToggle(!open)}
       data-testid={testId && `${testId}-toggle`}>
+      {@render lead?.()}
       <span class="flex grow flex-col">
         <span class="text-lg font-bold">{title}</span>
         {#if summary && !open}<span class="small-info font-normal">{summary}</span>{/if}
