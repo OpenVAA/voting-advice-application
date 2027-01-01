@@ -554,8 +554,12 @@ test.describe('the contestant page', () => {
     await expect(contestant.accountField(account, 'last-sign-in')).not.toBeEmpty();
     await expect(contestant.accountField(account, 'locale')).not.toBeEmpty();
     await expect(contestant.accountField(account, 'identifier')).toHaveCount(0);
-    await expect(page.getByTestId(PAGE_TEST_IDS.history)).toBeVisible();
+    await expect(page.getByTestId(PAGE_TEST_IDS.invitations)).toBeHidden();
+    await contestant.showPart('accounts');
     await expect(page.getByTestId(PAGE_TEST_IDS.invitations)).toBeVisible();
+    await contestant.showPart('history');
+    await expect(page.getByTestId(PAGE_TEST_IDS.history)).toBeVisible();
+    await expect(page).toHaveURL(/[?&]part=history$/);
   });
 
   test('fields: an admin renames the contestant, and the contestant sees it in the profile, the menu heading and the home greeting without a reload', async ({
@@ -1130,12 +1134,15 @@ test.describe('the contestant page', () => {
     {
       name: 'admin-contestant-page',
       routeId: 'AdminAppContestant',
-      contentTestId: PAGE_TEST_IDS.details,
+      contentTestId: PAGE_TEST_IDS.accounts,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
-        await page.goto(await pagePathOf('candidate', CANDIDATE_FIX.externalId), { waitUntil: 'domcontentloaded' });
+        // The part with the most kinds of control: an account's lines and actions, and the invitations.
+        await page.goto(`${await pagePathOf('candidate', CANDIDATE_FIX.externalId)}?part=accounts`, {
+          waitUntil: 'domcontentloaded'
+        });
       },
-      reach: (page) => createAdminContestantPage(page).expectLoaded(),
+      reach: (page) => expect(page.getByTestId(PAGE_TEST_IDS.accounts)).toBeVisible({ timeout: TIMEOUTS.slowPage }),
       proveReach: async (page) => {
         await expect(createAdminContestantPage(page).account(personas.candidate.email)).toBeVisible();
       }
