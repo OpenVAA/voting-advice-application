@@ -8,13 +8,21 @@ OpenVAA is an open-source framework for building Voting Advice Applications (VAA
 
 A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 
-## Last Shipped (workstream `voter-compare`): v2.27 Voter App — Answering and Comparison
+## Last Shipped (workstream `voter-compare`): v2.27.1 Voter Tools — Opinions, Browsers and Screen Readers
+
+**Status:** ✅ SHIPPED 2027-01-01. 1 phase (345), 1 plan. **7/7 requirements satisfied.** Merged into `akita-ship-wip` (PR #1045), not deployed. Milestone-close gate: full E2E `tests/e2e-runs/v2271-full` **1503/1503** at `fed410f8b`, the merged head of the PR (exit 0, not void), and the visual project 8/8; audit `tech_debt`, no gaps. Archives: `.planning/milestones/v2.27.1-ROADMAP.md`, `v2.27.1-REQUIREMENTS.md`, `v2.27.1-MILESTONE-AUDIT.md`, `v2.27.1-phases/`.
+
+**Delivered:** A voter searches and orders the questions of an entity's opinions, and the voter tools work in Safari's engine, Firefox and with VoiceOver.
+
+**Owed:** a real phone, NVDA and JAWS; a native reading of v2.27's new texts.
+
+## Shipped before (workstream `voter-compare`): v2.27 Voter App — Answering and Comparison
 
 **Status:** ✅ SHIPPED 2026-12-31. 10 phases (330-339), 12 plans. **29/29 requirements satisfied.** Merged into `akita-ship-wip` (PR #1041), not deployed. Milestone-close gate: full E2E `tests/e2e-runs/v339-merged-full` **1499/1499** at `d19f3ddf8`; audit `tech_debt`, no gaps. Archives: `.planning/milestones/v2.27-ROADMAP.md`, `v2.27-REQUIREMENTS.md`, `v2.27-MILESTONE-AUDIT.md`, `v2.27-phases/`.
 
 **Delivered:** A voter who has reached the results changes and adds answers anywhere they are shown, sees the effect at once, bookmarks the parties and candidates that interest them, and compares those question by question. On a wide screen what opens stands beside the page.
 
-**Owed:** the operator's word on the choices taken without asking; Safari, Firefox and a screen reader; a native reading of the new texts; a search and a sort by disagreement in an entity's opinions.
+**Owed:** the operator's word on the choices taken without asking, and a native reading of the new texts.
 
 ## Current Milestone (workstream `project-setup`): v2.25 Guided Project Creation
 
