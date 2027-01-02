@@ -212,9 +212,13 @@ export class VoterFlow {
   /** What the voter would best do next, the most useful first. */
   suggestions = $derived.by((): Array<Suggestion> => suggest(this.facts));
 
-  /** The address of an intent, with what the present address carries along. */
+  /** The address of an intent, with what the present address carries along. That of the results is the one the voter would be led to, so that opening them is one navigation and is counted as one view. */
   href(intent: Intent): string {
-    return this.#ctx.getRoute.current(routeOfIntent(intent));
+    const corrected =
+      intent.view === 'results'
+        ? placeResults(intent, { chosen: this.#ctx.chosenSelection.electionId, elections: [] }).corrected
+        : undefined;
+    return this.#ctx.getRoute.current(routeOfIntent(corrected ?? intent));
   }
 
   /**

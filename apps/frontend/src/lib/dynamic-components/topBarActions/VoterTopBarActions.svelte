@@ -44,7 +44,7 @@ Accesses `AppContext`, `LayoutContext` and `VoterContext`.
 <BookmarksAction />
 {#if topBarSettings.current.actions.results !== 'hide'}
   <Button
-    href={getRoute.current('Results')}
+    href={voterCtx.flow.href({ view: 'results' })}
     disabled={topBarSettings.current.actions.results === 'show' && !voterCtx.resultsAvailable}
     variant="responsive-icon"
     icon="results"

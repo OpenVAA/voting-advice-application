@@ -269,7 +269,7 @@ Bookmarks of other elections or constituencies than those selected are only coun
     <BookmarksExport groups={exported} class="mt-sm" />
   {/if}
   <Button
-    href={getRoute.current('Results')}
+    href={voterCtx.flow.href({ view: 'results' })}
     variant="main"
     icon="results"
     text={t('bookmarks.toResults')}

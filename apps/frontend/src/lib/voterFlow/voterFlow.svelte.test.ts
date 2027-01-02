@@ -51,6 +51,7 @@ function contextOf(overrides: Record<string, unknown> = {}) {
     getRoute: { current: (to: { route: string; questionId?: string }) => `/${to.route}/${to.questionId ?? ''}` },
     electionsSelectable: true,
     constituenciesSelectable: false,
+    chosenSelection: { electionId: [], constituencyId: [] },
     selectedElections: [] as Array<unknown>,
     opinionQuestions: QUESTIONS,
     selectedQuestionBlocks: { blocks: [QUESTIONS.slice(0, 2), QUESTIONS.slice(2)] },
@@ -261,6 +262,14 @@ describe('the place within the results', () => {
     expect(resultsFlow(['a']).forward).toEqual({ view: 'results', electionId: 'a', tab: 'candidate' });
     at('ResultEntity', { electionTab: 'a' });
     expect(resultsFlow(['a']).forward).toBeUndefined();
+  });
+
+  it('writes the corrected address, so that the results are opened in one navigation', () => {
+    at('Question', { questionId: 'q1' });
+    expect(resultsFlow(['a']).href({ view: 'results' })).toBe(
+      JSON.stringify({ route: 'ResultEntity', electionTab: 'a' })
+    );
+    expect(resultsFlow(['a', 'b']).href({ view: 'results' })).toBe(resultsFlow([]).href({ view: 'results' }));
   });
 
   it('leads nowhere while the results are not shown', () => {

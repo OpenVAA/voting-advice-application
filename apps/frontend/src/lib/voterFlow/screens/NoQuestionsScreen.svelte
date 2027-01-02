@@ -8,7 +8,7 @@ Says that the selection has no questions to answer, and leads to what can be don
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
 
-  const { getRoute, t } = getVoterContext();
+  const { flow, getRoute, t } = getVoterContext();
 </script>
 
 <MainContent title={t('error.noQuestions')}>
@@ -19,7 +19,7 @@ Says that the selection has no questions to answer, and leads to what can be don
   {/snippet}
 
   {#snippet primaryActions()}
-    <Button href={getRoute.current('Results')} text={t('results.title.browse')} variant="main" icon="next" />
+    <Button href={flow.href({ view: 'results' })} text={t('results.title.browse')} variant="main" icon="next" />
     <Button href={getRoute.current('Home')} text={t('common.returnHome')} />
   {/snippet}
 </MainContent>

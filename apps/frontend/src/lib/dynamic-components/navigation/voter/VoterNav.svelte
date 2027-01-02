@@ -88,7 +88,7 @@ The Contact support item opens the support dialog, and is shown while the root l
       text={t('questions.title')} />
     <NavItem
       disabled={!flow.menuItem('results').open}
-      href={getRoute.current('Results')}
+      href={flow.href({ view: 'results' })}
       icon="results"
       text={voterCtx.resultsAvailable ? t('results.title.results') : t('results.title.browse')}
       data-testid="voter-nav-results" />
