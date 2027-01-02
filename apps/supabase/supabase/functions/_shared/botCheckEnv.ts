@@ -4,8 +4,12 @@
 
 import { botCheckOf } from './botCheck.ts';
 import type { BotCheck } from './botCheck.ts';
+import type { Log } from './failureDetail.ts';
 
-/** The deployment's bot check, or nothing while it is off. */
-export function botCheck(): BotCheck | undefined {
-  return botCheckOf(Deno.env.get('CAPTCHA_SECRET'));
+/**
+ * The deployment's bot check, or nothing while it is off.
+ * @param log - The function's logger, which a check that could not be made writes to.
+ */
+export function botCheck(log: Log): BotCheck | undefined {
+  return botCheckOf(Deno.env.get('CAPTCHA_SECRET'), log);
 }

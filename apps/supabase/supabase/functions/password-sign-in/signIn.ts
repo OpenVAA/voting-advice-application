@@ -78,10 +78,7 @@ export async function signInForVisitor({
 
     const checked = botCheck ? await botCheck(body.captcha_token, visitorAddress) : 'passed';
     if (checked === 'failed') return { status: 422, body: { status: 'bot-check-failed' } };
-    if (checked === 'unavailable') {
-      say({ log }, 'the bot check could not be made');
-      return { status: 503, body: { status: 'bot-check-unavailable' } };
-    }
+    if (checked === 'unavailable') return { status: 503, body: { status: 'bot-check-unavailable' } };
 
     const answer = await signIn({ email: body.email, password: body.password }, visitorAddress);
     if (answer.ok)
@@ -104,6 +101,7 @@ function isField(value: unknown): value is string {
   return typeof value === 'string' && value !== '' && value.length <= MAX_FIELD_LENGTH;
 }
 
+// Written out rather than asked of `node:net`: a `node:` import makes the edge runtime fetch its types from the npm registry at every start.
 const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
 const IPV4_MAPPED = /^::ffff:([\d.]+)$/i;
 const IPV6_GROUP = /^[0-9a-f]{1,4}$/i;
@@ -125,10 +123,19 @@ function isIpv6(value: string): boolean {
 /**
  * The IPv4 or IPv6 address a value is, the only values the auth service counts a request by. An IPv4 address mapped into IPv6 is given in its IPv4 form, so that one visitor is counted under one address.
  * @param value - The value the caller named.
- * @returns The address, or `undefined` for any other value.
+ * @returns The address, or `undefined` for any other value, an address with a zone included.
  */
 export function networkAddressOf(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.length > 45) return undefined;
   const address = IPV4_MAPPED.exec(value)?.[1] ?? value;
   return IPV4.test(address) || (address === value && isIpv6(value)) ? address : undefined;
+}
+
+/**
+ * The client options with which the auth service counts a sign-in against the visitor's address.
+ * @param address - The visitor's address, or `undefined` when it is not known.
+ * @returns The header that names the address, or no options without one.
+ */
+export function visitorClientOptions(address: string | undefined): { global?: { headers: Record<string, string> } } {
+  return address ? { global: { headers: { 'Sb-Forwarded-For': address } } } : {};
 }

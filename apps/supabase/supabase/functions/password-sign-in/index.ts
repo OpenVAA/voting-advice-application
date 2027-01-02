@@ -10,7 +10,7 @@
  * - SUPABASE_SECRET_KEYS, the legacy SUPABASE_SERVICE_ROLE_KEY and FUNCTIONS_SECRET_KEY_NAME: the function's key, read through `_shared/apiKeys.ts`
  */
 
-import { signInForVisitor } from './signIn.ts';
+import { signInForVisitor, visitorClientOptions } from './signIn.ts';
 import { botCheck } from '../_shared/botCheckEnv.ts';
 import { secretClient } from '../_shared/clients.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
@@ -24,11 +24,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     presented: req.headers.get(SERVER_CREDENTIAL_HEADER),
     secret: Deno.env.get('IDENTITY_CALLBACK_SERVER_SECRET'),
     readBody: async () => await req.json(),
-    botCheck: botCheck(),
+    botCheck: botCheck(log),
     signIn: async (credentials, visitorAddress) => {
-      const client = secretClient(
-        visitorAddress ? { global: { headers: { 'Sb-Forwarded-For': visitorAddress } } } : {}
-      );
+      const client = secretClient(visitorClientOptions(visitorAddress));
       const { data, error } = await client.auth.signInWithPassword(credentials);
       if (error || !data.session) return { ok: false, status: error?.status };
       return { ok: true, accessToken: data.session.access_token, refreshToken: data.session.refresh_token };

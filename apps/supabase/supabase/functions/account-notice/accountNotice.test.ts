@@ -61,12 +61,24 @@ describe('the account notice', () => {
   });
 });
 
+describe('the notice of a password', () => {
+  it('is true of a first password too', () => {
+    const { subject, text } = renderAccountNotice('password_changed', { locale: 'en', appName: 'X' });
+    expect(subject).toBe('X: Your password was set or changed');
+    expect(text).toContain('A password was set or changed for your account in X.');
+  });
+});
+
 describe('the flow of an account notice', () => {
   it('mails the account as its served project, in its locale, counts the mail for the project and marks it sent', async () => {
     const { deps, lines, run } = setUp();
     expect(await run()).toEqual({ status: 200, body: { status: 'sent' } });
     expect(deps.send).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ to: 'a@example.test', locale: 'fi', subject: 'Vaalit & Me: Salasanasi on vaihdettu' }),
+      expect.objectContaining({
+        to: 'a@example.test',
+        locale: 'fi',
+        subject: 'Vaalit & Me: Salasanasi on asetettu tai vaihdettu'
+      }),
       expect.objectContaining({ senderName: 'Vaalit', adminContact: 'help@example.test' })
     );
     expect(deps.countMail).toHaveBeenCalledWith(PROJECT);
@@ -90,7 +102,7 @@ describe('the flow of an account notice', () => {
     const { deps, lines, run } = setUp(overrides);
     expect((await run()).body.status).toBe('sent');
     expect(deps.send).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ subject: 'Vaalikone: Salasanasi on vaihdettu' }),
+      expect.objectContaining({ subject: 'Vaalikone: Salasanasi on asetettu tai vaihdettu' }),
       EMPTY_MAIL_SETTINGS
     );
     expect(deps.mailSettings).not.toHaveBeenCalled();

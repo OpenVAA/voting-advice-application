@@ -596,7 +596,7 @@ describe('account-access flow conformance', () => {
       expect(sessionless).toHaveLength(count(clients, 'createClient('));
     });
 
-    it('signs the claimant in on a secret-key client of its own, which the auth service asks for no second bot check token, and never answers with the claimant', () => {
+    it('signs the claimant in on a secret-key client of its own, which the auth service asks for no bot check token, and never answers with the claimant', () => {
       const signIn = functionBody('codeSignIn');
       expect(signIn).toMatch(/\bsignInClient\s*=\s*secretClient\(\);/);
       expect(count(signIn, 'signInClient')).toBe(2);

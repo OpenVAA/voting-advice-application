@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { networkAddressOf, signInForVisitor } from './signIn';
+import { networkAddressOf, signInForVisitor, visitorClientOptions } from './signIn';
 import type { AuthAnswer } from './signIn';
 
 const SECRET = 'server-secret-fixture-0123456789';
@@ -109,6 +109,16 @@ describe('signInForVisitor with the bot check on', () => {
   });
 });
 
+describe('visitorClientOptions', () => {
+  it('names the visitor address to the auth service', () => {
+    expect(visitorClientOptions('203.0.113.7')).toEqual({ global: { headers: { 'Sb-Forwarded-For': '203.0.113.7' } } });
+  });
+
+  it('names no address when none is known', () => {
+    expect(visitorClientOptions(undefined)).toEqual({});
+  });
+});
+
 describe('networkAddressOf', () => {
   it.each([
     '203.0.113.7',
@@ -141,6 +151,7 @@ describe('networkAddressOf', () => {
     '1:2:3:4:5:6:7:8::',
     '::ffff:1.2.3.256',
     '::1.2.3',
+    'fe80::1%eth0',
     'a b',
     7,
     null

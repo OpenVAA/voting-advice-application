@@ -128,7 +128,15 @@ describe('parseAccountAccessRequest: well-formed bodies', () => {
       app: 'contestant',
       witness: null
     });
-    expect(Object.keys(parsed ?? {}).sort()).toEqual(['app', 'email', 'locale', 'operation', 'projectId', 'witness']);
+    expect(Object.keys(parsed ?? {}).sort()).toEqual([
+      'app',
+      'captchaToken',
+      'email',
+      'locale',
+      'operation',
+      'projectId',
+      'witness'
+    ]);
   });
 
   it('ignores unknown keys', () => {
@@ -357,6 +365,26 @@ describe('parseAccountAccessRequest: the witness changes no answer', () => {
     expect(parseAccountAccessRequest({ ...REQUEST_RECOVERY, witness: WITNESS.toUpperCase() })).toMatchObject({
       witness: WITNESS
     });
+  });
+});
+
+describe('parseAccountAccessRequest: the token of the bot check', () => {
+  const { project_id: _, ...WITHOUT_PROJECT } = REQUEST_RECOVERY;
+  const BODIES = [
+    ['a link request', REQUEST_LINK],
+    ['a recovery request', REQUEST_RECOVERY],
+    ['a recovery request that names no project', { ...WITHOUT_PROJECT, app: 'admin' }]
+  ] as const;
+
+  it.each(BODIES)('passes the token of %s on', (_label, body) => {
+    expect(parseAccountAccessRequest({ ...body, captcha_token: 'token' })).toMatchObject({ captchaToken: 'token' });
+  });
+
+  it.each(BODIES)('reads a token of %s that is not a string as none, and still parses the request', (_label, body) => {
+    for (const captcha_token of [undefined, null, 7, {}, ['token']]) {
+      const parsed = parseAccountAccessRequest({ ...body, captcha_token });
+      expect(parsed).toMatchObject({ operation: body.operation, captchaToken: undefined });
+    }
   });
 });
 
@@ -641,7 +669,15 @@ describe('parseAccountAccessRequest: an Admin App recovery that names no project
   it('carries no project, and is told apart by its scope', () => {
     const parsed = parseAccountAccessRequest(CENTRAL_RECOVERY);
     expect(parsed).not.toBeNull();
-    expect(Object.keys(parsed ?? {}).sort()).toEqual(['app', 'email', 'locale', 'operation', 'scope', 'witness']);
+    expect(Object.keys(parsed ?? {}).sort()).toEqual([
+      'app',
+      'captchaToken',
+      'email',
+      'locale',
+      'operation',
+      'scope',
+      'witness'
+    ]);
     expect(isCentralRecovery(parsed!)).toBe(true);
     expect(isCentralRecovery(parseAccountAccessRequest({ ...REQUEST_RECOVERY, app: 'admin' })!)).toBe(false);
   });

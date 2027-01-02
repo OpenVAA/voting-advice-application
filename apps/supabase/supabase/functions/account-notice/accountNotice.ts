@@ -1,23 +1,20 @@
 /**
- * The mail that tells an account's owner that its password, its sign-in address or its two-step sign-in changed, in every mail locale, and the flow that sends it. The mail holds no link, and a project cannot override its sentences.
+ * The mail that tells an account's owner that its password was set or changed, or that its sign-in address or its two-step sign-in changed, in every mail locale, and the flow that sends it. The mail holds no link, and a project cannot override its sentences.
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
  * The flow, in order: the caller must present a service-role key, compared in constant time, before the body is read; the body names one notice; the claim decides whether a mail goes out, to which address, and names the one project of the account when it has one. The mail is sent as that project when the function serves it, with the project's app name, display name and contact, and as the deployment otherwise. A mail the transport refuses hands the claim back, so that the database asks again.
  */
 
+import { claimRequested, recordSent, releaseClaim } from '../_shared/claimedNotice.ts';
 import { escapeHtml } from '../_shared/escapeHtml.ts';
 import { bindLog, describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject, isUuid } from '../_shared/guards.ts';
 import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
 import { appNameOf, EMPTY_MAIL_SETTINGS, resolveMailLocale } from '../_shared/mailTemplates.ts';
-import { platformRequestId } from '../_shared/platformCaller.ts';
-import type { NoticeAnswer, NoticeAnswerStatus } from '../_shared/claimedNotice.ts';
-import type { CountMail, Log } from '../_shared/failureDetail.ts';
-import type { OutgoingMail } from '../_shared/mailer.ts';
-import type { MailLocale, MailSettings, RenderedMail } from '../_shared/mailTemplates.ts';
-import type { MailSender } from '../_shared/mailTransport.ts';
-import type { ServedProjectDecision } from '../_shared/servedProject.ts';
+import type { NoticeAnswer, NoticeAnswerStatus, NoticeDeps } from '../_shared/claimedNotice.ts';
+import type { CountMail } from '../_shared/failureDetail.ts';
+import type { MailLocale, RenderedMail } from '../_shared/mailTemplates.ts';
 
 /** The changes an account's owner is told of, as `private.account_notices.kind` names them. */
 export const ACCOUNT_NOTICE_KINDS = [
@@ -39,51 +36,9 @@ export type AccountNoticeSentences = Readonly<{
 }>;
 
 /** The effects one request of the flow uses. */
-export interface AccountNoticeDeps {
-  /** The values the request presented as keys. */
-  presentedKeys: Array<string>;
-  /** The service-role keys the platform injects; it may throw on a deployment whose key is not configured. */
-  serviceRoleKeys: () => Array<string>;
-  /** The database's claim of the notice. */
-  claim: (id: string) => Promise<unknown>;
-  /** Hand the claim back, unsent. */
-  release: (id: string) => Promise<void>;
-  /** Record that the mail was accepted. */
-  markSent: (id: string) => Promise<void>;
-  /** Whether the function serves the project. */
-  served: (projectId: string) => Promise<ServedProjectDecision>;
-  /** The project's mail settings. */
-  mailSettings: (projectId: string) => Promise<MailSettings>;
-  /** Hand one mail to the transport, sent as the given sender. */
-  send: (mail: OutgoingMail, sender: MailSender) => Promise<void>;
+export interface AccountNoticeDeps extends NoticeDeps {
   /** The counter of one project's mails, or of the deployment's for null. */
   countMail: (projectId: string | null) => CountMail;
-  /** The function's logger. */
-  log: Log;
-}
-
-/**
- * Render the notice of one change.
- *
- * @param kind - What changed
- * @param at - The locale and the app's name
- * @returns The locale, the subject, the text part and the html part, every sentence HTML-escaped in the html part
- */
-export function renderAccountNotice(
-  kind: AccountNoticeKind,
-  { locale, appName }: { locale: MailLocale; appName: string }
-): RenderedMail {
-  const { changes, unexpected, unexpectedAddress } = ACCOUNT_NOTICE_MAIL_TEMPLATES[locale];
-  const [subject, body] = [changes[kind].subject, changes[kind].body].map((sentence) =>
-    sentence.replace(/\{appName\}/g, () => appName)
-  );
-  const advice = kind === 'email_changed' ? unexpectedAddress : unexpected;
-  return {
-    locale,
-    subject,
-    text: `${body}\n\n${advice}\n`,
-    html: `<div lang="${locale}"><p>${escapeHtml(body)}</p><p>${escapeHtml(advice)}</p></div>`
-  };
 }
 
 /**
@@ -103,23 +58,14 @@ export async function handleAccountNotice(
     return { status, body: { status: word } };
   }
 
-  const { presentedKeys, serviceRoleKeys } = deps;
-  const request = await platformRequestId({ readBody, presentedKeys, serviceRoleKeys, key: 'notice_id', log });
+  const request = await claimRequested(readBody, deps, 'notice_id');
   if ('refused' in request) return answer(request.status, request.refused);
-  const { id } = request;
-
-  let claimed: unknown;
-  try {
-    claimed = await deps.claim(id);
-  } catch (error) {
-    say({ log }, 'the claim failed', describeFailure(error));
-    return answer(500, 'internal');
-  }
+  const { id, claimed } = request;
   const notice = readClaim(claimed);
   if (notice === 'done') return answer(200, 'done');
   if (notice === null) {
     say({ log }, 'the claim answered out of shape');
-    if (isPlainObject(claimed) && claimed.state === 'send') await release(id, deps, log);
+    if (isPlainObject(claimed) && claimed.state === 'send') await releaseClaim(id, deps, log);
     return answer(500, 'internal');
   }
 
@@ -136,14 +82,10 @@ export async function handleAccountNotice(
     );
   } catch {
     // Its `mail` line names the failure.
-    await release(id, deps, log);
+    await releaseClaim(id, deps, log);
     return answer(200, 'failed');
   }
-  try {
-    await deps.markSent(id);
-  } catch (error) {
-    say({ log }, 'the sent mark could not be written', describeFailure(error));
-  }
+  await recordSent(id, deps, log);
   return answer(200, 'sent');
 }
 
@@ -170,13 +112,28 @@ async function servedProjectId(projectId: string, deps: AccountNoticeDeps): Prom
   }
 }
 
-/** Hand the claim back; a failure is logged, never thrown. */
-async function release(id: string, deps: AccountNoticeDeps, log: Log): Promise<void> {
-  try {
-    await deps.release(id);
-  } catch (error) {
-    say({ log }, 'the claim could not be released', describeFailure(error));
-  }
+/**
+ * Render the notice of one change.
+ *
+ * @param kind - What changed
+ * @param at - The locale and the app's name
+ * @returns The locale, the subject, the text part and the html part, every sentence HTML-escaped in the html part
+ */
+export function renderAccountNotice(
+  kind: AccountNoticeKind,
+  { locale, appName }: { locale: MailLocale; appName: string }
+): RenderedMail {
+  const { changes, unexpected, unexpectedAddress } = ACCOUNT_NOTICE_MAIL_TEMPLATES[locale];
+  const [subject, body] = [changes[kind].subject, changes[kind].body].map((sentence) =>
+    sentence.replace(/\{appName\}/g, () => appName)
+  );
+  const advice = kind === 'email_changed' ? unexpectedAddress : unexpected;
+  return {
+    locale,
+    subject,
+    text: `${body}\n\n${advice}\n`,
+    html: `<div lang="${locale}"><p>${escapeHtml(body)}</p><p>${escapeHtml(advice)}</p></div>`
+  };
 }
 
 /** The sentences of the notice, per locale. */
@@ -184,8 +141,8 @@ export const ACCOUNT_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, AccountN
   da: {
     changes: {
       password_changed: {
-        subject: '{appName}: Din adgangskode er ændret',
-        body: 'Adgangskoden til din konto i {appName} er blevet ændret.'
+        subject: '{appName}: Din adgangskode er oprettet eller ændret',
+        body: 'Adgangskoden til din konto i {appName} er blevet oprettet eller ændret.'
       },
       email_changed: {
         subject: '{appName}: Din loginadresse er ændret',
@@ -206,8 +163,8 @@ export const ACCOUNT_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, AccountN
   en: {
     changes: {
       password_changed: {
-        subject: '{appName}: Your password was changed',
-        body: 'The password of your account in {appName} was changed.'
+        subject: '{appName}: Your password was set or changed',
+        body: 'A password was set or changed for your account in {appName}.'
       },
       email_changed: {
         subject: '{appName}: Your sign-in address was changed',
@@ -228,8 +185,8 @@ export const ACCOUNT_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, AccountN
   et: {
     changes: {
       password_changed: {
-        subject: '{appName}: Sinu parool on muudetud',
-        body: 'Sinu konto parool rakenduses {appName} on muudetud.'
+        subject: '{appName}: Sinu parool on määratud või muudetud',
+        body: 'Sinu konto parool rakenduses {appName} on määratud või muudetud.'
       },
       email_changed: {
         subject: '{appName}: Sinu sisselogimisaadress on muudetud',
@@ -250,8 +207,8 @@ export const ACCOUNT_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, AccountN
   fi: {
     changes: {
       password_changed: {
-        subject: '{appName}: Salasanasi on vaihdettu',
-        body: 'Tilisi salasana palvelussa {appName} on vaihdettu.'
+        subject: '{appName}: Salasanasi on asetettu tai vaihdettu',
+        body: 'Tilisi salasana palvelussa {appName} on asetettu tai vaihdettu.'
       },
       email_changed: {
         subject: '{appName}: Kirjautumisosoitteesi on vaihdettu',
@@ -272,8 +229,8 @@ export const ACCOUNT_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, AccountN
   fr: {
     changes: {
       password_changed: {
-        subject: '{appName} : Votre mot de passe a été modifié',
-        body: 'Le mot de passe de votre compte dans {appName} a été modifié.'
+        subject: '{appName} : Votre mot de passe a été défini ou modifié',
+        body: 'Le mot de passe de votre compte dans {appName} a été défini ou modifié.'
       },
       email_changed: {
         subject: '{appName} : Votre adresse de connexion a été modifiée',
@@ -296,8 +253,8 @@ export const ACCOUNT_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, AccountN
   lb: {
     changes: {
       password_changed: {
-        subject: '{appName}: Äert Passwuert gouf geännert',
-        body: 'D’Passwuert vun Ärem Kont bei {appName} gouf geännert.'
+        subject: '{appName}: Äert Passwuert gouf gesat oder geännert',
+        body: 'D’Passwuert vun Ärem Kont bei {appName} gouf gesat oder geännert.'
       },
       email_changed: {
         subject: '{appName}: Är Umelladress gouf geännert',
@@ -305,7 +262,7 @@ export const ACCOUNT_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, AccountN
       },
       mfa_factor_enrolled: {
         subject: '{appName}: D’Umeldung an zwee Schrëtt gouf ageschalt',
-        body: 'D’Umeldung an zwee Schrëtt gouf fir Äre Kont bei {appName} ageschalt. Beim Umelle gëtt elo och e Code aus Ärer Authentifizéierungsapp gefrot.'
+        body: 'D’Umeldung an zwee Schrëtt gouf fir Äre Kont bei {appName} ageschalt. Beim Umelle gëtt elo och e Code aus Ärer Authentifizéierungs-App gefrot.'
       },
       mfa_factor_unenrolled: {
         subject: '{appName}: D’Umeldung an zwee Schrëtt gouf ausgeschalt',
@@ -318,8 +275,8 @@ export const ACCOUNT_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, AccountN
   sv: {
     changes: {
       password_changed: {
-        subject: '{appName}: Ditt lösenord har ändrats',
-        body: 'Lösenordet till ditt konto i {appName} har ändrats.'
+        subject: '{appName}: Ditt lösenord har ställts in eller ändrats',
+        body: 'Lösenordet till ditt konto i {appName} har ställts in eller ändrats.'
       },
       email_changed: {
         subject: '{appName}: Din inloggningsadress har ändrats',

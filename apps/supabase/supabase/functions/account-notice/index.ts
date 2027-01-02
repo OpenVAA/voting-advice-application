@@ -1,5 +1,5 @@
 /**
- * Account-notice Edge Function: mails an account's owner that its password, its sign-in address or its two-step sign-in changed.
+ * Account-notice Edge Function: mails an account's owner that its password was set or changed, or that its sign-in address or its two-step sign-in changed.
  *
  * POST /functions/v1/account-notice with the body `{ "notice_id": <uuid> }`, called only by the database: the Send Email hook queues one request for each change Supabase Auth reports, and the job `openvaa-ask-for-account-notices` asks again for a notice not yet mailed. `verify_jwt` is false, and the function refuses every request that presents no service-role key.
  *
@@ -11,42 +11,20 @@
  */
 
 import { handleAccountNotice } from './accountNotice.ts';
-import { serviceRoleKeys } from '../_shared/apiKeys.ts';
-import { secretClient } from '../_shared/clients.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
-import { mailCounter } from '../_shared/mailCount.ts';
-import { sendMail } from '../_shared/mailer.ts';
-import { fetchMailSettings } from '../_shared/mailSettings.ts';
-import { platformRequestOf } from '../_shared/platformCaller.ts';
-import { servedProject } from '../_shared/servedProjectEnv.ts';
+import { noticeDepsOf } from '../_shared/noticeDeps.ts';
 
 const log = makeLog('account-notice');
 
-/** Call one of the notices' service-role functions, throwing what the database answered with. */
-async function rpc(name: string, noticeId: string): Promise<unknown> {
-  const { data, error } = await secretClient().rpc(name, { p_notice_id: noticeId });
-  if (error) throw error;
-  return data;
-}
-
 Deno.serve(async (req: Request): Promise<Response> => {
-  const { readBody, presentedKeys } = platformRequestOf(req);
-  const answer = await handleAccountNotice(readBody, {
-    presentedKeys,
-    serviceRoleKeys,
-    claim: (noticeId) => rpc('account_notice_claim', noticeId),
-    release: async (noticeId) => {
-      await rpc('account_notice_failed', noticeId);
-    },
-    markSent: async (noticeId) => {
-      await rpc('account_notice_sent', noticeId);
-    },
-    served: (projectId) => servedProject(projectId, secretClient()),
-    mailSettings: (projectId) => fetchMailSettings(secretClient(), projectId),
-    send: sendMail,
-    countMail: (projectId) => mailCounter(secretClient(), projectId),
-    log
+  const { readBody, deps } = noticeDepsOf(req, {
+    log,
+    parameter: 'p_notice_id',
+    claim: 'account_notice_claim',
+    failed: 'account_notice_failed',
+    sent: 'account_notice_sent'
   });
+  const answer = await handleAccountNotice(readBody, deps);
   return jsonAnswer(answer.body, answer.status);
 });

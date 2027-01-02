@@ -132,9 +132,10 @@ async function handleRequest(req: Request): Promise<Response> {
   if (parsed === null) return answer(BAD_REQUEST_BODY, 400);
   if (parsed.operation === 'mail-admin-invitation') return serveAdminInvitationMail(req, parsed);
   // Before the served decision and the caller slot: a request without a passing token causes no work.
-  const refused = await botCheckRefusal(botCheck(), parsed.operation, body, req.headers);
+  const refused = await botCheckRefusal(botCheck(log), parsed, req.headers);
   if (refused) {
-    log('the bot check refused a request');
+    // A check that could not be made writes its own line.
+    if (refused.status === 422) log('the bot check refused a request');
     return answer(refused.body, refused.status);
   }
   if (isCentralRecovery(parsed)) return serveCentralRecovery(req, parsed);
@@ -337,9 +338,9 @@ async function issueCentralRecoveryInBackground(request: CentralRecoveryRequest,
 /**
  * Every failure of this operation is the one invalid-credentials answer, and the claimant's address never leaves the function.
  *
- * THE SIGN-IN BUDGET IS DEPLOYMENT-WIDE. The auth service counts requests for tokens (`rate_limit_token_refresh`) by the caller's address, and every code sign-in reaches it from this function's address, so all claimants of the deployment share one budget. The browser calls this function itself, so the function has no visitor address it can trust to forward, as `password-sign-in` does for the frontend server. The per-code budget of `invitation_code_claimant_email` bounds the guesses against one code, not the shared budget.
+ * THE SIGN-IN BUDGET IS DEPLOYMENT-WIDE. The auth service counts requests for tokens (`rate_limit_token_refresh`) by the caller's address, and every code sign-in reaches it from this function's address, so all claimants of the deployment share one budget. The frontend server calls this operation, but anyone can, and the request carries no server credential, so a visitor address it named could not be trusted. The per-code budget of `invitation_code_claimant_email` bounds the guesses against one code, not the shared budget.
  *
- * TODO: Move the code sign-in behind the frontend server, which knows the visitor's address: one claimant sending wrong passwords with a few used codes can exhaust the shared budget for every other claimant.
+ * TODO: Have the frontend server present a derived credential and the visitor's address here, as it does for `password-sign-in`, and forward that address to the auth service: one claimant sending wrong passwords with a few used codes can exhaust the shared budget for every other claimant.
  */
 async function codeSignIn(request: CodeSignInRequest, requestLog: Log): Promise<Response> {
   try {
@@ -353,7 +354,7 @@ async function codeSignIn(request: CodeSignInRequest, requestLog: Log): Promise<
     }
     if (typeof claimant !== 'string' || claimant === '') return answer(INVALID_CREDENTIALS_BODY, 200);
 
-    // The secret key, because the bot check of this request is already done: the auth service would ask a request with the publishable key for a token, and a token is good for one check. The auth service checks the password as for any sign-in. The client is this request's own, since a signed-in client acts as its user.
+    // The secret key, because the auth service skips its bot check for a request made with one, and a code sign-in carries no token. The auth service checks the password as for any sign-in. The client is this request's own, since a signed-in client acts as its user.
     const signInClient = secretClient();
     const { data: signedIn, error: signInError } = await signInClient.auth.signInWithPassword({
       email: claimant,
