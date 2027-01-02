@@ -12,29 +12,38 @@ Every prop is in the component's type file beside it and in its `@component` doc
 
 | Component | Import | Essential props | Composes / replaces |
 |---|---|---|---|
-| `FormField` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `type` (`text`, `email`, `url`, `search`, `number`, `select`, `textarea`, `checkbox`, `file`), `label`, `hint`, `error` (sets `aria-invalid`, joins `aria-describedby` after the hint), `required` (marker), `suffix` (a greyed fixed ending of a text control), `id`, bindable `value` / `checked`, `containerProps`, `children` (a select's options) | native controls styled once with `vaa-control-edge`; replaces the hand-styled `input`/`select`/`textarea` |
+| `FormField` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `type` (`text`, `email`, `url`, `search`, `number`, `select`, `textarea`, `checkbox`, `file`), `label`, `hint`, `error` (sets `aria-invalid`, joins `aria-describedby` after the hint), `invalid` (for an error shown elsewhere), `required` (marker), `suffix` (a greyed fixed ending of a text control), `id`, bindable `value` / `checked`, `labelClass` (`sr-only` hides the label), `containerProps`, `children` (a select's options) | native controls with the look of the shared `Input`: label above, filled field |
 | `SubdomainField` | `apps/frontend/src/lib/admin/components/subdomainField/index.ts` | `zone`, `checkAction` (a page action that answers `{ availability }`), `checkFields`, `suggestFrom`, bindable `value`, `error` | a project's subdomain: greyed zone, a suggestion from the name and a live check |
 | `SuspendedNotice` | `apps/frontend/src/lib/admin/components/suspendedNotice/index.ts` | the attributes of a `<div>` | the static warning shown while the open project is suspended (`page.data.projectStatus`) |
 | `CheckboxGroup` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `legend`, `options` (`{ value, label, disabled?, testId?, rowTestId? }`), bindable `selected`, `name`, `selectAll` (indeterminate row), `scrollable` (a focusable `role="group"` region capped at `max-h-[50vh]`, named by the legend, select-all row outside it), `hint`, `error`, `aria-describedby` (joined after them), `onChange` | a `<fieldset>` of native checkboxes |
-| `LocalizedField` | `apps/frontend/src/lib/admin/components/localizedField/index.ts` | `label`, `name` (inputs named `{name}.{code}`), `locales` (`{ code, name }`, default first), `values`, `multiline`, `required` (first locale only), `maxlength`, `testIdPrefix` (`{prefix}-{code}`) | a `<fieldset>` of native inputs, each a `FormField` with `lang` set; **not** the shared `Input` multilingual kinds |
-| `ErrorSummary` | `apps/frontend/src/lib/admin/components/errorSummary/index.ts` | `errors` (`{ fieldId, message }`), `focusOnMount` | a heading and one link per error that focuses the field; the caller remounts it per failed submit with `{#key}` |
+| `LocalizedField` | `apps/frontend/src/lib/admin/components/localizedField/index.ts` | `label`, `name` (inputs named `{name}.{code}`), `locales` (`{ code, name }`, default first), `values`, `onChange` (all the texts on every input), `multiline`, `required` (first locale only), `translationsExpected` (shows every translation at first; otherwise a button shows them; default `required`), `maxlength`, `hint`, `error`, `id` (inputs are `{id}-{code}`), `testIdPrefix` (`{prefix}-{code}`) | a `<fieldset>` of `JoinedTexts` with `lang` set; **not** the shared `Input` multilingual kinds |
+| `ErrorSummary` | `apps/frontend/src/lib/admin/components/errorSummary/index.ts` | `errors` (`{ fieldId, message }`, in the form's order; none renders nothing), `focusOnMount` (default `true`), `id` | one line of the save bar: the only error, or their count and a button that unfolds them, each a link that focuses its field; the caller remounts it per failed submit with `{#key}` |
 | `AdminDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title`, `confirmLabel`, `onConfirm` (a string result is a refusal shown in the dialog, `false` keeps it open without one), `confirmColor`, `confirmDisabled` + `confirmDisabledReasonId`, `pending`, `error`, `autofocusId`, `boxClass` (the box's width and the like), `children`, `actions`; bindable `openModal`/`closeModal` | the shared native-`<dialog>` `Modal`, never closed by a backdrop click; holds open while pending, restores focus to the opener on close. The box is a column as tall as its content up to the window's limit: the body (`data-testid="admin-dialog-body"`) is `min-h-0` and scrolls, the actions stay outside it and in view. A body child that should give up height before the body scrolls is `min-h-0` with its own overflow (the import preview's rows region) |
 | `ConfirmDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title` (the question), `confirmLabel` (names the action, never a bare Continue), `destructive` (warning colour, focus on Cancel), `typeToConfirm`, `onConfirm`, `children` (the consequence) | an `AdminDialog`; every dialog confirmation is one. Inline row confirms are the shared `ButtonWithConfirmation`, which confirms only inline |
 | `StatusBanner` | `apps/frontend/src/lib/admin/components/statusBanner/index.ts` | `mode` (`live` `role="status"`, `alert`, `static`), `tone` (`info`, `success`, `warning`, `error`), `message`, `children`, `dismissible` (default: on for a `success` or `error` banner whose mode is not `static`), `dismissKey` (what a dismissal hides; default the message, a caller whose identical text recurs passes something new per event, such as the action reply), `onDismiss`, `focusAfterDismiss` (default: the next focusable control in a dialog, else the page's `h1`), `messageId` (the message `span`'s id, for a control's `aria-describedby`) | a `bg-base-200` box with a 4-px start border in the tone's colour (`border-s-4`) and an icon, ending in a Dismiss message button (`type="button"`) when dismissible; replaces scattered `role` lines, ad-hoc `alert`s and the two browser `alert()` calls |
-| `AdminPage` | `apps/frontend/src/lib/admin/components/page/index.ts` | `title` (the `h1`, the document and route title), `ingress` snippet (prose at reading width), `heading` snippet (replaces the `h1`, uncapped, for a title with actions), `primaryActions`, `children` | the frame of every protected Admin page: `MainContent` with the content column as wide as the page and only the title and ingress capped |
-| `FormActions` | `apps/frontend/src/lib/admin/components/formActions/index.ts` | `submitLabel`, `submitType` (`submit` / `button` + `onSubmit`), `form`, `submitId`, `submitDescribedBy` (an element describing Save in every state), `pending`, `submitDisabled` + `submitDisabledReason` or `submitDisabledReasonId` (one or the other; the sentence shows as a tooltip on hover and keyboard focus), `onDisabledPress`, `cancelLabel`, `cancelHref` (a link) or `onCancel` (a button; neither: no Cancel), `status` (a `FormStatus`: `message`, `tone`, `key`, the last new per save so an identical outcome shows again), `statusLive` (`false` for a remounted form, whose page announces from its own always-mounted live region), `messages` snippet (an error summary, a conflict banner), `sticky` (default `true`), test ids | the save row a form or section ends in: messages above, then Cancel left of the primary Save, sticking to the bottom of the viewport while its container is on screen |
+| `FormActions` | `apps/frontend/src/lib/admin/components/formActions/index.ts` | `submitLabel`, `submitType` (`submit` / `button` + `onSubmit`), `form`, `submitId`, `submitDescribedBy`, `dirty` (whether there is something to save: the bar shows only while there is, or while it has something to say), `keepShown` (the bar stays in view with nothing to save, for a form that cannot tell), `pending`, `submitDisabled` + `submitDisabledReason` or `submitDisabledReasonId` (one or the other), `onDisabledPress`, `cancelLabel`, `cancelHref` (a link) or `onCancel` (a button; neither: no Cancel), `errors` + `errorsKey` (folded behind their count), `status` (`message`, `tone`), `statusLive` (`false` for a remounted form, whose page announces from its own live region), `messages` snippet (a conflict; pass `undefined` while there is none, since it keeps the bar shown), `sticky` (default `true`), test ids | the save bar of a form or section, over the page's width at the bottom of the window: what is unsaved, wrong or saved, then Cancel and the primary Save |
 | `EmptyState` | `apps/frontend/src/lib/admin/components/emptyState/index.ts` | `message`, `icon`, `action` snippet | the lists' and panels' empty / no-result paragraphs |
-| `AdminTable` | `apps/frontend/src/lib/admin/components/table/index.ts` | `rows`, `rowId`, `columns` (`AdminColumn`: `id`, `header`, `cell`, `rowHeader`, `sticky`, test ids, `cellClass`), `caption`, `regionLabel`, `selection`, `pagination` (`PaginationProps`), `empty` snippet | the one admin table; renders `Pagination` below itself |
-| `Pagination` | `apps/frontend/src/lib/admin/components/table/index.ts` | `page` (from 1), `pageCount`, `href(page)` (Previous and Next are links), test ids | a labelled `<nav>` of Previous, "Page X of Y", Next; replaces the two hand-rolled pagers |
+| `AdminPage` | `apps/frontend/src/lib/admin/components/page/index.ts` | `title`, `back`, `ingress`, `actions` snippet (the main ones), `secondaryActions` (`PageAction`: icon buttons, with their text when `showLabel`, a “…” menu on a phone), `children` | every protected page: see the width rule below |
+| `ActionMenu` | `apps/frontend/src/lib/admin/components/actionMenu/index.ts` | `label`, `items` (`ActionItem`: `label`, `icon`, `href` or `onSelect`, `disabled` + `disabledReason`, `danger`, `separated`, `testId`), `showLabel` | the “…” menu; closes and returns focus before it runs `onSelect` |
+| `PartTabs` | `apps/frontend/src/lib/admin/components/partTabs/index.ts` | `tabs` (`PartTab`: `id`, `label`, `content`, `mark`), `label`, `testIdPrefix` (`{prefix}-panel-{id}`) | the parts of a long page or form behind tabs, one shown and the others hidden in the document; the part shown is in the address as `?part=` |
+| `IconText` | `apps/frontend/src/lib/admin/components/iconText/index.ts` | `icon`, `text`, `description`, `mode` (`auto`, `icon`, `full`), `tone` | a status in a cell: an icon whose text shows where the table has room |
+| `OptionList` | `apps/frontend/src/lib/admin/components/optionList/index.ts` | `options` (`id`, `label`, `description`), `disabled`, `onChoose`, `itemTestId` | a list in a dialog of which one is chosen by pressing it |
+| `JoinedTexts` | `apps/frontend/src/lib/admin/components/localizedField/index.ts` | `id`, `name`, `locales`, `values`, `shown`, `hasHeaderRow`, `onInput`, `onKeydown`, `onPaste` | one text per language in joined fields, side by side where they fit; what `LocalizedField` and the choices table are made of |
+| `AdminTable` | `apps/frontend/src/lib/admin/components/table/index.ts` | `rows`, `rowId`, `rowName`, `columns` (`AdminColumn`: `id`, `header`, `cell`, `rowHeader`, `sortable`, `sortAs`, `filter`, `numeric`, `hideBelow`, `optional`, test ids, `cellClass`), `caption`, `regionLabel`, `selection`, `sort`, `filters`, `actions` (the row's “…” menu), `groups`, `drag`, `columnsKey` (the user's choice of columns is kept under it), `pagination`, `empty` snippet | the one admin table: sorting and filters in the headers' menus, a menu per row, rows in groups that fold, dragging. The header's checkbox takes the rows in view, so a folded group's rows are left out. Give every column but the name and the most telling one a `hideBelow`, or a phone scrolls sideways |
+| `Pagination` | `apps/frontend/src/lib/admin/components/table/index.ts` | `page` (from 1), `pageCount`, `href(page)` (Previous and Next are links), `navTestId`, `previousTestId`, `nextTestId` | a labelled `<nav>` of Previous, "Page X of Y", Next |
 | `Picker` | `apps/frontend/src/lib/admin/components/picker/index.ts` | `label`, `options` (`{ value, label, description?, disabled? }`; thousands are fine), `type` (`single` / `multiple`), bindable `value`, `name`, `hint`, `error`, `aria-describedby` (joined after them), `required`, `onChange`; `sortedOptions(options, locale)` sorts them by label | `bits-ui` Combobox; a searchable choice of one or several |
 | `ImageField` | `apps/frontend/src/lib/admin/components/imageField/index.ts` | `label`, `name`, `url` (the stored image), `hint`, `error`, `onChange` | the shared `Input` image kind in a posted form, with Remove; a removed stored image posts `<name>.remove` |
 | `ColorField` | `apps/frontend/src/lib/admin/components/colorField/index.ts` | `label`, `name`, `value` (`normal`, `dark`), `error`, `darkError` | two shared `Input` colours, posted as `<name>.normal` and `<name>.dark` |
 | `VisibilityNote` | `apps/frontend/src/lib/admin/components/visibilityNote/index.ts` | `name`, `visibility` (`writer.getVoterVisibility`), `confirmed`, `prospective` | whether voters see an entity and every reason why not |
 | `DateField` | `apps/frontend/src/lib/admin/components/dateField/index.ts` | `label`, bindable `value` (`YYYY-MM-DD` or empty), `name`, `min`, `max`, `hint`, `error`, `required` | `bits-ui` DatePicker, in the interface's locale |
-| `FilterBar` | `apps/frontend/src/lib/admin/components/filterBar/index.ts` | `fields` (`search`, or `select` with options or a function of the values chosen), `kept`, `href(params)`, `testIdPrefix` | the search and filters of a list with the filters in use as removable links; a select above 20 options is a `Picker` |
-| `SelectionBar`, `createRowSelection` | `apps/frontend/src/lib/admin/components/selection/index.ts` | `label`, `count`, `children`; `rows`, `ids`, `table` (the `selection` of the table), `clear` | the actions on the selected rows |
-| `CollectionList` | `apps/frontend/src/lib/admin/components/collectionList/index.ts` | `testIdPrefix`, `filters`, `rows`, `total`, `columns`, `loadError`, `emptyText`, `noResultsText`, `pagination`, `sort`, `selection`, `bulk`, `emptyAction` | the shell of every list page: `FilterBar`, total, sortable headers (`sort`, with `sortKey` of `defineListQuery`), bulk actions, `AdminTable`, and what to say when it is empty, narrowed to nothing, past its last page or unread |
+| `FilterBar` | `apps/frontend/src/lib/admin/components/filterBar/index.ts` | `fields` (`search`, or `select` with options or a function of the values chosen, `multiple`), `kept`, `href(params)`, `count`, `inColumns`, `replacement`, `testIdPrefix` | the count, then the search at the end of the row, and the filters that no column header offers behind one button with a badge of how many are in use |
+| `SelectionBar`, `createRowSelection` | `apps/frontend/src/lib/admin/components/selection/index.ts` | `label`, `count` (the sentence), `onClear` (the button that clears; none without it), `testId` (also `-count`, `-clear`), `children`; `rows`, `ids`, `table` (the `selection` of the table), `clear` | the actions on the selected rows |
+| `CollectionList` | `apps/frontend/src/lib/admin/components/collectionList/index.ts` | `testIdPrefix`, `filters`, `rows`, `total`, `columns`, `actions`, `groups`, `drag`, `loadError`, `emptyText`, `noResultsText`, `pagination`, `sort`, `selection`, `bulk`, `emptyAction` | the shell of every list page: `FilterBar`, the total, `AdminTable` (`sort` comes from `sortKey` of `defineListQuery`), the bulk actions in place of the filter bar while rows are selected, and what to say when it is empty, narrowed to nothing, past its last page or unread |
 | `EditorForm` | `apps/frontend/src/lib/admin/components/editorForm/index.ts` | `testIdPrefix`, `submitLabel`, `cancelHref`, `version`, `conflict`, `editsOnly` (the form posts only what was edited, and the conflict message says so), `edits` (what the editor holds outside its fields; a change of it counts as unsaved), `errors`, `refusal`, `reply`, `status`, `check`, `children` | the shell of every editor: `expectedVersion`, unsaved-changes guard, conflict and Reload, error summary, refusal, `FormActions`; `leave(href)` goes on without asking, as after a delete |
+| `Toggle` | `apps/frontend/src/lib/admin/components/toggle/index.ts` | `label`, `info`, bindable `checked`, `confirmOff` (`{ title, body, action }`, asked before it is turned off), `name`, `disabled`, `onShadedBg`, `onChange` | a yes-or-no setting as a switch: the shared boolean `Input` with a `ConfirmDialog` |
+| `LanguagesField` | `apps/frontend/src/lib/admin/components/languagesField/index.ts` | `label`, `info`, `pool` (`{ code, name }`), bindable `locales` and `defaultLocale`, `error`, `id`, `testId` | a project's languages, added from a searchable list, with a Default radio on each when there are several |
+| `Waiting` | `apps/frontend/src/lib/admin/components/table/index.ts` | `waiting`, `children` | an area that waits for its data, such as a table: its content stays, faded, and the sign comes only after a moment |
+| `FoldSection` | `apps/frontend/src/lib/admin/components/foldSection/index.ts` | `title`, `summary` (while folded), `open`, `onToggle`, `headingId` (the button's id), `lead` and `marks` snippets (phrasing content), `children` (rendered only while open), `testId` | a bordered section around the shared `Expander` (`headingLevel={2}`, `expanded` bound to the caller's state), whose heading is the button that folds it |
 
 `apps/frontend/src/lib/admin/components/jobs` (`FeatureJobs`, `JobDetails`, `WithPolling`) and
 `apps/frontend/src/lib/admin/components/languageFeatures` (`LanguageSelector`) live in the same directory but are feature components built on the kit, not part of it.
@@ -54,15 +63,16 @@ beside it with every prop, and a `.svelte.test.ts`. <!-- skill-link-allow: .type
 
 | Component | Purpose |
 |---|---|
-| `QuestionCategorySection` | one category of the question list: header band (name, type, count, status, what it lacks before publishing) and its questions' table; takes a `reorder` object in reorder mode |
-| `QuestionStatus` | a question's status cell: whether voters see it, and what a draft lacks (`reasons`), under an `id` the publish action names as its disabled reason |
-| `ReorderControls` | Move up / Move down buttons and the drag handle of one category or question (`kind`, `index`, `count`, `zone`, `onmove`, optional `handle` attachment) |
+| `QuestionBulkActions` | the bar for the selected questions: publish, unpublish, move, delete |
+| `MoveQuestionsDialog` | where to move one or several questions: a stored category but the one they are all in, or a new one |
+| `DeleteQuestionsDialog` | the delete of one or several questions |
 | `QuestionForm` | the question editor's form (`mode: 'new' \| 'edit'`, `question`, `categories`, `counts`, `elections`, `constituencies`, `form`: the last reply of the save) |
-| `ChoiceEditor` | a choice question's choice list, a label per locale and, for an ordinal scale, a value; owns the list after mount, `onstructurechange` after add, remove or move |
+| `ChoiceEditor` | a choice question's choices as a table, a label per language and, on an ordinal scale, a value; numbers the values itself unless they are set by hand, warns of uneven ones, takes ready-made or another question's choices and pasted lists, and locks a scale that other questions share until the admin says which questions the change is for |
+| `SharedChoicesDialog`, `OtherChoicesDialog` | that question, and the choices of the project's other scales |
 | `TypeSettings` | the `custom_data` settings of the chosen type, one control per key |
 | `SemanticChanges` | the list of changes that alter what stored answers mean, and of reworded texts, shown in the save confirmation |
 | `CategoryForm` | the category editor's form (`mode`, `category`, `answerTotal`, `elections`, `constituencies`, `form`) |
-| `ScopeFields` | the scope groups both forms share: elections (hidden inputs while there is one), constituencies and who answers, an `unknownScope` error on the first group shown; bindable selections, `id` base as below |
+| `ScopeFields` | the scope filters both forms share, each a `Picker`: elections (hidden inputs while there is one), constituencies and who answers, an `unknownScope` error on the first filter shown; bindable selections, `id` base as below |
 | `DeleteQuestionBody` | the delete dialog's body: the answer counts the delete removes and Unpublish instead |
 
 `apps/frontend/src/lib/admin/collections/import/components/` (barrel `index.ts`) holds the import and export of any
@@ -98,8 +108,9 @@ write page code only for what is particular to it.
    `RowDetails` is a component for what a row shows besides its changes; `QuestionImportRowDetails` is the example.
    A transfer whose rows need more than their tables gives `TRANSFERS` a `StoredReader`; see `QUESTION_TRANSFER`
    with `questionReader`, `ENTITY_TRANSFER` with `entityReader`, and `PROJECT_TRANSFER` with `projectReader`, which joins the rules of the other transfers.
-   `CollectionTransferActions` is the Import and Export buttons for a page that is not a `CollectionPage`.
-   It sends `adminRows_exported` and `adminRows_imported` with the `fileSlug` as `transfer`, and the pages of step 4 send
+   A page that is not a `CollectionPage` mounts `CollectionTransferDialogs` and has Export and Import among its secondary actions with
+   `transferTools`, or mounts `CollectionTransferActions`, the same dialogs with two buttons of their own.
+   The dialogs send `adminRows_exported` and `adminRows_imported` with the `fileSlug` as `transfer`, and the pages of step 4 send
    `adminRow_saved` with the collection's name, so page code sends neither. A new transfer or collection is first added to
    those events' enums in `lib/analytics/events.schema.ts`; without it the code does not typecheck.
    `apps/docs/static/agents/openvaa-project.instructions.md` restates the project import's rules for AI agents, and no test
@@ -140,11 +151,19 @@ A new setting needs a field there (the test names any that lacks one), its words
 A settings or text form posts only what the admin edited (`editedValues`, per language for a text), so a save over a newer version leaves
 what somebody else changed alone. Never post a whole group.
 
-### Project setup
+### Project setup and getting started
 
-`lib/admin/setup/projectSetup.ts` holds the setup wizard's rules for the browser and the server: the steps, what is offered, `setupErrors`, and the settings and project-file document the answers make.
-`lib/server/admin/projectSetup.ts` reads and writes. A new question needs a member of `SetupAnswersSchema`, its errors, its place in a step component and its way back in `initialAnswers`.
-Rows made by the wizard are known by their external ids alone (`isSetupOnly`): never change those ids.
+`lib/admin/setup/projectSetup.ts` holds the setup's rules for the browser and the server: the three steps (`SETUP_STEPS`), `setupErrors`, the project-file document the answers make (`setupDocument`, partial while the arrangement is unanswered), `savedSteps`, and `stepAnswers` / `adoptStep` / `isStepChanged` for saving one step at a time.
+`lib/admin/setup/gettingStarted.ts` holds the list's steps and which are done (`gettingStartedSteps`), and `HAND_MARKED_STEPS`, the ones marked by hand (`projects.getting_started_done`).
+`lib/server/admin/projectSetup.ts` reads and writes (`loadGettingStarted`, `setupPending`, `saveSetupStep`, `markGettingStartedStep`). A new question needs a member of `SetupAnswersSchema`, its errors, its place in a step component and its way back in `initialAnswers`.
+The page is `GettingStarted.svelte` (cards are the kit's `FoldSection`, one `SetupStepForm` per setup step). That the languages were chosen is the mark `languages`, because a project that offers every language stores no list.
+Who answers the questions is a step of its own, outside `SETUP_STEPS` and `setupPending`: its rules are `lib/admin/setup/registration.ts`, its form `RegistrationStep.svelte`, its write `saveRegistrationStep`, and the mark `registration` says it is saved (`SAVE_MARKED_STEPS`). Choosing somebody never opens a closed Contestant App.
+Rows made by the setup are known by their external ids alone (`isSetupOnly`): never change those ids.
+
+### Your settings and the project chooser
+
+`lib/dynamic-components/userSettings/UserSettings.svelte` is the user's own settings for both apps: the address, the mail language, the password (with the second factor asked first when the page's data says so) and the deletion of the account. An app passes its texts, the writing functions of its context and, through the `sections` snippet, what only it has. The Admin App's page, `/your-settings`, adds `lib/admin/account/components/SecondFactorSettings.svelte` there; the Contestant App's adds its pending-address panel through `emailExtra`. A change to signing in is made in the shared component, never in one app's page.
+`lib/admin/account/components/ProjectChooser.svelte` is the menu's chooser for a caller with more than one project, drawn from `page.data.projectChoices` unless a downstream registers its own `ProjectSelection`. Its links reload the document, because the target project's locales may differ.
 
 ### Texts
 
@@ -173,7 +192,7 @@ Conventions:
   in `scopeFields.ts`, which the forms call too.
 - **Unsaved work is held through `holdUnsavedNavigation`** (`#lib/components/preventNavigation`), which
   `LeaveDialog` (`apps/frontend/src/lib/admin/components/dialog/index.ts`) calls at init and joins to the
-  Leave without saving dialog. The question editor, the category form, the list's reorder mode and the
+  Leave without saving dialog. The question editor, the category form and the
   Branding page each render one, with `isActive`, `keep` (focuses the unsaved work), an optional
   `onDiscard` for Log out, and the dialog's texts; its exported `follow` leaves without asking. It
   registers the guard Log out reads, so no page writes its own `beforeNavigate` or `beforeunload`. A page
@@ -195,9 +214,8 @@ Conventions:
   `yarn lint:check`. In `routes/admin/**`, `lib/admin/**` and `AdminNav.svelte` it refuses `btn` classes,
   raw `<button>`, `<select>`, `<textarea>`, non-hidden `<input>`, `<dialog>`, `<Modal>`-family instances,
   `alert(` calls and non-semantic
-  colours (`non-semantic-colour`: Tailwind palette colours, arbitrary colours, hex literals). The nine
-  kit directories (`formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`,
-  `emptyState`, `table`, `picker`, `dateField`) are its only exemption; the `page`, `formActions`, `jobs` and `languageFeatures` directories are checked like pages.
+  colours (`non-semantic-colour`: Tailwind palette colours, arbitrary colours, hex literals). The
+  directories named in its `KIT_DIRS` are its only exemption; the other kit directories are checked like pages.
   A hidden input (the login page's `redirectTo`) passes.
 - **Semantic colours only** (`primary`, `error`, `base-*`, …), so v2.20's runtime branding applies.
 - **T-shirt spacing** (`xs`, `sm`, `md`, `lg`, `xl`, `touch`). Numeric steps exist but are pixel-named in
@@ -205,8 +223,9 @@ Conventions:
 - **`vaa-control-edge`** on every text-like control: the theme sets `--border: 0px` and the
   `*-bordered` classes are not DaisyUI 5 classes, so without it a control draws no edge.
 - **One `main` button per page** (the page's focal action); everything else is the default or a lesser variant.
-- **Every protected Admin page renders `AdminPage`.** The content column is full width; prose (the
-  title and the `ingress`) keeps a reading width. The Admin shell (`apps/frontend/src/routes/admin/+layout.svelte`) fills
+- **Every protected Admin page renders `AdminPage`.** The content column is full width. Each block in it keeps the
+  reading width unless it is or contains an element with the class `page-wide` (`.page-columns` in `app.css`), which
+  `AdminTable`, `FilterBar`, `FormActions` and `ChoiceEditor` carry themselves; a page adds it to a block of its own that needs the room. The Admin shell (`apps/frontend/src/routes/admin/+layout.svelte`) fills
   the window. The entry pages (login, forgot-password, password-reset, email-sent) are not on it.
 - **One list of the Admin features.** The navigation menu (`AdminNav.svelte`) and the landing page
   render `ADMIN_FEATURE_PAGES` from `apps/frontend/src/lib/admin/features.ts` (route, title key, icon,
@@ -216,8 +235,9 @@ Conventions:
   could not be read nothing is left out: the database decides the access.
 - **A form or section whose save may be off-screen ends in `FormActions`,** as its last child, with no
   `overflow` ancestor between it and the viewport, or the sticky row cannot stick.
-- **Where messages go.** A form's save outcome, its error summary and its refusals sit in the
-  `FormActions` message area above Save; the message of a row or page action stays at the top of the
+- **Where messages go.** A form's save outcome sits beside Save in the `FormActions` bar, and so does its
+  error summary, which folds several errors behind their count; its `messages`, such as a refusal or a
+  conflict, are above that row. The message of a row or page action stays at the top of the
   page. A page of several forms, such as Branding, shows each result at the form it concerns: it passes
   every `FormActions` `statusLive={false}` with its own `status` and announces from one always-mounted live region.
   Success and error messages are dismissible (the `StatusBanner` default); static reasons, such as
@@ -232,12 +252,13 @@ Conventions:
 - **`AdminDialog` restores focus** to the element that opened it; **a `destructive` `ConfirmDialog` opens on Cancel**.
 - **The `admin-a11y-scan` E2E project** scans the eleven protected pages (home, contestant list, a
   contestant's page, Pending tasks, Support, question list, a question's editor, jobs, question info, argument
-  condensation, branding) light and dark, 22 scans, then opens the same eleven in each non-English locale and checks
-  them with `expectNoEnglishLeak` from `tests/tests/utils/englishLeakScan.ts`, one test per locale (two
-  with the upstream settings), 24 tests in all;
-  `scripts/assert-a11y-scan-wiring.mjs` refuses a config that drops it. A new Admin page joins it with
-  one `declareLightAndDarkScans` entry and one `LOCALE_PAGES` entry in
-  `tests/tests/specs/admin/admin-a11y-scan.spec.ts`.
+  condensation, branding) and five parts behind tabs (a question's scope, settings and scale choices, a category's
+  scope, a contestant's history) light and dark, 32 scans. The pages of `COLLECTION_PAGES` are scanned by section, two
+  tests for each of the four. Then every page is opened in each non-English locale and checked with
+  `expectNoEnglishLeak` from `tests/tests/utils/englishLeakScan.ts`, one test per section and locale (ten with the
+  upstream settings), 50 tests in all. `scripts/assert-a11y-scan-wiring.mjs` refuses a config that drops it. A new
+  Admin page joins `COLLECTION_PAGES` in `tests/tests/specs/admin/admin-a11y-scan.spec.ts`; a part behind a tab needs a
+  `declareLightAndDarkScans` entry of its own, because axe does not judge what is hidden.
 
 Kept as they are, because the voter and Contestant Apps use them: `Button`, `Modal`,
 `ButtonWithConfirmation`, `ErrorMessage`, `Loading`, `Tabs`, `Select`, `Input`, `Alert`,

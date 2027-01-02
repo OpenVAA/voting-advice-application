@@ -4,7 +4,7 @@
 #
 # The relay at `/api/usage` refuses a request that is not same-origin, one whose body is over 32768 bytes and one whose envelope carries a key it does not admit, and it drops, silently and with 204, an event that carries an attribute it does not admit. This script sends one request per case and compares the status with the one expected. The refusals can be seen only while a provider is active: with provider `none` the relay answers 204 before it reads anything.
 #
-# What it does. Nine POSTs to `<base>/api/usage`, one `curl` each with a 10-second limit, all with `Content-Type: application/json` and, except in the two origin cases, `Sec-Fetch-Site: same-origin`. Every body is a valid batch envelope (route `/(voters)`, locale `en`) holding one `answer` event whose question id is the probe id with a one-letter suffix naming the case, unless the case is about the body itself:
+# What it does. Nine POSTs to `<base>/api/usage`, one `curl` each with a 10-second limit, all with `Content-Type: application/json` and, except in the two origin cases, `Sec-Fetch-Site: same-origin`. Every body is a valid batch envelope (route `/(voters)`, locale `en`, usage `public`) holding one `answer` event whose question id is the probe id with a one-letter suffix naming the case, unless the case is about the body itself:
 #   cross_site:            Sec-Fetch-Site: cross-site                                       expected 403
 #   foreign_origin:        no Sec-Fetch-Site, Origin: https://evil.example                   expected 403
 #   declared_33k:          a 33792-byte body with its Content-Length                         expected 413
@@ -80,7 +80,7 @@ answer_event() {
 
 # A batch envelope holding the given event, with an optional extra envelope member.
 envelope() {
-  printf '{"routeId":"/(voters)","locale":"en","events":[%s]%s}' "$1" "${2:-}"
+  printf '{"routeId":"/(voters)","locale":"en","usage":"public","events":[%s]%s}' "$1" "${2:-}"
 }
 
 # Writes the body files of every case into $L.
@@ -141,13 +141,13 @@ run_cases() {
 # Self-test. Loopback servers only.
 # ---------------------------------------------------------------------------------------------------
 
-# A server on a free loopback port. Mode rules applies the relay's rules in its order: Sec-Fetch-Site other than same-origin 403; no Sec-Fetch-Site and an Origin other than its own 403; a declared or a received body over 32768 bytes 413; a body that is not a JSON object with routeId, locale and events and no other key 400; otherwise 204. Mode always-204 answers 204 to every request. A refusal carries a body the script must not record.
+# A server on a free loopback port. Mode rules applies the relay's rules in its order: Sec-Fetch-Site other than same-origin 403; no Sec-Fetch-Site and an Origin other than its own 403; a declared or a received body over 32768 bytes 413; a body that is not a JSON object with routeId, locale, usage and events and no other key 400; otherwise 204. Mode always-204 answers 204 to every request. A refusal carries a body the script must not record.
 ST_SERVER_JS='
 const http = require("node:http");
 const fs = require("node:fs");
 const [mode, portFile] = process.argv.slice(1);
 const CAP = 32768;
-const ENVELOPE_KEYS = ["routeId", "locale", "events"];
+const ENVELOPE_KEYS = ["routeId", "locale", "usage", "events"];
 function judge(request, body, own) {
   const site = request.headers["sec-fetch-site"];
   if (site !== undefined ? site !== "same-origin" : request.headers.origin !== own) return 403;

@@ -144,6 +144,7 @@ Use this checklist when reviewing or making changes to `packages/data/`:
 - Question variants: `packages/data/src/objects/questions/variants/`
 - Nomination variants: `packages/data/src/objects/nominations/variants/`
 - The nomination-shape matrix: `packages/data/src/objects/election/nominationShape.ts` (`NOMINATION_SHAPE`, `isNominableInShape`, `allowedParentTypes`), read from an election as `Election.nominationShape`; see object-model.md § _The nomination shape of an election_
+- The rule that one constituency group implies another: `isGroupImpliedBy` in `packages/data/src/objects/constituency/constituencyGroup.ts`, from ids alone. `ConstituencyGroup.impliedBy` asks it strictly; the Admin App's constituency list, which reads stored rows and no `DataRoot`, asks it with `allowEmpty`, so a larger constituency with no smaller one yet still nests
 - Question factory: `packages/data/src/objects/questions/variants/variants.ts`
 - Answer formatters + `DEFAULT_LOCALE`: `packages/data/src/utils/formatAnswer.ts`
 - Test utilities: `packages/data/src/testUtils/`

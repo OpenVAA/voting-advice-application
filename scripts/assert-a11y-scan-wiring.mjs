@@ -117,6 +117,10 @@ const GATED_FILES = [
     ...fromSpec('themedAxeScans', 'declareLightAndDarkScans')
   },
   {
+    file: 'tests/tests/specs/admin/admin-questions.spec.ts',
+    ...fromSpec('themedAxeScans', 'declareLightAndDarkScans')
+  },
+  {
     file: 'tests/tests/specs/admin/admin-a11y-scan.spec.ts',
     ...fromSpec('themedAxeScans', 'declareLightAndDarkScans')
   },
