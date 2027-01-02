@@ -80,21 +80,20 @@ export type VoterContext = AppContext & {
    */
   selectedElections: Array<Election>;
   /**
-   * The currently-SELECTED election (singular) whose results are being rendered, derived from the `page.params.electionTab` route segment.
-   * When the route param is absent and exactly one of `electionsWithNominations` exists, it is that election. It is `undefined` when none or several selected elections have nominations, or when the param names an election not in `selectedElections`.
+   * The election whose results are shown, as the view controller places the results (`flow.resultsPlace`): the one the address names, or without one the only selected election with nominations. It is `undefined` when none or several selected elections have nominations, or when the address names an election not in `selectedElections`.
    *
-   * SEMANTIC DISSOCIATION (NAME-DISJOINT): `selectedElections` (existing field above) returns the AVAILABLE array (zero-or-more) sourced from the SEARCH-side `?electionId=…` / `electionId[N]=…` surface; `currentResultsElection` (this field) returns the SELECTED singular sourced from the ROUTE-side `page.params.electionTab` surface. The two keys (`electionId` vs `electionTab`) are literally different identifiers throughout the codebase — they never alias.
+   * It is distinct from `selectedElections`, the elections available to the voter.
    *
-   * Read via `ctx.currentResultsElection` per the CLAUDE.md Context Destructuring Rule (Svelte 5) — this is a reactive accessor and MUST NOT be destructured out of the context object (the getter would be invoked ONCE at component-init time and the captured value would not react to subsequent URL changes).
+   * Read via `ctx.currentResultsElection` per the CLAUDE.md Context Destructuring Rule (Svelte 5): a reactive accessor that must not be destructured.
    */
   currentResultsElection: Election | undefined;
   /**
-   * The singular `EntityType` implied for the currently active results election. URL-first: when `page.params.entityTab` names a plural (`candidates` / `organizations` / `alliances`) that is available for `currentResultsElection`, the mapped singular wins; otherwise this default-picks the first available entity type of the election. It reads the election's entity types only and computes no matches.
-   * Returns `undefined` when there is no active election OR the election has no entity types.
+   * The `EntityType` of the list shown for `currentResultsElection`, as the view controller places the results: the type the address names when the election has it, otherwise the election's first type. It computes no matches.
+   * Returns `undefined` when there is no active election or the election has no entity types.
    *
-   * This exists to break a route-shape redirect loop: force-filling `/candidates` into the results URL whenever `entityTab` was absent (`+layout.ts` GUARD 2 / GUARD 4 + the leaf coupling-guard + `buildListRoute`) makes those force-fills bounce navigation when consumers re-emit same-shape URLs without the segment. Keeping the implied-tab semantics on voterContext means the URL can carry `entityTab` ONLY when the user has explicitly selected one, and consumers (filterContext, layout.svelte's `activeEntityType`) read the implied value uniformly.
+   * The address carries the list only when the voter has chosen one, so consumers such as `filterContext` read the implied value here.
    *
-   * Read via `ctx.currentResultsEntityType` per the CLAUDE.md Context Destructuring Rule (Svelte 5) — reactive accessor; MUST NOT be destructured.
+   * Read via `ctx.currentResultsEntityType` per the CLAUDE.md Context Destructuring Rule (Svelte 5): a reactive accessor that must not be destructured.
    */
   currentResultsEntityType: EntityType | undefined;
   /**

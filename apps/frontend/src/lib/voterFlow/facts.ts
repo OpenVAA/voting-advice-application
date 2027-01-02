@@ -1,3 +1,4 @@
+import type { EntityType } from '@openvaa/data';
 import type { SelectionView } from './views';
 
 /** A question the voter may answer. */
@@ -5,6 +6,20 @@ export type QuestionFact = {
   readonly id: string;
   readonly categoryId: string;
   readonly answered: boolean;
+};
+
+/** What the results have to show. */
+export type ResultsFact = {
+  /** The elections the voter chose. None where the only election is implied. */
+  readonly chosen: ReadonlyArray<string>;
+  /** The elections of the selection, once its data is read. */
+  readonly elections: ReadonlyArray<{
+    readonly id: string;
+    /** Whether anyone is nominated in it. */
+    readonly listed: boolean;
+    /** The types of entity it has a list of, in the order shown. */
+    readonly tabs: ReadonlyArray<EntityType>;
+  }>;
 };
 
 /** Whether a step of the selection is still the voter's to take, was taken, or needs no choice. */
@@ -71,6 +86,8 @@ export type VoterFacts = {
     /** How many categories the voter has chosen. */
     readonly chosenCategories: number;
   };
+  /** What the results have to show. */
+  readonly results?: ResultsFact;
   /** Whether the voter's answers are enough for matches in every chosen election. */
   readonly resultsAvailable?: boolean;
   /** How many candidates and parties the voter has saved. */

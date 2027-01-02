@@ -10,9 +10,10 @@ import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { drawerHost } from '#lib/components/modal/drawerHost/index.ts';
-import { currentResultsElectionOf } from '#lib/contexts/voter/nominationAndQuestionState.svelte.ts';
 import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
+import { withFlow } from '#lib/voterFlow/voterFlow.testUtils.svelte.ts';
 import type { ResolvedPageHero } from '#lib/contexts/app/appCustomization.type.ts';
+import type { VoterFlow } from '#lib/voterFlow/voterFlow.svelte.ts';
 
 const VIDEO = {
   title: { en: 'Results' },
@@ -31,7 +32,7 @@ const ELECTION_2_WITH_INFO: FakeElection = { id: 'e2', name: 'Election 2', info:
 const revertTopBar = vi.fn();
 const pushTopBar = vi.fn((_overlay: unknown) => revertTopBar);
 
-const box = {
+const box = $state({
   bookmarks: true,
   comparison: true,
   editInResults: true,
@@ -42,13 +43,16 @@ const box = {
   allElections: [ELECTION] as Array<FakeElection>,
   selectedElections: [ELECTION] as Array<FakeElection>,
   electionsWithNominations: [ELECTION] as Array<FakeElection>
-};
+});
 
 const answers = $state<{ current: Record<string, unknown> }>({ current: {} });
 
 const videoLoad = vi.fn(async () => true);
 
-const context = {
+/** The flow of the fake context, set once the context is built. */
+const placed: { flow?: VoterFlow } = {};
+
+const context = withFlow({
   t: (key: string, params?: Record<string, unknown>) => {
     const text = box.texts[key] ?? key;
     return params ? text.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? '')) : text;
@@ -86,11 +90,8 @@ const context = {
     return box.electionsWithNominations;
   },
   get currentResultsElection() {
-    return currentResultsElectionOf({
-      tab: box.electionTab,
-      selectedElections: box.selectedElections as never,
-      electionsWithNominations: box.electionsWithNominations as never
-    });
+    const electionId = placed.flow?.resultsPlace.electionId;
+    return box.selectedElections.find((e) => e.id === electionId);
   },
   get nominationCounts() {
     return Object.fromEntries(box.electionsWithNominations.map((e) => [e.id, { candidate: 3 }]));
@@ -108,7 +109,8 @@ const context = {
       return { pages: box.hero ? { results: { hero: box.hero } } : undefined };
     }
   }
-};
+});
+placed.flow = context.flow;
 
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
@@ -125,6 +127,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 }));
 vi.mock('$app/state', () => ({
   page: {
+    route: { id: '/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]' },
     params: {
       get electionTab() {
         return box.electionTab;

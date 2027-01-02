@@ -24,8 +24,6 @@ const GOTO = /(?<![\w$.])goto\s*\(/;
 
 /** The loads that answer with a redirect they decide themselves. */
 const LOADS_THAT_REDIRECT = [
-  'routes/(voters)/(located)/results/[[electionTab]]/+layout.ts',
-  'routes/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]/+page.ts',
   'routes/(voters)/+layout.ts',
   'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/constituencies/+page.ts',
   'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/details/+page.ts',
@@ -37,9 +35,6 @@ const LOADS_THAT_REDIRECT = [
 const PAGES_THAT_MOVE = [
   'lib/voterFlow/screens/ConstituenciesScreen.svelte',
   'lib/voterFlow/screens/ElectionsScreen.svelte',
-  'lib/voterFlow/screens/results/ResultsFrame.svelte',
-  'lib/voterFlow/screens/results/ResultsList.svelte',
-  'lib/voterFlow/screens/results/ResultsListsFrame.svelte',
   'routes/contestant/login/+page.svelte'
 ];
 

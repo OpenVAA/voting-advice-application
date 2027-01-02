@@ -8,10 +8,10 @@ Owns the matching results list and opens the entity drawer through `openEntityDr
 
 All four route params are optional, so this ONE page node serves every shape `/results` emits:
 
-  1. `/results?electionId=X`                                            — picker; the election-tab frame renders the prompt instead of these children
-  2. `/results/[electionTab]?electionId=X`                              — list, active tab IMPLIED from the voter context
-  3. `/results/[electionTab]/[entityTab]?electionId=X`                  — list, explicit plural tab
-  4. `/results/[electionTab]/[entityTab]/[entity]/[id]?electionId=X`    — list + drawer (matching types)
+  1. `/results`                                                         — picker; the election-tab frame renders the prompt instead of these children
+  2. `/results/[electionTab]`                                           — list, active tab IMPLIED from the voter context
+  3. `/results/[electionTab]/[entityTab]`                               — list, explicit plural tab
+  4. `/results/[electionTab]/[entityTab]/[entity]/[id]`                 — list + drawer (matching types)
 
 Because every one of those resolves to the same page node, SvelteKit reuses the SAME component instance across them, and a navigation between two shapes updates this component rather than remounting it. That single-instance guarantee is the whole mechanism: **a second page node anywhere above this file would break it**, which is why the entity-tab frame deliberately has no `+page.svelte` beside it. With a page file at each level, the implied shape and the explicit shape are served by different component instances in different route files, and the first switch away from the implied tab remounts the list (see spike 033).
 
@@ -23,9 +23,7 @@ Route params:
 - `entity`        (optional, matcher-gated by etSg) — `candidate` | `organization` | `alliance`
 - `id`            (optional)                        — entity id for the drawer
 
-Name-disjoint dissociation: `electionTab` (route key, SELECTED singular) and `electionId` (search key, AVAILABLE array; PERSISTENT_SEARCH_PARAMS member at `#lib/routes/params.ts`) are literally different identifiers throughout the codebase. `constituencyId` continues to travel as a persistent search param.
-
-The route's `+page.ts` guards the two impossible shapes: a matcher fallthrough (404) and `entity`-without-`id` / `id`-without-`entity` (307 back to the list). Both are pinned by `page.guards.test.ts`.
+The view controller reads these into the place within the results (`flow.resultsPlace`), which this screen reads instead of the params. It also answers the two impossible shapes: a last segment that is no list and no type (404), and half-named details, a type without an id or an id without a type (back to the list).
 -->
 
 <script lang="ts">
@@ -39,12 +37,10 @@ The route's `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
   import { EntityListWithControls } from '#lib/dynamic-components/entityList/index.ts';
   import { LinkedEntityNotice } from '#lib/dynamic-components/linkedEntity/index.ts';
-  import { buildListRoute, narrowEntityPlural, pluralForEntityType } from '#lib/routes/index.ts';
   import { getDrawerEntity } from '#lib/utils/entityDetails.ts';
   import { compareMaybeWrappedEntities } from '#lib/utils/sorting.ts';
-  import { goto, invalidateAll } from '$app/navigation';
+  import { invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
-  import type { EntityType } from '@openvaa/data';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -60,20 +56,19 @@ The route's `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   const constituencies = $derived(voterCtx.selectedConstituencies);
 
   ////////////////////////////////////////////////////////////////////
-  // URL-derived state
+  // The place within the results
   ////////////////////////////////////////////////////////////////////
-  //
-  // Re-derived from the route params here rather than prop-drilled down from the two frames above, for the reason given in the entity-tab frame: each level reading the URL directly is what keeps "the URL is the single source of truth" true across three files instead of one.
 
-  // Without the route segment, `voterCtx.currentResultsElection` is the only selected election with nominations. The segment comes first, so that a segment naming no selected election still opens the drawer.
-  const activeElectionId = $derived<string | undefined>(page.params.electionTab ?? voterCtx.currentResultsElection?.id);
+  // An election the address names stays the active one also when it is not among the voter's, so that the details of a shared link still open.
+  const activeElectionId = $derived<string | undefined>(voterCtx.flow.resultsPlace.electionId);
 
   const activeElection = $derived(voterCtx.currentResultsElection);
 
-  const _urlPlural = $derived(narrowEntityPlural(page.params.entityTab));
-
-  // Plural → singular mapping uses American spelling. The implied entity type lives on voterContext via `currentResultsEntityType`: URL-first with default-pick fallback to the first available tab for the active election. Reading through `voterCtx.X` per the CLAUDE.md Context Destructuring Rule preserves reactivity (must not destructure).
   const activeEntityType = $derived(voterCtx.currentResultsEntityType);
+
+  /** The candidate or party whose details the address asks for. */
+  const openType = $derived(voterCtx.flow.resultsPlace.entity?.type);
+  const openId = $derived(voterCtx.flow.resultsPlace.entity?.id);
 
   // `compareMaybeWrappedEntities` re-sorts what the matcher already ordered, and the primary key is the same one: it compares match score DESC, which is exactly `MatchingAlgorithm`'s ascending distance. What it adds is a TIE-BREAK — election symbol asc, then name asc in the app locale, then id — for entities the matcher scores identically.
   //
@@ -87,15 +82,15 @@ The route's `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   );
 
   ////////////////////////////////////////////////////////////////////
-  // Drawer visibility — drawer renders iff both singular+id present
+  // Drawer visibility: the details are open while the place names a candidate or party
   ////////////////////////////////////////////////////////////////////
 
-  const drawerVisible = $derived<boolean>(!!(page.params.entity && page.params.id));
+  const drawerVisible = $derived<boolean>(!!openType && !!openId);
 
   const drawerEntity = $derived.by<MaybeWrappedEntityVariant | undefined>(() => {
-    if (!drawerVisible) return undefined;
-    const entityType = page.params.entity as EntityType;
-    const entityId = page.params.id!;
+    if (!openType || !openId) return undefined;
+    const entityType = openType;
+    const entityId = openId;
     const nominationId = page.url.searchParams.get('nominationId') ?? undefined;
     try {
       return getDrawerEntity({
@@ -118,7 +113,7 @@ The route's `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   openEntityDrawer(() => (drawerVisible ? drawerEntity : undefined), handleDrawerClose);
 
   /** The entity in a column beside the list. */
-  const besideId = $derived(drawerVisible && drawerEntity && drawerHost.hasRoom ? page.params.id : undefined);
+  const besideId = $derived(drawerVisible && drawerEntity && drawerHost.hasRoom ? openId : undefined);
 
   ////////////////////////////////////////////////////////////////////
   // Track events
@@ -126,16 +121,14 @@ The route's `+page.ts` guards the two impossible shapes: a matcher fallthrough (
 
   /** What the open drawer shows, whatever its score is. */
   const viewedKey = $derived(
-    drawerVisible && drawerEntity
-      ? [page.params.entity, page.params.id, page.url.searchParams.get('nominationId')].join('/')
-      : undefined
+    drawerVisible && drawerEntity ? [openType, openId, page.url.searchParams.get('nominationId')].join('/') : undefined
   );
 
   // Fires once for each opening, and not when an answer edited in the drawer changes the score.
   $effect(() => {
     if (!viewedKey) return;
     untrack(() => {
-      const entityType = page.params.entity as EntityType;
+      const entityType = openType!;
       if (isMatch(drawerEntity)) {
         track('results_ranked_entity', { entityType, score: drawerEntity.score });
       } else {
@@ -148,13 +141,14 @@ The route's `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   // Handlers
   ////////////////////////////////////////////////////////////////////
 
+  /** The list without open details. The list is written into the address with its election. */
   const listRoute = $derived(
-    buildListRoute(activeElectionId, _urlPlural ?? pluralForEntityType(activeEntityType), page)
+    voterCtx.flow.href(voterCtx.flow.resultsIntent({ tab: activeEntityType, entity: undefined }))
   );
 
   function handleDrawerClose(): void {
     // `reset: false` mirrors the entity-card open path (EntityCard's `cardAction` snippet sets `data-sveltekit-reset="false"` on its anchor branch). Without it, SvelteKit's default scroll-on-navigation snaps the list back to the top, which reads as "the page scrolls when the drawer closes".
-    goto(listRoute, { reset: false });
+    voterCtx.flow.goInResults({ tab: activeEntityType, entity: undefined }, { reset: false });
   }
 </script>
 
@@ -199,10 +193,10 @@ The route's `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   {/if}
 {/if}
 
-{#if drawerVisible && !drawerEntity && page.params.entity && page.params.id}
+{#if !drawerEntity && openType && openId}
   <!-- The loads read the taken selection again, and the details then open by themselves. -->
   <LinkedEntityNotice
-    entity={{ type: page.params.entity as EntityType, id: page.params.id }}
+    entity={{ type: openType, id: openId }}
     at="results"
     onChosen={invalidateAll}
     onLeave={handleDrawerClose} />

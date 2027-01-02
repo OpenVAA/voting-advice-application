@@ -33,7 +33,6 @@ import { electionDatesOf } from './electionDatesOf';
 import { filterState } from './filters/filterState.svelte';
 import { matchState } from './matchState.svelte';
 import {
-  currentResultsElectionOf,
   nominationAndQuestionState,
   nominationCountsOf,
   reportUnknownPreviewElection,
@@ -41,7 +40,6 @@ import {
 } from './nominationAndQuestionState.svelte';
 import { pinnedQuestionState } from './pinnedQuestionState.svelte';
 import { questionWeightState } from './questionWeightState.svelte';
-import { resolveResultsEntityType } from './resultsEntityType';
 import { savedSelectionState } from './savedSelectionState.svelte';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
@@ -254,21 +252,11 @@ export class VoterContextProvider implements VoterContext {
   // currentResultsElection
   ////////////////////////////////////////////////////////////
   //
-  // The election whose results page is rendered, from the route segment `page.params.electionTab`. It is distinct from `selectedElections`, the elections available to the voter, which come from the `electionId` search param.
-  //
-  // A `$derived.by` suffices here, unlike the `selectedElections` mirror: it only looks the tab up in the already-resolved `selectedElections`, so nothing can throw during navigation.
-  //
-  // Resolution:
-  //   1. The route segment is present and found in `selectedElections`: that election.
-  //   2. The route segment is absent and exactly one selected election has nominations: that election.
-  //   3. Otherwise `undefined`. When the segment is stale, `(voters)/(located)/results/[[electionTab]]/+layout.ts` normally redirects first; this covers late updates.
-  #currentResultsElection = $derived.by<Election | undefined>(() =>
-    currentResultsElectionOf({
-      tab: page.params.electionTab,
-      selectedElections: this.#selectedElections,
-      electionsWithNominations: this.#electionsWithNominations
-    })
-  );
+  // The election whose results are shown, as the view controller places the results: the one the address names, or the only selected election with nominations. `undefined` when the address names an election that is not selected, or when none or several have nominations. It is distinct from `selectedElections`, the elections available to the voter.
+  #currentResultsElection = $derived.by<Election | undefined>(() => {
+    const { electionId } = this.#flow.resultsPlace;
+    return electionId ? this.#selectedElections.find((e) => e.id === electionId) : undefined;
+  });
 
   #resultsAvailable = $derived.by(() => {
     const settings = this.#appSettings;
@@ -329,18 +317,14 @@ export class VoterContextProvider implements VoterContext {
   /** The method with which organizations, factions and alliances are matched. */
   #organizationMatchingMethod = $derived(this.#appSettings.matching.organizationMatching);
 
-  // The entity type shown for `currentResultsElection`: the type named by `page.params.entityTab` when the election has it, otherwise the election's first type. `undefined` when there is no election or it has no entity types. It reads the election's entity types only, so it never computes matches.
+  // The entity type of the list shown for `currentResultsElection`, as the view controller places the results: the type the address names when the election has it, otherwise the election's first type. `undefined` when there is no election or it has no entity types. It never computes matches.
   //
-  // It lives here rather than in the route layout so the URL need not carry `entityTab`: filling it in would redirect `/results/{e}` to `/results/{e}/candidates`, which loops with consumers that emit URLs of the same shape. `filterContext` resolves its scope from this value for the same reason.
+  // The address need not name the list, so `filterContext` resolves its scope from this value.
   //
   // Read it as `ctx.currentResultsEntityType`; never destructure it (CLAUDE.md, Context Destructuring Rule).
-  #currentResultsEntityType = $derived.by<EntityType | undefined>(() => {
-    if (!this.#currentResultsElection) return undefined;
-    return resolveResultsEntityType({
-      availableTypes: this.#matches.entityTypes(this.#currentResultsElection.id),
-      entityTab: page.params.entityTab
-    });
-  });
+  #currentResultsEntityType = $derived.by<EntityType | undefined>(() =>
+    this.#currentResultsElection ? this.#flow.resultsPlace.tab : undefined
+  );
 
   ////////////////////////////////////////////////////////////
   // Inherited app context members, declared for `implements VoterContext` and installed by `inheritContextMembers` in the constructor, hence the definite-assignment `!`.

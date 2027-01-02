@@ -6,7 +6,7 @@ The outermost of the three results levels. It owns the page chrome — the hero,
 
 ## Architecture
 
-- URL is the single source of truth. The active election is `$derived` over `page.params.electionTab` (name-disjoint from the search-side `?electionId=…` AVAILABLE-array surface, which keeps its `voterContext.selectedElections` semantics — that array drives nomination + question filtering and is set by the voter at `/elections`). No local `$state` twins for URL-derivable state; no `$effect`-based sync.
+- The address is the single source of truth, read through the view controller: the active election is the one `flow.resultsPlace` names. It is distinct from `voterContext.selectedElections`, the elections available to the voter, which drive nomination and question filtering and are chosen at `/elections`. No local `$state` twins for state the address holds; no `$effect`-based sync. A change of election is a move of the controller.
 - This level is the one that SURVIVES every in-results navigation: a tab switch, a drawer open and a drawer close all change params below it, so the page-entry event and the popup countdowns belong here and nowhere lower. Only an election change or a fresh entry re-runs them.
 - `{@render children()}` is rendered INSIDE the `fullWidth` snippet, so the descendant-owned list stays inside `MainContent`'s full-width region. Rendering it outside that snippet would take the list out of its container.
 - Chooser instead of children: when no election can be implied, this frame renders the select-an-election prompt INSTEAD of its children. The entity-tab frame below applies the same rule to its own param.
@@ -38,12 +38,10 @@ Sibling tracking concerns:
   import { ClearAnswersModal } from '#lib/dynamic-components/clearAnswers/index.ts';
   import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
   import { overrideLang } from '#lib/i18n/overrides.ts';
-  import { buildListRoute, narrowEntityPlural, pluralForEntityType, ROUTE } from '#lib/routes/index.ts';
+  import { ROUTE } from '#lib/routes/index.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { markdownLink } from '#lib/utils/markdown.ts';
   import { DELAY } from '#lib/utils/timing.ts';
-  import { goto } from '$app/navigation';
-  import { page } from '$app/state';
   import type { Election } from '@openvaa/data';
   import type { Snippet } from 'svelte';
 
@@ -66,25 +64,15 @@ Sibling tracking concerns:
   const electionsWithNominations = $derived(voterCtx.electionsWithNominations);
 
   ////////////////////////////////////////////////////////////////////
-  // URL-derived state
+  // The place within the results
   ////////////////////////////////////////////////////////////////////
   //
-  // Two name-disjoint election surfaces coexist on the URL:
-  //   - ROUTE side: `page.params.electionTab` (singular) — the *selected* election whose results-page is being rendered. New.
-  //   - SEARCH side: `?electionId=…` / `electionId[N]=…` (zero-or-more) — the AVAILABLE elections (voter scope set at `/elections`), surfaced via `voterContext.selectedElections`.
-  // The two share NO key name (electionTab vs electionId) — different identifiers throughout the codebase. The server-side guard at `routes/(voters)/(located)/results/[[electionTab]]/+layout.ts` validates that `params.electionTab` is a member of the AVAILABLE array.
-  //
-  // entityTab + entity + id are route params, gated by the etPl / etSg short-name matchers. They are read at the levels that own them (the entity-tab frame and the innermost page), not here.
-  //
-  // Without the route segment, `voterCtx.currentResultsElection` is the only selected election with nominations. The segment comes first, so that a segment naming no selected election still renders the children and the drawer.
+  // The view controller places the results: the election and the list the address names, or the ones it implies. An election the address names stays the active one also when it is not among the voter's, so that the details of a shared link still open.
 
-  const activeElectionId = $derived<string | undefined>(page.params.electionTab ?? voterCtx.currentResultsElection?.id);
+  const activeElectionId = $derived<string | undefined>(voterCtx.flow.resultsPlace.electionId);
 
   const activeElection = $derived(voterCtx.currentResultsElection);
 
-  const _urlPlural = $derived(narrowEntityPlural(page.params.entityTab));
-
-  // Plural → singular mapping uses American spelling. The implied entity type lives on voterContext via `currentResultsEntityType`: URL-first with default-pick fallback to the first available tab for the active election. Reading through `voterCtx.X` per the CLAUDE.md Context Destructuring Rule preserves reactivity (must not destructure).
   const activeEntityType = $derived(voterCtx.currentResultsEntityType);
 
   ////////////////////////////////////////////////////////////////////
@@ -136,8 +124,7 @@ Sibling tracking concerns:
   // The absence of `reset: false` here is DELIBERATE, not an oversight beside its `handleEntityTabChange` sibling one level down: switching election replaces the whole list with different content, so the default scroll-to-top is the correct landing. Entity-tab switches keep scroll; election switches do not.
   function handleElectionChange(details: { option: unknown }): void {
     const { id } = details.option as Election;
-    const plural = _urlPlural ?? pluralForEntityType(activeEntityType);
-    goto(buildListRoute(id, plural, page));
+    voterCtx.flow.goInResults({ electionId: id, tab: activeEntityType, entity: undefined });
     track('results_changeElection', { electionId: id });
   }
 

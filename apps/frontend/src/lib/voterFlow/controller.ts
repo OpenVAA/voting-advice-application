@@ -1,8 +1,9 @@
 import { availabilityOf } from '#lib/flow/index.ts';
 import { answersNeeded } from './facts';
 import { ASKABLE_VIEWS, isAnsweringView, isLocatedView, isSelectionView } from './views';
+import type { EntityType } from '@openvaa/data';
 import type { FlowAvailability, FlowResolution } from '#lib/flow/index.ts';
-import type { QuestionFact, VoterFacts } from './facts';
+import type { QuestionFact, ResultsFact, VoterFacts } from './facts';
 import type { AskableView, ConditionId, Intent, SelectionView, VoterView } from './views';
 
 /**
@@ -81,6 +82,7 @@ function decide(
   if (facts.data === 'error') return inPlace('loadError', 'dataReady');
   if (!facts.visit) return wait('visit');
   if (!facts.data) return wait('data');
+  if (view === 'results' && intent.malformed === 'segment') return inPlace('notFound', 'addressKnown');
   if (!isAnsweringView(view)) return show();
 
   const { questions } = facts;
@@ -262,4 +264,46 @@ export function suggest(facts: VoterFacts): Array<Suggestion> {
   if (settings.bookmarks && settings.comparison && (facts.bookmarkCount ?? 0) > 1)
     out.push({ intent: { view: 'comparison' }, reason: 'compareBookmarks' });
   return out;
+}
+
+/** The place within the results: the election and the list shown, and the open details. */
+export type ResultsPlace = {
+  /** The election asked for, or the only one with a list. One asked for that the voter's selection does not hold stays, for the details of a shared link. */
+  readonly electionId?: string;
+  /** The list asked for where the election has it, else the election's first. */
+  readonly tab?: EntityType;
+  readonly entity?: Intent['entity'];
+};
+
+/**
+ * Decides the place within the results from what an address asks for.
+ *
+ * `corrected` is the intent whose address the voter is taken to instead: without half-named details, without an election that is not among the chosen ones, and with the election when only one is chosen. An address with open details is left as it is, since a shared link may name what the voter's selection does not hold.
+ * @param intent - What the address asks for. Any other view than the results asks for no place.
+ */
+export function placeResults(
+  intent: Intent | undefined,
+  results: ResultsFact | undefined
+): { place: ResultsPlace; corrected?: Intent } {
+  const { electionId, tab, entity, malformed } =
+    intent?.view === 'results' ? intent : ({ view: 'results' } satisfies Intent);
+  const listed = results?.elections.filter((e) => e.listed) ?? [];
+  const election = electionId
+    ? results?.elections.find((e) => e.id === electionId)
+    : listed.length === 1
+      ? listed[0]
+      : undefined;
+  const tabs = election?.tabs ?? [];
+  const place: ResultsPlace = {
+    electionId: electionId ?? election?.id,
+    tab: tab && tabs.includes(tab) ? tab : tabs[0],
+    ...(entity && { entity })
+  };
+  if (malformed === 'details')
+    return { place, corrected: { view: 'results', ...(electionId && { electionId }), ...(tab && { tab }) } };
+  if (malformed || entity || !results?.chosen.length) return { place };
+  const { chosen } = results;
+  if (electionId && !chosen.includes(electionId)) return { place, corrected: { view: 'results' } };
+  if (!electionId && chosen.length === 1) return { place, corrected: { view: 'results', electionId: chosen[0] } };
+  return { place };
 }

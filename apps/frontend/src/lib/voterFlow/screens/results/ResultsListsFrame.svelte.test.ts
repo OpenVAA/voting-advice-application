@@ -9,9 +9,10 @@
 import { dynamicSettings } from '@openvaa/app-shared';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { currentResultsElectionOf } from '#lib/contexts/voter/nominationAndQuestionState.svelte.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { withFlow } from '#lib/voterFlow/voterFlow.testUtils.svelte.ts';
 import type { FewNominationsWarningSettings } from '@openvaa/app-shared';
+import type { VoterFlow } from '#lib/voterFlow/voterFlow.svelte.ts';
 
 type FakeElection = { id: string; name: string };
 
@@ -33,7 +34,10 @@ function initial() {
 
 const box = $state(initial());
 
-const context = {
+/** The flow of the fake context, set once the context is built. */
+const placed: { flow?: VoterFlow } = {};
+
+const context = withFlow({
   t: (key: string) => key,
   track: () => undefined,
   get appSettings() {
@@ -46,11 +50,8 @@ const context = {
     return box.electionsWithNominations;
   },
   get currentResultsElection() {
-    return currentResultsElectionOf({
-      tab: box.electionTab,
-      selectedElections: box.selectedElections as never,
-      electionsWithNominations: box.electionsWithNominations as never
-    });
+    const electionId = placed.flow?.resultsPlace.electionId;
+    return box.selectedElections.find((e) => e.id === electionId);
   },
   get nominationCounts() {
     return box.counts;
@@ -61,7 +62,8 @@ const context = {
   get currentResultsEntityType() {
     return box.entityType;
   }
-};
+});
+placed.flow = context.flow;
 
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -69,6 +71,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 }));
 vi.mock('$app/state', () => ({
   page: {
+    route: { id: '/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]' },
     params: {
       get electionTab() {
         return box.electionTab;

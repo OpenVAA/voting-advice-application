@@ -27,8 +27,42 @@ describe('the addresses of the Voter App views', () => {
     expect(intentOfRoute(ROUTE.Question, { questionId: FIRST_QUESTION_ID })).toEqual({ view: 'question' });
   });
 
-  it('read the address of an entity of the results as the results', () => {
-    expect(intentOfRoute(ROUTE.ResultEntity, { id: 'x' })).toEqual({ view: 'results' });
+  it('read the place within the results: the election, the list and the open details', () => {
+    expect(
+      intentOfRoute(ROUTE.ResultEntity, { electionTab: 'e1', entityTab: 'organizations', entity: 'candidate', id: 'x' })
+    ).toEqual({ view: 'results', electionId: 'e1', tab: 'organization', entity: { type: 'candidate', id: 'x' } });
+    expect(intentOfRoute(ROUTE.ResultEntity, { electionTab: 'e1' })).toEqual({ view: 'results', electionId: 'e1' });
+    expect(intentOfRoute(ROUTE.ResultEntity, {})).toEqual({ view: 'results' });
+  });
+
+  it('say what is wrong with an address of the results that names half of the details or nothing', () => {
+    expect(
+      intentOfRoute(ROUTE.ResultEntity, { electionTab: 'e1', entityTab: 'candidates', entity: 'candidate' })
+    ).toEqual({ view: 'results', electionId: 'e1', tab: 'candidate', malformed: 'details' });
+    expect(intentOfRoute(ROUTE.ResultEntity, { electionTab: 'e1', entityTab: 'candidates', id: 'x' })).toEqual({
+      view: 'results',
+      electionId: 'e1',
+      tab: 'candidate',
+      malformed: 'details'
+    });
+    expect(intentOfRoute(ROUTE.ResultEntity, { electionTab: 'e1', id: 'nonsense' })).toEqual({
+      view: 'results',
+      electionId: 'e1',
+      malformed: 'segment'
+    });
+  });
+
+  it('write a place within the results in full, so that the route builder keeps nothing of the present address', () => {
+    expect(routeOfIntent({ view: 'results', electionId: 'e1' })).toEqual({
+      route: 'ResultEntity',
+      electionTab: 'e1',
+      entityTab: undefined,
+      entity: undefined,
+      id: undefined
+    });
+    expect(
+      routeOfIntent({ view: 'results', electionId: 'e1', tab: 'candidate', entity: { type: 'candidate', id: 'x' } })
+    ).toEqual({ route: 'ResultEntity', electionTab: 'e1', entityTab: 'candidates', entity: 'candidate', id: 'x' });
   });
 
   it('state nothing for a route of another app or none', () => {

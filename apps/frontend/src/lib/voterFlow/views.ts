@@ -1,3 +1,4 @@
+import type { EntityType } from '@openvaa/data';
 import type { Route } from '#lib/routes/index.ts';
 
 /** The views a voter can ask for, each with the route whose address asks for it. */
@@ -54,6 +55,18 @@ export type Intent = {
   readonly questionId?: string;
   /** The category of the `categoryIntro` view. */
   readonly categoryId?: string;
+  /** The election of the `results` view whose lists are asked for. Left out, it is the only one with a list. */
+  readonly electionId?: string;
+  /** The list of the `results` view, by the type of its entities. Left out, it is the election's first. */
+  readonly tab?: EntityType;
+  /** The candidate or party whose details are open over the `results` view. */
+  readonly entity?: { readonly type: EntityType; readonly id: string };
+  /**
+   * What is wrong with the address of the `results` view:
+   * - `details`: it names half of a candidate or party, a type without an id or an id without a type.
+   * - `segment`: it ends in a segment that is no list and no type.
+   */
+  readonly malformed?: 'details' | 'segment';
 };
 
 /**
@@ -70,6 +83,7 @@ export type Intent = {
  * - `savingDecided`: the voter has said where their answers are kept, where the project asks before the questions.
  * - `introShown`, `categoryIntrosShown`: the project shows the introduction.
  * - `questionKnown`: the question exists.
+ * - `addressKnown`: every segment of the address is read.
  * - `questionChosen`: the question is in the categories the voter chose.
  * - `categoriesChosen`: enough categories are chosen to reach the results. Closes the step from the questions' introduction.
  */
@@ -89,6 +103,7 @@ export type ConditionId =
   | 'introShown'
   | 'categoryIntrosShown'
   | 'questionKnown'
+  | 'addressKnown'
   | 'questionChosen'
   | 'categoriesChosen';
 

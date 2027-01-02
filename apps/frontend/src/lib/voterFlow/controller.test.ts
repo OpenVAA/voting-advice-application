@@ -3,9 +3,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { followForwards, showsAsked } from '#lib/flow/index.ts';
-import { availability, categoriesChosen, resolve, steps, suggest } from './controller';
+import { availability, categoriesChosen, placeResults, resolve, steps, suggest } from './controller';
 import { ASKABLE_VIEWS, isAnsweringView, isLocatedView } from './views';
-import type { QuestionFact, StepFact, VoterFacts, VoterSettings } from './facts';
+import type { QuestionFact, ResultsFact, StepFact, VoterFacts, VoterSettings } from './facts';
 import type { AskableView, Intent } from './views';
 
 const SETTINGS: VoterSettings = {
@@ -206,6 +206,92 @@ describe('the views of answering', () => {
       view: 'questionsIntro',
       unmet: 'questionChosen'
     });
+  });
+});
+
+describe('the place within the results', () => {
+  const E1 = { id: 'e1', listed: true, tabs: ['candidate', 'organization'] } as const;
+  const E2 = { id: 'e2', listed: true, tabs: ['organization'] } as const;
+  const EMPTY = { id: 'e3', listed: false, tabs: [] } as const;
+
+  function placed(intent: Intent | undefined, results: ResultsFact | undefined) {
+    return placeResults(intent, results);
+  }
+
+  it('is the election the address names and its list, the first list where the address names none', () => {
+    const results = { chosen: ['e1', 'e2'], elections: [E1, E2] };
+    expect(placed({ view: 'results', electionId: 'e1' }, results)).toEqual({
+      place: { electionId: 'e1', tab: 'candidate' }
+    });
+    expect(placed({ view: 'results', electionId: 'e1', tab: 'organization' }, results).place.tab).toBe('organization');
+    expect(placed({ view: 'results', electionId: 'e2', tab: 'candidate' }, results).place.tab).toBe('organization');
+  });
+
+  it('is the only election with a list where the address names none, and no election where several have one', () => {
+    expect(placed({ view: 'results' }, { chosen: [], elections: [E1, EMPTY] }).place).toEqual({
+      electionId: 'e1',
+      tab: 'candidate'
+    });
+    expect(placed({ view: 'results' }, { chosen: ['e1', 'e2'], elections: [E1, E2] })).toEqual({ place: {} });
+    expect(placed({ view: 'results' }, { chosen: ['e3'], elections: [EMPTY] }).place).toEqual({});
+  });
+
+  it('is the place the results would open at, at any other view and before anything is read', () => {
+    expect(placed({ view: 'question' }, { chosen: [], elections: [E1] }).place).toEqual({
+      electionId: 'e1',
+      tab: 'candidate'
+    });
+    expect(placed(undefined, undefined)).toEqual({ place: {} });
+    expect(placed({ view: 'results', electionId: 'e1', tab: 'candidate' }, undefined)).toEqual({
+      place: { electionId: 'e1', tab: undefined }
+    });
+  });
+
+  it('corrects an address that names an election the voter did not choose, and adds the only chosen one', () => {
+    expect(
+      placed({ view: 'results', electionId: 'stale' }, { chosen: ['e1', 'e2'], elections: [E1, E2] }).corrected
+    ).toEqual({ view: 'results' });
+    expect(placed({ view: 'results' }, { chosen: ['e1'], elections: [E1] }).corrected).toEqual({
+      view: 'results',
+      electionId: 'e1'
+    });
+    // The corrected address is corrected no further.
+    expect(
+      placed({ view: 'results', electionId: 'e1' }, { chosen: ['e1'], elections: [E1] }).corrected
+    ).toBeUndefined();
+    // With no election chosen, the only one is implied and stays out of the address.
+    expect(placed({ view: 'results' }, { chosen: [], elections: [E1] }).corrected).toBeUndefined();
+    expect(placed({ view: 'results', electionId: 'other' }, { chosen: [], elections: [E1] }).corrected).toBeUndefined();
+  });
+
+  it('leaves an address with open details as it is, and keeps the election it names', () => {
+    const entity = { type: 'candidate', id: 'x' } as const;
+    expect(placed({ view: 'results', electionId: 'stale', entity }, { chosen: ['e1'], elections: [E1] })).toEqual({
+      place: { electionId: 'stale', tab: undefined, entity }
+    });
+    expect(placed({ view: 'results', entity }, { chosen: ['e1'], elections: [E1] }).corrected).toBeUndefined();
+  });
+
+  it('takes half-named details out of the address, and never adds a list', () => {
+    expect(
+      placed(
+        { view: 'results', electionId: 'e1', tab: 'candidate', malformed: 'details' },
+        { chosen: ['e1'], elections: [E1] }
+      ).corrected
+    ).toEqual({ view: 'results', electionId: 'e1', tab: 'candidate' });
+    expect(
+      placed({ view: 'results', electionId: 'e1', malformed: 'details' }, { chosen: ['e1'], elections: [E1] }).corrected
+    ).toEqual({ view: 'results', electionId: 'e1' });
+  });
+
+  it('shows that the address is not found for a last segment that names nothing', () => {
+    expect(shownFor(located(), { view: 'results', electionId: 'e1', malformed: 'segment' })).toMatchObject({
+      view: 'notFound',
+      unmet: 'addressKnown'
+    });
+    expect(
+      placed({ view: 'results', malformed: 'segment' }, { chosen: ['e1'], elections: [E1] }).corrected
+    ).toBeUndefined();
   });
 });
 

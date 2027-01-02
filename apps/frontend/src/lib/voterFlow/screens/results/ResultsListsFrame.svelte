@@ -6,7 +6,7 @@ The middle of the three results levels. It owns the entity-type tab strip, the r
 
 ## Why the param is optional, and why the list is one component
 
-`entityTab` is optional and matcher-gated (`etPl`), like the three params around it. Keeping it optional is what lets a bare `/results/{election}` URL — with no plural segment at all — render this frame and everything below it, with the active tab IMPLIED from the voter context rather than forced into the URL. An implied tab is never written into the URL: a force-filled plural makes the leaf's load guards and `buildListRoute` bounce navigation between the implied and the explicit shape, so `buildListRoute` never defaults it.
+`entityTab` is optional and matcher-gated (`etPl`), like the three params around it. Keeping it optional is what lets a bare `/results/{election}` URL, with no plural segment at all, render this frame and everything below it, with the active tab IMPLIED by the view controller (`flow.resultsPlace`) rather than forced into the URL. An implied tab is not written into the URL by itself: the controller corrects no address to add it, so nothing bounces between the implied and the explicit shape.
 
 The list is the one screen of the `results` view in `#lib/voterFlow/screens.ts`, so every URL shape resolves to the SAME component instance and a tab switch updates it rather than remounting it. A second screen for the implied shape would remount the list on the first switch away from the implied tab (see spike 033).
 
@@ -20,10 +20,7 @@ When the active entity type cannot be resolved — no nominations for the active
   import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
   import { Warning } from '#lib/components/warning/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { buildListRoute, pluralForEntityType } from '#lib/routes/index.ts';
   import { ucFirst } from '#lib/utils/text/ucFirst.ts';
-  import { goto } from '$app/navigation';
-  import { page } from '$app/state';
   import type { FewNominationsEntityType } from '@openvaa/app-shared';
   import type { EntityType } from '@openvaa/data';
   import type { Snippet } from 'svelte';
@@ -43,13 +40,11 @@ When the active entity type cannot be resolved — no nominations for the active
   const { track, t } = voterCtx;
 
   ////////////////////////////////////////////////////////////////////
-  // URL-derived state
+  // The place within the results
   ////////////////////////////////////////////////////////////////////
-  //
-  // Each level RE-DERIVES what it needs from the route params and the context rather than receiving it as a prop from the level above. That is what keeps "the URL is the single source of truth" true across three files instead of one: a prop-drilled `activeElectionId` would make this layout's correctness depend on its parent's derivation staying in step with the URL.
 
-  // Without the route segment, `voterCtx.currentResultsElection` is the only selected election with nominations. The segment comes first, so that a segment naming no selected election still renders the children and the drawer.
-  const activeElectionId = $derived<string | undefined>(page.params.electionTab ?? voterCtx.currentResultsElection?.id);
+  // An election the address names stays the active one also when it is not among the voter's, so that the details of a shared link still open.
+  const activeElectionId = $derived<string | undefined>(voterCtx.flow.resultsPlace.electionId);
 
   // The map of plurals available for the active election (possibly just candidates, possibly just organizations, possibly both). Computed from matches so we always render consistent tab labels without going through a separate $state twin.
   type EntityTab = { id: EntityType; label: string };
@@ -62,14 +57,13 @@ When the active entity type cannot be resolved — no nominations for the active
       : []
   );
 
-  // Plural → singular mapping uses American spelling. The implied entity type lives on voterContext via `currentResultsEntityType`: URL-first with default-pick fallback to the first available tab for the active election. Reading through `voterCtx.X` per the CLAUDE.md Context Destructuring Rule preserves reactivity (must not destructure).
   const activeEntityType = $derived(voterCtx.currentResultsEntityType);
 
   // The panel wrapper is always rendered and only its attributes depend on the tab count, so a change in the count never remounts the list below it.
   const panel = $derived(entityTabs.length > 1 ? tabPanelAttributes(tabsId, entityTabs, activeEntityType) : {});
 
-  // An open drawer is an OVERLAY keyed on `entity` + `id`, not a part of the list hierarchy, and it must mount even when the active entity type cannot be resolved. This carve-out guarantees that an entity URL whose type cannot be resolved still mounts the drawer, over an empty list, rather than a blank page. The reachable case is a bare `/results` whose card links carry no election segment: SvelteKit then slots the PLURAL into the freeform `[[electionTab]]`, no election resolves, and the type goes undefined. `perm-localisation-positive` opens a drawer from exactly that page.
-  const drawerVisible = $derived<boolean>(!!(page.params.entity && page.params.id));
+  // An open drawer is an OVERLAY keyed on `entity` + `id`, not a part of the list hierarchy, and it must mount even when the active entity type cannot be resolved. This carve-out guarantees that an entity URL whose type cannot be resolved still mounts the drawer, over an empty list, rather than a blank page. The reachable case is a bare `/results` whose card links carry no election segment: the plural is then read as the freeform `[[electionTab]]`, no election resolves, and the type goes undefined. `perm-localisation-positive` opens a drawer from exactly that page.
+  const drawerVisible = $derived<boolean>(!!voterCtx.flow.resultsPlace.entity);
 
   ////////////////////////////////////////////////////////////////////
   // Few-nominations warning
@@ -91,9 +85,7 @@ When the active entity type cannot be resolved — no nominations for the active
 
   // `reset: false`: the entity-type tabs sit in the lower half of the page, so SvelteKit's default scroll-to-top would throw a voter who has scrolled down to reach them back up to the intro on every switch, and the tab panel changes in place, so focus stays on the tab, as the tabs pattern expects, rather than being reset to the document body.
   function handleEntityTabChange(tab: EntityTab): void {
-    const plural = pluralForEntityType(tab.id);
-    if (!plural) return;
-    goto(buildListRoute(activeElectionId, plural, page), { reset: false });
+    voterCtx.flow.goInResults({ tab: tab.id, entity: undefined }, { reset: false });
     track('results_changeTab', { entityType: tab.id });
   }
 </script>

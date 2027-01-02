@@ -21,6 +21,8 @@ const DEFAULTS = {
   constituenciesSelectable: false,
   dataRoot: new DataRoot(),
   electionsSelectable: false,
+  electionsWithNominations: [],
+  nominationCounts: {},
   opinionQuestions: [],
   resultsAvailable: false,
   selectedConstituencies: [],

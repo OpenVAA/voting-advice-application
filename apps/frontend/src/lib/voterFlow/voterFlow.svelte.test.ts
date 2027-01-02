@@ -193,6 +193,87 @@ describe('where the flow leads', () => {
   });
 });
 
+describe('the place within the results', () => {
+  const ELECTIONS = [{ id: 'a' }, { id: 'b' }];
+  /** A flow whose voter chose the given elections, each with candidates and parties. */
+  function resultsFlow(chosen: Array<string>, selected = ELECTIONS.filter((e) => chosen.includes(e.id))) {
+    return locatedFlow({
+      getRoute: { current: (to: object) => JSON.stringify(to) },
+      chosenSelection: { electionId: chosen, constituencyId: [] },
+      selectedElections: selected,
+      electionsWithNominations: selected,
+      nominationCounts: Object.fromEntries(selected.map((e) => [e.id, { candidate: 2, organization: 1 }]))
+    });
+  }
+
+  it('is read from the address and the elections of the selection', () => {
+    at('ResultEntity', { electionTab: 'b', entityTab: 'organizations', entity: 'candidate', id: 'x' });
+    expect(resultsFlow(['a', 'b']).resultsPlace).toEqual({
+      electionId: 'b',
+      tab: 'organization',
+      entity: { type: 'candidate', id: 'x' }
+    });
+    at('Question', { questionId: 'q1' });
+    expect(resultsFlow(['a']).resultsPlace).toEqual({ electionId: 'a', tab: 'candidate' });
+  });
+
+  it('leads the browser to the corrected address once the results are shown', () => {
+    at('ResultEntity', {});
+    expect(resultsFlow(['a']).forward).toEqual({ view: 'results', electionId: 'a' });
+    at('ResultEntity', { electionTab: 'stale' });
+    expect(resultsFlow(['a', 'b']).forward).toEqual({ view: 'results' });
+    at('ResultEntity', { electionTab: 'a', entityTab: 'candidates', entity: 'candidate' });
+    expect(resultsFlow(['a']).forward).toEqual({ view: 'results', electionId: 'a', tab: 'candidate' });
+    at('ResultEntity', { electionTab: 'a' });
+    expect(resultsFlow(['a']).forward).toBeUndefined();
+  });
+
+  it('leads nowhere while the results are not shown', () => {
+    at('ResultEntity', {});
+    const flow = resultsFlow(['a']);
+    Object.assign(flow, { data: undefined });
+    expect(flow.forward).toBeUndefined();
+  });
+
+  it('moves to another list and closes the details, keeping what the move does not name', async () => {
+    at('ResultEntity', { electionTab: 'a', entityTab: 'organizations', entity: 'organization', id: 'x' });
+    const flow = resultsFlow(['a', 'b']);
+    expect(flow.resultsIntent({ entity: undefined })).toEqual({
+      view: 'results',
+      electionId: 'a',
+      tab: 'organization'
+    });
+    expect(flow.resultsIntent({ tab: 'candidate', entity: undefined })).toEqual({
+      view: 'results',
+      electionId: 'a',
+      tab: 'candidate'
+    });
+    expect(flow.resultsIntent({ electionId: 'b' })).toEqual({
+      view: 'results',
+      electionId: 'b',
+      tab: 'organization',
+      entity: { type: 'organization', id: 'x' }
+    });
+    await flow.goInResults({ tab: 'candidate', entity: undefined }, { reset: false });
+    expect(goto).toHaveBeenCalledExactlyOnceWith(
+      JSON.stringify({ route: 'ResultEntity', electionTab: 'a', entityTab: 'candidates' }),
+      { reset: false }
+    );
+  });
+
+  it('writes the implied election into the address of a list, which is read only after its election', () => {
+    at('ResultEntity', {});
+    const flow = resultsFlow([], [ELECTIONS[0]]);
+    expect(flow.forward).toBeUndefined();
+    expect(flow.resultsIntent({ tab: 'organization' })).toEqual({
+      view: 'results',
+      electionId: 'a',
+      tab: 'organization'
+    });
+    expect(flow.resultsIntent({})).toEqual({ view: 'results' });
+  });
+});
+
 describe('what the menu lists', () => {
   it('lists a step of the selection only while it has a choice', () => {
     const flow = flowOf(contextOf());

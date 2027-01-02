@@ -10,17 +10,17 @@ import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { intentOfRoute, routeOfIntent } from './address';
-import { availability, resolve, steps, suggest } from './controller';
+import { availability, placeResults, resolve, steps, suggest } from './controller';
 import { QuestionState } from './questionState.svelte';
 import { settingsOf } from './readFacts';
 import { addressWithoutSelection, selectionOfAddress } from './selectionCookie';
 import { isSelectionView } from './views';
-import type { AnyQuestionVariant } from '@openvaa/data';
+import type { AnyQuestionVariant, EntityType } from '@openvaa/data';
 import type { NominationPlace } from '#lib/api/base/dataTypes.ts';
 import type { VoterContext } from '#lib/contexts/voter/index.ts';
 import type { FlowAvailability } from '#lib/flow/index.ts';
-import type { Resolution, Steps, Suggestion } from './controller';
-import type { QuestionFact, SelectionFact, StepFact, VoterFacts } from './facts';
+import type { Resolution, ResultsPlace, Steps, Suggestion } from './controller';
+import type { QuestionFact, ResultsFact, SelectionFact, StepFact, VoterFacts } from './facts';
 import type { LinkedEntity } from './linkedEntity';
 import type { QuestionContext } from './questionState.svelte';
 import type { AskableView, ConditionId, Intent } from './views';
@@ -40,7 +40,9 @@ type FlowContext = Pick<
   | 'constituenciesSelectable'
   | 'dataRoot'
   | 'locale'
+  | 'nominationCounts'
   | 'electionsSelectable'
+  | 'electionsWithNominations'
   | 'getRoute'
   | 'opinionQuestions'
   | 'resultsAvailable'
@@ -116,6 +118,26 @@ export class VoterFlow {
     };
   });
 
+  #results = $derived.by((): ResultsFact => {
+    const ctx = this.#ctx;
+    const listed = new Set(ctx.electionsWithNominations.map((e) => e.id));
+    return {
+      chosen: ctx.chosenSelection.electionId,
+      elections: ctx.selectedElections.map(({ id }) => ({
+        id,
+        listed: listed.has(id),
+        tabs: Object.keys(ctx.nominationCounts[id] ?? {}) as Array<EntityType>
+      }))
+    };
+  });
+
+  #placed = $derived.by(() => placeResults(this.intent, this.#results));
+
+  /** The place within the results: the election and the list shown, and the open details. At any other view it is the place the results would open at. */
+  get resultsPlace(): ResultsPlace {
+    return this.#placed.place;
+  }
+
   facts = $derived.by((): VoterFacts => {
     const ctx = this.#ctx;
     const answers = ctx.answers.answers;
@@ -134,6 +156,7 @@ export class VoterFlow {
         blocks: ctx.selectedQuestionBlocks.blocks.map((block) => block.map(fact)),
         chosenCategories: ctx.selectedQuestionCategoryIds.length
       },
+      results: this.#results,
       resultsAvailable: ctx.resultsAvailable,
       bookmarkCount: ctx.bookmarks.items.length
     };
@@ -145,10 +168,11 @@ export class VoterFlow {
   /** What the controller shows for a view that needs the selection, whichever it is: the conditions all of them share. */
   located = $derived.by((): Resolution => resolve(this.facts, { view: 'results' }));
 
-  /** Where the browser must go by itself: the first hop of a forward only the browser can decide. */
+  /** Where the browser must go by itself: the first hop of a forward only the browser can decide, or the corrected address of the results. */
   forward = $derived.by(() => {
-    const { unmet, via } = this.resolution;
-    return unmet && BROWSER_FORWARDS.includes(unmet) ? via : undefined;
+    const { unmet, via, view, pending } = this.resolution;
+    if (unmet) return BROWSER_FORWARDS.includes(unmet) ? via : undefined;
+    return view === 'results' && !pending ? this.#placed.corrected : undefined;
   });
 
   /** The steps from the view on the screen. A view shown in place of the asked one has none. */
@@ -232,5 +256,25 @@ export class VoterFlow {
   /** Goes to an intent. */
   go(intent: Intent, options?: { replace?: boolean; reset?: boolean }): Promise<void> {
     return goto(this.href(intent), options);
+  }
+
+  /**
+   * Moves within the results: to another election or list, or closes the open details. What is left out stays as the address has it; an election or a list that is only implied is not written into the address, unless the move needs it to be read.
+   * @param to - The election, the list (`tab`) or the details (`entity`, `undefined` to close them) to change.
+   * @param options - `reset: false` keeps the place on the page and the focus.
+   */
+  goInResults(to: Pick<Intent, 'electionId' | 'tab' | 'entity'>, options?: { reset?: boolean }): Promise<void> {
+    return this.go(this.resultsIntent(to), options);
+  }
+
+  /** The intent of a move within the results. See {@link goInResults}. */
+  resultsIntent(to: Pick<Intent, 'electionId' | 'tab' | 'entity'>): Intent {
+    const asked = this.intent?.view === 'results' ? this.intent : undefined;
+    const place = this.resultsPlace;
+    const tab = 'tab' in to ? to.tab : asked?.tab;
+    const entity = 'entity' in to ? to.entity : asked?.entity;
+    // A list or details can only be written after their election.
+    const electionId = to.electionId ?? asked?.electionId ?? (tab || entity ? place.electionId : undefined);
+    return { view: 'results', ...(electionId && { electionId }), ...(tab && { tab }), ...(entity && { entity }) };
   }
 }
