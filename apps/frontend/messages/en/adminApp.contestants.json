@@ -20,7 +20,9 @@
       "identifiers": {
         "birth_date": "Birth date",
         "other": "Another identifier"
-      }
+      },
+      "secondFactorSet": "Two-step sign-in is on",
+      "secondFactorNotSet": "No two-step sign-in"
     },
     "actions": {
       "changeAddress": "Change address",
@@ -30,6 +32,7 @@
       "copyReset": "Copy password reset link",
       "createInvitation": "Invite",
       "detach": "Remove access",
+      "removeSecondFactor": "Remove two-step sign-in",
       "replaceInvitation": "Reissue invitation",
       "reveal": "Show personal identifier",
       "save": "Save names",
@@ -81,6 +84,10 @@
       "detach": {
         "body": "{person} will no longer be able to edit {contestant}. Their account is kept.",
         "title": "Remove access"
+      },
+      "removeSecondFactor": {
+        "body": "{person} will sign in without a code from their authenticator app. Do this only when you are sure the request comes from them, for example when they have lost their phone. They are told by email, and if the project requires two-step sign-in, they set it up again at their next sign-in.",
+        "title": "Remove two-step sign-in"
       },
       "replaceInvitation": {
         "body": "The old invitation stops working and a new one replaces it.",
@@ -150,7 +157,8 @@
         "profileWrite": "Profile edited",
         "resetCopy": "Password reset link copied",
         "resetSend": "Password reset link sent",
-        "mailSend": "Mass mail sent"
+        "mailSend": "Mass mail sent",
+        "editorSecondFactorRemove": "Two-step sign-in removed"
       },
       "actor": "by {actor}",
       "actorThroughProgram": "by {actor}, through {program}",
@@ -285,7 +293,8 @@
       "linkCopied": "The link was copied.",
       "linkSent": "The sign-in link was sent.",
       "resetSent": "The password reset link was sent.",
-      "saved": "Saved."
+      "saved": "Saved.",
+      "secondFactorRemoved": "Two-step sign-in was removed and the person was told by email."
     },
     "page": {
       "back": "Back to contestants",

@@ -4,8 +4,8 @@
 
 One account of a contestant as the Admin App's contestant page shows it: the support summary and the controls an admin uses on the account.
 
-- The summary: the address and whether it is confirmed, whether a password is set, the sign-in method, the last sign-in, the preferred language and the masked identifier, or the full one once revealed.
-- The controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, and remove the account's access to the contestant. Changing the address and removing access ask first, in a prompt in place of the button that names the person; copying a link warns first, in a dialog, that the link is as good as a password.
+- The summary: the address and whether it is confirmed, whether a password is set, whether it has a second sign-in step, the sign-in method, the last sign-in, the preferred language and the masked identifier, or the full one once revealed.
+- The controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, remove a second sign-in step the person has lost, and remove the account's access to the contestant. Changing the address, removing the second step and removing access ask first, in a prompt in place of the button that names the person; copying a link warns first, in a dialog, that the link is as good as a password.
 - A privileged account, one that holds or has been invited to more access than a contestant, shows why it cannot be changed here, and none of the controls: the database refuses each of them for such an account.
 - Every control is a form that calls a Command, whose outcome the page tells.
 
@@ -58,6 +58,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   const addressId = `${uid}-address`;
 
   let detachForm = $state<HTMLFormElement | undefined>();
+  let removeSecondFactorForm = $state<HTMLFormElement | undefined>();
   let changeAddressForm = $state<HTMLFormElement | undefined>();
 
   const accountOf = $derived({ contestant, userId: account.user_id });
@@ -102,6 +103,13 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
         account.password_set
           ? 'adminApp.contestants.account.passwordSet'
           : 'adminApp.contestants.account.passwordNotSet'
+      )}
+    </dd>
+    <dd class="col-start-2" data-testid="admin-contestant-account-second-factor">
+      {t(
+        account.second_factor
+          ? 'adminApp.contestants.account.secondFactorSet'
+          : 'adminApp.contestants.account.secondFactorNotSet'
       )}
     </dd>
 
@@ -193,7 +201,27 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
           testIdPrefix="admin-contestant" />
       {/each}
 
-      <!-- The form holds no button: the confirmation outside it submits it, so no button of the dialog can. -->
+      {#if account.second_factor}
+        <form
+          method="POST"
+          use:commandForm={send('removeSecondFactor', () => commands.removeAccountSecondFactor(accountOf))}
+          bind:this={removeSecondFactorForm}
+          class="hidden">
+        </form>
+        <ButtonWithConfirmation
+          text={t('adminApp.contestants.actions.removeSecondFactor')}
+          color="warning"
+          modalTitle={t('adminApp.contestants.dialogs.removeSecondFactor.title')}
+          confirmLabel={t('adminApp.contestants.actions.removeSecondFactor')}
+          onConfirm={() => removeSecondFactorForm?.requestSubmit()}
+          data-testid="admin-contestant-remove-second-factor">
+          <p data-testid="admin-contestant-remove-second-factor-body">
+            {t('adminApp.contestants.dialogs.removeSecondFactor.body', { person })}
+          </p>
+        </ButtonWithConfirmation>
+      {/if}
+
+      <!-- Neither form holds a button: the confirmation outside it submits it, so no button of the dialog can. -->
       <form
         method="POST"
         use:commandForm={send('detach', () => commands.detachAccount(accountOf))}

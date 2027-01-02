@@ -1757,6 +1757,10 @@ export type Database = {
       };
       admin_recovery_link_release: { Args: { p_email: string }; Returns: undefined };
       admin_recovery_link_request: { Args: { p_email: string }; Returns: Json };
+      admin_remove_editor_second_factor: {
+        Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_user_id: string };
+        Returns: undefined;
+      };
       admin_reorder_questions: {
         Args: { p_order: Json; p_order_keys: Json; p_project_id: string };
         Returns: undefined;

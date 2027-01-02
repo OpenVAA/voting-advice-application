@@ -20,7 +20,9 @@
       "identifiers": {
         "birth_date": "Fødselsdato",
         "other": "En anden identifikator"
-      }
+      },
+      "secondFactorSet": "Totrinslogin er slået til",
+      "secondFactorNotSet": "Ingen totrinslogin"
     },
     "actions": {
       "changeAddress": "Skift adresse",
@@ -30,6 +32,7 @@
       "copyReset": "Kopiér link til nulstilling af adgangskode",
       "createInvitation": "Inviter",
       "detach": "Fjern adgang",
+      "removeSecondFactor": "Fjern totrinslogin",
       "replaceInvitation": "Forny invitation",
       "reveal": "Vis personlig identifikator",
       "save": "Gem navnene",
@@ -81,6 +84,10 @@
       "detach": {
         "body": "{person} kan ikke længere redigere {contestant}. Kontoen bevares.",
         "title": "Fjern adgang"
+      },
+      "removeSecondFactor": {
+        "body": "{person} logger fremover ind uden kode fra sin godkendelsesapp. Gør kun dette, når du er sikker på, at anmodningen kommer fra personen selv, for eksempel når vedkommende har mistet sin telefon. Personen får besked via e-mail, og hvis projektet kræver totrinslogin, sætter vedkommende det op igen ved næste login.",
+        "title": "Fjern totrinslogin"
       },
       "replaceInvitation": {
         "body": "Den gamle invitation holder op med at virke, og en ny erstatter den.",
@@ -150,7 +157,8 @@
         "profileWrite": "Profil redigeret",
         "resetCopy": "Link til nulstilling af adgangskode kopieret",
         "resetSend": "Link til nulstilling af adgangskode sendt",
-        "mailSend": "Masseudsendelse sendt"
+        "mailSend": "Masseudsendelse sendt",
+        "editorSecondFactorRemove": "Totrinslogin fjernet"
       },
       "actor": "af {actor}",
       "actorThroughProgram": "af {actor} via {program}",
@@ -285,7 +293,8 @@
       "linkCopied": "Linket blev kopieret.",
       "linkSent": "Login-linket blev sendt.",
       "resetSent": "Linket til nulstilling af adgangskoden blev sendt.",
-      "saved": "Gemt."
+      "saved": "Gemt.",
+      "secondFactorRemoved": "Totrinslogin blev fjernet, og personen fik besked via e-mail."
     },
     "page": {
       "back": "Tilbage til kandidaterne",

@@ -26,6 +26,7 @@ const writer = {
   applyNominationActions: vi.fn(),
   notifyOutcome: vi.fn(),
   detachAccount: vi.fn(),
+  removeAccountSecondFactor: vi.fn(),
   createInvitation: vi.fn(),
   replaceInvitation: vi.fn(),
   createCodes: vi.fn(),
@@ -144,6 +145,21 @@ describe('accounts and invitations', () => {
     expect(await run('detachAccount', payload)).toMatchObject({ data: { type: 'done' } });
     expect(writer.detachAccount).toHaveBeenCalledWith('candidate', ID, USER);
     expect(await run('detachAccount', payload)).toMatchObject({ status: 422, data: { reason: 'not-found' } });
+  });
+
+  it("remove an account's second factor, and tell when it has none or the caller may not", async () => {
+    writer.removeAccountSecondFactor
+      .mockResolvedValueOnce({ type: 'success' })
+      .mockResolvedValueOnce({ type: 'not-found' })
+      .mockResolvedValueOnce({ type: 'forbidden' });
+    const payload = { contestant, userId: USER };
+    expect(await run('removeAccountSecondFactor', payload)).toMatchObject({ data: { type: 'done' } });
+    expect(writer.removeAccountSecondFactor).toHaveBeenCalledWith('candidate', ID, USER);
+    expect(await run('removeAccountSecondFactor', payload)).toMatchObject({
+      status: 422,
+      data: { reason: 'not-found' }
+    });
+    expect(await run('removeAccountSecondFactor', payload)).toMatchObject({ status: 403 });
   });
 
   it('invite an address in lower case, and tell when it is invited already', async () => {

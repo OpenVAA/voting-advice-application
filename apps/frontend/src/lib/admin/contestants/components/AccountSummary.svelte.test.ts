@@ -60,6 +60,7 @@ function account(overrides: Partial<ContestantAccountDetail> = {}): ContestantAc
     email: 'anna@example.org',
     email_confirmed: true,
     password_set: true,
+    second_factor: false,
     sign_in_method: 'email',
     last_sign_in_at: '2026-11-30T10:00:00.000Z',
     preferred_locale: 'fi',
@@ -126,6 +127,7 @@ describe('AccountSummary', () => {
         email: null,
         email_confirmed: false,
         password_set: false,
+        second_factor: false,
         last_sign_in_at: null,
         preferred_locale: null
       })
@@ -182,6 +184,27 @@ describe('AccountSummary', () => {
     press(target, 'admin-contestant-detach-confirm');
     await vi.waitFor(() =>
       expect(runCommand).toHaveBeenCalledExactlyOnceWith('detachAccount', { contestant: CONTESTANT, userId: USER })
+    );
+  });
+
+  it('says whether the account has two-step sign-in, and offers to remove it only when it has', async () => {
+    const without = render(account());
+    expect(field(without, 'second-factor')).toBe('adminApp.contestants.account.secondFactorNotSet');
+    expect(without.querySelector('[data-testid="admin-contestant-remove-second-factor"]')).toBeNull();
+
+    const target = render(account({ second_factor: true }));
+    expect(field(target, 'second-factor')).toBe('adminApp.contestants.account.secondFactorSet');
+    press(target, 'admin-contestant-remove-second-factor');
+    const prompt = target.querySelector('[data-testid="admin-contestant-remove-second-factor-prompt"]');
+    expect(prompt?.textContent).toContain('anna@example.org');
+    expect(runCommand).not.toHaveBeenCalled();
+
+    press(target, 'admin-contestant-remove-second-factor-confirm');
+    await vi.waitFor(() =>
+      expect(runCommand).toHaveBeenCalledExactlyOnceWith('removeAccountSecondFactor', {
+        contestant: CONTESTANT,
+        userId: USER
+      })
     );
   });
 

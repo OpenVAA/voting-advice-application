@@ -20,7 +20,9 @@
       "identifiers": {
         "birth_date": "Syntymäaika",
         "other": "Muu tunniste"
-      }
+      },
+      "secondFactorSet": "Kaksivaiheinen kirjautuminen käytössä",
+      "secondFactorNotSet": "Ei kaksivaiheista kirjautumista"
     },
     "actions": {
       "changeAddress": "Vaihda osoite",
@@ -30,6 +32,7 @@
       "copyReset": "Kopioi salasanan vaihtolinkki",
       "createInvitation": "Kutsu",
       "detach": "Poista oikeus",
+      "removeSecondFactor": "Poista kaksivaiheinen kirjautuminen",
       "replaceInvitation": "Uusi kutsu",
       "reveal": "Näytä henkilötunniste",
       "save": "Tallenna nimet",
@@ -81,6 +84,10 @@
       "detach": {
         "body": "{person} ei voi enää muokata ehdokasta {contestant}. Hänen tilinsä säilyy.",
         "title": "Poista oikeus"
+      },
+      "removeSecondFactor": {
+        "body": "{person} kirjautuu jatkossa ilman todennussovelluksen koodia. Tee tämä vain, kun olet varma, että pyyntö tulee häneltä itseltään, esimerkiksi kun hän on hukannut puhelimensa. Hän saa tästä sähköpostin, ja jos projekti vaatii kaksivaiheisen kirjautumisen, hän ottaa sen uudelleen käyttöön seuraavalla kirjautumiskerralla.",
+        "title": "Poista kaksivaiheinen kirjautuminen"
       },
       "replaceInvitation": {
         "body": "Vanha kutsu lakkaa toimimasta ja uusi korvaa sen.",
@@ -150,7 +157,8 @@
         "profileWrite": "Profiilia muokattu",
         "resetCopy": "Salasanan vaihtolinkki kopioitu",
         "resetSend": "Salasanan vaihtolinkki lähetetty",
-        "mailSend": "Joukkoviesti lähetetty"
+        "mailSend": "Joukkoviesti lähetetty",
+        "editorSecondFactorRemove": "Kaksivaiheinen kirjautuminen poistettu"
       },
       "actor": "tekijä {actor}",
       "actorThroughProgram": "tekijä {actor}, ohjelman {program} kautta",
@@ -285,7 +293,8 @@
       "linkCopied": "Linkki kopioitiin.",
       "linkSent": "Kirjautumislinkki lähetettiin.",
       "resetSent": "Salasanan vaihtolinkki lähetettiin.",
-      "saved": "Tallennettu."
+      "saved": "Tallennettu.",
+      "secondFactorRemoved": "Kaksivaiheinen kirjautuminen poistettiin, ja henkilölle lähetettiin siitä sähköposti."
     },
     "page": {
       "back": "Takaisin ehdokkaisiin",

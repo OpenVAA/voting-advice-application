@@ -489,7 +489,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `project_for_host`, `project_locale_settings`, `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
      `user_has_account_grant`); for `authenticated`, the same twelve plus `admin_delete_support_tickets`, `admin_detach_entity_editor`,
      `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_host`,
-     `admin_project_people`, `admin_resolve_support_tickets`, `admin_revoke_grant`, `admin_support_tickets`,
+     `admin_project_people`, `admin_remove_editor_second_factor`, `admin_resolve_support_tickets`, `admin_revoke_grant`, `admin_support_tickets`,
      `admin_support_tickets_across`, `allow_program`, `claim_admin_invitations`, `claim_invitations`, `count_program_call`, `create_project`, `dismiss_contestant_notice`,
      `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
      `get_user_project_grants`, `get_user_projects`, `list_allowed_programs`, `list_program_projects`, `project_features`, `remove_allowed_program`, `request_entity_name_change`,

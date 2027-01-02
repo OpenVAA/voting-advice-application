@@ -546,6 +546,17 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
     return rpcRefusalOf(error, ['notFound', 'forbidden', 'invalid']);
   }
 
+  async removeAccountSecondFactor(type: ServedEntityType, id: string, userId: string): Promise<DetachAccountOutcome> {
+    const { error } = await this.supabase.rpc('admin_remove_editor_second_factor', {
+      p_entity_type: type,
+      p_entity_id: id,
+      p_user_id: userId
+    });
+    if (!error) return { type: 'success' };
+    reportRpcFailure('admin_remove_editor_second_factor', error.code);
+    return rpcRefusalOf(error, ['notFound', 'forbidden', 'invalid']);
+  }
+
   async replaceInvitation(
     type: ServedEntityType,
     id: string,

@@ -70,6 +70,7 @@ const ACCOUNT_SUMMARY = {
       email: 'anna@example.test',
       email_confirmed: true,
       password_set: false,
+      second_factor: false,
       sign_in_method: 'email',
       last_sign_in_at: null,
       preferred_locale: 'fi',

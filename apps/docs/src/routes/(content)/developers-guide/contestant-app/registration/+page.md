@@ -99,7 +99,7 @@ What the entry screens share is held by the contestant context in a private fiel
 
 A user who signed in by a mailed link, and a user an identity provider registered, has no password. The protected layout's server load reads the user-level data with `getBasicUserData` and passes it, with whether a new password needs the account's second factor first, the identity provider's arrival cookie and whether answers are locked, to the gate list in [`gates.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/gates/gates.ts). The gates are asked in order, and the first needed one is shown:
 
-1. `secondFactor`, needed when the account needs a password as below and has a [second factor](/developers-guide/admin-app#second-factor) the session has not given, because the auth service refuses the password until then;
+1. `secondFactor`, needed when the project asks its contestants for a [second factor](/developers-guide/backend/authentication#the-second-factor) the session has not given (the view sets the authenticator app up first for an account with none), and when the account needs a password as below and has a second factor the session has not given, because the auth service refuses the password until then;
 2. `setPassword`, needed when `passwordSet` is `false` and the account's address is proved (the `state` of `address` is `proved`);
 3. `identityProvider`, the identity provider's success view, needed while an identity-provider account has no address or its own party has no name, and once after the provider found an existing account (see [The success view](/developers-guide/contestant-app/bank-authentication#the-success-view));
 4. `termsOfUse`, needed until the terms of use are accepted.

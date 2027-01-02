@@ -75,6 +75,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
     uploadImage: 'adminApp.contestants.notices.saved',
     setConfirmed: 'adminApp.contestants.notices.saved',
     detach: 'adminApp.contestants.notices.detached',
+    removeSecondFactor: 'adminApp.contestants.notices.secondFactorRemoved',
     invite: 'adminApp.contestants.notices.invitationCreated'
   };
 

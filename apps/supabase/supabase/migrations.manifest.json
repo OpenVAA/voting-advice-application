@@ -460,6 +460,10 @@
     {
       "file": "00114_contestant_second_factor.sql",
       "sha256": "577f3ccb3cbbcb817bc1cd13bcb1ddadf5004f9d74e3fa422e952a016d29bff0"
+    },
+    {
+      "file": "00115_admin_removes_second_factor.sql",
+      "sha256": "90e6cc3d115a9694aa38e0c326216896dab9c9dcaa7f41d2e4074586d4bf73d5"
     }
   ]
 }

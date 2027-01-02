@@ -100,6 +100,7 @@ export const HISTORY_ACTION_KEYS: Readonly<Record<ContestantAuditAction, Transla
   'invitation.create': 'adminApp.contestants.history.actions.invitationCreate',
   'mail.send': 'adminApp.contestants.history.actions.mailSend',
   'editor.detach': 'adminApp.contestants.history.actions.editorDetach',
+  'editor.second_factor_remove': 'adminApp.contestants.history.actions.editorSecondFactorRemove',
   'identifier.reveal': 'adminApp.contestants.history.actions.identifierReveal',
   'answers.write': 'adminApp.contestants.history.actions.answersWrite',
   'nominations.write': 'adminApp.contestants.history.actions.nominationsWrite',

@@ -112,6 +112,14 @@ export interface ContestantAdminWriter {
    */
   detachAccount(type: ServedEntityType, id: string, userId: string): Promise<DetachAccountOutcome>;
   /**
+   * Remove the second factor of an editor account of the entity, so that it signs in without one. The account's owner is told by mail.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param userId - The editor.
+   * @returns `success`, `not-found` when the user is no editor of the entity or has no factor, `forbidden` when the caller does not manage the project's accounts or the account holds more than contestant editing, `invalid` or a failure.
+   */
+  removeAccountSecondFactor(type: ServedEntityType, id: string, userId: string): Promise<DetachAccountOutcome>;
+  /**
    * Replace an unclaimed invitation of the entity, in the project this writer serves: an email invitation by one to the given or the same address, a code invitation by one with a new code.
    * @param type - The entity type.
    * @param id - The entity the invitation must be to.
