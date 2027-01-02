@@ -9,6 +9,7 @@
 --
 -- Depends on:
 -- - 301-auth-functions.sql (private.entity_project_id), 400-storage.sql (private.edge_function_request)
+-- - 506-invitation-rpcs.sql (private.access_throttle_take_swept)
 -- - 507-admin-contestant-rpcs.sql (private.is_placeholder_email)
 CREATE TABLE private.account_notices (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -56,10 +57,7 @@ SET
 DECLARE
   v_id uuid;
 BEGIN
-  IF (
-    SELECT count(*) FROM private.account_notices n
-    WHERE n.user_id = p_user_id AND n.created_at > now() - interval '1 hour'
-  ) >= 10 THEN
+  IF NOT private.access_throttle_take_swept('account-notice:', p_user_id::text, 10, interval '1 hour') THEN
     RETURN;
   END IF;
 

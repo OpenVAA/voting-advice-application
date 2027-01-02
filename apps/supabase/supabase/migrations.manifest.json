@@ -468,6 +468,10 @@
     {
       "file": "00116_second_factor_removal_signs_out.sql",
       "sha256": "346e78700290822ffaafb380713b779d2e75a263c71ff77b000a81ecfe2c9849"
+    },
+    {
+      "file": "00117_account_notice_throttle.sql",
+      "sha256": "48e88da98af716afb497fba9f1436128791a22a343c1534a476c26dde6dd4403"
     }
   ]
 }
