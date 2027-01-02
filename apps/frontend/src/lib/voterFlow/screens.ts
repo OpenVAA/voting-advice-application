@@ -5,6 +5,14 @@
  */
 
 import { AnswerSavingPage } from '#lib/dynamic-components/answerSaving/index.ts';
+import QuestionAnswer from './parts/question/QuestionAnswer.svelte';
+import QuestionBackground from './parts/question/QuestionBackground.svelte';
+import QuestionHero from './parts/question/QuestionHero.svelte';
+import QuestionImportance from './parts/question/QuestionImportance.svelte';
+import QuestionMatchesSoFar from './parts/question/QuestionMatchesSoFar.svelte';
+import QuestionSetup from './parts/question/QuestionSetup.svelte';
+import QuestionSteps from './parts/question/QuestionSteps.svelte';
+import QuestionTitle from './parts/question/QuestionTitle.svelte';
 import AboutScreen from './screens/AboutScreen.svelte';
 import BookmarksFrame from './screens/bookmarks/BookmarksFrame.svelte';
 import CategoryIntroScreen from './screens/CategoryIntroScreen.svelte';
@@ -19,6 +27,7 @@ import MaintenanceScreen from './screens/MaintenanceScreen.svelte';
 import NominationsData from './screens/NominationsData.svelte';
 import NominationsScreen from './screens/NominationsScreen.svelte';
 import NoQuestionsScreen from './screens/NoQuestionsScreen.svelte';
+import NotFoundScreen from './screens/NotFoundScreen.svelte';
 import PrivacyScreen from './screens/PrivacyScreen.svelte';
 import QuestionsFrame from './screens/QuestionsFrame.svelte';
 import QuestionsIntroScreen from './screens/QuestionsIntroScreen.svelte';
@@ -26,6 +35,8 @@ import ResultsFrame from './screens/results/ResultsFrame.svelte';
 import ResultsList from './screens/results/ResultsList.svelte';
 import ResultsListsFrame from './screens/results/ResultsListsFrame.svelte';
 import type { Component } from 'svelte';
+import type { MainContentProps } from '#layouts/main/index.ts';
+import type { VoterContext } from '#lib/contexts/voter/index.ts';
 import type { VoterView } from './views';
 
 /** A screen or a frame. A frame takes the rest of the screen as its `children`; either may take the `data` of the address's loads. */
@@ -33,11 +44,30 @@ import type { VoterView } from './views';
 export type Screen = Component<any>;
 export type Frame = Screen;
 
+/** A part of a screen: a component that takes no properties, or one with the condition under which it is shown. */
+export type Part = Component | { readonly part: Component; readonly when: (ctx: VoterContext) => boolean };
+
+/** A screen as the parts that go into each place of the page. */
+export type ScreenParts = {
+  readonly title: (ctx: VoterContext) => string;
+  /** Parts with no place on the page: what the view does to the app around it. */
+  readonly setup?: ReadonlyArray<Part>;
+  readonly note?: ReadonlyArray<Part>;
+  readonly hero?: ReadonlyArray<Part>;
+  readonly heading?: ReadonlyArray<Part>;
+  readonly body?: ReadonlyArray<Part>;
+  readonly actions?: ReadonlyArray<Part>;
+  /** Further properties of the page. */
+  readonly page?: Pick<MainContentProps, 'noteRole' | 'noteClass'>;
+};
+
 export type ScreenSpec = {
   /** The frames the view is drawn within, the outermost first. */
   readonly within?: ReadonlyArray<Frame>;
-  /** What is drawn innermost. Left out when the innermost frame draws the view itself. */
+  /** What is drawn innermost, as one component. Left out when the innermost frame draws the view itself. */
   readonly screen?: Screen;
+  /** What is drawn innermost, as parts. */
+  readonly parts?: ScreenParts;
   /** Whether the view is drawn without the app's frame: no header, no menu. */
   readonly bare?: boolean;
 };
@@ -57,8 +87,24 @@ export const SCREENS: Readonly<Record<VoterView, ScreenSpec>> = {
   questionsIntro: { within: ANSWERING, screen: QuestionsIntroScreen },
   categoryIntro: { within: ANSWERING, screen: CategoryIntroScreen },
   // The questions' frame draws the question, and answers an address that names none the project has.
-  question: { within: ANSWERING },
-  notFound: { within: ANSWERING },
+  question: {
+    within: ANSWERING,
+    parts: {
+      title: ({ flow }) => flow.question.question?.text ?? '',
+      setup: [QuestionSetup],
+      note: [{ part: QuestionMatchesSoFar, when: (ctx) => !!ctx.resultsPreview }],
+      hero: [QuestionHero],
+      heading: [QuestionTitle],
+      body: [QuestionBackground],
+      actions: [
+        { part: QuestionImportance, when: (ctx) => ctx.questionWeights.enabled },
+        QuestionAnswer,
+        QuestionSteps
+      ],
+      page: { noteRole: 'none', noteClass: 'w-full max-w-xl' }
+    }
+  },
+  notFound: { within: ANSWERING, screen: NotFoundScreen },
   answerSaving: { within: ANSWERING, screen: AnswerSavingPage },
   noQuestions: { within: ANSWERING, screen: NoQuestionsScreen },
   results: { within: [ResultsFrame, ResultsListsFrame], screen: ResultsList },

@@ -1,14 +1,14 @@
 /**
- * The questions layout, mounted for real on its first question against a fake voter context, with the real `MainContent`, question input and question actions below it.
+ * The question view, drawn by the real host from the table of screens on the first question, against a fake voter context, with the real questions frame, parts, `MainContent`, question input and question actions.
  *
- * What this file holds: where Back on the first question leads. That is the questions intro while it is shown, otherwise the main intro, or the front page when the project skips the main intro. And when the question whether to save the answers takes the question's place, and that the question's video waits for the choice. And that a multiple-choice input follows an answer changed beside it, and is otherwise left mounted.
+ * What this file holds: where Back on the first question leads. That is the questions intro while it is shown, otherwise the main intro, or the front page when the project skips the main intro. When the question whether to save the answers takes the place of the question. And how the answer input follows the stored answer.
  *
  * The fake context's members are getters over one box, as the real accessors are, and its data root is a real `DataRoot`. Messages are their keys, and a route is its name.
  */
 
 import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot, QUESTION_TYPE } from '@openvaa/data';
-import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
+import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toQuestionBlocks } from '#lib/contexts/utils/questionBlocks.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
@@ -127,9 +127,12 @@ vi.mock('$app/state', () => ({
     get params() {
       return { questionId: box.questionId };
     },
-    url: new URL('http://localhost/questions/question-1')
+    url: new URL('http://localhost/questions/question-1'),
+    data: {}
   }
 }));
+// The data of the located views is the business of its own tests.
+vi.mock('./screens/LocatedData.svelte', () => ({ default: () => undefined }));
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => context }));
@@ -149,14 +152,13 @@ const { withFlow } = await import('#lib/voterFlow/voterFlow.testUtils.svelte.ts'
 // The layout of the located views, which these cases do not mount, has let the visit in and read the data.
 Object.assign(withFlow(context).flow, { visit: 'admitted', data: 'ready' });
 
-const Layout = (await import('./QuestionsFrame.svelte')).default;
+const Host = (await import('./VoterViewHost.svelte')).default;
 
 let teardown: (() => void) | undefined;
 
 function render(): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
-  const children = createRawSnippet(() => ({ render: () => '<p data-testid="in-place"></p>' }));
-  const component = mount(Layout, { target, props: { children } });
+  const component = mount(Host, { target, props: {} });
   flushSync();
   teardown = () => {
     unmount(component);
@@ -203,7 +205,7 @@ describe('The question whether to save the answers', () => {
   ] as const)('%s', (_case, prompt, choice, asks) => {
     Object.assign(box, { prompt, choice });
     const target = render();
-    expect(!!target.querySelector('[data-testid="in-place"]')).toBe(asks);
+    expect(!!target.querySelector('[data-testid="voter-answer-saving-save"]')).toBe(asks);
     expect(!!target.querySelector('[data-testid="question-previous"]')).toBe(!asks);
   });
 

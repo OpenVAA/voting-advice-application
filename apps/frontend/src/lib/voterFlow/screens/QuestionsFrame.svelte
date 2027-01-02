@@ -2,63 +2,26 @@
 
 # Questions frame
 
-- Display an error if we can't load the questions.
-- Set top bar actions and initiate progess.
-- Draws the question itself when the view is `question` or `notFound`, so that a move from one question to the next keeps this component. Every other view of the questions, such as the intro and a category's intro, is drawn as its children.
+What the views of the answering share: the top bar with the progress, the `start` parameter, and following the view controller where only the browser can. The view itself is drawn as its children.
 
-## Params (on the `[questionId]` route)
+## Params
 
-- `questionId`: The `Id` of the question to display. If the value is the one defined by the const `FIRST_QUESTION_ID`, the first question in the `selectedQuestionBlocks` store will be displayed.
-- `start`: Optional. Set to a truish value to start answering questions from this question (and category). This will set the session persistent store `firstQuestionId` to the `Id` of the current question, which in turn will reorder the `selectedQuestionBlocks` store. The `firstQuestionId` store will be reset if the `/questions` intro page is visited or the use session is cleared.
+- `start`: Optional, on the address of a question. Set to a truish value to start answering from this question with every category chosen.
 
 ## Settings
 
-- `answerSaving.prompt`: With `beforeQuestions`, the voter is asked where to keep their answers before the first question page they come to.
-- `questions.questionsIntro.show` and `frontPage.skipIntro`: Where Back on the first question leads: the questions intro, otherwise the front page when the main intro is skipped, or the main intro.
-- `questions.interactiveInfo.enabled`: Whether to display interactive information popup or just a basic info expander.
-- `questions.showArgumentsInBasicInfo`: Whether the basic info expander also shows the question's pros and cons. A question with arguments but no info text then still gets the expander.
-- `matching.questionWeights`: When it offers weight options, the importance control is shown above the answer options.
-- `questions.autoAdvance`: Whether confirming a single-choice or boolean answer moves on to the next question. Unset, it is on when weights are off and off when weights are on.
-- `questions.resultsPreview`: When enabled, the voter's top matches so far are shown above the question, and a match opens its details in a drawer without leaving the question.
+- `answerSaving.prompt`: With `beforeQuestions`, the voter is asked where to keep their answers before the first question page they come to, and a question's video is held back until then.
+- `questions.showResultsLink`: Whether the top bar links to the results.
 -->
 
 <script lang="ts">
-  import { getCustomData } from '@openvaa/app-shared';
-  import { isBooleanQuestion, isSingleChoiceQuestion } from '@openvaa/data';
-  import { error } from '@sveltejs/kit';
   import { onMount, untrack } from 'svelte';
-  import { MainContent } from '#layouts/main/index.ts';
-  import { Hero } from '#lib/components/hero/index.ts';
-  import { Loading } from '#lib/components/loading/index.ts';
-  import {
-    inputEpoch,
-    OpinionQuestionInput,
-    QuestionActions,
-    QuestionWeightInput
-  } from '#lib/components/questions/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
-  import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
-  import { QuestionInfo } from '#lib/dynamic-components/questionInfo/index.ts';
-  import { ResultsPreview } from '#lib/dynamic-components/resultsPreview/index.ts';
-  import { FIRST_QUESTION_ID, parseParams } from '#lib/routes/index.ts';
-  import { currentMatch } from '#lib/utils/matches.ts';
-  import { DELAY } from '#lib/utils/timing.ts';
   import { page } from '$app/state';
-  import type { AnyQuestionVariant } from '@openvaa/data';
   import type { Snippet } from 'svelte';
 
-  ////////////////////////////////////////////////////////////////////
-  // Get contexts
-  ////////////////////////////////////////////////////////////////////
-
-  // opinionQuestions + selectedQuestionBlocks are reactive context getters; access via voterCtx.X (live $state).
   const voterCtx = getVoterContext();
-  const { answers, track, t } = voterCtx;
-  // appSettings/dataRoot are reactive accessors — read via voterCtx.X, never destructure.
-  const appSettings = $derived(voterCtx.appSettings);
-  // dataRoot is identity-stable (#version-bridge): read `voterCtx.dataRoot.<prop>` directly in the tracking scope, never via an intermediate `$derived` alias (stale on cold entry). See CLAUDE.md "Context Destructuring Rule" and the stable-reference alias anti-pattern.
   const { topBarSettings, progress, video } = getLayoutContext();
 
   let { children }: { children: Snippet } = $props();
@@ -84,47 +47,14 @@
     progress.max = voterCtx.selectedQuestionBlocks.questions.length + 1;
   });
 
-  ////////////////////////////////////////////////////////////////////
-  // Get the current question and update related variables
-  ////////////////////////////////////////////////////////////////////
-
-  // Derive question and questionBlock synchronously so they are always up to date when event handlers read them (e.g., handleJump).
-  // Using $derived instead of $state + $effect avoids a timing gap where the URL has changed but the state hasn't updated yet.
-  //
-  // Sibling-view guard: on the intro and category views `page.params.questionId` is `undefined`. EARLY-RETURN `undefined` there so the question UI does not render and no error path fires — the render branch gates on `question && questionBlock` truthiness . The unknown-id `error(404)` is preserved for a real `[questionId]` route with a bad id.
-  let question = $derived.by<AnyQuestionVariant | undefined>(() => {
-    const questionId = parseParams(page).questionId;
-    if (!questionId) return undefined;
-    try {
-      return questionId === FIRST_QUESTION_ID
-        ? voterCtx.selectedQuestionBlocks.blocks[0]?.[0]
-        : voterCtx.dataRoot.getQuestion(questionId);
-    } catch {
-      error(404, `Question with id ${questionId} not found.`);
-    }
-  });
-
-  let questionBlock = $derived(question ? voterCtx.selectedQuestionBlocks.getByQuestion(question) : undefined);
-
-  // Handle side effects (progress, video, redirect) in a separate effect
+  // The question is not shown while the voter is asked where to keep their answers, so neither is its video. Untracked, because pausing reads the player's own state.
   $effect(() => {
-    if (asksToSaveAnswers) {
-      // The question is not shown, so neither is its video. Untracked, because pausing reads the player's own state.
-      untrack(() => {
-        video.player?.togglePlay('pause');
-        video.hasContent = false;
-        video.show = false;
-      });
-      return;
-    }
-    if (questionBlock) {
-      progress.current.set(questionBlock.index + 1);
-      // Possibly show video
-      if (question) {
-        const customData = getCustomData(question);
-        if (customData?.video) video.load(customData.video);
-      }
-    }
+    if (!asksToSaveAnswers) return;
+    untrack(() => {
+      video.player?.togglePlay('pause');
+      video.hasContent = false;
+      video.show = false;
+    });
   });
 
   // Follow the view controller where it leads from an address of the questions: past an introduction the project does not show, and from a question outside the chosen categories to their selection. Only the browser knows these.
@@ -139,199 +69,10 @@
   // Handle `start` query param
   ////////////////////////////////////////////////////////////////////
 
-  // `onMount`, deliberately. The `start` param is only present on the entry URL of a "start answering from here" deep-link, so the handler must run once per session — exactly what `onMount` on this persistent layout provides. An `afterNavigate` or `$effect` would re-fire on every hop within the questions flow.
+  // `onMount`, deliberately. The `start` param is only present on the entry URL of a "start answering from here" deep-link, so it is handled once for as long as this frame stays, not at every move between the questions.
   onMount(() => {
-    if (!question) return;
-    if (page.url.searchParams.get('start')) {
-      voterCtx.selectedQuestionCategoryIds = voterCtx.opinionQuestionCategories.map((c) => c.id);
-      voterCtx.firstQuestionId = question.id;
-      track('question_startFrom', { questionId: question.id });
-    }
+    if (page.url.searchParams.get('start')) flow.question.startFromHere();
   });
-
-  ////////////////////////////////////////////////////////////////////
-  // Results preview drawer
-  ////////////////////////////////////////////////////////////////////
-
-  /** The entity whose details the preview drawer shows, or `undefined` while it is closed. */
-  let previewEntity = $state.raw<MaybeWrappedEntityVariant>();
-
-  function openPreview(entity: MaybeWrappedEntityVariant): void {
-    previewEntity = entity;
-  }
-
-  /** The entity with its present score, which changes when the voter edits their answers in the drawer. */
-  function getPreviewEntity(): MaybeWrappedEntityVariant | undefined {
-    return previewEntity && currentMatch(voterCtx.matches, previewEntity);
-  }
-
-  function closePreview(): void {
-    previewEntity = undefined;
-  }
-
-  openEntityDrawer(
-    getPreviewEntity,
-    closePreview,
-    // The drawer keeps the voter on the question, so it leaves out the links to the results. It is unrouted, so it closes before any navigation and before that navigation's view transition.
-    {
-      testId: 'voter-questions-preview-drawer',
-      excludeTabs: ['children'],
-      linkParent: false,
-      closeOnNavigation: true
-    }
-  );
-
-  ////////////////////////////////////////////////////////////////////
-  // Anwering and moving between questions
-  ////////////////////////////////////////////////////////////////////
-
-  // Kept in the layout script, OUTSIDE any {#key} — survives the variant remount and accumulated answers (voterCtx.answers) survive Q→Q.
-  /** Use to disable the response buttons when an answer is set but we're still waiting for the next page to load */
-  let disabled = $state(false);
-
-  // Validity surfaced by `OpinionQuestionInput`. Lives OUTSIDE the {#key} so it survives same-type Q→Q reuse (the input is not remounted between two multi-choice questions). Reset to `true` on question-id change so a stale invalid state from the previous question does not linger before the input recomputes; only the multi-choice and ranking branches ever set it false.
-  let opinionInputValid = $state(true);
-  $effect(() => {
-    void question?.id;
-    opinionInputValid = true;
-  });
-
-  // An input holding its own selection reads an answer deleted with the button, or changed in the preview beside the question, only when mounted anew. Lives OUTSIDE the {#key}.
-  const inputKey = inputEpoch(
-    () => question?.id,
-    () => question && answers.answers[question.id]?.value
-  );
-
-  function handleAnswer({ question, value }: { question: AnyQuestionVariant; value?: unknown }): void {
-    // Zero selections = unanswered, and an out-of-range selection = in progress. Neither may reach matching, so they are never persisted, and a persisted answer is deleted.
-    // `opinionInputValid` is fresh here because OpinionQuestionInput assigns the bound valid synchronously before bubbling onChange.
-    // Only an answer that exists is deleted, so a fresh invalid toggle does not fire a spurious answer_delete tracking event / store churn.
-    if (Array.isArray(value) && (!value.length || !opinionInputValid)) {
-      if (answers.answers[question.id] != null) {
-        inputKey.sending(undefined);
-        answers.deleteAnswer(question.id);
-      }
-      return;
-    }
-    inputKey.sending(value);
-    answers.setAnswer(question.id, value);
-  }
-
-  /**
-   * Move to the next question when the voter confirms a single-choice or boolean answer by a pointer selection, Enter or Space. The arrow keys only select, so they never advance.
-   */
-  function handleConfirm({ question }: { question: AnyQuestionVariant }): void {
-    // Auto-advance is only for single-choice / boolean inputs. Number
-    // (slider) and multipleChoiceCategorical (checkbox) inputs must NOT auto-jump: a per-keystep or per-toggle jump breaks the keyboard exact-value contract and multi-select entirely — the voter proceeds via Next/Skip.
-    if (!isSingleChoiceQuestion(question) && !isBooleanQuestion(question)) return;
-    if (answers.answers[question.id]?.value == null) return;
-    if (!voterCtx.autoAdvance) return;
-    disabled = true;
-    setTimeout(() => handleJump(), DELAY.md);
-  }
-
-  function handleDelete() {
-    if (!question) return;
-    answers.deleteAnswer(question.id);
-    voterCtx.questionWeights.resetWeight(question.id);
-  }
-
-  /**
-   * Take the step the view controller names from the question on the screen.
-   * @param direction - `next`, the default, or `previous`.
-   */
-  function handleJump(direction: 'next' | 'previous' = 'next'): void {
-    const step = flow.steps[direction];
-    if (!step) return;
-    // A question-to-question jump keeps the scroll position; the root layout still moves focus to the new question's heading
-    flow.go(step.intent, { reset: step.intent.view !== 'question' });
-    disabled = false;
-  }
 </script>
 
-{#snippet resultsPreviewNote()}
-  {#if question}
-    <ResultsPreview questionId={question.id} onOpenEntity={openPreview} />
-  {/if}
-{/snippet}
-
-{#if flow.resolution.view !== 'question' && flow.resolution.view !== 'notFound'}
-  {@render children?.()}
-{:else if question && questionBlock}
-  {@const { text } = question}
-  {@const customData = getCustomData(question)}
-
-  <MainContent
-    title={text}
-    note={voterCtx.resultsPreview ? resultsPreviewNote : undefined}
-    noteRole="none"
-    noteClass="w-full max-w-xl">
-    {#snippet hero()}
-      <figure role="presentation" data-testid="voter-questions-hero" style="view-transition-name: question-hero">
-        {#if customData?.hero}
-          <Hero content={customData?.hero} />
-        {/if}
-      </figure>
-    {/snippet}
-
-    {#snippet heading()}
-      <QuestionHeading
-        question={question!}
-        questionBlocks={voterCtx.selectedQuestionBlocks}
-        style="view-transition-name: question-heading"
-        data-testid="voter-questions-heading" />
-    {/snippet}
-
-    {#if !customData.video}
-      <QuestionInfo
-        {question}
-        showArguments={appSettings.questions.showArgumentsInBasicInfo}
-        data-testid="voter-questions-info-button" />
-    {/if}
-
-    {#snippet primaryActions()}
-      {#if voterCtx.questionWeights.enabled}
-        <QuestionWeightInput
-          options={voterCtx.questionWeights.options}
-          selected={voterCtx.questionWeights.getWeight(question!.id)}
-          onChange={(weight) => voterCtx.questionWeights.setWeight(question!.id, weight)}
-          data-testid="voter-questions-weight"
-          class="mb-md" />
-      {/if}
-      <!-- Mounts the input anew at a question-type boundary (Likert↔open-text↔slider), NOT per question id, and when the stored answer changes other than through the input. A same-type Q→Q run keeps the input mounted; layout-owned `disabled` $state + voterCtx.answers survive. -->
-      {#key `${question.type}-${inputKey.current}`}
-        <OpinionQuestionInput
-          question={question!}
-          answer={answers.answers[question!.id]}
-          bind:valid={opinionInputValid}
-          onChange={handleAnswer}
-          onConfirm={handleConfirm}
-          data-testid="voter-questions-input" />
-      {/key}
-
-      <QuestionActions
-        answered={answers.answers[question!.id]?.value != null && opinionInputValid}
-        {disabled}
-        nextLabel={flow.steps.next?.label === 'results' && opinionInputValid ? t('results.title.results') : undefined}
-        previousLabel={flow.steps.previous?.label === 'back' ? t('common.back') : undefined}
-        separateSkip={true}
-        data-testid="voter-questions-actions"
-        onPrevious={() => {
-          track('question_previous', { questionIndex: questionBlock?.index });
-          handleJump('previous');
-        }}
-        onDelete={handleDelete}
-        onNext={() => {
-          track('question_next', { questionIndex: questionBlock?.index });
-          handleJump();
-        }}
-        onSkip={() => {
-          track('question_skip', { questionIndex: questionBlock?.index });
-          handleJump();
-        }} />
-    {/snippet}
-  </MainContent>
-{:else}
-  <!-- The question is still resolving, or the view controller is leading away from it. -->
-  <Loading class="mt-lg" />
-{/if}
+{@render children?.()}

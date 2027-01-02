@@ -11,6 +11,7 @@ import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { intentOfRoute, routeOfIntent } from './address';
 import { availability, resolve, steps, suggest } from './controller';
+import { QuestionState } from './questionState.svelte';
 import { settingsOf } from './readFacts';
 import { addressWithoutSelection, selectionOfAddress } from './selectionCookie';
 import { isSelectionView } from './views';
@@ -21,6 +22,7 @@ import type { FlowAvailability } from '#lib/flow/index.ts';
 import type { Resolution, Steps, Suggestion } from './controller';
 import type { QuestionFact, SelectionFact, StepFact, VoterFacts } from './facts';
 import type { LinkedEntity } from './linkedEntity';
+import type { QuestionContext } from './questionState.svelte';
 import type { AskableView, ConditionId, Intent } from './views';
 
 /** What is read of a candidate or party that an address names. */
@@ -46,7 +48,8 @@ type FlowContext = Pick<
   | 'selectedElections'
   | 'selectedQuestionBlocks'
   | 'selectedQuestionCategoryIds'
->;
+> &
+  QuestionContext;
 
 /** The conditions under which a view is no part of the app as the voter meets it. */
 const NOT_OFFERED: ReadonlyArray<ConditionId> = ['choiceLeft', 'bookmarksOn', 'comparisonOn', 'nominationsOn'];
@@ -57,8 +60,12 @@ const BROWSER_FORWARDS: ReadonlyArray<ConditionId> = ['introShown', 'categoryInt
 export class VoterFlow {
   #ctx: FlowContext;
 
+  /** The state of the question view. */
+  readonly question: QuestionState;
+
   constructor(ctx: FlowContext) {
     this.#ctx = ctx;
+    this.question = new QuestionState(ctx, this);
   }
 
   /** Whether the project took this visit. Set by the layout of the located views, which asks. */

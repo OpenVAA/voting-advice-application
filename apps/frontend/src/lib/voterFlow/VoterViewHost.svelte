@@ -47,6 +47,6 @@ While the address asks for a view that needs the voter's selection, the data of 
   {#if loading}
     <Loading />
   {:else}
-    <ScreenFrames within={spec.within ?? []} screen={spec.screen} data={page.data} />
+    <ScreenFrames within={spec.within ?? []} screen={spec.screen} parts={spec.parts} data={page.data} />
   {/if}
 {/if}
