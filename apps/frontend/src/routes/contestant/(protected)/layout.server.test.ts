@@ -11,7 +11,8 @@
  * 3. **The coarse role decides nothing.** A user whose role is `'admin'`, or who has none, is listed with the one served entity they edit.
  * 4. **A failed read of the user-level data** signs the user out through the sign-out helper and redirects to the login page with `loginFailed`. So does user-level data that does not say, as a boolean, whether the account has a password: the gate list is never asked about such a user.
  * 4a. **A failed read of the list** signs nobody out: the load logs it and resolves the user with `entities: null`, whatever the cause. A request for an entity made while the list cannot be read is sent to the app root by the entity-level load, as one for an entity the list does not hold is.
- * 4b. **The logout count a request carries** is withdrawn in the response only after a sign-out that worked, and kept when the sign-out fails with a session left and the load ends on the error page.
+ * 4b. **A failed read of the second factor** is logged and shows no gate. An empty list is then answered with `entities: null`, because the database withholds the entities of a user who owes the factor; a list that holds an entity is filtered as always.
+ * 4c. **The logout count a request carries** is withdrawn in the response only after a sign-out that worked, and kept when the sign-out fails with a session left and the load ends on the error page.
  * 5. **No session** redirects to the login page before anything is read.
  * 6. **For a user who holds no admin grant, the entity the URL names decides nothing here.** The load resolves the same data with and without the entity params.
  * 7. **The request's locale is stored as the account's preferred locale** when it is a supported locale and differs from the stored one, once, after the user-level read and before the gates. Nothing is stored while the project's locales are not known. A failed store is logged and changes nothing else.
@@ -597,19 +598,28 @@ describe('routes/contestant/(protected)/+layout.server.ts — a user past the ga
       session,
       user: { id: 'user-1', factors: [{ status: 'verified' }] }
     });
+    const secondFactor = { enrolled: true, owed: false, required: false };
+    createDataWriter.mockReturnValue({
+      getBasicUserData,
+      getProjectGrants,
+      getSecondFactor: async () => secondFactor,
+      getUserEntities,
+      updateUserSettings
+    });
 
-    expect(await runLoad(event)).toEqual({ gate: 'secondFactor', user, arrival: null, secondFactorEnrolled: true });
+    expect(await runLoad(event)).toEqual({ gate: 'secondFactor', user, arrival: null, secondFactor });
   });
 
-  it('asks for the second factor the project asks of its contestants before any other gate, and says whether the account has one', async () => {
+  it('asks for the second factor the project asks of its contestants before any other gate, and hands back the state that says whether the account has one', async () => {
     const user = userWith(null, 'contestant', true);
     getBasicUserData.mockResolvedValue(user);
-    const getSecondFactor = vi.fn(async () => ({
+    const secondFactor = {
       enrolled: false,
       owed: false,
       required: false,
       contestant: { mode: 'required', owed: true }
-    }));
+    };
+    const getSecondFactor = vi.fn(async () => secondFactor);
     createDataWriter.mockReturnValue({
       getBasicUserData,
       getProjectGrants,
@@ -622,13 +632,17 @@ describe('routes/contestant/(protected)/+layout.server.ts — a user past the ga
       gate: 'secondFactor',
       user,
       arrival: null,
-      secondFactorEnrolled: false
+      secondFactor
     });
     expect(getSecondFactor).toHaveBeenCalledWith({ contestant: true });
     expect(getUserEntities).not.toHaveBeenCalled();
   });
 
-  it('logs a second factor that cannot be read and asks for none', async () => {
+  it.each([
+    ['an empty list as one that could not be read', [], null],
+    ['a list that holds an entity as it is', [CANDIDATE], [CANDIDATE]],
+    ['a list of unserved entities alone as nothing to edit', [ORGANIZATION], []]
+  ] as const)('logs a second factor that cannot be read, asks for none and answers %s', async (_, listed, entities) => {
     const user = userWith(ACCEPTED_AT, 'contestant', true);
     getBasicUserData.mockResolvedValue(user);
     const getSecondFactor = vi.fn(async () => {
@@ -641,12 +655,40 @@ describe('routes/contestant/(protected)/+layout.server.ts — a user past the ga
       getUserEntities,
       updateUserSettings
     });
-    getUserEntities.mockResolvedValue([]);
+    getUserEntities.mockResolvedValue(listed);
     const error = vi.spyOn(log, 'error').mockImplementation(() => {});
 
-    expect(await runLoad(makeEvent())).toMatchObject({ gate: null });
+    expect(await runLoad(makeEvent())).toEqual({ gate: null, user, entities });
     expect(error).toHaveBeenCalledWith(expect.stringContaining('second factor'), expect.anything());
     error.mockRestore();
+  });
+
+  it('answers an empty list as it is when the second factor was read', async () => {
+    getBasicUserData.mockResolvedValue(userWith(ACCEPTED_AT));
+    getUserEntities.mockResolvedValue([]);
+
+    expect(await runLoad(makeEvent())).toMatchObject({ gate: null, entities: [] });
+  });
+
+  it('reads the second factor without waiting for the settings', async () => {
+    getBasicUserData.mockResolvedValue(userWith(ACCEPTED_AT));
+    getUserEntities.mockResolvedValue([CANDIDATE]);
+    const settings = Promise.withResolvers<object>();
+    getAppSettings.mockReturnValue(settings.promise);
+    const getSecondFactor = vi.fn(async () => ({ enrolled: false, owed: false, required: false }));
+    createDataWriter.mockReturnValue({
+      getBasicUserData,
+      getProjectGrants,
+      getSecondFactor,
+      getUserEntities,
+      updateUserSettings
+    });
+
+    const loading = runLoad(makeEvent());
+    await vi.waitFor(() => expect(getSecondFactor).toHaveBeenCalledTimes(1));
+    settings.resolve(settingsServing(['candidate']));
+
+    expect(await loading).toMatchObject({ gate: null, entities: [CANDIDATE] });
   });
 
   it('returns no gate, the user and the served entities, and nothing of an entity, its questions or the session', async () => {
