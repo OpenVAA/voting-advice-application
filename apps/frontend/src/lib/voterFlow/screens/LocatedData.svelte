@@ -67,13 +67,15 @@ Displays a warning if the selected constituency does not have nominations in all
   // The key combines the resolved nomination-status and the election+constituency ids that produced it; if any of those change (voter picked a different constituency, etc.) the modal correctly re-shows because the key no longer matches.
   let modalShownForKey = $state<string | null>(null);
 
+  // Derived, so that the effect below runs anew only when the `(located)` load returns new promises, not for every address within the located views.
+  const questionData = $derived(data.questionData);
+  const nominationData = $derived(data.nominationData);
+
   $effect(() => {
-    // Read data synchronously to register as dependency
-    const questionData = data.questionData;
-    const nominationData = data.nominationData;
+    const loaded = [questionData, nominationData] as const;
     // Reset state
     flow.data = undefined;
-    Promise.all([questionData, nominationData, admission]).then(async ([questions, nominations]) => {
+    Promise.all([...loaded, admission]).then(async ([questions, nominations]) => {
       const updateError = await updateAsync([questions, nominations]);
       flow.data = updateError ? 'error' : 'ready';
     });
