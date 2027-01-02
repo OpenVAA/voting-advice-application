@@ -8,7 +8,8 @@ import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VoterContextProvider } from './voterContext.svelte';
 
-const { app, page, filterGroup } = vi.hoisted(() => ({
+const { app, page, filterGroup, resetFilters } = vi.hoisted(() => ({
+  resetFilters: vi.fn(),
   filterGroup: { filters: [], reset: vi.fn() },
   app: { current: undefined as unknown },
   page: {
@@ -23,7 +24,7 @@ vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version:
 vi.mock('$app/state', () => ({ page }));
 vi.mock('../../contexts/app', () => ({ getAppContext: () => app.current }));
 vi.mock('./filters/filterState.svelte', () => ({ filterState: () => ({ value: { e1: { candidate: filterGroup } } }) }));
-vi.mock('../filter', () => ({ getFilterContext: () => undefined, initFilterContext: () => undefined }));
+vi.mock('../filter', () => ({ initFilterContext: () => ({ filterGroup, resetFilters }) }));
 
 const dataRoot = new DataRoot();
 dataRoot.provideElectionData([
@@ -131,6 +132,11 @@ describe('VoterContextProvider', () => {
     expect(ctx.bookmarks.isBookmarked(nomination)).toBe(true);
     ctx.bookmarks.remove();
     expect(ctx.bookmarks.items).toEqual([]);
+  });
+
+  it('lets a Command reach the filters from outside a component', async () => {
+    expect(await setup().commands.resetFilters({})).toMatchObject({ type: 'success' });
+    expect(resetFilters).toHaveBeenCalledOnce();
   });
 
   it('keeps what a Command refuses out of the data', () => {

@@ -310,6 +310,25 @@ describe('the steps', () => {
     });
   });
 
+  it('lead from one step of the selection to the other, and on to the questions once it is made', () => {
+    const open = { elections: 'show', constituencies: 'show' } as const;
+    const none = { first: 'elections', elections: 'needed', constituencies: 'needed' } as const;
+    expect(steps(located({ selection: none, steps: open }), { view: 'elections' }).next).toEqual({
+      intent: { view: 'constituencies' },
+      label: 'continue',
+      blockedBy: 'electionsSettled'
+    });
+    const half = located({ selection: { ...none, elections: 'chosen' }, steps: open });
+    expect(steps(half, { view: 'elections' }).next).toEqual({ intent: { view: 'constituencies' }, label: 'continue' });
+    expect(steps(half, { view: 'constituencies' }).next?.blockedBy).toBe('constituenciesSettled');
+    expect(steps(located({ steps: open }), { view: 'constituencies' }).next).toEqual({
+      intent: { view: 'questionsIntro' },
+      label: 'continue'
+    });
+    const implied = located({ steps: { ...open, constituencies: 'done' } });
+    expect(steps(implied, { view: 'elections' }).next?.intent).toEqual({ view: 'questionsIntro' });
+  });
+
   it('start the answering once enough categories are chosen', () => {
     expect(steps(located(), { view: 'questionsIntro' }).next).toEqual({ intent: { view: 'question' }, label: 'start' });
     const few = located({

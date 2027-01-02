@@ -46,7 +46,7 @@ import { pinnedQuestionState } from './pinnedQuestionState.svelte';
 import { questionWeightState } from './questionWeightState.svelte';
 import { savedSelectionState } from './savedSelectionState.svelte';
 import { getAppContext } from '../../contexts/app';
-import { getFilterContext, initFilterContext } from '../filter';
+import { initFilterContext } from '../filter';
 import { actingThrough } from '../utils/actingThrough';
 import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
@@ -63,6 +63,7 @@ import type { QuestionOrder } from '#lib/utils/questions/index.ts';
 import type { VoterCommandContext } from '#lib/voterFlow/commandHandlers.ts';
 import type { ChosenSelection } from '#lib/voterFlow/selectionCookie.ts';
 import type { AppContext } from '../app';
+import type { FilterContext } from '../filter';
 import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { Bookmark } from './bookmarkState.type';
 import type { MatchState } from './matchState.svelte';
@@ -341,6 +342,8 @@ export class VoterContextProvider implements VoterContext {
   // The browser's side of the view controller. It reads this context when asked, not when built.
   #flow = new VoterFlow(this);
 
+  #filterContext: FilterContext;
+
   /** The Commands, which alone change the voter's data. What the context offers for changing it calls them. */
   readonly commands = createCommandCallers<VoterAppCommands>(
     voterTransport(() => this.#commandContext, this.#appContext.appCommands)
@@ -576,7 +579,7 @@ export class VoterContextProvider implements VoterContext {
     ////////////////////////////////////////////////////////////
 
     // The filter context reads the filter tree and the current entity type through these thunks, so it resolves its scope without `entityTab` in the URL. `initFilterContext` throws a 500 when called a second time.
-    initFilterContext({
+    this.#filterContext = initFilterContext({
       entityFilters: () => this.#entityFilters.value,
       currentEntityType: () => this.#currentResultsEntityType,
       currentElectionId: () => this.#chosenSelection.electionId[0]
@@ -682,11 +685,8 @@ export class VoterContextProvider implements VoterContext {
   get entityFilters() {
     return this.#entityFilters.value;
   }
-  /**
-   * The filter context, read through `getFilterContext()` on every access, so this exposes the same instance without capturing it at construction.
-   */
   get filterContext() {
-    return getFilterContext();
+    return this.#filterContext;
   }
   get firstQuestionId() {
     return this.#firstQuestionId.current;

@@ -167,6 +167,22 @@ export function steps(facts: VoterFacts, shown: Intent): Steps {
       return { next: { intent: settings.skipIntro ? select : { view: 'intro' }, label: 'start' } };
     case 'intro':
       return { next: { intent: select, label: 'continue' } };
+    case 'elections':
+    case 'constituencies': {
+      const { view } = shown;
+      const other = otherStep(view);
+      // The step taken first leads on to the other one, unless nothing is left to choose there.
+      const leadsToOther = facts.selection?.first === view && facts.steps?.[other] !== 'done';
+      return {
+        next: {
+          intent: { view: leadsToOther ? other : 'questionsIntro' },
+          label: 'continue',
+          ...(facts.selection?.[view] === 'needed' && {
+            blockedBy: view === 'elections' ? ('electionsSettled' as const) : ('constituenciesSettled' as const)
+          })
+        }
+      };
+    }
     case 'questionsIntro':
       return {
         next: {
