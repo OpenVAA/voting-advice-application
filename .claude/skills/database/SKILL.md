@@ -32,7 +32,7 @@ each. A count is a snapshot: re-run its command before relying on it.
   whether each invited entity is confirmed and which nominations it holds, `claim_invitations`
   fulfils, and an open candidate or organization invitation is honoured only under a registration mode
   its project allows for that type (RLS and Auth Patterns § 10)
-- 8 Edge Functions: `account-access`, `account-notice`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify`, `voter-session`
+- 9 Edge Functions: `account-access`, `account-notice`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify`, `voter-session`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
 - 139 pgTAP files: 135 declare plans summing to 6244, and four run under `no_plan()`: `00-helpers.test.sql`
   (9 smoke tests), `99x`, `99y` and `99z` (122,150 lines in all; a run on a freshly reset database reads `Files=139, Tests=6401`)
@@ -1358,7 +1358,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 ## Service Patterns
 
 1. **Edge Function pattern**: 5 Edge Functions in `apps/supabase/supabase/functions/`:
-   `account-access`, `account-notice`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify` and `voter-session`. No function decides authority in
+   `account-access`, `account-notice`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify` and `voter-session`. No function decides authority in
    TypeScript and none reads the token's `grants` claim.
    - **A function that acts for a signed-in caller asks `public.user_can` through the caller's OWN
      token**, via `apps/supabase/supabase/functions/_shared/callerAuthority.ts`
@@ -1440,6 +1440,13 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      another account holds (422 `email_exists`), outside these slots; that oracle is ACCEPTED as a
      residual (no auth hook runs before a user's own email change; a hosted project's per-IP limit
      on `/auth/v1/user` applies).
+   - `password-sign-in`: answers the FRONTEND SERVER ALONE, by a credential derived from the
+     secret for its own purpose text (`password-sign-in/signIn.ts`). It signs in with the secret
+     key and the visitor's address in `Sb-Forwarded-For`, so the auth service's limit on `/token`
+     is per visitor where `security_sb_forwarded_for_enabled` is on, and answers the tokens; the
+     server's session writer takes them with `setSession`, and signs in directly when the function
+     gives neither tokens nor a 400 or 429. The address is the server's `getClientAddress()`:
+     never forward one an unauthenticated caller names.
    - `voter-session`: answers the FRONTEND SERVER ALONE, by the same header as
      `identity-callback` and a credential derived from the secret (HMAC-SHA-256 of a fixed purpose
      text, `apps/supabase/supabase/functions/voter-session/credential.ts`); the secret itself is
@@ -2324,7 +2331,7 @@ migrations and `seed.sql`:
 | planned pgTAP assertions | 5147 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
 | pgTAP run | `Files=108, Tests=5156`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 102,432 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| Edge Function directories | 8: `account-access`, `account-notice`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify`, `voter-session` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
+| Edge Function directories | 9: `account-access`, `account-notice`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify`, `voter-session` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
 
 The dated entries below keep the counts of their own dates. No other count was re-measured.
 

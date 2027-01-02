@@ -378,7 +378,7 @@ A deployment whose database ends at migration `00093` takes the migrations from 
 1. **Apply the Supabase root.** It writes the [hosted settings](/developers-guide/deployment/hosted-settings) the release needs: TOTP as a second factor, the session limits, the current password at a password change, and an API that serves the `public` schema alone. Apply it first: an image that asks administrators for a second factor on a project without TOTP lets no administrator set one up.
 2. **Push the migrations**, with `infra/scripts/push-migrations.sh` as in [The Supabase project](#the-supabase-project), or through the pipeline's confirmed push. Migration `00096` deletes the personal identity codes stored at earlier bank sign-ins; they cannot be restored, and the birth dates stay.
 3. **Deploy the functions**, all of them with one `supabase functions deploy`.
-4. **Deploy the image** of the new commit. Deploy it together with the functions: the frontend server and `voter-session` change their shared credential in the same release.
+4. **Deploy the image** of the new commit. Deploy it together with the functions: the frontend server and `voter-session` change their shared credential in the same release, and the server signs in through `password-sign-in`. Until that function is deployed the server signs in at the auth service directly.
 
 **What to set.** Each of these has a default that changes what the deployment did before:
 

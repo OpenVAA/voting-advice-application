@@ -211,7 +211,7 @@
       "source": "parameter",
       "required": false,
       "identity_providers": ["idura-ftn"],
-      "description": "The secret the server sends to identity-callback and voter-session, which refuse every request without it; a secret that must equal the function's IDENTITY_CALLBACK_SERVER_SECRET."
+      "description": "The secret the server sends to identity-callback, password-sign-in and voter-session, which refuse every request without it; a secret that must equal the function's IDENTITY_CALLBACK_SERVER_SECRET."
     },
     {
       "name": "IDURA_DOMAIN",

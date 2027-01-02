@@ -5,6 +5,7 @@ import { localizeHref, prefixedHref } from '#lib/i18n/routing.ts';
 import { buildRoute, safeRedirectTarget } from '#lib/routes/index.ts';
 import { invitationClaimOf } from '#lib/server/auth/invitationClaim.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
+import { visitorSignInOf } from '#lib/server/auth/visitorSignIn.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { GrantClaim, GrantShape, PasswordLoginContext } from '#lib/auth/index.ts';
 import type { InvitationClaim } from '#lib/server/auth/invitationClaim.ts';
@@ -58,6 +59,7 @@ export function passwordLoginAction({
       },
       email: data.get('email') as string,
       password: data.get('password') as string,
+      visitor: visitorSignInOf(event),
       allowedGrants: typeof allowedGrants === 'function' ? allowedGrants() : allowedGrants,
       logLabel
     });

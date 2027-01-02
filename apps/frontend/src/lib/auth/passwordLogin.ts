@@ -1,7 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import { logSecurityEvent } from './securityEvent';
 import { admitSession } from './sessionAdmission';
-import type { SessionWriter } from '#lib/api/base/sessionWriter.type.ts';
+import type { SessionWriter, VisitorSignIn } from '#lib/api/base/sessionWriter.type.ts';
 import type { GrantShape } from './roles';
 import type { SessionAdmissionContext, SessionAdmissionOutcome } from './sessionAdmission';
 
@@ -26,6 +26,7 @@ import type { SessionAdmissionContext, SessionAdmissionOutcome } from './session
  * @param options.context - This request's own auth surface. Required; see above.
  * @param options.email - The submitted e-mail.
  * @param options.password - The submitted password. Never logged.
+ * @param options.visitor - What lets the backend count the attempt against the visitor's network address; without it the attempt is counted against this server's.
  * @param options.allowedGrants - The `(scope, role)` grant shapes that open this entry point. No default, deliberately.
  * @param options.logLabel - Names the entry point in this helper's log lines, which is what preserves the callers' distinct messages without a role switch.
  * @returns A discriminated outcome. Never throws for an expected failure.
@@ -34,16 +35,18 @@ export async function passwordLogin({
   context,
   email,
   password,
+  visitor,
   allowedGrants,
   logLabel
 }: {
   context: PasswordLoginContext;
   email: string;
   password: string;
+  visitor?: VisitorSignIn;
   allowedGrants: ReadonlyArray<GrantShape>;
   logLabel: string;
 }): Promise<PasswordLoginOutcome> {
-  const { error: signInError } = await context.auth.signInWithPassword({ email, password });
+  const { error: signInError } = await context.auth.signInWithPassword({ email, password, visitor });
   if (signInError) {
     log.error(`${logLabel} failed: ${signInError.message}`);
     if (signInError.status === 429) {

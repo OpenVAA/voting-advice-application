@@ -617,6 +617,8 @@ const PROJECT_SCOPED_EDGE_FUNCTIONS = {
   'account-access': 'requires a project term',
   'contestant-admin': 'requires a project term',
   'identity-callback': 'requires a project term',
+  'password-sign-in':
+    "scoped-by-identity: an account's address and password; an account belongs to the deployment, and the session is admitted to a project afterwards",
   'voter-session': 'requires a project term'
 };
 

@@ -328,9 +328,9 @@ async function issueCentralRecoveryInBackground(request: CentralRecoveryRequest,
 /**
  * Every failure of this operation is the one invalid-credentials answer, and the claimant's address never leaves the function.
  *
- * THE SIGN-IN BUDGET IS DEPLOYMENT-WIDE. The auth service keys its sign-in rate limit (`[auth.rate_limit] sign_in_sign_ups`) on the client address, and every code sign-in reaches it from this function's address, so all claimants of the deployment share one budget. Keying it per client would take `GOTRUE_RATE_LIMIT_HEADER`, which neither `config.toml` nor a hosted project can set, and a header the caller controls could be rotated to escape the limit. The per-code budget of `invitation_code_claimant_email` bounds the guesses against one code, not the shared budget.
+ * THE SIGN-IN BUDGET IS DEPLOYMENT-WIDE. The auth service counts requests for tokens (`rate_limit_token_refresh`) by the caller's address, and every code sign-in reaches it from this function's address, so all claimants of the deployment share one budget. The browser calls this function itself, so the function has no visitor address it can trust to forward, as `password-sign-in` does for the frontend server. The per-code budget of `invitation_code_claimant_email` bounds the guesses against one code, not the shared budget.
  *
- * TODO: Check whether the deployment-wide budget is a risk: one claimant sending wrong passwords with a few used codes can exhaust it for every other claimant.
+ * TODO: Move the code sign-in behind the frontend server, which knows the visitor's address: one claimant sending wrong passwords with a few used codes can exhaust the shared budget for every other claimant.
  */
 async function codeSignIn(request: CodeSignInRequest, requestLog: Log): Promise<Response> {
   try {

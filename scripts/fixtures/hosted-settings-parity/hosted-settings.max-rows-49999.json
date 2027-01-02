@@ -25,6 +25,7 @@
     "smtp_max_frequency": 60,
     "sessions_timebox": 168,
     "sessions_inactivity_timeout": 8,
+    "security_sb_forwarded_for_enabled": true,
     "mailer_notifications_password_changed_enabled": true,
     "mailer_notifications_email_changed_enabled": true,
     "mailer_notifications_mfa_factor_enrolled_enabled": true,

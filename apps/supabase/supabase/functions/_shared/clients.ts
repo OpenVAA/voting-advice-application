@@ -18,11 +18,15 @@ const SESSIONLESS = { persistSession: false, autoRefreshToken: false } as const;
 /**
  * A client holding the project's secret key, which acts as the `service_role` role.
  *
+ * @param options - Client options, such as `global.headers`; the session settings are always off, whatever `auth` the options carry
  * @returns A client keeping no session
  * @throws {Error} When the secret key cannot be read; see `secretKey`
  */
-export function secretClient(): SupabaseClient {
-  return createClient(Deno.env.get('SUPABASE_URL')!, secretKey(), { auth: SESSIONLESS });
+export function secretClient(options: SupabaseClientOptions<'public'> = {}): SupabaseClient {
+  return createClient(Deno.env.get('SUPABASE_URL')!, secretKey(), {
+    ...options,
+    auth: { ...options.auth, ...SESSIONLESS }
+  });
 }
 
 /**

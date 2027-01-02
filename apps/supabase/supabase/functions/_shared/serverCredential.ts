@@ -3,7 +3,7 @@
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest. The configured secret is a parameter: the caller reads the environment.
  *
- * SHARED. `identity-callback` and `voter-session` import it by relative path. `voter-session` takes the header's name from here and accepts a credential derived from the secret (its `credential.ts`), never the secret itself.
+ * SHARED. `identity-callback`, `password-sign-in` and `voter-session` import it by relative path. `password-sign-in` and `voter-session` take the header's name from here and accept a credential derived from the secret for a purpose of their own (`presentsDerivedCredential`), never the secret itself.
  *
  * WHY THE FUNCTIONS ANSWER THE FRONTEND SERVER ALONE. `identity-callback` turns a verified ID token into a session, and `voter-session` uses up one of a project's visits. Each is reachable directly at its public address, and the anonymous key is public, so without a credential anyone could call it past the frontend's own checks. The frontend server holds a secret no browser sees and sends it, or for `voter-session` a credential derived from it, in {@link SERVER_CREDENTIAL_HEADER}; a request without it gets nothing.
  *
@@ -33,4 +33,35 @@ export function presentsServerCredential(presented: string | null | undefined, e
   if (typeof presented !== 'string' || presented === '') return false;
 
   return constantTimeEqual(presented, requireEnv(SERVER_SECRET_VARIABLE, expected));
+}
+
+/**
+ * Whether the presented header carries the credential derived from the configured secret for one purpose, so that what opens one function opens no other.
+ *
+ * @param presented - The value of {@link SERVER_CREDENTIAL_HEADER}, or null when the request carries none.
+ * @param expected - `IDENTITY_CALLBACK_SERVER_SECRET` as the caller read it.
+ * @param purpose - The text the credential is derived for; the frontend server derives it from the same text.
+ * @returns True only for a non-empty header equal to the derived credential.
+ * @throws {Error & { code: string; variable: string }} `ERR_ENV_UNCONFIGURED` when a header is presented and the secret is unset or empty.
+ */
+export async function presentsDerivedCredential(
+  presented: string | null | undefined,
+  expected: string | undefined,
+  purpose: string
+): Promise<boolean> {
+  if (typeof presented !== 'string' || presented === '') return false;
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(requireEnv(SERVER_SECRET_VARIABLE, expected)),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(purpose)));
+  const derived = btoa(String.fromCharCode(...mac))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  return constantTimeEqual(presented, derived);
 }

@@ -214,7 +214,7 @@ variable "identity_provider_decryption_jwks" {
 }
 
 variable "identity_callback_server_secret" {
-  description = "The secret the frontend server sends to identity-callback and voter-session, taken from TF_VAR_identity_callback_server_secret in the operator's shell and never written to a tracked file. Used only when identity_provider is set, and then required. Sent to the function as IDENTITY_CALLBACK_SERVER_SECRET. The operator generates it once (for example openssl rand -hex 32), stores it as the frontend task's IDENTITY_CALLBACK_SERVER_SECRET parameter, and passes the same value here: no root reads the other's."
+  description = "The secret the frontend server sends to identity-callback, password-sign-in and voter-session, taken from TF_VAR_identity_callback_server_secret in the operator's shell and never written to a tracked file. Used only when identity_provider is set, and then required. Sent to the function as IDENTITY_CALLBACK_SERVER_SECRET. The operator generates it once (for example openssl rand -hex 32), stores it as the frontend task's IDENTITY_CALLBACK_SERVER_SECRET parameter, and passes the same value here: no root reads the other's."
   type        = string
   sensitive   = true
   default     = null

@@ -510,7 +510,8 @@ const ROWS = [
   ...none('functions.limit-notify', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.account-notice', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.mass-mail', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
-  ...none('functions.voter-session', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
+  ...none('functions.voter-session', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
+  ...none('functions.password-sign-in', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
 ];
 
 /**
@@ -523,6 +524,12 @@ const HOSTED_ONLY = [
     key: 'password_hibp_enabled',
     value: true,
     why: 'the auth service refuses a password found in a known data breach; the local auth service has no such check, and Supabase offers it from the Pro plan up'
+  },
+  {
+    group: 'auth',
+    key: 'security_sb_forwarded_for_enabled',
+    value: true,
+    why: "the auth service counts a sign-in made through the password-sign-in function against the visitor's network address, not against the function's; the local auth service limits no address"
   }
 ];
 
@@ -596,6 +603,7 @@ const KNOWN_HOSTED_KEYS = {
     'rate_limit_otp',
     'rate_limit_verify',
     'rate_limit_web3',
+    'security_sb_forwarded_for_enabled',
     'mailer_notifications_password_changed_enabled',
     'mailer_notifications_email_changed_enabled',
     'mailer_notifications_mfa_factor_enrolled_enabled',

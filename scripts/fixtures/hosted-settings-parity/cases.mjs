@@ -160,6 +160,9 @@ verify_jwt = false
 
 [functions.voter-session]
 verify_jwt = false
+
+[functions.password-sign-in]
+verify_jwt = false
 `;
 
 const CORRECT_SETTINGS = {
@@ -177,6 +180,7 @@ const CORRECT_SETTINGS = {
     password_min_length: 8,
     password_required_characters: '',
     password_hibp_enabled: true,
+    security_sb_forwarded_for_enabled: true,
     mailer_secure_email_change_enabled: true,
     security_update_password_require_reauthentication: false,
     security_update_password_require_current_password: true,
@@ -1068,6 +1072,11 @@ export const CASES = [
     name: 'hosted password_hibp_enabled removed',
     edit: editSettings((s) => delete s.auth.password_hibp_enabled),
     expected: ['hosted/auth.password_hibp_enabled']
+  },
+  {
+    name: 'hosted security_sb_forwarded_for_enabled false (sign-ins counted against the function)',
+    edit: editSettings((s) => (s.auth.security_sb_forwarded_for_enabled = false)),
+    expected: ['hosted/auth.security_sb_forwarded_for_enabled']
   },
   { name: 'hosted settings that are not JSON', edit: (i) => (i.settings.text = '{ "api": '), expected: ['(channel)'] },
   // The JSON is sent.

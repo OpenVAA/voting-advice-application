@@ -77,7 +77,7 @@ fs.writeFileSync(".env", text);
   echo "openvaa-stack-up: .env lacks a PUBLIC_SUPABASE_PUBLISHABLE_KEY or SUPABASE_SECRET_KEY line; copy both from .env.example" >&2
   exit 1
 }
-for f in account-access account-notice contestant-admin identity-callback limit-notify mass-mail support-notify voter-session; do
+for f in account-access account-notice contestant-admin identity-callback limit-notify mass-mail password-sign-in support-notify voter-session; do
   for _ in $(seq 30); do
     c=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS "http://127.0.0.1:54321/functions/v1/$f" || true)
     [ "$c" -lt 500 ] 2>/dev/null && break; sleep 2

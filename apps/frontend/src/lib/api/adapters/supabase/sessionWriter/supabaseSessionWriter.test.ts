@@ -31,6 +31,49 @@ describe('SupabaseSessionWriter', () => {
     expect(signInWithPassword).toHaveBeenCalledExactlyOnceWith(credentials);
   });
 
+  describe('a sign-in a server makes for a visitor', () => {
+    const credentials = { email: 'a@example.com', password: 'secret' };
+    const visitor = { serverSecret: 'credential', address: '203.0.113.7' };
+    function refusal(status: number) {
+      return { data: null, error: { context: new Response('{}', { status }) } };
+    }
+
+    it('takes the session the function answers', async () => {
+      const invoke = vi.fn(async () => ({ data: { access_token: 'access', refresh_token: 'refresh' }, error: null }));
+      const setSession = vi.fn(async () => ({ error: null }));
+      const signInWithPassword = vi.fn();
+      const writer = writerOver({ setSession, signInWithPassword }, invoke);
+      await expect(writer.signInWithPassword({ ...credentials, visitor })).resolves.toEqual({ error: null });
+      expect(invoke).toHaveBeenCalledExactlyOnceWith('password-sign-in', {
+        headers: { 'x-identity-callback-secret': 'credential' },
+        body: { ...credentials, visitor_address: '203.0.113.7' }
+      });
+      expect(setSession).toHaveBeenCalledExactlyOnceWith({ access_token: 'access', refresh_token: 'refresh' });
+      expect(signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it.each([400, 429])('answers the refusal %i and does not sign in directly', async (status) => {
+      const signInWithPassword = vi.fn();
+      const writer = writerOver({ signInWithPassword }, async () => refusal(status));
+      await expect(writer.signInWithPassword({ ...credentials, visitor })).resolves.toMatchObject({
+        error: { status }
+      });
+      expect(signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['answers 401', async () => refusal(401)],
+      ['answers 500', async () => refusal(500)],
+      ['answers no tokens', async () => ({ data: {}, error: null })],
+      ['cannot be reached', async () => ({ data: null, error: new Error('unreachable') })]
+    ])('signs in directly when the function %s', async (_, invoke) => {
+      const signInWithPassword = vi.fn(async () => ({ error: null }));
+      const writer = writerOver({ signInWithPassword }, invoke);
+      await expect(writer.signInWithPassword({ ...credentials, visitor })).resolves.toEqual({ error: null });
+      expect(signInWithPassword).toHaveBeenCalledExactlyOnceWith(credentials);
+    });
+  });
+
   describe('isSignedOut', () => {
     const SESSION = { access_token: 'access', refresh_token: 'refresh', expires_at: 1893456000 };
 

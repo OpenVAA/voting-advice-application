@@ -501,6 +501,8 @@ N=IDENTITY_CALLBACK_SERVER_SECRET
    rm -rf "$L"
    ```
 
+   `password-sign-in` takes a credential derived the same way from `openvaa/password-sign-in/credential/v1`. While it refuses the server, the server signs in at the auth service directly and logs that the function did not answer, so no sign-in waits for it.
+
 In between, the running tasks send the old value. The function takes the new one during the apply, so from the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`; keep steps 1 and 2 back to back too, since a task a scale-out starts between them holds the new value while the function still has the old. A bank sign-in begun before the rotation ends on the error screen, because its state and verifier were made with the old value, and each browser's visit is counted once more after it, because the visit cookie it holds no longer verifies. Expected afterwards: the two answers above, a second plan of the Supabase root that reads `No changes`, and `/api/health` answering 200. One identification through the provider, which signs in, is the check of the whole path; it needs a person at the provider's test login.
 
 On staging, on 2026-12-02, a rotation by this route left a window of **156 seconds at most**, from the apply until the rollout was stable, in which the running task could send a value the function refuses, and a poll once a second through it saw no 5xx; see the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).

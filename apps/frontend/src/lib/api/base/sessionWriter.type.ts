@@ -6,8 +6,15 @@
  * The methods that act on a session answer their failure and do not throw it, apart from a rejection of the underlying request.
  */
 export interface SessionWriter {
-  /** Sign in with an address and a password. */
-  signInWithPassword: (credentials: { email: string; password: string }) => Promise<SessionResult>;
+  /**
+   * Sign in with an address and a password.
+   * @param credentials.visitor - Given by a server, so that the backend counts the attempt against the visitor's network address and not against the server's.
+   */
+  signInWithPassword: (credentials: {
+    email: string;
+    password: string;
+    visitor?: VisitorSignIn;
+  }) => Promise<SessionResult>;
   /** Spend the token of a mailed link or of an identity provider's sign-in. A verified token of an address change starts a session only once the change is confirmed, which `signedIn` tells. */
   signInWithToken: (options: { token: string; type: SignInTokenType }) => Promise<TokenSignInResult>;
   /** Reissue the session, so that its access token lists the grants the user holds now. */
@@ -56,6 +63,14 @@ export type SessionError = {
   message: string;
   /** The HTTP status the backend answered, if it answered. */
   status?: number;
+};
+
+/** What a server adds to a sign-in it makes for a visitor. */
+export type VisitorSignIn = {
+  /** The credential the sign-in function accepts, derived from the server's secret. */
+  serverSecret: string;
+  /** The network address the visitor's request came from, when the server knows it. */
+  address: string | undefined;
 };
 
 /** What every call that only this server may make carries. */

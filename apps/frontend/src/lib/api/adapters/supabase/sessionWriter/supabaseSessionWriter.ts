@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
 import type { AuthError, SupabaseClient } from '@supabase/supabase-js';
 import type {
@@ -5,11 +6,12 @@ import type {
   SessionError,
   SessionResult,
   SessionWriter,
-  TokenSignInResult
+  TokenSignInResult,
+  VisitorSignIn
 } from '../../../base/sessionWriter.type';
 
 /**
- * The Supabase implementation of `SessionWriter`: Supabase Auth, and the Edge Functions `identity-callback` and `voter-session`.
+ * The Supabase implementation of `SessionWriter`: Supabase Auth, and the Edge Functions `identity-callback`, `password-sign-in` and `voter-session`.
  */
 export class SupabaseSessionWriter implements SessionWriter {
   readonly #client: SessionClient;
@@ -24,7 +26,39 @@ export class SupabaseSessionWriter implements SessionWriter {
   async signInWithPassword(
     ...[credentials]: Parameters<SessionWriter['signInWithPassword']>
   ): ReturnType<SessionWriter['signInWithPassword']> {
-    return resultOf(await this.#client.auth.signInWithPassword(credentials));
+    const { visitor, ...password } = credentials;
+    if (visitor) {
+      const answer = await this.#signInForVisitor(password, visitor);
+      if (answer !== 'unavailable') return answer;
+      log.warn('The password-sign-in function did not answer: the sign-in is counted against this server');
+    }
+    return resultOf(await this.#client.auth.signInWithPassword(password));
+  }
+
+  /**
+   * Sign in through the `password-sign-in` function and take the session it answers.
+   * @returns `unavailable` when the function gave neither a session nor a refusal of the credentials.
+   */
+  async #signInForVisitor(
+    password: { email: string; password: string },
+    { serverSecret, address }: VisitorSignIn
+  ): Promise<SessionResult | 'unavailable'> {
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.#client.functions.invoke('password-sign-in', {
+        headers: { [SERVER_CREDENTIAL_HEADER]: serverSecret },
+        body: { ...password, visitor_address: address }
+      })
+    ).catch((error: unknown) => ({ data: null, error }));
+    if (!error) {
+      const { access_token, refresh_token } = (data ?? {}) as { access_token?: unknown; refresh_token?: unknown };
+      if (typeof access_token !== 'string' || typeof refresh_token !== 'string') return 'unavailable';
+      return resultOf(await this.#client.auth.setSession({ access_token, refresh_token }));
+    }
+    const status = ((error as { context?: unknown }).context as Response | undefined)?.status;
+    if (status !== 400 && status !== 429) return 'unavailable';
+    return {
+      error: { name: 'AuthApiError', message: status === 429 ? 'rate limited' : 'invalid credentials', status }
+    };
   }
 
   async signInWithToken(
