@@ -49,6 +49,7 @@ const config = {
       'media-src': ['self', 'blob:', 'https:'],
       'font-src': ['self', 'data:', 'https:'],
       'connect-src': ['self'],
+      'frame-src': ['self'],
       'worker-src': ['self', 'blob:'],
       'object-src': ['none'],
       'base-uri': ['none']

@@ -242,6 +242,7 @@ export const PAGE_TEST_IDS = Object.freeze({
   changeAddress: 'admin-contestant-change-address',
   sendLink: 'admin-contestant-send-link',
   copyLink: 'admin-contestant-copy-link',
+  removeSecondFactor: 'admin-contestant-remove-second-factor',
   detach: 'admin-contestant-detach',
   invitations: 'admin-contestant-invitations',
   invitation: 'admin-contestant-invitation',
@@ -269,7 +270,7 @@ export const FIELD_TEST_IDS: Readonly<Record<ContestantPageFieldColumn, string>>
 
 /** The test id of one account field on the contestant page. */
 export type AccountField =
-  'email' | 'email-confirmed' | 'password' | 'method' | 'last-sign-in' | 'locale' | 'identifier';
+  'email' | 'email-confirmed' | 'password' | 'second-factor' | 'method' | 'last-sign-in' | 'locale' | 'identifier';
 
 /** The test id of an account field's value. */
 export function accountFieldTestId(field: AccountField): string {

@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
 import type { AuthError, SupabaseClient } from '@supabase/supabase-js';
 import type {
@@ -5,11 +6,12 @@ import type {
   SessionError,
   SessionResult,
   SessionWriter,
-  TokenSignInResult
+  TokenSignInResult,
+  VisitorSignIn
 } from '../../../base/sessionWriter.type';
 
 /**
- * The Supabase implementation of `SessionWriter`: Supabase Auth, and the Edge Functions `identity-callback` and `voter-session`.
+ * The Supabase implementation of `SessionWriter`: Supabase Auth, and the Edge Functions `identity-callback`, `password-sign-in` and `voter-session`.
  */
 export class SupabaseSessionWriter implements SessionWriter {
   readonly #client: SessionClient;
@@ -24,7 +26,51 @@ export class SupabaseSessionWriter implements SessionWriter {
   async signInWithPassword(
     ...[credentials]: Parameters<SessionWriter['signInWithPassword']>
   ): ReturnType<SessionWriter['signInWithPassword']> {
-    return resultOf(await this.#client.auth.signInWithPassword(credentials));
+    const { visitor, botCheckToken, ...password } = credentials;
+    if (visitor) {
+      const answer = await this.#signInForVisitor(password, visitor, botCheckToken);
+      if (answer !== 'unavailable') return answer;
+      log.warn('The password-sign-in function did not answer: the sign-in is counted against this server');
+    }
+    const { error } = await this.#client.auth.signInWithPassword(
+      botCheckToken ? { ...password, options: { captchaToken: botCheckToken } } : password
+    );
+    if (error?.code === 'captcha_failed') return { error: { ...sessionErrorOf(error), reason: 'botCheckFailed' } };
+    return resultOf({ error });
+  }
+
+  /**
+   * Sign in through the `password-sign-in` function and take the session it answers.
+   * @returns `unavailable` when the function gave neither a session nor a refusal of the sign-in.
+   */
+  async #signInForVisitor(
+    password: { email: string; password: string },
+    { serverCredential, address }: VisitorSignIn,
+    botCheckToken: string | undefined
+  ): Promise<SessionResult | 'unavailable'> {
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.#client.functions.invoke('password-sign-in', {
+        headers: { [SERVER_CREDENTIAL_HEADER]: serverCredential },
+        body: {
+          ...password,
+          visitor_address: address,
+          ...(botCheckToken ? { bot_check_token: botCheckToken } : {})
+        },
+        timeout: VISITOR_SIGN_IN_TIMEOUT_MS
+      })
+    ).catch((error: unknown) => ({ data: null, error }));
+    if (!error) {
+      const { access_token, refresh_token } = (data ?? {}) as { access_token?: unknown; refresh_token?: unknown };
+      if (typeof access_token !== 'string' || typeof refresh_token !== 'string') return 'unavailable';
+      return resultOf(await this.#client.auth.setSession({ access_token, refresh_token }));
+    }
+    const { context } = error as { context?: unknown };
+    if (!(context instanceof Response)) return 'unavailable';
+    const { status } = context;
+    const refusal = REFUSALS[status];
+    // The edge runtime answers 503 too, for a function that did not run.
+    if (!refusal || (status === 503 && !(await isBotCheckUnavailable(context)))) return 'unavailable';
+    return { error: { name: 'AuthApiError', ...refusal, status } };
   }
 
   async signInWithToken(
@@ -62,11 +108,11 @@ export class SupabaseSessionWriter implements SessionWriter {
   }
 
   async resolveIdentity(
-    ...[{ serverSecret, projectId, idToken, ...asked }]: Parameters<SessionWriter['resolveIdentity']>
+    ...[{ serverCredential, projectId, idToken, ...asked }]: Parameters<SessionWriter['resolveIdentity']>
   ): Promise<IdentityAnswer> {
     const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
       this.#client.functions.invoke('identity-callback', {
-        headers: { [SERVER_CREDENTIAL_HEADER]: serverSecret },
+        headers: { [SERVER_CREDENTIAL_HEADER]: serverCredential },
         body: {
           id_token: idToken,
           project_id: projectId,
@@ -84,11 +130,11 @@ export class SupabaseSessionWriter implements SessionWriter {
   }
 
   async countVisit(
-    ...[{ serverSecret, projectId, timeoutMs }]: Parameters<SessionWriter['countVisit']>
+    ...[{ serverCredential, projectId, timeoutMs }]: Parameters<SessionWriter['countVisit']>
   ): Promise<boolean> {
     const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
       this.#client.functions.invoke('voter-session', {
-        headers: { [SERVER_CREDENTIAL_HEADER]: serverSecret },
+        headers: { [SERVER_CREDENTIAL_HEADER]: serverCredential },
         body: { project_id: projectId },
         timeout: timeoutMs
       })
@@ -100,6 +146,26 @@ export class SupabaseSessionWriter implements SessionWriter {
 
 /** The part of a Supabase client a session writer uses. */
 export type SessionClient = Pick<SupabaseClient, 'auth' | 'functions'>;
+
+/** How long the `password-sign-in` function may take before the sign-in is made directly. Longer than the function's own wait for the bot check's provider, 5 seconds. */
+const VISITOR_SIGN_IN_TIMEOUT_MS = 10_000;
+
+/** What the `password-sign-in` function refuses a sign-in for, by status. */
+const REFUSALS: Readonly<Record<number, Pick<SessionError, 'message' | 'reason'> | undefined>> = {
+  400: { message: 'invalid credentials' },
+  422: { message: 'bot check failed', reason: 'botCheckFailed' },
+  429: { message: 'rate limited' },
+  503: { message: 'bot check unavailable', reason: 'botCheckUnavailable' }
+};
+
+/** Whether a 503 is the `password-sign-in` function's own answer that the bot check could not be made. */
+async function isBotCheckUnavailable(response: Response): Promise<boolean> {
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => undefined);
+  return (body as { status?: unknown } | null | undefined)?.status === 'bot-check-unavailable';
+}
 
 function resultOf({ error }: { error: AuthError | null }): SessionResult {
   return { error: error && sessionErrorOf(error) };

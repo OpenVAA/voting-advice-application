@@ -32,6 +32,8 @@
   import { log } from '@openvaa/app-shared';
   import { onMount, tick } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
+  import { entryRefusalText } from '#lib/auth/entryFlow/index.ts';
+  import { BotCheck } from '#lib/components/botCheck/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailField } from '#lib/components/emailField/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
@@ -68,10 +70,10 @@
       return;
     }
     requesting = true;
-    const retryAfterSeconds = (await sendEntryLink({ origin: 'forgotPassword', email: address }))?.retryAfterSeconds;
-    if (retryAfterSeconds !== undefined) {
+    const refusal = await sendEntryLink({ origin: 'forgotPassword', email: address });
+    if (refusal) {
       requesting = false;
-      emailError = t('common.account.tooManyAttempts', { minutes: Math.ceil(retryAfterSeconds / 60) });
+      emailError = entryRefusalText(refusal, t);
       // The main button was natively disabled during the request, so focus is placed once the field is editable again.
       await tick();
       emailField?.focus();
@@ -111,6 +113,7 @@
   <ContactSupport action="form" failure="password-reset" variant="normal" class="mt-lg" />
 
   {#snippet primaryActions()}
+    <BotCheck />
     <Button
       type="submit"
       form={formId}

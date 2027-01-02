@@ -106,6 +106,13 @@ variable "daily_mail_allowance" {
   default     = null
 }
 
+variable "bot_check_secret" {
+  description = "Secret key of the deployment's Cloudflare Turnstile widget, from TF_VAR_bot_check_secret. Setting it turns the bot check on in the auth service and the Edge Functions; give the frontend the widget's site key as PUBLIC_BOT_CHECK_SITE_KEY at the same time. Null, the default, leaves the check off."
+  type        = string
+  sensitive   = true
+  default     = null
+}
+
 variable "public_project_id" {
   description = "Id of this deployment's project: the same value as the frontend's PUBLIC_PROJECT_ID and the one the bootstrap creates. It is not a secret."
   type        = string
@@ -132,7 +139,7 @@ variable "identity_provider_decryption_jwks" {
 }
 
 variable "identity_callback_server_secret" {
-  description = "The secret the frontend server sends to identity-callback and voter-session, from TF_VAR_identity_callback_server_secret. Never written to terraform.tfvars. Used only when identity_provider is set, and then required, at least 32 characters. Sent to the function as IDENTITY_CALLBACK_SERVER_SECRET; the same value is the frontend task's parameter of that name, which the operator stores once and gives to both roots."
+  description = "The secret the frontend server sends to identity-callback, password-sign-in and voter-session, from TF_VAR_identity_callback_server_secret. Never written to terraform.tfvars. Required of every deployment, with or without bank authentication, at least 32 characters. Sent to the functions as IDENTITY_CALLBACK_SERVER_SECRET; the same value is the frontend task's parameter of that name, which the operator stores once and gives to both roots."
   type        = string
   sensitive   = true
   default     = null

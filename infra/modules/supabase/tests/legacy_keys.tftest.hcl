@@ -11,6 +11,8 @@ variables {
   database_password = "unused-placeholder"
   public_origin     = "https://staging.example.org"
   public_project_id = "00000000-0000-0000-0000-000000000001"
+
+  identity_callback_server_secret = "0123456789abcdef0123456789abcdef"
 }
 
 run "disabled" {

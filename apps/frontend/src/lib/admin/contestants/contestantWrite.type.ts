@@ -8,6 +8,7 @@ export type ContestantWrite =
   | 'setConfirmed'
   | 'changeEmail'
   | 'detach'
+  | 'removeSecondFactor'
   | 'reveal'
   | 'invite'
   | 'replaceInvitation'

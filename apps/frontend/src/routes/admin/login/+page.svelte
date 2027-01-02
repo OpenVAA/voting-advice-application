@@ -33,6 +33,8 @@
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { getErrorTranslationKey } from '#lib/admin/utils/loginError.ts';
   import { AUTH_RATE_LIMIT_MINUTES } from '#lib/auth/index.ts';
+  import { BOT_CHECK_FIELD, takeBotCheckToken } from '#lib/botCheck/index.ts';
+  import { BotCheck } from '#lib/components/botCheck/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { Input } from '#lib/components/input/index.ts';
@@ -78,6 +80,7 @@
   function failureSentence(refusal: number): string {
     if (refusal === 400) return t('error.wrongEmailOrPassword');
     if (refusal === 403) return t('error.403');
+    if (refusal === 422 || refusal === 503) return t('common.botCheck.failed');
     if (refusal === 429) return t('common.account.tooManyAttempts', { minutes: AUTH_RATE_LIMIT_MINUTES });
     return t('error.general');
   }
@@ -156,8 +159,10 @@
     class="flex w-full flex-col flex-nowrap items-center"
     method="POST"
     action={getRoute.current('AdminAppLogin')}
-    use:enhance={() => {
+    use:enhance={async ({ formData }) => {
       status = 'loading';
+      const token = await takeBotCheckToken();
+      if (token) formData.set(BOT_CHECK_FIELD, token);
       return async ({ update, result }) => {
         if (result.type === 'failure') {
           await update();
@@ -221,6 +226,7 @@
           {t('adminApp.login.fillInFirst')}
         </p>
       {/if}
+      <BotCheck />
       <Button
         type="submit"
         disabled={!canSubmit}

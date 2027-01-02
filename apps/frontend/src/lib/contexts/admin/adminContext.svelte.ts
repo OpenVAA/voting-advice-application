@@ -2,6 +2,7 @@ import { onMount } from 'svelte';
 import { UNIVERSAL_API_ROUTES } from '#lib/api/base/universalApiRoutes.ts';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
+import { takeBotCheckToken } from '#lib/botCheck/index.ts';
 import { createCommandCallers, serverTransport } from '#lib/commands/index.ts';
 import { dropLinksOfPageLeft, leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { localizeHref } from '#lib/i18n/routing.ts';
@@ -134,7 +135,10 @@ export class AdminContextProvider implements AdminContext {
   // The entry flow (arrow fields — survive detach); see the class JSDoc.
   ////////////////////////////////////////////////////////////////////
 
-  #entryFlow = new EntryFlowHolder((request) => this.#requestLink(request));
+  #entryFlow = new EntryFlowHolder(
+    (request, botCheckToken) => this.#requestLink(request, botCheckToken),
+    takeBotCheckToken
+  );
 
   sendEntryLink = (request: EntryLinkRequest): Promise<EntryLinkRefusal | undefined> => this.#entryFlow.send(request);
 
@@ -150,10 +154,18 @@ export class AdminContextProvider implements AdminContext {
   /**
    * The writer call of a link request: a recovery link made for the Admin App, for the forgot-password page with an address, and nothing for any other request.
    */
-  #requestLink = (request: EntryLinkRequest): ReturnType<DataWriter['requestPasswordRecovery']> | undefined => {
+  #requestLink = (
+    request: EntryLinkRequest,
+    botCheckToken: string | undefined
+  ): ReturnType<DataWriter['requestPasswordRecovery']> | undefined => {
     const { origin, email } = request;
     if (origin !== 'forgotPassword' || email === undefined) return undefined;
-    return prepareDataWriter().requestPasswordRecovery({ email, locale: this.locale, app: 'admin' });
+    return prepareDataWriter().requestPasswordRecovery({
+      email,
+      locale: this.locale,
+      app: 'admin',
+      botCheckToken
+    });
   };
 
   ////////////////////////////////////////////////////////////////////

@@ -64,6 +64,7 @@ export const CONTESTANT_AUDIT_ACTIONS = [
   'invitation.announce',
   'mail.send',
   'editor.detach',
+  'editor.second_factor_remove',
   'identifier.reveal',
   'answers.write',
   'nominations.write',
@@ -141,12 +142,14 @@ export const ContestantNameRowSchema = ContestantListRowSchema.pick({
   external_id: true
 });
 
-/** One account in the support summary. `privileged` marks an account holding a grant beyond editing this project's contestants, to which links and changes are refused. */
+/** One account in the support summary. `second_factor_enrolled` says whether the account has a verified second factor, and `second_factor_removable` whether a project admin may remove it, which holds also for an account that edits contestants of another project too. `privileged` marks an account holding a grant beyond editing this project's contestants, to which links and changes are refused. */
 const ContestantAccountDetailSchema = z.strictObject({
   user_id: z.string(),
   email: z.string().nullable(),
   email_confirmed: z.boolean(),
   password_set: z.boolean(),
+  second_factor_enrolled: z.boolean(),
+  second_factor_removable: z.boolean(),
   sign_in_method: z.enum(['email', 'identity-provider']),
   last_sign_in_at: z.string().nullable(),
   preferred_locale: z.string().nullable(),

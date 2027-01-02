@@ -5,7 +5,7 @@ Updated 2026-12-29 for the fixes recorded in `FINDINGS.md`. It covers the open s
 ## Who is who
 
 - **Controller:** whoever publishes a voting advice application with this software (the deployer). OpenVAA, as the software's author, is not a controller of a deployment's data; for the hosted service it is a processor.
-- **Processors a deployment uses:** Supabase (database, authentication, storage, functions), AWS (hosting, mail through SES, logs), and optionally PostHog (analytics, EU cloud by default), for the two AI features Amazon Bedrock (Claude, processed in the EU; the default) or OpenAI (United States), Idura (bank identification).
+- **Processors a deployment uses:** Supabase (database, authentication, storage, functions), AWS (hosting, mail through SES, logs), and optionally PostHog (analytics, EU cloud by default), for the two AI features Amazon Bedrock (Claude, processed in the EU; the default) or OpenAI (United States), Idura (bank identification), Cloudflare (Turnstile, the bot check of password sign-ins and requests for a mailed link; only while the check is on, which it is not by default; it receives the visitor's network address and browser details).
 - **Data subjects:** voters, candidates and party officials, administrators, people who write to support or leave feedback.
 
 ## Verdicts by principle and article

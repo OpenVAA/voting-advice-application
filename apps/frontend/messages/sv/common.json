@@ -54,6 +54,10 @@
         }
       ]
     },
+    "botCheck": {
+      "failed": "Vi kunde inte bekräfta att du inte är en robot. Försök igen.",
+      "label": "Kontroll av att du inte är en robot"
+    },
     "alliance": {
       "plural": "valallianser",
       "singular": "valallians"

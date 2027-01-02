@@ -11,47 +11,21 @@
  */
 
 import { LIMIT_NOTICE } from './limitNotice.ts';
-import { serviceRoleKeys } from '../_shared/apiKeys.ts';
 import { handleNotice } from '../_shared/claimedNotice.ts';
-import { secretClient } from '../_shared/clients.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
-import { mailCounter } from '../_shared/mailCount.ts';
-import { sendMail } from '../_shared/mailer.ts';
-import { fetchMailSettings } from '../_shared/mailSettings.ts';
-import { platformRequestOf } from '../_shared/platformCaller.ts';
-import { servedProject } from '../_shared/servedProjectEnv.ts';
+import { noticeDepsOf } from '../_shared/noticeDeps.ts';
 
 const log = makeLog('limit-notify');
 
-/** Call one of the notices' service-role functions, throwing what the database answered with. */
-async function rpc(name: string, projectId: string): Promise<unknown> {
-  const { data, error } = await secretClient().rpc(name, { p_project_id: projectId });
-  if (error) throw error;
-  return data;
-}
-
 Deno.serve(async (req: Request): Promise<Response> => {
-  const { readBody, presentedKeys } = platformRequestOf(req);
-  const answer = await handleNotice(
-    readBody,
-    {
-      presentedKeys,
-      serviceRoleKeys,
-      claim: (projectId) => rpc('limit_notice_claim', projectId),
-      release: async (projectId) => {
-        await rpc('limit_notice_failed', projectId);
-      },
-      markSent: async (projectId) => {
-        await rpc('limit_notice_sent', projectId);
-      },
-      served: (projectId) => servedProject(projectId, secretClient()),
-      mailSettings: (projectId) => fetchMailSettings(secretClient(), projectId),
-      send: sendMail,
-      countMail: (projectId) => mailCounter(secretClient(), projectId),
-      log
-    },
-    LIMIT_NOTICE
-  );
+  const { readBody, deps } = noticeDepsOf(req, {
+    log,
+    parameter: 'p_project_id',
+    claim: 'limit_notice_claim',
+    failed: 'limit_notice_failed',
+    sent: 'limit_notice_sent'
+  });
+  const answer = await handleNotice(readBody, deps, LIMIT_NOTICE);
   return jsonAnswer(answer.body, answer.status);
 });

@@ -33,6 +33,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
+  import { entryRefusalText } from '#lib/auth/entryFlow/index.ts';
+  import { BotCheck } from '#lib/components/botCheck/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
@@ -62,14 +64,14 @@
   async function handleResend(): Promise<void> {
     refusalText = undefined;
     resending = true;
-    const retryAfterSeconds = (await resendEntryLink())?.retryAfterSeconds;
+    const refusal = await resendEntryLink();
     resending = false;
-    if (retryAfterSeconds === undefined) {
+    if (!refusal) {
       countdown.markRequested();
       return;
     }
     countdown.markRefused();
-    refusalText = t('common.account.tooManyAttempts', { minutes: Math.ceil(retryAfterSeconds / 60) });
+    refusalText = entryRefusalText(refusal, t);
   }
 </script>
 
@@ -100,6 +102,7 @@
       status={countdown.status}
       data-testid="email-sent-panel">
       {#snippet resend()}
+        <BotCheck />
         <EmailSentResend secondsLeft={countdown.secondsLeft} loading={resending} onresend={handleResend} />
         <LiveErrorMessage
           message={refusalText}

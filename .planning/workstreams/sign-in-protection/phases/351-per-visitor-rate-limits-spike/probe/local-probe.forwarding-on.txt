@@ -1,0 +1,7 @@
+forwarding=true server 10.0.0.1, no forwarded address: throttled 10 of 40
+forwarding=true server 10.0.0.1 again: throttled 40 of 40
+forwarding=true server 10.0.0.1, visitor 198.51.100.7: throttled 10 of 40
+forwarding=true server 10.0.0.1, visitor 198.51.100.8: throttled 10 of 40
+forwarding=true server 10.0.0.1, visitor 198.51.100.8 again: throttled 40 of 40
+forwarding=true server 10.0.0.2, visitor 198.51.100.8: throttled 40 of 40
+forwarding=true server 10.0.0.3, a visitor value that is no address: throttled 10 of 40

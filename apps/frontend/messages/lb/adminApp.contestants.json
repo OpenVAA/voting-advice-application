@@ -16,11 +16,14 @@
       "passwordNotSet": "Kee Passwuert",
       "passwordSet": "Passwuert festgeluecht",
       "privileged": "Dëse Kont huet, oder ass invitéiert fir, méi Zougang wéi e Kandidat a kann dofir hei net geännert ginn.",
+      "privilegedElsewhere": "Dëse Kont gëtt och an engem anere Projet benotzt, dofir kann hei nëmmen d’Umeldung an zwee Schrëtt ewechgeholl ginn.",
       "signInMethod": "Loggt sech an mat",
       "identifiers": {
         "birth_date": "Gebuertsdatum",
         "other": "En aneren Identifiant"
-      }
+      },
+      "secondFactorSet": "Umeldung an zwee Schrëtt ageschalt",
+      "secondFactorNotSet": "Keng Umeldung an zwee Schrëtt"
     },
     "actions": {
       "changeAddress": "Adress änneren",
@@ -30,6 +33,7 @@
       "copyReset": "Link fir d’Passwuert zréckzesetze kopéieren",
       "createInvitation": "Invitéieren",
       "detach": "Zougang ewechhuelen",
+      "removeSecondFactor": "Umeldung an zwee Schrëtt ewechhuelen",
       "replaceInvitation": "Invitatioun erneieren",
       "reveal": "Perséinlechen Identifiant weisen",
       "save": "Nimm späicheren",
@@ -81,6 +85,12 @@
       "detach": {
         "body": "{person} kann {contestant} net méi änneren. De Kont bleift erhalen.",
         "title": "Zougang ewechhuelen"
+      },
+      "removeSecondFactor": {
+        "body": "{person} mellt sech an Zukunft ouni Code aus der Authentifizéierungs-App un. Maacht dat nëmmen, wann Dir sécher sidd, datt d’Ufro vun der Persoun selwer kënnt, zum Beispill wa si hiren Telefon verluer huet. Si kritt doriwwer eng E-Mail, a wann de Projet eng Umeldung an zwee Schrëtt verlaangt, riicht si se bei der nächster Umeldung nei an.",
+        "bodyNoAddress": "{person} mellt sech an Zukunft ouni Code aus der Authentifizéierungs-App un. Maacht dat nëmmen, wann Dir sécher sidd, datt d’Ufro vun der Persoun selwer kënnt, zum Beispill wa si hiren Telefon verluer huet. De Kont huet keng bestätegt Adress, dofir kritt si keng E-Mail doriwwer: sot et hir selwer. Wann de Projet eng Umeldung an zwee Schrëtt verlaangt, riicht si se bei der nächster Umeldung nei an.",
+        "otherProject": "D’Ännerung gëllt och am anere Projet, an deem de Kont benotzt gëtt.",
+        "title": "Umeldung an zwee Schrëtt ewechhuelen"
       },
       "replaceInvitation": {
         "body": "Déi al Invitatioun funktionéiert net méi an eng nei ersetzt se.",
@@ -150,7 +160,8 @@
         "profileWrite": "Profil geännert",
         "resetCopy": "Link fir d’Passwuert zréckzesetze kopéiert",
         "resetSend": "Link fir d’Passwuert zréckzesetze geschéckt",
-        "mailSend": "Massemail geschéckt"
+        "mailSend": "Massemail geschéckt",
+        "editorSecondFactorRemove": "Umeldung an zwee Schrëtt ewechgeholl"
       },
       "actor": "vun {actor}",
       "actorThroughProgram": "vun {actor}, iwwer {program}",
@@ -285,7 +296,9 @@
       "linkCopied": "De Link gouf kopéiert.",
       "linkSent": "De Login-Link gouf geschéckt.",
       "resetSent": "De Link fir d’Passwuert zréckzesetze gouf geschéckt.",
-      "saved": "Gespäichert."
+      "saved": "Gespäichert.",
+      "secondFactorRemoved": "D’Umeldung an zwee Schrëtt gouf ewechgeholl an d’Persoun krut doriwwer eng E-Mail.",
+      "secondFactorRemovedNoAddress": "D’Umeldung an zwee Schrëtt gouf ewechgeholl. De Kont huet keng bestätegt Adress, dofir sot et der Persoun selwer."
     },
     "page": {
       "back": "Zréck bei d'Kandidaten",

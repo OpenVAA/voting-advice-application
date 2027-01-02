@@ -63,7 +63,7 @@ function facts(
   arrival: IdentityProviderArrival = null,
   answersLocked = false
 ): ContestantGateFacts {
-  return { user, passwordNeedsSecondFactor: false, arrival, answersLocked };
+  return { user, passwordNeedsSecondFactor: false, arrival, answersLocked, secondFactorOwed: false };
 }
 
 /** A time in the form PostgREST returns for a `timestamptz`. */
@@ -87,9 +87,23 @@ describe('CONTESTANT_GATES — the gates, in the order they are asked', () => {
     ).toEqual(['secondFactor', 'setPassword', 'identityProvider', 'termsOfUse']);
   });
 
-  it('asks first the two gates of the password both apps share, the same entries', () => {
-    expect(CONTESTANT_GATES[0]).toBe(SECOND_FACTOR_BEFORE_PASSWORD_GATE);
+  it('asks the set-password gate both apps share second, the same entry', () => {
     expect(CONTESTANT_GATES[1]).toBe(SET_PASSWORD_GATE);
+  });
+
+  it('asks first for a second factor the project asks of its contestants, with or without a password, and before every other gate', () => {
+    for (const user of [userWith(ACCEPTED_AT, true), userWith(null, false)])
+      expect(firstNeededGate({ ...facts(user, 'existing'), secondFactorOwed: true }, CONTESTANT_GATES)).toBe(
+        'secondFactor'
+      );
+  });
+
+  it('agrees with the shared second factor before a password when the project asks for none', () => {
+    for (const passwordNeedsSecondFactor of [true, false])
+      for (const passwordSet of [true, false]) {
+        const given = { ...facts(userWith(ACCEPTED_AT, passwordSet)), passwordNeedsSecondFactor };
+        expect(CONTESTANT_GATES[0].isNeeded(given)).toBe(SECOND_FACTOR_BEFORE_PASSWORD_GATE.isNeeded(given));
+      }
   });
 
   it('asks an account with a second factor for it before the password, and never once it has a password', () => {

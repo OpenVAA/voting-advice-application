@@ -4,6 +4,7 @@ import { onMount } from 'svelte';
 import { UNIVERSAL_API_ROUTES } from '#lib/api/base/universalApiRoutes.ts';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
+import { takeBotCheckToken } from '#lib/botCheck/index.ts';
 import { dataOrThrow } from '#lib/commands/contestant/dataOrThrow.ts';
 import { createCommandCallers, serverTransport } from '#lib/commands/index.ts';
 import {
@@ -248,7 +249,10 @@ export class ContestantContextProvider implements ContestantContext {
   #loadedEntityType = $derived(this.#userData.savedEntityData?.type);
 
   // What the entry flow holds between its screens: a checked registration code, the one link request that can be repeated, both, or nothing. A field of the instance, because the server builds one context for each render and a binding of the module would be shared by every visitor it renders for. Replaced whole on every write, and written to no storage, cookie, URL or history state.
-  #entryFlow = new EntryFlowHolder((request) => this.#requestLink(request));
+  #entryFlow = new EntryFlowHolder(
+    (request, botCheckToken) => this.#requestLink(request, botCheckToken),
+    takeBotCheckToken
+  );
 
   ////////////////////////////////////////////////////////////////////
   // Properties matching those in the VoterContext
@@ -566,17 +570,16 @@ export class ContestantContextProvider implements ContestantContext {
    *
    * It is `async` so that a writer that throws at the call answers with a rejected promise, which the bounded wait takes as it takes any other outcome.
    */
-  #requestLink = async (request: EntryLinkRequest): Promise<unknown> => {
+  #requestLink = async (request: EntryLinkRequest, botCheckToken: string | undefined): Promise<unknown> => {
     const locale = this.#locale;
     const { origin, email, code } = request;
-    const writer = prepareDataWriter();
     if (origin === 'forgotPassword') {
-      return email === undefined ? undefined : writer.requestPasswordRecovery({ email, locale });
+      if (email === undefined) return undefined;
+      return prepareDataWriter().requestPasswordRecovery({ email, locale, botCheckToken });
     }
-    if (email !== undefined) {
-      return writer.requestSignInLink(code === undefined ? { email, locale } : { email, code, locale });
-    }
-    return code === undefined ? undefined : writer.requestSignInLink({ code, locale });
+    if (email !== undefined) return prepareDataWriter().requestSignInLink({ email, code, locale, botCheckToken });
+    if (code !== undefined) return prepareDataWriter().requestSignInLink({ code, locale, botCheckToken });
+    return undefined;
   };
 
   // Rejects when the write fails and neither catches nor logs: the caller is what shows the failure to the user.

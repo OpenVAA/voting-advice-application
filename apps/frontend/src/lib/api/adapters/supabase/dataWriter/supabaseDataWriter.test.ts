@@ -1,5 +1,6 @@
 import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BotCheckRefusedError } from '#lib/api/base/botCheckRefusedError.ts';
 import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { ROUTE } from '#lib/routes/index.ts';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
@@ -584,7 +585,20 @@ describe('SupabaseDataWriter', () => {
       const state = { enrolled: true, owed: false, required: true };
       mockSupabase.rpc.mockResolvedValue({ data: state, error: null });
       expect(await writer.getSecondFactor()).toEqual(state);
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_caller_second_factor');
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_caller_second_factor', {});
+    });
+
+    it('names the project and answers whether the caller owes it a second factor when asked for it', async () => {
+      const state = { enrolled: false, owed: false, required: false };
+      mockSupabase.rpc.mockResolvedValue({ data: { ...state, contestant_owed: true }, error: null });
+      expect(await writer.getSecondFactor({ contestant: true })).toEqual({ ...state, contestantOwed: true });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_caller_second_factor', { p_project_id: PROJECT_ID });
+    });
+
+    it('throws when what a contestant owes is no boolean', async () => {
+      const data = { enrolled: false, owed: false, contestant_owed: 'sometimes' };
+      mockSupabase.rpc.mockResolvedValue({ data, error: null });
+      await expect(writer.getSecondFactor({ contestant: true })).rejects.toThrow();
     });
 
     it('reads an answer that does not say whether the factor is required as not requiring it', async () => {
@@ -2702,6 +2716,28 @@ describe('SupabaseDataWriter', () => {
         expect((rejection as TooManyRequestsError).retryAfterSeconds).toBe(seconds);
       });
 
+      it.each<[number, string, boolean]>([
+        [422, 'bot-check-failed', true],
+        [503, 'bot-check-unavailable', true],
+        [422, 'invalid', false],
+        [503, 'unavailable', false]
+      ])('for a %i answering %j, throws a BotCheckRefusedError: %j', async (status, error, refused) => {
+        mockSupabase.functions.invoke.mockResolvedValue({
+          data: null,
+          error: {
+            name: 'FunctionsHttpError',
+            message: 'Edge Function returned a non-2xx status code',
+            context: new Response(JSON.stringify({ error }), { status })
+          }
+        });
+
+        const rejection = await writer
+          .requestPasswordRecovery({ email: 'a@example.com', locale: 'en' })
+          .catch((thrown: unknown) => thrown);
+
+        expect(rejection instanceof BotCheckRefusedError).toBe(refused);
+      });
+
       it('throws a plain error naming the operation for any other error status', async () => {
         mockSupabase.functions.invoke.mockResolvedValue({
           data: null,
@@ -2752,6 +2788,20 @@ describe('SupabaseDataWriter', () => {
         expect(invokedBody()).toStrictEqual({
           code: 'ABCD-EFGH-JKLM',
           locale: 'en',
+          operation: 'request-link',
+          project_id: PROJECT_ID
+        });
+      });
+
+      it('sends the token of the bot check when one is given', async () => {
+        mockSupabase.functions.invoke.mockResolvedValue({ data: { accepted: true }, error: null });
+
+        await writer.requestSignInLink({ email: 'invited@example.com', locale: 'fi', botCheckToken: 'token' });
+
+        expect(invokedBody()).toStrictEqual({
+          bot_check_token: 'token',
+          email: 'invited@example.com',
+          locale: 'fi',
           operation: 'request-link',
           project_id: PROJECT_ID
         });
@@ -2845,6 +2895,20 @@ describe('SupabaseDataWriter', () => {
 
         expect(invokedBody()).toStrictEqual({
           app: 'admin',
+          email: 'user@example.com',
+          locale: 'fi',
+          operation: 'request-recovery',
+          project_id: PROJECT_ID
+        });
+      });
+
+      it('sends the token of the bot check when one is given', async () => {
+        mockSupabase.functions.invoke.mockResolvedValue({ data: { accepted: true }, error: null });
+
+        await writer.requestPasswordRecovery({ email: 'user@example.com', locale: 'fi', botCheckToken: 'token' });
+
+        expect(invokedBody()).toStrictEqual({
+          bot_check_token: 'token',
           email: 'user@example.com',
           locale: 'fi',
           operation: 'request-recovery',

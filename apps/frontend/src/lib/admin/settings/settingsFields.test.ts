@@ -54,6 +54,11 @@ describe('the settings the Admin App edits', () => {
   });
 });
 
+it('offers no second factor by choice, which a user of the Contestant App cannot set up', () => {
+  const field = APP_SETTING_FIELDS.find((field) => keyOf(field) === 'access.contestantSecondFactor');
+  expect(Object.keys(field?.options ?? {})).toEqual(['off', 'required']);
+});
+
 describe('featuresOfGroup', () => {
   it.each([
     ['access', ['identity_provider']],

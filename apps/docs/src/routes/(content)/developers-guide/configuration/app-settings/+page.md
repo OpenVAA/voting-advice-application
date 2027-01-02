@@ -120,6 +120,7 @@ The table lists every key path of `DynamicSettings` with its default in `dynamic
 | `access.contestantApp`                                     | `true`                                     | boolean                                                                                                                                                         |
 | `access.underMaintenance`                                  | `false`                                    | boolean                                                                                                                                                         |
 | `access.contestantEditing`                                 | `'open'`                                   | `'open'`, `'nominationsLocked'` or `'locked'`                                                                                                                   |
+| `access.contestantSecondFactor`                            | `'off'`                                    | `'off'`, `'optional'` or `'required'`                                                                                                                           |
 | `notifications.contestantApp`                              | `null`                                     | a notification, or `null`                                                                                                                                       |
 | `notifications.contestantApp.show`                         | none                                       | boolean                                                                                                                                                         |
 | `notifications.contestantApp.title`                        | none                                       | localized string                                                                                                                                                |
@@ -162,7 +163,9 @@ The Voter App applies both keys when it builds its lists, in [`nominationAndQues
 
 ### Contestant editing
 
-`access.contestantEditing` says what an entity's own users may still edit, and it is the one app setting the database itself enforces. It takes one of three values:
+`access.contestantEditing` says what an entity's own users may still edit. It and `access.contestantSecondFactor` are the two app settings the database itself enforces. `access.contestantSecondFactor` says whether an entity's own users give a second factor, a code from an authenticator app, at sign-in: `'off'`, a password is enough; `'optional'`, an account that already has a factor is asked for it; `'required'`, every account is asked. The Admin App does not offer `'optional'`, because the Contestant App has no screen for setting a factor up by choice. The deployment may hold every project to a stricter value; see [The second factor](/developers-guide/backend/authentication#the-second-factor).
+
+`access.contestantEditing` takes one of three values:
 
 - `'open'`, the default: an entity's own users edit its answers, profile, files and nominations.
 - `'nominationsLocked'`: they still edit answers, profile and files, and can no longer add, change or remove the entity's nominations.

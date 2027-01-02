@@ -103,7 +103,9 @@
         "underMaintenanceHint": "Valija- ja kandidaadirakendus näitavad ainult hoolduslehte. Haldusrakendus jääb avatuks.",
         "contestantApp": "Kandidaadirakendus on avatud",
         "contestantAppHint": "Kui see on välja lülitatud, näevad kandidaadid ja erakonnad lehte, et rakendus ei ole saadaval, ning kutsed on ootel.",
-        "contestantEditing": "Mida kandidaadid ja erakonnad võivad muuta"
+        "contestantEditing": "Mida kandidaadid ja erakonnad võivad muuta",
+        "contestantSecondFactor": "Kandidaatide ja erakondade kaheastmeline sisselogimine",
+        "contestantSecondFactorHint": "Teine samm on autentimisrakenduse kood. Teenus võib nõuda rohkem, kui siin valite."
       },
       "contestantApp": {
         "servedEntityTypes": "Kes kandidaadirakendust kasutab",
@@ -308,6 +310,10 @@
       },
       "submatches": "Sobivus igas küsimuste teemas",
       "deployment": "Nagu paigaldus määrab",
+      "secondFactor": {
+        "off": "Ei küsita",
+        "required": "Nõutakse kõigilt"
+      },
       "editing": {
         "open": "Vastused, profiil ja kandideerimised",
         "nominationsLocked": "Vastused ja profiil, mitte kandideerimised",

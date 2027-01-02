@@ -103,7 +103,9 @@
         "underMaintenanceHint": "Äänestäjä- ja ehdokassovelluksessa näkyy vain huoltosivu. Ylläpitonäkymä pysyy avoinna.",
         "contestantApp": "Ehdokassovellus avoinna",
         "contestantAppHint": "Kun tämä ei ole valittuna, ehdokkaat ja puolueet näkevät sivun, joka kertoo, ettei sovellus ole käytettävissä, ja kutsut odottavat.",
-        "contestantEditing": "Mitä ehdokkaat ja puolueet saavat muokata"
+        "contestantEditing": "Mitä ehdokkaat ja puolueet saavat muokata",
+        "contestantSecondFactor": "Ehdokkaiden ja puolueiden kaksivaiheinen kirjautuminen",
+        "contestantSecondFactorHint": "Toinen vaihe on todennussovelluksen koodi. Palvelu voi vaatia enemmän kuin tässä valitset."
       },
       "contestantApp": {
         "servedEntityTypes": "Kuka käyttää ehdokassovellusta",
@@ -308,6 +310,10 @@
       },
       "submatches": "Yhteensopivuus teemaittain",
       "deployment": "Asennuksen mukaan",
+      "secondFactor": {
+        "off": "Ei kysytä",
+        "required": "Vaaditaan kaikilta"
+      },
       "editing": {
         "open": "Vastaukset, profiili ja ehdokkuudet",
         "nominationsLocked": "Vastaukset ja profiili, ei ehdokkuuksia",

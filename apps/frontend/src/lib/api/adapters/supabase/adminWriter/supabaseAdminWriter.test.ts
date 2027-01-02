@@ -806,6 +806,20 @@ describe('SupabaseAdminWriter', () => {
       await expect(writer.detachAccount('candidate', ENTITY, USER)).resolves.toEqual({ type: 'forbidden' });
     });
 
+    it("removes an editor account's second factor by the entity and user pair, and names each refusal", async () => {
+      mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+      await expect(writer.removeAccountSecondFactor('candidate', ENTITY, USER)).resolves.toEqual({ type: 'success' });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_remove_editor_second_factor', {
+        p_entity_type: 'candidate',
+        p_entity_id: ENTITY,
+        p_user_id: USER
+      });
+      mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0002', message: 'x' } });
+      await expect(writer.removeAccountSecondFactor('candidate', ENTITY, USER)).resolves.toEqual({ type: 'not-found' });
+      mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
+      await expect(writer.removeAccountSecondFactor('candidate', ENTITY, USER)).resolves.toEqual({ type: 'forbidden' });
+    });
+
     it('replaces an invitation and returns its code once', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: { invitation_id: INVITATION, code: 'K7QP-3M9R' }, error: null });
       await expect(writer.replaceInvitation('candidate', ENTITY, INVITATION)).resolves.toEqual({

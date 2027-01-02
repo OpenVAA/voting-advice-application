@@ -399,8 +399,8 @@ describe('asking again', () => {
     expect(one(target, STATUS).textContent?.trim()).toBe('common.account.emailSent.resendRequested');
   });
 
-  it('shows the same screen whatever the repeated request resolved to', async () => {
-    resendEntryLink.mockResolvedValue({ type: 'failure' });
+  it('shows the same screen when the repeated request was not refused', async () => {
+    resendEntryLink.mockResolvedValue(undefined);
     const target = render(requestWith());
     advance(WAIT_MS);
     const before = one(target, FRAME).getAttribute('data-wording');

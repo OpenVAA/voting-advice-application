@@ -128,7 +128,15 @@ describe('parseAccountAccessRequest: well-formed bodies', () => {
       app: 'contestant',
       witness: null
     });
-    expect(Object.keys(parsed ?? {}).sort()).toEqual(['app', 'email', 'locale', 'operation', 'projectId', 'witness']);
+    expect(Object.keys(parsed ?? {}).sort()).toEqual([
+      'app',
+      'botCheckToken',
+      'email',
+      'locale',
+      'operation',
+      'projectId',
+      'witness'
+    ]);
   });
 
   it('ignores unknown keys', () => {
@@ -360,6 +368,26 @@ describe('parseAccountAccessRequest: the witness changes no answer', () => {
   });
 });
 
+describe('parseAccountAccessRequest: the token of the bot check', () => {
+  const { project_id: _, ...WITHOUT_PROJECT } = REQUEST_RECOVERY;
+  const BODIES = [
+    ['a link request', REQUEST_LINK],
+    ['a recovery request', REQUEST_RECOVERY],
+    ['a recovery request that names no project', { ...WITHOUT_PROJECT, app: 'admin' }]
+  ] as const;
+
+  it.each(BODIES)('passes the token of %s on', (_label, body) => {
+    expect(parseAccountAccessRequest({ ...body, bot_check_token: 'token' })).toMatchObject({ botCheckToken: 'token' });
+  });
+
+  it.each(BODIES)('reads a token of %s that is not a string as none, and still parses the request', (_label, body) => {
+    for (const bot_check_token of [undefined, null, 7, {}, ['token']]) {
+      const parsed = parseAccountAccessRequest({ ...body, bot_check_token });
+      expect(parsed).toMatchObject({ operation: body.operation, botCheckToken: undefined });
+    }
+  });
+});
+
 describe('parseAccountAccessRequest: malformed bodies give null', () => {
   it.each([
     ['an array', [CHECK_CODE]],
@@ -458,7 +486,7 @@ describe('the answers are a closed set', () => {
     expect(ACCEPTED_BODY).toEqual({ accepted: true });
   });
 
-  it('gives the request-recovery operation no answer of its own: the module exports the ten fixed bodies and no eleventh', () => {
+  it('gives the request-recovery operation no answer of its own: the module exports its fixed bodies and no other', () => {
     const bodies = Object.keys(contract).filter((name) => name.endsWith('_BODY'));
     expect(bodies.sort()).toEqual([
       'ACCEPTED_BODY',
@@ -467,6 +495,8 @@ describe('the answers are a closed set', () => {
       'ADDRESS_REFUSED_BODY',
       'ADDRESS_SENT_BODY',
       'BAD_REQUEST_BODY',
+      'BOT_CHECK_FAILED_BODY',
+      'BOT_CHECK_UNAVAILABLE_BODY',
       'INTERNAL_ERROR_BODY',
       'INVALID_CREDENTIALS_BODY',
       'METHOD_NOT_ALLOWED_BODY',
@@ -639,7 +669,15 @@ describe('parseAccountAccessRequest: an Admin App recovery that names no project
   it('carries no project, and is told apart by its scope', () => {
     const parsed = parseAccountAccessRequest(CENTRAL_RECOVERY);
     expect(parsed).not.toBeNull();
-    expect(Object.keys(parsed ?? {}).sort()).toEqual(['app', 'email', 'locale', 'operation', 'scope', 'witness']);
+    expect(Object.keys(parsed ?? {}).sort()).toEqual([
+      'app',
+      'botCheckToken',
+      'email',
+      'locale',
+      'operation',
+      'scope',
+      'witness'
+    ]);
     expect(isCentralRecovery(parsed!)).toBe(true);
     expect(isCentralRecovery(parseAccountAccessRequest({ ...REQUEST_RECOVERY, app: 'admin' })!)).toBe(false);
   });

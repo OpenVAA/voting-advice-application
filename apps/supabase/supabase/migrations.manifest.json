@@ -454,7 +454,43 @@
       "sha256": "22106af8ed079f04b5743d0a18b0d2af447d796f84ea2617249b94495c68a504"
     },
     {
-      "file": "00113_short_ids.sql",
+      "file": "00113_user_notices.sql",
+      "sha256": "583c3a4500b28a2fb3137e1e793f83f5bd6461adef3ebbb088807397e495fcf2"
+    },
+    {
+      "file": "00114_contestant_second_factor.sql",
+      "sha256": "577f3ccb3cbbcb817bc1cd13bcb1ddadf5004f9d74e3fa422e952a016d29bff0"
+    },
+    {
+      "file": "00115_admin_removes_second_factor.sql",
+      "sha256": "638a58238f9b5ada8ba7fa1ce4af793bbbf4877b3d9b6bbcc615295044106ce1"
+    },
+    {
+      "file": "00116_second_factor_removal_signs_out.sql",
+      "sha256": "d35745c25ca04c79d97b1ff7e1a4f4d553034a4249b4629da13e6aae800189e5"
+    },
+    {
+      "file": "00117_user_notice_throttle.sql",
+      "sha256": "4eaaae5b9939646f8a6017d060153a3941f4cf83ccd7ab7a0e10af63f1157558"
+    },
+    {
+      "file": "00118_user_has_second_factor.sql",
+      "sha256": "17badcadac339dcc30c1d53236265b134e18f9b90d10cee5911700154cf86375"
+    },
+    {
+      "file": "00119_account_deletion_second_factor.sql",
+      "sha256": "92ebba002efe757766334b2e229ab8339e84ca5e3c5ccb694cb14decbf5b73a2"
+    },
+    {
+      "file": "00120_contestant_owed_second_factor.sql",
+      "sha256": "fb4eb0a297db97eb7aa886d1e557b6db43085fbdb6e1deefaad702fd361980b8"
+    },
+    {
+      "file": "00121_second_factor_removal_across_projects.sql",
+      "sha256": "accb8f98c33d360fa44328a52195861f0406f7a45dc3eae0c563356236ac21dd"
+    },
+    {
+      "file": "00122_short_ids.sql",
       "sha256": "cefcaa7de28de9b986b55270adac00a99e37693a98999a0e3877baa17b59d7fe"
     }
   ]

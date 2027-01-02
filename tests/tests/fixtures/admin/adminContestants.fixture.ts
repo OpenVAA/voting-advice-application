@@ -808,6 +808,24 @@ export function createAdminContestantPage(page: Page) {
       await account.getByTestId(PAGE_TEST_IDS.reveal).click();
     },
 
+    /** An account's button that removes its second factor, shown only while it has one. */
+    secondFactorRemoval(account: Locator): Locator {
+      return account.getByTestId(PAGE_TEST_IDS.removeSecondFactor);
+    },
+
+    /** Press an account's button that removes its second factor, which shows its prompt in place of the button, and return the prompt. */
+    async openSecondFactorPrompt(account: Locator): Promise<Locator> {
+      await account.getByTestId(PAGE_TEST_IDS.removeSecondFactor).click();
+      const prompt = account.getByTestId(`${PAGE_TEST_IDS.removeSecondFactor}-prompt`);
+      await expect(prompt).toBeVisible({ timeout: TIMEOUTS.page });
+      return prompt;
+    },
+
+    /** In an account's open second-factor prompt, confirm removing the factor. */
+    async confirmSecondFactorRemoval(account: Locator): Promise<void> {
+      await account.getByTestId(`${PAGE_TEST_IDS.removeSecondFactor}-confirm`).click();
+    },
+
     /** Press an account's detach button, which shows its prompt in place of the button, and return the prompt. */
     async openDetachPrompt(account: Locator): Promise<Locator> {
       await account.getByTestId(PAGE_TEST_IDS.detach).click();

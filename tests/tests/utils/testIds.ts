@@ -253,6 +253,10 @@ export const testIds = {
       none: 'contestant-questions-none',
       noneReturn: 'contestant-questions-none-return'
     },
+    secondFactor: {
+      // The second-factor view shown in place of a page while the session owes the factor the project asks of its contestants.
+      gate: 'contestant-second-factor-gate'
+    },
     settings: {
       newPassword: 'settings-new-password',
       // The password confirmation input's id is `shared.account.passwordSetter.confirm`, which PasswordSetter.svelte sets itself.

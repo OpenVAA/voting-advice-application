@@ -1,7 +1,7 @@
 /**
  * Specification for the hosted-settings reference page, `developers-guide/deployment/hosted-settings` of the docs site: every hosted setting the Supabase module writes is listed on the page, by name, in backticks, every row of its settings table is a setting the module writes, and every value the module declares as a literal is the value the row states.
  *
- * The names are read from the module's files: every key of `hosted-settings.json` at any depth, a key whose value is `false` or an array included; the keys of the `auth_origin` and `auth_smtp` blocks of `settings.tf`; the attributes of the `auth_rate_limits` object of `variables.tf`; the keys of the `smtp_secret` settings resource of `main.tf`; and the `name` of every secret of the `supabase_edge_function_secrets.this` resource in `function-secrets.tf`, whose `function_secret_names` local must list the same names in the same order. A name counts as listed only as a whole backticked token, so `mfa_totp_enroll_enabled` does not list `mfa_totp_verify_enabled` and a name in prose without backticks lists nothing. An absent page, an absent or unparsable source and a source block that cannot be found are each a problem naming the file, so the check never passes on empty input. The page's order is free; the problems list in the order the names are read from the sources.
+ * The names are read from the module's files: every key of `hosted-settings.json` at any depth, a key whose value is `false` or an array included; the keys of the `auth_origin`, `auth_smtp` and `auth_captcha` blocks of `settings.tf`; the attributes of the `auth_rate_limits` object of `variables.tf`; the keys of the `smtp_secret` and `bot_check_secret` settings resources of `main.tf`; and the `name` of every secret of the `supabase_edge_function_secrets.this` resource in `function-secrets.tf`, whose `function_secret_names` local must list the same names in the same order. A name counts as listed only as a whole backticked token, so `mfa_totp_enroll_enabled` does not list `mfa_totp_verify_enabled` and a name in prose without backticks lists nothing. An absent page, an absent or unparsable source and a source block that cannot be found are each a problem naming the file, so the check never passes on empty input. The page's order is free; the problems list in the order the names are read from the sources.
  *
  * A row of the settings table is a table line in the section under `## The settings` whose second cell, the Setting, begins with a backticked token, the row's name. Its third cell is the Value. Every row's name is a name the sources yield, or one of {@link NON_MODULE_SETTINGS}. Every leaf of `hosted-settings.json` that is not an object, and every default of `auth_rate_limits`, is compared with the leading backticked tokens of its row's Value: a number or a boolean as written, a string as itself and the empty string as `""`, an array as its items in order. A listed name without a row of its own is a problem too.
  *
@@ -122,14 +122,15 @@ function settingsJsonNames(text: string): SourceNames {
     : { names, values: jsonLeaves(parsed) };
 }
 
-/** The two blocks of `settings.tf` whose keys the module writes, each matched from its opening line to the first line that is a closing brace. */
+/** The three blocks of `settings.tf` whose keys the module writes, each matched from its opening line to the first line that is a closing brace. */
 const SETTINGS_TF_BLOCKS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
   { label: 'auth_origin', pattern: /^\s*auth_origin\s*=\s*\{\n([\s\S]*?)^\s*\}/m },
-  { label: 'auth_smtp', pattern: /^\s*auth_smtp\s*=[^\n]*\{\n([\s\S]*?)^\s*\}/m }
+  { label: 'auth_smtp', pattern: /^\s*auth_smtp\s*=[^\n]*\{\n([\s\S]*?)^\s*\}/m },
+  { label: 'auth_captcha', pattern: /^\s*auth_captcha\s*=\s*\{\n([\s\S]*?)^\s*\}/m }
 ];
 
 /**
- * The names of `settings.tf`: the keys of its `auth_origin` and `auth_smtp` blocks.
+ * The names of `settings.tf`: the keys of its `auth_origin`, `auth_smtp` and `auth_captcha` blocks.
  *
  * @param text - The file's text.
  * @returns The keys, or a problem naming the first block that is not found.
@@ -163,20 +164,28 @@ function rateLimitNames(text: string): SourceNames {
     : { names, values };
 }
 
+/** The settings resources of `main.tf` that send a secret, each in a resource of its own. */
+const SECRET_RESOURCES: ReadonlyArray<string> = ['smtp_secret', 'bot_check_secret'];
+
 /**
- * The names of `main.tf`: the keys of the `jsonencode({ ... })` of the `smtp_secret` settings resource.
+ * The names of `main.tf`: the keys of the `jsonencode({ ... })` of each of the {@link SECRET_RESOURCES}.
  *
  * @param text - The file's text.
- * @returns The keys, or a problem when the resource or its encoded object is not found.
+ * @returns The keys, or a problem naming the first resource that is not found with an encoded object.
  */
-function smtpSecretNames(text: string): SourceNames {
-  const block = /^resource\s+"supabase_settings"\s+"smtp_secret"\s*\{[\s\S]*?jsonencode\(\{\n([\s\S]*?)^\s*\}\)/m.exec(
-    text
-  )?.[1];
-  const names = block === undefined ? [] : assignedKeys(block);
-  return names.length === 0
-    ? { problem: `${SOURCE_PATHS.mainTf}: has no \`smtp_secret\` settings resource with an encoded object` }
-    : { names };
+function secretResourceNames(text: string): SourceNames {
+  const names: Array<string> = [];
+  for (const resource of SECRET_RESOURCES) {
+    const block = new RegExp(
+      `^resource\\s+"supabase_settings"\\s+"${resource}"\\s*\\{[\\s\\S]*?jsonencode\\(\\{\\n([\\s\\S]*?)^\\s*\\}\\)`,
+      'm'
+    ).exec(text)?.[1];
+    const keys = block === undefined ? [] : assignedKeys(block);
+    if (keys.length === 0)
+      return { problem: `${SOURCE_PATHS.mainTf}: has no \`${resource}\` settings resource with an encoded object` };
+    names.push(...keys);
+  }
+  return { names };
 }
 
 /**
@@ -210,7 +219,7 @@ const READERS: ReadonlyArray<{ key: SourceKey; read: (text: string) => SourceNam
   { key: 'settingsJson', read: settingsJsonNames },
   { key: 'settingsTf', read: settingsTfNames },
   { key: 'variablesTf', read: rateLimitNames },
-  { key: 'mainTf', read: smtpSecretNames },
+  { key: 'mainTf', read: secretResourceNames },
   { key: 'functionSecretsTf', read: functionSecretNames }
 ];
 
@@ -315,6 +324,9 @@ const FIXTURE_SETTINGS_TF = [
   '  auth_smtp = var.smtp == null ? null : {',
   '    smtp_host = var.smtp.host',
   '  }',
+  '  auth_captcha = {',
+  '    security_captcha_enabled = local.bot_check_on',
+  '  }',
   '}',
   ''
 ].join('\n');
@@ -335,7 +347,7 @@ const FIXTURE_VARIABLES_TF = [
   ''
 ].join('\n');
 
-/** A fixture `main.tf` with the SMTP secret resource after the main settings resource. */
+/** A fixture `main.tf` with the two secret resources after the main settings resource. */
 const FIXTURE_MAIN_TF = [
   'resource "supabase_settings" "this" {',
   '  auth = jsonencode(local.auth)',
@@ -345,6 +357,12 @@ const FIXTURE_MAIN_TF = [
   '  auth = jsonencode({',
   '    smtp_user = var.smtp_user',
   '    smtp_pass = var.smtp_password',
+  '  })',
+  '}',
+  '',
+  'resource "supabase_settings" "bot_check_secret" {',
+  '  auth = jsonencode({',
+  '    security_captcha_secret = var.bot_check_secret',
   '  })',
   '}',
   ''
@@ -385,10 +403,12 @@ const FIXTURE_NAMES: ReadonlyArray<string> = [
   'site_url',
   'uri_allow_list',
   'smtp_host',
+  'security_captcha_enabled',
   'rate_limit_otp',
   'rate_limit_email_sent',
   'smtp_user',
   'smtp_pass',
+  'security_captcha_secret',
   'PUBLIC_PROJECT_ID',
   'SMTP_PASS'
 ];

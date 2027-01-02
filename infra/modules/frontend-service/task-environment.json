@@ -84,6 +84,12 @@
       "description": "Seconds the server waits for requests in flight after a stop signal before it exits; set it below the container's stop timeout so the process exits by itself rather than being killed."
     },
     {
+      "name": "PUBLIC_BOT_CHECK_SITE_KEY",
+      "source": "value",
+      "required": false,
+      "description": "The site key of the deployment's Cloudflare Turnstile widget, which turns the bot check on in the browser; set it together with the Supabase root's bot_check_secret, and leave it unset for no check."
+    },
+    {
       "name": "PUBLIC_LOG_LEVEL",
       "source": "value",
       "required": false,
@@ -210,8 +216,7 @@
       "name": "IDENTITY_CALLBACK_SERVER_SECRET",
       "source": "parameter",
       "required": false,
-      "identity_providers": ["idura-ftn"],
-      "description": "The secret the server sends to identity-callback and voter-session, which refuse every request without it; a secret that must equal the function's IDENTITY_CALLBACK_SERVER_SECRET."
+      "description": "The secret the server sends to identity-callback, password-sign-in and voter-session, which refuse every request without it; a secret that must equal the function's IDENTITY_CALLBACK_SERVER_SECRET."
     },
     {
       "name": "IDURA_DOMAIN",

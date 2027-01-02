@@ -45,6 +45,7 @@ CREATE TABLE public.admin_audit_log (
       'invitation.announce',
       'mail.send',
       'editor.detach',
+      'editor.second_factor_remove',
       'identifier.reveal',
       'answers.write',
       'nominations.write',

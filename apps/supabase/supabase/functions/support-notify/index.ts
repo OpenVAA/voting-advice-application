@@ -18,43 +18,21 @@
  */
 
 import { handleNotify } from './notify.ts';
-import { serviceRoleKeys } from '../_shared/apiKeys.ts';
-import { secretClient } from '../_shared/clients.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
-import { mailCounter } from '../_shared/mailCount.ts';
-import { sendMail } from '../_shared/mailer.ts';
-import { fetchMailSettings } from '../_shared/mailSettings.ts';
-import { platformRequestOf } from '../_shared/platformCaller.ts';
-import { servedProject } from '../_shared/servedProjectEnv.ts';
+import { noticeDepsOf } from '../_shared/noticeDeps.ts';
 
 /** The function's logger; `handleNotify` binds it to the ticket's project once the claim names it. */
 const log = makeLog('support-notify');
 
-/** Call one of the ticket's service-role functions, throwing what the database answered with. */
-async function rpc(name: string, ticketId: string): Promise<unknown> {
-  const { data, error } = await secretClient().rpc(name, { p_ticket_id: ticketId });
-  if (error) throw error;
-  return data;
-}
-
 Deno.serve(async (req: Request): Promise<Response> => {
-  const { readBody, presentedKeys } = platformRequestOf(req);
-  const answer = await handleNotify(readBody, {
-    presentedKeys,
-    serviceRoleKeys,
-    claim: (ticketId) => rpc('support_ticket_claim_notification', ticketId),
-    release: async (ticketId) => {
-      await rpc('support_ticket_notification_failed', ticketId);
-    },
-    markSent: async (ticketId) => {
-      await rpc('support_ticket_notification_sent', ticketId);
-    },
-    served: (projectId) => servedProject(projectId, secretClient()),
-    mailSettings: (projectId) => fetchMailSettings(secretClient(), projectId),
-    send: sendMail,
-    countMail: (projectId) => mailCounter(secretClient(), projectId),
-    log
+  const { readBody, deps } = noticeDepsOf(req, {
+    log,
+    parameter: 'p_ticket_id',
+    claim: 'support_ticket_claim_notification',
+    failed: 'support_ticket_notification_failed',
+    sent: 'support_ticket_notification_sent'
   });
+  const answer = await handleNotify(readBody, deps);
   return jsonAnswer(answer.body, answer.status);
 });

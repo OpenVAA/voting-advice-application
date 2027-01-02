@@ -188,6 +188,8 @@ Findings of the security audit, open and closed, numbered in the order found. Ea
 
 **Decision (operator, 2026-12-27): contestants stay single-factor.** A candidate or a party's representative signs in with a password, a mailed link or the bank sign-in, and is not asked for a second factor. This sets ASVS V6.3.3 aside for contestants only, as an exception under `POLICY.md` § 8. _Reason:_ contestants are many, use the application for a short time before one election, and a second factor would keep a share of them from answering. _What limits the risk:_ a contestant can change only their own profile and answers; the bank sign-in is offered where a deployment has it; a password is checked against breached-password lists; answers can be locked before the election. _Accepted by:_ the operator. _Review by:_ 2027-06-27. The decision does not cover administrators or the hosted service's staff, for whom the finding stands.
 
+**Note (2027-01-02): what the exception covers now.** A project can ask its contestants for a second factor with the app setting `access.contestantSecondFactor` (`off`, `optional` or `required`; `off` by default), and a deployment can set a floor no project goes below. The stricter of the two holds, and the database enforces it. The exception therefore covers only the projects whose effective value is not `required`.
+
 ## F-012 The bank sign-in skips three standard token checks — Medium
 
 **Status: fixed at `11f3ddf80`.** The callback compares the nonce, the verifiers name RS256, and the flow uses PKCE. PKCE has not been tried against the live identity provider.

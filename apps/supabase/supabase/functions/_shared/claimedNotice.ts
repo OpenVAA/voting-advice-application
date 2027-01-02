@@ -3,7 +3,7 @@
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest.
  *
- * SHARED. `support-notify` and `limit-notify` import it by relative path.
+ * SHARED. `support-notify` and `limit-notify` import the flow by relative path, and `user-notice`, whose mail goes to one person and may be the deployment's, the steps its own flow shares with it: {@link claimRequested}, {@link releaseClaim} and {@link recordSent}.
  *
  * The flow, in order: the caller must present a service-role key, compared in constant time, before the body is read; the body names one row; the claim decides whether a mail goes out and, for a row that exists, names its project, to which every later log line is bound; a project the function does not serve releases the claim; each recipient gets one mail with that recipient alone in `To`, in the project's default locale; at least one accepted mail marks the notice sent, and none releases the claim. Every answer is `{ status }` with one of {@link NOTICE_ANSWER_STATUSES}, so no answer names a recipient.
  */
@@ -17,6 +17,7 @@ import type { CountMail, Log } from './failureDetail.ts';
 import type { OutgoingMail } from './mailer.ts';
 import type { MailLocale, MailSettings, RenderedMail } from './mailTemplates.ts';
 import type { MailSender } from './mailTransport.ts';
+import type { PlatformRequestId } from './platformCaller.ts';
 import type { ServedProjectDecision } from './servedProject.ts';
 
 /** Every status an answer carries. */
@@ -107,18 +108,9 @@ export async function handleNotice<TNotice>(
     return { status, body: { status: word } };
   }
 
-  const { presentedKeys, serviceRoleKeys } = deps;
-  const request = await platformRequestId({ readBody, presentedKeys, serviceRoleKeys, key: kind.key, log });
+  const request = await claimRequested(readBody, deps, kind.key);
   if ('refused' in request) return answer(request.status, request.refused);
-  const { id } = request;
-
-  let claimed: unknown;
-  try {
-    claimed = await deps.claim(id);
-  } catch (error) {
-    say({ log }, 'the claim failed', describeFailure(error));
-    return answer(500, 'internal');
-  }
+  const { id, claimed } = request;
   const state = isPlainObject(claimed) ? claimed.state : undefined;
   const projectId = isPlainObject(claimed) && isUuid(claimed.project_id) ? claimed.project_id : null;
   if (projectId !== null) log = bindLog(deps.log, { project: projectId });
@@ -129,7 +121,7 @@ export async function handleNotice<TNotice>(
   const notice = isPlainObject(claimed) && recipients ? kind.read(claimed) : null;
   if (projectId === null || recipients === null || notice === null) {
     say({ log }, 'the claim answered out of shape');
-    if (projectId !== null && state === 'send') await release(id, deps, log);
+    if (projectId !== null && state === 'send') await releaseClaim(id, deps, log);
     return answer(500, 'internal');
   }
 
@@ -138,12 +130,12 @@ export async function handleNotice<TNotice>(
     served = await deps.served(projectId);
   } catch (error) {
     say({ log }, 'the served project could not be decided; the claim is released', describeFailure(error));
-    await release(id, deps, log);
+    await releaseClaim(id, deps, log);
     return answer(500, 'internal');
   }
   if (!served.served) {
     say({ log }, 'the project is not served; the claim is released');
-    await release(id, deps, log);
+    await releaseClaim(id, deps, log);
     return answer(200, 'not-served');
   }
 
@@ -174,23 +166,59 @@ export async function handleNotice<TNotice>(
   const accepted = outcomes.filter(Boolean).length;
 
   if (accepted === 0) {
-    await release(id, deps, log);
+    await releaseClaim(id, deps, log);
     return answer(200, 'failed');
   }
-  try {
-    await deps.markSent(id);
-  } catch (error) {
-    say({ log }, 'the sent mark could not be written', describeFailure(error));
-  }
+  await recordSent(id, deps, log);
   return answer(200, 'sent');
 }
 
-/** Hand the claim back; a failure is logged, never thrown. */
-async function release(id: string, deps: NoticeDeps, log: Log): Promise<void> {
+/** The row a request names and what the database answered to its claim, or why the request is refused and the HTTP status of that. */
+export type RequestedClaim = { id: string; claimed: unknown } | Extract<PlatformRequestId, { refused: string }>;
+
+/**
+ * Admit a request and claim the row it names.
+ *
+ * @param readBody - Reads the request's body as JSON; called only after the caller presented a service-role key
+ * @param deps - The request's effects
+ * @param key - The body's member that holds the row's id
+ * @returns The id and the claim's answer, of any shape; or `unauthorized` (401), `bad-request` (400), or `internal` (500) when the keys could not be read or the claim failed, which is logged
+ */
+export async function claimRequested(
+  readBody: () => Promise<unknown>,
+  {
+    presentedKeys,
+    serviceRoleKeys,
+    claim,
+    log
+  }: Pick<NoticeDeps, 'presentedKeys' | 'serviceRoleKeys' | 'claim' | 'log'>,
+  key: string
+): Promise<RequestedClaim> {
+  const request = await platformRequestId({ readBody, presentedKeys, serviceRoleKeys, key, log });
+  if ('refused' in request) return request;
+  try {
+    return { id: request.id, claimed: await claim(request.id) };
+  } catch (error) {
+    say({ log }, 'the claim failed', describeFailure(error));
+    return { refused: 'internal', status: 500 };
+  }
+}
+
+/** Hand the claim back, unsent; a failure is written to `log`, never thrown. */
+export async function releaseClaim(id: string, deps: Pick<NoticeDeps, 'release'>, log: Log): Promise<void> {
   try {
     await deps.release(id);
   } catch (error) {
     say({ log }, 'the claim could not be released', describeFailure(error));
+  }
+}
+
+/** Record that a mail was accepted; a failure is written to `log`, never thrown. */
+export async function recordSent(id: string, deps: Pick<NoticeDeps, 'markSent'>, log: Log): Promise<void> {
+  try {
+    await deps.markSent(id);
+  } catch (error) {
+    say({ log }, 'the sent mark could not be written', describeFailure(error));
   }
 }
 

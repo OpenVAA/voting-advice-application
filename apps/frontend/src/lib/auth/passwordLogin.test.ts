@@ -4,6 +4,7 @@ import { passwordLogin } from './passwordLogin';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS, hasAnyGrant, parseGrantClaims, readGrants, readSessionGrants } from './roles';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
+import type { SessionError, VisitorSignIn } from '#lib/api/base/sessionWriter.type.ts';
 import type { PasswordLoginContext } from './passwordLogin';
 import type { GrantClaim, GrantShape, StoredGrantClaim } from './roles';
 
@@ -86,7 +87,7 @@ function contextWith({
   session = { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) },
   user = { id: 'user-1' }
 }: {
-  signInError?: { message: string; status?: number } | null;
+  signInError?: Omit<SessionError, 'name'> | null;
   session?: { access_token: string } | null;
   user?: { id: string } | null;
 } = {}): {
@@ -140,6 +141,15 @@ describe('passwordLogin', () => {
     expect(signOut).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { reason: 'botCheckFailed', answered: 400, status: 422 },
+    { reason: 'botCheckUnavailable', answered: 503, status: 503 }
+  ] as const)('returns a $status failure for a sign-in stopped with $reason', async ({ reason, answered, status }) => {
+    const { context } = contextWith({ signInError: { message: 'bot check', status: answered, reason } });
+
+    expect(await login(context, CONTESTANT_GRANTS)).toEqual({ ok: false, status, reason });
+  });
+
   it('returns a 429 rate-limit failure, not a credentials one, when the backend refuses the sign-in at its rate limit', async () => {
     const { context, claimInvitations, signOut } = contextWith({
       signInError: { message: 'Request rate limit reached', status: 429 }
@@ -152,12 +162,14 @@ describe('passwordLogin', () => {
     expect(signOut).not.toHaveBeenCalled();
   });
 
-  it('records one security event per refused sign-in, naming the entry point and nothing of the credentials', async () => {
+  it('records one security event per refused sign-in, except one the bot check stopped, naming the entry point and nothing of the credentials', async () => {
     const records: Array<LogRecord> = [];
     configureLogger({ level: 'warn', sink: (record) => records.push(record) });
 
     await login(contextWith({ signInError: { message: 'Invalid login credentials' } }).context, CONTESTANT_GRANTS);
     await login(contextWith({ signInError: { message: 'Rate limit', status: 429 } }).context, CONTESTANT_GRANTS);
+    for (const reason of ['botCheckFailed', 'botCheckUnavailable'] as const)
+      await login(contextWith({ signInError: { message: 'Bot check', reason } }).context, CONTESTANT_GRANTS);
     await login(
       contextWith({ session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) } }).context,
       ADMIN_GRANTS
@@ -329,6 +341,28 @@ describe('passwordLogin', () => {
   });
 
   // Two invocations carrying different contexts must not observe each other. A module-level cache of the session, the claims or the last outcome would fail here and pass every case above.
+  it("hands the visitor and the visitor's token of the bot check to the sign-in", async () => {
+    const { context, signInWithPassword } = contextWith();
+    const visitor: VisitorSignIn = { serverCredential: 'credential', address: '203.0.113.7' };
+
+    await passwordLogin({
+      context,
+      email: 'someone@example.com',
+      password: 'correct horse battery staple',
+      visitor,
+      botCheckToken: 'token',
+      allowedGrants: CONTESTANT_GRANTS,
+      logLabel: 'Test login'
+    });
+
+    expect(signInWithPassword).toHaveBeenCalledExactlyOnceWith({
+      email: 'someone@example.com',
+      password: 'correct horse battery staple',
+      visitor,
+      botCheckToken: 'token'
+    });
+  });
+
   it('keeps two concurrent invocations with different contexts from observing each other', async () => {
     const admin = contextWith({ session: { access_token: accessTokenFor([STORED_GLOBAL_ADMIN]) } });
     const candidate = contextWith({ session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) } });

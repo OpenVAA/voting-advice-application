@@ -54,6 +54,10 @@
         }
       ]
     },
+    "botCheck": {
+      "failed": "We could not confirm that you are not a robot. Try again.",
+      "label": "Check that you are not a robot"
+    },
     "alliance": {
       "plural": "alliances",
       "singular": "alliance"

@@ -1,12 +1,17 @@
 /**
- * The contestant page mounted for real: focus on the issued code after a reissue that made one, and where each outcome goes. Every outcome is announced from one always-mounted live region that survives a reload of the contestant's data; a fields save's outcome is shown above the fields' Save, every other outcome in the dismissible banner at the top of the page.
+ * The contestant page mounted for real: focus on the issued code after a reissue that made one and on the accounts' heading after a second sign-in step is removed, who is offered that removal, and where each outcome goes. Every outcome is announced from one always-mounted live region that survives a reload of the contestant's data; a fields save's outcome is shown above the fields' Save, every other outcome in the dismissible banner at the top of the page.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
-import type { ContestantAccountDetail, ContestantInvitationDetail, NominationPanelElement } from '@openvaa/app-shared';
+import type {
+  ContestantAccountDetail,
+  ContestantInvitationDetail,
+  GrantPermission,
+  NominationPanelElement
+} from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -105,7 +110,8 @@ function pageData(version = '2026-12-01T10:00:00.123456+00:00') {
     },
     nominations: [] as Array<NominationPanelElement>,
     mayConfirm: false,
-    contestantAppOrigin: '' as string | null
+    contestantAppOrigin: '' as string | null,
+    permissions: null as ReadonlyArray<GrantPermission> | null
   };
 }
 
@@ -118,6 +124,8 @@ function dataWithMails() {
       email: 'anna@example.com',
       email_confirmed: true,
       password_set: true,
+      second_factor_enrolled: false,
+      second_factor_removable: false,
       sign_in_method: 'email',
       last_sign_in_at: null,
       preferred_locale: null,
@@ -188,6 +196,45 @@ describe('the contestant page', () => {
     const field = target.querySelector<HTMLInputElement>('[data-testid="admin-contestant-issued-code-value"]');
     expect(field?.value).toBe('ABCD-1234');
     expect(document.activeElement).toBe(field);
+  });
+
+  it('moves focus to the heading of the accounts once a second sign-in step is removed and its control is gone', async () => {
+    const { target, props } = render();
+    const data = dataWithMails();
+    data.contestant.summary.accounts[0].second_factor_enrolled = true;
+    data.contestant.summary.accounts[0].second_factor_removable = true;
+    props.data = data;
+    flushSync();
+    byTestId(target, 'admin-contestant-remove-second-factor')!.click();
+    flushSync();
+    runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'done' } });
+    refreshAll.mockImplementationOnce(async () => {
+      props.data = dataWithMails();
+    });
+    byTestId(target, 'admin-contestant-remove-second-factor-confirm')!.click();
+
+    const heading = byTestId(target, 'admin-contestant-accounts')!.querySelector('h2');
+    await vi.waitFor(() => expect(document.activeElement).toBe(heading));
+    flushSync();
+    expect(byTestId(target, 'admin-contestant-remove-second-factor-prompt')).toBeNull();
+    expect(byTestId(target, 'admin-contestant-remove-second-factor')).toBeNull();
+    expect(byTestId(target, 'admin-contestant-announcer')!.textContent?.trim()).toBe(
+      'adminApp.contestants.notices.secondFactorRemoved'
+    );
+  });
+
+  it.each([
+    ['could not be read', true, null],
+    ['include managing editors', true, ['project.manage_editors']],
+    ['lack managing editors', false, ['project.edit_entities']]
+  ] as const)('with permissions that %s, offers to remove a second sign-in step: %s', (_case, offered, permissions) => {
+    const { target, props } = render();
+    const data = dataWithMails();
+    data.contestant.summary.accounts[0].second_factor_enrolled = true;
+    data.contestant.summary.accounts[0].second_factor_removable = true;
+    props.data = { ...data, permissions };
+    flushSync();
+    expect(byTestId(target, 'admin-contestant-remove-second-factor') !== null).toBe(offered);
   });
 
   it.each([

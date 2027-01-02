@@ -21,6 +21,8 @@ Takes the email address that a holder of a registration code nobody has claimed 
   import { onMount, tick } from 'svelte';
   import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
   import { MainContent } from '#layouts/main/index.ts';
+  import { entryRefusalText } from '#lib/auth/entryFlow/index.ts';
+  import { BotCheck } from '#lib/components/botCheck/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailEntry } from '#lib/components/emailEntry/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
@@ -66,15 +68,14 @@ Takes the email address that a holder of a registration code nobody has claimed 
     event.preventDefault();
     if (requesting || !validCode || !entry?.validate()) return;
     requesting = true;
-    const retryAfterSeconds = (await sendEntryLink({ origin: 'registerEmail', email: email.trim(), code: validCode }))
-      ?.retryAfterSeconds;
-    if (retryAfterSeconds !== undefined) {
+    const refusal = await sendEntryLink({ origin: 'registerEmail', email: email.trim(), code: validCode });
+    if (refusal) {
       requesting = false;
       // The main button was natively disabled during the request, so focus is placed once the field is editable again.
       await tick();
       entry?.showEmailError(
-        t('common.account.tooManyAttempts', { minutes: Math.ceil(retryAfterSeconds / 60) }),
-        'too-many-attempts'
+        entryRefusalText(refusal, t),
+        refusal.reason === 'botCheck' ? 'bot-check' : 'too-many-attempts'
       );
       return;
     }
@@ -105,6 +106,7 @@ Takes the email address that a holder of a registration code nobody has claimed 
     </form>
 
     {#snippet primaryActions()}
+      <BotCheck />
       <Button
         type="submit"
         form={formId}

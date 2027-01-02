@@ -1,7 +1,7 @@
 # @openvaa/supabase
 
 The OpenVAA backend: a PostgreSQL schema managed by Supabase, its row-level security
-policies, its database functions and RPCs, seven Edge Functions, and a pgTAP test suite.
+policies, its database functions and RPCs, the Edge Functions, and a pgTAP test suite.
 
 Run every command below from the repository root unless stated otherwise.
 
@@ -364,7 +364,8 @@ The functions under `supabase/functions/`:
   projects of its mode (see below) and refuses a request for another; `email_confirmation_request`
   refuses a project the account registered no entity in, and neither slot is per project. Reads
   the mode variables, `SITE_URL`, `ASSETS_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the
-  optional `MAIL_REPLY_TO`. The sign-in and recovery mails are drawn in the light logo and primary
+  optional `MAIL_REPLY_TO` and `BOT_CHECK_SECRET`; while the latter is set, `request-link` and
+  `request-recovery` need a bot check token. The sign-in and recovery mails are drawn in the light logo and primary
   colour of the project they are for, in either mode; without a valid `ASSETS_URL` they carry no
   logo, and a recovery that names no project carries no project's branding.
 - **`contestant-admin`** — admin-gated. The one privileged path the Admin App uses for contestant
@@ -382,6 +383,14 @@ The functions under `supabase/functions/`:
   `identity_provider_entity_types` answers for the project, and finds or creates the matching auth user (by invite, no
   password), its candidate or party and the editor grant between them. Reads the
   `IDENTITY_PROVIDER_*` variables and `IDENTITY_CALLBACK_SERVER_SECRET`.
+- **`user-notice`** — **database-only**. Tells an account's owner by mail that its password, its
+  sign-in address or its two-step sign-in changed. The Send Email hook queues one `pg_net` request
+  carrying `{"notice_id": <uuid>}` for each change Supabase Auth reports, and the job
+  `openvaa-ask-for-user-notices` asks again for a notice not yet mailed. The caller check and
+  `verify_jwt = false` are `support-notify`'s; the address and the project come from
+  `user_notice_claim`. The mail is sent as the account's one project when the function serves it,
+  else as the deployment. Reads the mode variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`
+  and the optional `MAIL_REPLY_TO`.
 - **`limit-notify`** — **database-only**. Warns the admins of a project and of its account by mail when
   80, 95 and 100 percent of a limit of its plan is used, each once. The daily job
   `openvaa-ask-for-limit-notices` queues one `pg_net` request carrying `{"project_id": <uuid>}` for each
@@ -408,6 +417,12 @@ The functions under `supabase/functions/`:
   Reply-To only when it is verified; `support_ticket_notification_sent` or
   `support_ticket_notification_failed` records the outcome. Reads the mode variables, `SITE_URL`,
   `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`.
+- **`password-sign-in`** — **server-only**. Signs a visitor in with an address and a password, with
+  the visitor's network address in `Sb-Forwarded-For`, so that the auth service limits sign-in
+  attempts per visitor, and answers the session's tokens. The frontend server calls it with a
+  credential of its own purpose derived from the server's secret; every other caller is refused
+  with 401. Reads `IDENTITY_CALLBACK_SERVER_SECRET` and the optional `BOT_CHECK_SECRET`, with which it
+  asks a bot check token of every sign-in.
 - **`voter-session`** — **server-only**. Counts one visit to a project's questions and results through
   the service-role-only `start_voter_session` and answers `{ admitted }`. The frontend server calls
   it once for each browser session, with a credential derived from the server's secret in
@@ -425,7 +440,7 @@ network and on to the edge runtime, and the seed's `secret_key` is the legacy se
 sent as a Bearer token. `net._http_response` holds each request's answer, `{"status": "sent"}` and
 the like; the notices land in Mailpit.
 
-**The functions' two modes.** `account-access`, `contestant-admin`,
+**The functions' two modes.** `account-access`, `user-notice`, `contestant-admin`,
 `limit-notify`, `support-notify` and `mass-mail` read
 `PROJECT_RESOLUTION` (the mode variables are it, `PUBLIC_PROJECT_ID` and `ADMIN_ORIGIN`). Unset,
 empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names and build every link on
@@ -442,8 +457,8 @@ for a project is one JSON object carrying that `project`; the docs site's Edge F
 
 `contestant-admin` verifies the caller before creating a `service_role`
 client: first `auth.getUser()` against the caller's token, then `public.user_can` asked through
-the caller's own token (`callerAuthority.ts`). `identity-callback` and `voter-session` check the server's credential;
-`limit-notify`, `support-notify` and `mass-mail` check that the caller presents a service-role key, before they read the body;
+the caller's own token (`callerAuthority.ts`). `identity-callback`, `password-sign-in` and `voter-session` check the server's credential;
+`user-notice`, `limit-notify`, `support-notify` and `mass-mail` check that the caller presents a service-role key, before they read the body;
 `account-access` has no caller check by design except for `confirm-address`.
 `identity-callback` is reached only through the frontend server, and its trust anchor is the
 server's credential together with the JWKS signature check with the audience and the issuer
