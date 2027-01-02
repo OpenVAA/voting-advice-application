@@ -27,6 +27,7 @@ import type { SessionAdmissionContext, SessionAdmissionOutcome } from './session
  * @param options.email - The submitted e-mail.
  * @param options.password - The submitted password. Never logged.
  * @param options.visitor - What lets the backend count the attempt against the visitor's network address; without it the attempt is counted against this server's.
+ * @param options.botCheckToken - The visitor's token of the bot check, when the deployment has the check on.
  * @param options.allowedGrants - The `(scope, role)` grant shapes that open this entry point. No default, deliberately.
  * @param options.logLabel - Names the entry point in this helper's log lines, which is what preserves the callers' distinct messages without a role switch.
  * @returns A discriminated outcome. Never throws for an expected failure.
@@ -36,6 +37,7 @@ export async function passwordLogin({
   email,
   password,
   visitor,
+  botCheckToken,
   allowedGrants,
   logLabel
 }: {
@@ -43,16 +45,18 @@ export async function passwordLogin({
   email: string;
   password: string;
   visitor?: VisitorSignIn;
+  botCheckToken?: string;
   allowedGrants: ReadonlyArray<GrantShape>;
   logLabel: string;
 }): Promise<PasswordLoginOutcome> {
-  const { error: signInError } = await context.auth.signInWithPassword({ email, password, visitor });
+  const { error: signInError } = await context.auth.signInWithPassword({ email, password, visitor, botCheckToken });
   if (signInError) {
     log.error(`${logLabel} failed: ${signInError.message}`);
     if (signInError.status === 429) {
       logSecurityEvent('sign-in-throttled', logLabel);
       return { ok: false, status: 429, reason: 'rateLimited' };
     }
+    if (signInError.status === 422) return { ok: false, status: 422, reason: 'botCheckFailed' };
     logSecurityEvent('sign-in-failed', logLabel);
     return { ok: false, status: 400, reason: 'invalidCredentials' };
   }
@@ -68,11 +72,12 @@ export type PasswordLoginContext = SessionAdmissionContext & {
 };
 
 /**
- * What a login attempt came to: refused credentials, a sign-in refused at the backend's rate limit, or what the admission of the session came to.
+ * What a login attempt came to: refused credentials, a sign-in the bot check refused, a sign-in refused at the backend's rate limit, or what the admission of the session came to.
  *
  * Statuses are the ones the callers return for these cases, so translating an outcome into a form-action failure stays a one-liner. `reason` is for the caller and the logs; it is never surfaced to the browser as a message, because the failures are deliberately indistinguishable to an unauthenticated caller beyond their status. A rate-limit refusal keeps its own status 429 so the page can say to wait rather than that the credentials are wrong.
  */
 export type PasswordLoginOutcome =
   | SessionAdmissionOutcome
   | { ok: false; status: 400; reason: 'invalidCredentials' }
+  | { ok: false; status: 422; reason: 'botCheckFailed' }
   | { ok: false; status: 429; reason: 'rateLimited' };

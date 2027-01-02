@@ -673,6 +673,16 @@ Each value is a whole number of days, or `none` to keep the store without limit.
 
 **Check:** the script prints the five periods as they are stored, each a number or `none`, and then how many rows of each store the next daily clean-up would remove. The count of accounts is an upper bound. Read the counts before the first clean-up runs with a new period: what it removes cannot be brought back.
 
+## The bot check
+
+A deployment can ask a visitor's browser to prove it is not a script before a password sign-in and before a request for a mailed link, with Cloudflare Turnstile. It is off until both halves are set, and it is meant as a switch for a deployment under attack: it adds a third party that receives every such visitor's network address and browser details, so name it in the deployment's record of processing before turning it on.
+
+1. Create a Turnstile widget in Cloudflare for the deployment's hosts, in managed mode. It gives a site key and a secret key.
+2. Export the secret key as `TF_VAR_captcha_secret` and apply the Supabase root. The auth service then refuses a sign-in or a mail request made to it with the publishable key and no token, and the functions receive `CAPTCHA_SECRET`.
+3. Set `PUBLIC_CAPTCHA_SITE_ID` to the site key in the frontend's environment values and deploy. The pages then take a token before each request, and the content security policy and the Contestant App's privacy page name Cloudflare.
+
+Do steps 2 and 3 close together: between them nobody signs in with a password. To turn the check off, unset both the same way. A sign-in with an invitation code, a bank sign-in and the confirm page of a mailed link ask no token.
+
 ## A lost second factor
 
 **When:** an administrator has lost the device that holds their authenticator app, and cannot pass the Admin App's second-factor view.

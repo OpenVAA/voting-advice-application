@@ -74,6 +74,37 @@ describe('SupabaseSessionWriter', () => {
     });
   });
 
+  describe('a sign-in with a token of the bot check', () => {
+    const credentials = { email: 'a@example.com', password: 'secret' };
+    const visitor = { serverSecret: 'credential', address: '203.0.113.7' };
+
+    it('hands the token to the function, and answers its refusal of the token with 422', async () => {
+      const invoke = vi.fn(async () => ({ data: null, error: { context: new Response('{}', { status: 422 }) } }));
+      const signInWithPassword = vi.fn();
+      const writer = writerOver({ signInWithPassword }, invoke);
+      await expect(writer.signInWithPassword({ ...credentials, visitor, botCheckToken: 'token' })).resolves.toEqual({
+        error: { name: 'AuthApiError', message: 'bot check failed', status: 422 }
+      });
+      expect(invoke).toHaveBeenCalledExactlyOnceWith('password-sign-in', {
+        headers: { 'x-identity-callback-secret': 'credential' },
+        body: { ...credentials, visitor_address: '203.0.113.7', captcha_token: 'token' }
+      });
+      expect(signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it('hands the token to the auth service in a direct sign-in, and answers its refusal of the token with 422', async () => {
+      const signInWithPassword = vi.fn(async () => ({ error: authError({ status: 400, code: 'captcha_failed' }) }));
+      const writer = writerOver({ signInWithPassword });
+      await expect(writer.signInWithPassword({ ...credentials, botCheckToken: 'token' })).resolves.toEqual({
+        error: { name: 'AuthApiError', message: 'refused', status: 422 }
+      });
+      expect(signInWithPassword).toHaveBeenCalledExactlyOnceWith({
+        ...credentials,
+        options: { captchaToken: 'token' }
+      });
+    });
+  });
+
   describe('isSignedOut', () => {
     const SESSION = { access_token: 'access', refresh_token: 'refresh', expires_at: 1893456000 };
 

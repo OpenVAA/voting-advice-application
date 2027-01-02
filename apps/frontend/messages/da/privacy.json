@@ -116,6 +116,7 @@
       "analytics": "En analysetjeneste modtager de brugsdata, der er beskrevet på denne side.",
       "identity": "Når du logger ind med bankidentifikation, bekræfter en identifikationstjeneste, hvem du er. Applikationen modtager dit navn og din fødselsdato fra den og gemmer dem sammen med din konto.",
       "ai": "En sprogmodel (kunstig intelligens) behandler spørgsmålene og de kommentarer, som kandidater og partier skriver til deres svar, for at lave udkast til sammenfatninger. Et menneske gennemgår hver sammenfatning, før den vises.",
+      "botCheck": "En botbeskyttelsestjeneste (Cloudflare Turnstile) kontrollerer, at login og anmodninger om link kommer fra et menneske. Den modtager din netværksadresse og tekniske oplysninger om din browser.",
       "deletionTitle": "Hvornår personoplysninger slettes",
       "deletion": "Fra {date} sletter udgiveren kandidaternes og partiernes loginkonti, de invitationer og beskeder, der er sendt til dem, og den feedback, der er givet via denne applikation. Offentliggjorte svar bliver stående.",
       "rightsTitle": "Dine rettigheder",

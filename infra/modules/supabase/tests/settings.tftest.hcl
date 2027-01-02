@@ -543,6 +543,43 @@ run "daily_mail_allowance_is_sent_only_when_set" {
   }
 }
 
+run "the_bot_check_is_off_without_a_secret" {
+  command = plan
+
+  assert {
+    condition     = jsondecode(supabase_settings.this.auth).security_captcha_enabled == false
+    error_message = "The auth service's bot check is not switched off although captcha_secret is null."
+  }
+
+  assert {
+    condition     = length(supabase_settings.captcha_secret) == 0 && !contains(output.managed_function_secret_names, "CAPTCHA_SECRET")
+    error_message = "A bot check secret is sent although captcha_secret is null."
+  }
+}
+
+run "the_bot_check_is_on_with_a_secret" {
+  command = plan
+
+  variables {
+    captcha_secret = "unused-placeholder"
+  }
+
+  assert {
+    condition     = jsondecode(supabase_settings.this.auth).security_captcha_enabled == true && jsondecode(supabase_settings.this.auth).security_captcha_provider == "turnstile"
+    error_message = "The auth service's bot check is not switched on with Turnstile although captcha_secret is set."
+  }
+
+  assert {
+    condition     = !contains(keys(jsondecode(supabase_settings.this.auth)), "security_captcha_secret") && nonsensitive(jsondecode(supabase_settings.captcha_secret[0].auth)) == { security_captcha_secret = "unused-placeholder" }
+    error_message = "The bot check's secret is not sent in its own settings resource alone."
+  }
+
+  assert {
+    condition     = [for s in supabase_edge_function_secrets.this.secrets : nonsensitive(s.value) if s.name == "CAPTCHA_SECRET"] == ["unused-placeholder"] && contains(output.managed_function_secret_names, "CAPTCHA_SECRET")
+    error_message = "CAPTCHA_SECRET is not sent to the functions once, or is not named among the managed secrets."
+  }
+}
+
 run "daily_mail_allowance_refuses_a_fraction" {
   command = plan
 

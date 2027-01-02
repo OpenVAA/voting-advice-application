@@ -23,7 +23,7 @@ What the audit covers. Updated 2026-12-29 for the fixes recorded in `FINDINGS.md
 2. Browser to Supabase (REST, Auth, Storage): direct, with the publishable key and the user's session; row-level security is the control.
 3. Frontend server to Supabase and to the Edge Functions: the user's session, or a shared secret (`IDENTITY_CALLBACK_SERVER_SECRET`, and for `password-sign-in` and `voter-session` a credential derived from it).
 4. Database to Edge Functions: `pg_net` requests authenticated by a service-role key (`support-notify`, `mass-mail`, `limit-notify`, `account-notice`).
-5. Server to third parties: the identity provider, SES, the language-model provider, the analytics provider.
+5. Server to third parties: the identity provider, SES, the language-model provider, the analytics provider, and the bot check's provider (Cloudflare Turnstile) from the Edge Functions while the check is on. A browser then also loads the provider's widget on the sign-in and mailed-link pages.
 6. A downstream's endpoints and connected programs (`api/ext`, `/admin/programs`): bearer-authenticated callers, off unless `CONNECTED_PROGRAMS=true`.
 7. Pipeline to cloud accounts: GitHub OIDC roles.
 

@@ -26,13 +26,19 @@ export class SupabaseSessionWriter implements SessionWriter {
   async signInWithPassword(
     ...[credentials]: Parameters<SessionWriter['signInWithPassword']>
   ): ReturnType<SessionWriter['signInWithPassword']> {
-    const { visitor, ...password } = credentials;
+    const { visitor, botCheckToken, ...password } = credentials;
     if (visitor) {
-      const answer = await this.#signInForVisitor(password, visitor);
+      const answer = await this.#signInForVisitor(password, visitor, botCheckToken);
       if (answer !== 'unavailable') return answer;
       log.warn('The password-sign-in function did not answer: the sign-in is counted against this server');
     }
-    return resultOf(await this.#client.auth.signInWithPassword(password));
+    const { error } = await this.#client.auth.signInWithPassword(
+      botCheckToken ? { ...password, options: { captchaToken: botCheckToken } } : password
+    );
+    // The auth service refuses a token of the bot check with 400, as it refuses wrong credentials.
+    if (error?.code === 'captcha_failed')
+      return { error: { ...sessionErrorOf(error), status: BOT_CHECK_FAILED_STATUS } };
+    return resultOf({ error });
   }
 
   /**
@@ -41,12 +47,17 @@ export class SupabaseSessionWriter implements SessionWriter {
    */
   async #signInForVisitor(
     password: { email: string; password: string },
-    { serverSecret, address }: VisitorSignIn
+    { serverSecret, address }: VisitorSignIn,
+    botCheckToken: string | undefined
   ): Promise<SessionResult | 'unavailable'> {
     const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
       this.#client.functions.invoke('password-sign-in', {
         headers: { [SERVER_CREDENTIAL_HEADER]: serverSecret },
-        body: { ...password, visitor_address: address }
+        body: {
+          ...password,
+          visitor_address: address,
+          ...(botCheckToken ? { captcha_token: botCheckToken } : {})
+        }
       })
     ).catch((error: unknown) => ({ data: null, error }));
     if (!error) {
@@ -55,10 +66,8 @@ export class SupabaseSessionWriter implements SessionWriter {
       return resultOf(await this.#client.auth.setSession({ access_token, refresh_token }));
     }
     const status = ((error as { context?: unknown }).context as Response | undefined)?.status;
-    if (status !== 400 && status !== 429) return 'unavailable';
-    return {
-      error: { name: 'AuthApiError', message: status === 429 ? 'rate limited' : 'invalid credentials', status }
-    };
+    if (status !== 400 && status !== 429 && status !== BOT_CHECK_FAILED_STATUS) return 'unavailable';
+    return { error: { name: 'AuthApiError', message: REFUSALS[status], status } };
   }
 
   async signInWithToken(
@@ -134,6 +143,16 @@ export class SupabaseSessionWriter implements SessionWriter {
 
 /** The part of a Supabase client a session writer uses. */
 export type SessionClient = Pick<SupabaseClient, 'auth' | 'functions'>;
+
+/** The status of a sign-in the bot check refused. */
+const BOT_CHECK_FAILED_STATUS = 422;
+
+/** What the `password-sign-in` function refuses a sign-in for, by status. */
+const REFUSALS: Record<number, string> = {
+  400: 'invalid credentials',
+  [BOT_CHECK_FAILED_STATUS]: 'bot check failed',
+  429: 'rate limited'
+};
 
 function resultOf({ error }: { error: AuthError | null }): SessionResult {
   return { error: error && sessionErrorOf(error) };

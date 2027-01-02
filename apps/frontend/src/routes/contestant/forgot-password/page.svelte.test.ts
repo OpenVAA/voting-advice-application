@@ -352,25 +352,20 @@ describe('the main button', () => {
     expect(goto).toHaveBeenCalledWith(EMAIL_SENT_ROUTE);
   });
 
-  it('opens the "email sent" screen whatever the request resolved to', async () => {
-    sendEntryLink.mockResolvedValue({ type: 'failure' });
+  it('stays on the page and says so at the field when the request was refused at the bot check', async () => {
+    sendEntryLink.mockResolvedValue({ botCheck: true });
     const target = render();
     type(target, ADDRESS);
     press(target, SUBMIT);
     await settle();
-    expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto).toHaveBeenCalledWith(EMAIL_SENT_ROUTE);
-    expect(target.querySelector(EMAIL_ERROR)).toBeNull();
+    expect(goto).not.toHaveBeenCalled();
+    expect(one(target, EMAIL_ERROR).textContent).toContain('common.botCheck.failed');
   });
 });
 
 describe('what the page never shows', () => {
-  it.each([
-    ['nothing', undefined],
-    ['a success', { type: 'success' }],
-    ['a failure', { type: 'failure' }]
-  ])('shows no message about the request when it resolved to %s', async (_name, resolved) => {
-    sendEntryLink.mockResolvedValue(resolved);
+  it('shows no message about the request when it was not refused', async () => {
+    sendEntryLink.mockResolvedValue(undefined);
     const target = render();
     const before = target.querySelectorAll('[role="alert"], [role="status"], [data-testid*="success"]').length;
     type(target, ADDRESS);

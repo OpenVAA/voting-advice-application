@@ -7,6 +7,7 @@
 import { describeFailure, say } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
 import { presentsDerivedCredential } from '../_shared/serverCredential.ts';
+import type { BotCheck } from '../_shared/botCheck.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 
 /** What the credential is derived for. The frontend server derives the same credential from the same text (`PASSWORD_SIGN_IN_PURPOSE` in `apps/frontend/src/lib/server/auth/visitorSignIn.ts`); the two must be identical. */
@@ -27,6 +28,8 @@ export interface SignInDeps {
   secret: string | undefined;
   /** Reads the body as JSON; called only after the caller presented the credential. */
   readBody: () => Promise<unknown>;
+  /** The bot check of the body's `captcha_token`, absent while the check is off. */
+  botCheck?: BotCheck;
   /** Signs in at the auth service, counted against the visitor's address when one is given. */
   signIn: (credentials: { email: string; password: string }, visitorAddress: string | undefined) => Promise<AuthAnswer>;
   log: Log;
@@ -36,8 +39,17 @@ export interface SignInDeps {
 export type SignInAnswer =
   | { status: 200; body: { access_token: string; refresh_token: string } }
   | {
-      status: 400 | 401 | 429 | 500;
-      body: { status: 'bad-request' | 'invalid-credentials' | 'unauthorized' | 'rate-limited' | 'internal' };
+      status: 400 | 401 | 422 | 429 | 500 | 503;
+      body: {
+        status:
+          | 'bad-request'
+          | 'bot-check-failed'
+          | 'bot-check-unavailable'
+          | 'invalid-credentials'
+          | 'unauthorized'
+          | 'rate-limited'
+          | 'internal';
+      };
     };
 
 /**
@@ -45,12 +57,13 @@ export type SignInAnswer =
  *
  * The address is forwarded only because the caller is the frontend server: a caller that could name any address would get a fresh allowance with each one.
  *
- * @returns The tokens of the session; `unauthorized` (401) without the server's credential, `bad-request` (400) for a body without an address and a password, `invalid-credentials` (400) when the auth service refuses them, `rate-limited` (429) when it has answered the visitor's address too often, and `internal` (500) for any other failure, which is logged without the address or the password.
+ * @returns The tokens of the session; `unauthorized` (401) without the server's credential, `bad-request` (400) for a body without an address and a password, `bot-check-failed` (422) when the check is on and the body's token does not pass it, `bot-check-unavailable` (503) when the provider could not be asked, `invalid-credentials` (400) when the auth service refuses them, `rate-limited` (429) when it has answered the visitor's address too often, and `internal` (500) for any other failure, which is logged without the address or the password.
  */
 export async function signInForVisitor({
   presented,
   secret,
   readBody,
+  botCheck,
   signIn,
   log
 }: SignInDeps): Promise<SignInAnswer> {
@@ -60,8 +73,15 @@ export async function signInForVisitor({
     const body = await readBody().catch(() => null);
     if (!isPlainObject(body) || !isField(body.email) || !isField(body.password))
       return { status: 400, body: { status: 'bad-request' } };
-    const visitorAddress = isNetworkAddress(body.visitor_address) ? body.visitor_address : undefined;
+    const visitorAddress = networkAddressOf(body.visitor_address);
     if (!visitorAddress) say({ log }, 'no visitor address: the sign-in is counted against this function');
+
+    const checked = botCheck ? await botCheck(body.captcha_token, visitorAddress) : 'passed';
+    if (checked === 'failed') return { status: 422, body: { status: 'bot-check-failed' } };
+    if (checked === 'unavailable') {
+      say({ log }, 'the bot check could not be made');
+      return { status: 503, body: { status: 'bot-check-unavailable' } };
+    }
 
     const answer = await signIn({ email: body.email, password: body.password }, visitorAddress);
     if (answer.ok)
@@ -84,13 +104,31 @@ function isField(value: unknown): value is string {
   return typeof value === 'string' && value !== '' && value.length <= MAX_FIELD_LENGTH;
 }
 
+const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+const IPV4_MAPPED = /^::ffff:([\d.]+)$/i;
+const IPV6_GROUP = /^[0-9a-f]{1,4}$/i;
+
+function isIpv6(value: string): boolean {
+  let text = value;
+  if (text.includes('.')) {
+    const tail = text.lastIndexOf(':') + 1;
+    if (!IPV4.test(text.slice(tail))) return false;
+    text = `${text.slice(0, tail)}0:0`;
+  }
+  const halves = text.split('::');
+  if (halves.length > 2) return false;
+  const groups = halves.flatMap((half) => (half === '' ? [] : half.split(':')));
+  if (!groups.every((group) => IPV6_GROUP.test(group))) return false;
+  return halves.length === 2 ? groups.length <= 7 : groups.length === 8;
+}
+
 /**
- * Whether a value is an IPv4 or IPv6 address, the only values the auth service counts a request by.
+ * The IPv4 or IPv6 address a value is, the only values the auth service counts a request by. An IPv4 address mapped into IPv6 is given in its IPv4 form, so that one visitor is counted under one address.
  * @param value - The value the caller named.
+ * @returns The address, or `undefined` for any other value.
  */
-export function isNetworkAddress(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length > 45) return false;
-  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(value);
-  if (v4) return v4.slice(1).every((part) => Number(part) <= 255);
-  return /^[0-9a-f:]+$/i.test(value) && value.includes(':') && (value.match(/::/g)?.length ?? 0) <= 1;
+export function networkAddressOf(value: unknown): string | undefined {
+  if (typeof value !== 'string' || value.length > 45) return undefined;
+  const address = IPV4_MAPPED.exec(value)?.[1] ?? value;
+  return IPV4.test(address) || (address === value && isIpv6(value)) ? address : undefined;
 }

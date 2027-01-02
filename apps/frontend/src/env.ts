@@ -37,6 +37,7 @@ export const variables = defineEnvVars({
   LLM_PROVIDER: { schema: raw },
   ORIGIN: { schema: raw },
   PROJECT_RESOLUTION: { schema: raw },
+  PUBLIC_CAPTCHA_SITE_ID: { public: true, schema: raw },
   PUBLIC_DEBUG: { public: true, schema: raw },
   PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: { public: true, schema: raw },
   PUBLIC_IDENTITY_PROVIDER_TYPE: { public: true, schema: raw },

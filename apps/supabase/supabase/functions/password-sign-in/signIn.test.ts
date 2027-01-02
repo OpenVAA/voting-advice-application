@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isNetworkAddress, signInForVisitor } from './signIn';
+import { networkAddressOf, signInForVisitor } from './signIn';
 import type { AuthAnswer } from './signIn';
 
 const SECRET = 'server-secret-fixture-0123456789';
@@ -88,12 +88,63 @@ describe('signInForVisitor', () => {
   });
 });
 
-describe('isNetworkAddress', () => {
-  it.each(['203.0.113.7', '::1', '2001:db8::1', '2001:db8:0:0:0:0:0:1'])('accepts %s', (value) => {
-    expect(isNetworkAddress(value)).toBe(true);
+describe('signInForVisitor with the bot check on', () => {
+  it('signs in when the token passes, checked for the visitor address', async () => {
+    const botCheck = vi.fn(async () => 'passed' as const);
+    const d = deps({
+      botCheck,
+      readBody: vi.fn(async () => ({ ...CREDENTIALS, visitor_address: '203.0.113.7', captcha_token: 'token' }))
+    });
+    expect((await signInForVisitor(d)).status).toBe(200);
+    expect(botCheck).toHaveBeenCalledExactlyOnceWith('token', '203.0.113.7');
   });
 
-  it.each(['', 'localhost', '1.2.3', '1.2.3.256', '1::2::3', 'a b', 7, null])('refuses %j', (value) => {
-    expect(isNetworkAddress(value)).toBe(false);
+  it.each([
+    ['failed', 422, 'bot-check-failed'],
+    ['unavailable', 503, 'bot-check-unavailable']
+  ] as const)('asks the auth service nothing when the check is %s', async (result, status, word) => {
+    const d = deps({ botCheck: vi.fn(async () => result) });
+    await expect(signInForVisitor(d)).resolves.toEqual({ status, body: { status: word } });
+    expect(d.signIn).not.toHaveBeenCalled();
+  });
+});
+
+describe('networkAddressOf', () => {
+  it.each([
+    '203.0.113.7',
+    '0.0.0.0',
+    '::',
+    '::1',
+    '2001:db8::1',
+    '2001:db8:0:0:0:0:0:1',
+    '1:2:3:4:5:6:7::',
+    '64:ff9b::192.0.2.1'
+  ])('gives %s as it is', (value) => {
+    expect(networkAddressOf(value)).toBe(value);
+  });
+
+  it.each(['::ffff:203.0.113.7', '::FFFF:203.0.113.7'])('gives %s in its IPv4 form', (value) => {
+    expect(networkAddressOf(value)).toBe('203.0.113.7');
+  });
+
+  it.each([
+    '',
+    'localhost',
+    '1.2.3',
+    '1.2.3.256',
+    '01.2.3.4',
+    '1::2::3',
+    ':::',
+    '2001:db8:12345::1',
+    '1:2:3:4:5:6:7',
+    '1:2:3:4:5:6:7:8:9',
+    '1:2:3:4:5:6:7:8::',
+    '::ffff:1.2.3.256',
+    '::1.2.3',
+    'a b',
+    7,
+    null
+  ])('refuses %j', (value) => {
+    expect(networkAddressOf(value)).toBeUndefined();
   });
 });

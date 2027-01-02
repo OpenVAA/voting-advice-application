@@ -33,6 +33,7 @@
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no link is issued and no account is made, and the log line names the variable)
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
  * - MAIL_REPLY_TO: the deployment's default contact, the Reply-To of a mail whose project names no explicit contact (optional; unset, such a mail has no Reply-To)
+ * - CAPTCHA_SECRET: the bot check's secret, read through `_shared/botCheckEnv.ts` (optional; while it is set, `request-link` and `request-recovery` need a `captcha_token` the provider accepts, and answer 422 `bot-check-failed` or 503 `bot-check-unavailable` without one)
  * - SUPABASE_URL: set by the platform
  * - SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS: the platform's key dictionaries, read through `_shared/apiKeys.ts`, which reads the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY the platform also sets only when a dictionary holds no key at all
  * - FUNCTIONS_PUBLISHABLE_KEY_NAME, FUNCTIONS_SECRET_KEY_NAME: the entry of each key dictionary the function uses (required; an unset value throws ERR_ENV_UNCONFIGURED)
@@ -46,6 +47,7 @@ import {
   isSingleConfirmation
 } from './addressConfirmation.ts';
 import { mailAdminInvitation } from './adminInvitationMail.ts';
+import { botCheckRefusal } from './botCheckGate.ts';
 import { callerAddress, retryAfterSeconds, takesCallerSlot } from './callerLimit.ts';
 import { issueCentralRecoveryLink } from './centralRecovery.ts';
 import {
@@ -67,6 +69,7 @@ import {
 import { isMissingFunction, issueRecoveryLink, issueSignInLink } from './linkIssue.ts';
 import { actionLinkToken } from '../_shared/actionLink.ts';
 import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
+import { botCheck } from '../_shared/botCheckEnv.ts';
 import { authServiceAccess, publishableClient, secretClient } from '../_shared/clients.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
 import { AUTH_REQUEST_TIMEOUT_MS, createRedirectCheck, createSignUpCheck } from '../_shared/deploymentChecks.ts';
@@ -128,6 +131,12 @@ async function handleRequest(req: Request): Promise<Response> {
   const parsed = parseAccountAccessRequest(body);
   if (parsed === null) return answer(BAD_REQUEST_BODY, 400);
   if (parsed.operation === 'mail-admin-invitation') return serveAdminInvitationMail(req, parsed);
+  // Before the served decision and the caller slot: a request without a passing token causes no work.
+  const refused = await botCheckRefusal(botCheck(), parsed.operation, body, req.headers);
+  if (refused) {
+    log('the bot check refused a request');
+    return answer(refused.body, refused.status);
+  }
   if (isCentralRecovery(parsed)) return serveCentralRecovery(req, parsed);
   let served: ServedProjectDecision;
   try {
@@ -344,9 +353,9 @@ async function codeSignIn(request: CodeSignInRequest, requestLog: Log): Promise<
     }
     if (typeof claimant !== 'string' || claimant === '') return answer(INVALID_CREDENTIALS_BODY, 200);
 
-    // A client of its own for this request, with the publishable key: the password is checked by the auth service as for any sign-in, and no session outlives the request inside the worker. The sign-in counts against the deployment-wide budget the function's header describes.
-    const visitor = publishableClient();
-    const { data: signedIn, error: signInError } = await visitor.auth.signInWithPassword({
+    // The secret key, because the bot check of this request is already done: the auth service would ask a request with the publishable key for a token, and a token is good for one check. The auth service checks the password as for any sign-in. The client is this request's own, since a signed-in client acts as its user.
+    const signInClient = secretClient();
+    const { data: signedIn, error: signInError } = await signInClient.auth.signInWithPassword({
       email: claimant,
       password: request.password
     });

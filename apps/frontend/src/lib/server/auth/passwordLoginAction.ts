@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { createSessionWriter } from '#lib/api/sessionWriter.ts';
 import { passwordLogin, readSessionGrants } from '#lib/auth/index.ts';
+import { BOT_CHECK_FIELD } from '#lib/botCheck/index.ts';
 import { localizeHref, prefixedHref } from '#lib/i18n/routing.ts';
 import { buildRoute, safeRedirectTarget } from '#lib/routes/index.ts';
 import { invitationClaimOf } from '#lib/server/auth/invitationClaim.ts';
@@ -60,6 +61,7 @@ export function passwordLoginAction({
       email: data.get('email') as string,
       password: data.get('password') as string,
       visitor: visitorSignInOf(event),
+      botCheckToken: (data.get(BOT_CHECK_FIELD) as string | null) || undefined,
       allowedGrants: typeof allowedGrants === 'function' ? allowedGrants() : allowedGrants,
       logLabel
     });

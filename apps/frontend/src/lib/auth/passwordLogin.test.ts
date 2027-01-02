@@ -140,6 +140,12 @@ describe('passwordLogin', () => {
     expect(signOut).not.toHaveBeenCalled();
   });
 
+  it('returns a 422 failure when the bot check refuses the sign-in, and records no failed sign-in', async () => {
+    const { context } = contextWith({ signInError: { message: 'bot check failed', status: 422 } });
+
+    expect(await login(context, CONTESTANT_GRANTS)).toEqual({ ok: false, status: 422, reason: 'botCheckFailed' });
+  });
+
   it('returns a 429 rate-limit failure, not a credentials one, when the backend refuses the sign-in at its rate limit', async () => {
     const { context, claimInvitations, signOut } = contextWith({
       signInError: { message: 'Request rate limit reached', status: 429 }

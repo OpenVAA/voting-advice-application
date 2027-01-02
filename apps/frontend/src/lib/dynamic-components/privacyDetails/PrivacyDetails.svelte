@@ -24,6 +24,7 @@ The sections of a privacy page that the app generates from the project's setting
 -->
 
 <script lang="ts">
+  import { botCheckSiteKey } from '#lib/botCheck/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { privacyFacts } from '#lib/privacy/index.ts';
   import type { PrivacyDetailsProps } from './PrivacyDetails.type';
@@ -32,7 +33,9 @@ The sections of a privacy page that the app generates from the project's setting
 
   const { t, translate, locale } = getComponentContext();
 
-  const facts = $derived(privacyFacts({ settings, audience, analyticsActive }));
+  const facts = $derived(
+    privacyFacts({ settings, audience, analyticsActive, botCheckActive: botCheckSiteKey() !== undefined })
+  );
   const processors = $derived(translate(facts.processors));
   const deletionDate = $derived(
     facts.deleteContestantDataOn &&

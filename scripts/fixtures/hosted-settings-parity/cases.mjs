@@ -280,6 +280,15 @@ resource "supabase_settings" "smtp_secret" {
     smtp_pass = var.smtp_password
   })
 }
+
+resource "supabase_settings" "captcha_secret" {
+  count = local.captcha_on ? 1 : 0
+
+  project_ref = supabase_project.this.id
+  auth = jsonencode({
+    security_captcha_secret = var.captcha_secret
+  })
+}
 `;
 
 const CORRECT_SETTINGS_TF = `# Built from hosted-settings.json: jwt_exp and every other compared key live there, never here.
@@ -310,6 +319,13 @@ locals {
     smtp_sender_name = var.smtp.sender_name
   }
 
+  captcha_on = nonsensitive(var.captcha_secret != null)
+
+  auth_captcha = {
+    security_captcha_enabled  = local.captcha_on
+    security_captcha_provider = "turnstile"
+  }
+
   auth = merge(
     local.hosted.auth,
     local.auth_hook,
@@ -317,6 +333,7 @@ locals {
     local.auth_rate_limits,
     local.auth_origin,
     local.auth_smtp,
+    local.auth_captcha,
   )
 
   api = local.hosted.api
@@ -355,6 +372,12 @@ variable "smtp_user" {
 }
 
 variable "smtp_password" {
+  type      = string
+  sensitive = true
+  default   = null
+}
+
+variable "captcha_secret" {
   type      = string
   sensitive = true
   default   = null
@@ -1128,7 +1151,7 @@ export const CASES = [
   {
     name: 'a map(any) variable merged last into local.auth',
     edit: (i) => {
-      editModule('settings.tf', '    local.auth_smtp,\n  )', '    local.auth_smtp,\n    var.extra_auth,\n  )')(i);
+      editModule('settings.tf', '    local.auth_captcha,\n  )', '    local.auth_captcha,\n    var.extra_auth,\n  )')(i);
       editModule(
         'variables.tf',
         'variable "smtp" {',
@@ -1141,8 +1164,8 @@ export const CASES = [
     name: 'a second JSON file merged last into local.auth',
     edit: editModule(
       'settings.tf',
-      '    local.auth_smtp,\n  )',
-      '    local.auth_smtp,\n    jsondecode(file("${path.module}/extra.json")),\n  )'
+      '    local.auth_captcha,\n  )',
+      '    local.auth_captcha,\n    jsondecode(file("${path.module}/extra.json")),\n  )'
     ),
     expected: ['module/local.auth']
   },

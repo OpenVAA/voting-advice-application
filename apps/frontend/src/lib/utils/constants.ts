@@ -4,6 +4,8 @@ export const constants = {
   PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: env.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID ?? '',
   // The one default for the provider keyword; nothing downstream applies another. `getActiveProvider()` has no case for an empty string, so without it an unset `PUBLIC_IDENTITY_PROVIDER_TYPE` would throw in both callers, the `/api/oidc/authorize` and `/api/oidc/callback` endpoints.
   PUBLIC_IDENTITY_PROVIDER_TYPE: env.PUBLIC_IDENTITY_PROVIDER_TYPE ?? 'idura-ftn',
+  // The site key of the bot check. Empty is the check switched off.
+  PUBLIC_CAPTCHA_SITE_ID: env.PUBLIC_CAPTCHA_SITE_ID ?? '',
   PUBLIC_DEBUG: env.PUBLIC_DEBUG?.toLowerCase() === 'true',
   // A raw passthrough, deliberately NOT the coercion shape used above and below. `resolveLogLevel` owns every bit of normalisation because an unset value and a wrong value must stay distinguishable, and a `?.toLowerCase() === '…'` here would map both onto one result before the resolver ever saw them.
   PUBLIC_LOG_LEVEL: env.PUBLIC_LOG_LEVEL ?? '',

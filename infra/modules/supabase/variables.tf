@@ -124,6 +124,18 @@ variable "daily_mail_allowance" {
   }
 }
 
+variable "captcha_secret" {
+  description = "Secret key of the deployment's Cloudflare Turnstile widget, taken from TF_VAR_captcha_secret in the operator's shell and never written to a tracked file. Setting it turns the bot check on: the auth service then asks a token of every sign-in and mail request made to it without a secret key, and the Edge Functions, which receive it as CAPTCHA_SECRET, ask one of every password sign-in and every request for a mailed link. The frontend must be given the widget's site key as PUBLIC_CAPTCHA_SITE_ID at the same time, or nobody can sign in with a password. Null, the default, leaves the check off."
+  type        = string
+  sensitive   = true
+  default     = null
+
+  validation {
+    condition     = var.captcha_secret == null || try(length(var.captcha_secret) > 0, false)
+    error_message = "captcha_secret must be null or a non-empty secret key."
+  }
+}
+
 variable "smtp_user" {
   description = "SMTP user name, taken from TF_VAR_smtp_user in the operator's shell and never written to a tracked file. For SES it is the access key id of the SMTP user, half of the mail credential. Used only when smtp is set, and then required. It is sent to the Edge Functions as SMTP_USER and, only while enable_send_email_hook is false, to the auth service with the password through the settings resource of its own, so it appears in no plan diff and in no tracked file."
   type        = string

@@ -140,6 +140,12 @@ export const METHOD_NOT_ALLOWED_BODY = Object.freeze({ error: 'method-not-allowe
 /** The answer when the mode, the served project, the caller limit or a code check could not be decided. */
 export const INTERNAL_ERROR_BODY = Object.freeze({ error: 'internal' } as const);
 
+/** The body of the 422 a mailed-link request gets when the bot check is on and its token does not pass. */
+export const BOT_CHECK_FAILED_BODY = Object.freeze({ error: 'bot-check-failed' } as const);
+
+/** The body of the 503 a mailed-link request gets when the bot check's provider could not be asked. */
+export const BOT_CHECK_UNAVAILABLE_BODY = Object.freeze({ error: 'bot-check-unavailable' } as const);
+
 /** The one answer to every failed code sign-in: an unknown code, a wrong password, a claimant with no password, a spent attempt budget. */
 export const INVALID_CREDENTIALS_BODY = Object.freeze({ result: 'invalid-credentials' } as const);
 

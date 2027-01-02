@@ -871,6 +871,8 @@ export type GetUserEntitiesOptions = {
  */
 export type RequestSignInLinkOptions = {
   locale: string;
+  /** The visitor's token of the bot check, when the deployment has the check on. */
+  botCheckToken?: string;
 } & ({ email: string; code?: string } | { email?: string; code: string });
 
 /**
@@ -881,6 +883,8 @@ export type RequestPasswordRecoveryOptions = {
   locale: string;
   /** The app the request is made in, so that the mailed link lands there. The Admin App names itself; the Contestant App names nothing. */
   app?: 'admin';
+  /** The visitor's token of the bot check, when the deployment has the check on. */
+  botCheckToken?: string;
 };
 
 /**

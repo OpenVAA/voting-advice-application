@@ -116,6 +116,7 @@
       "analytics": "Analüütikateenus saab sellel lehel kirjeldatud kasutusandmed.",
       "identity": "Kui logite sisse pangatuvastusega, kinnitab tuvastusteenus teie isiku. Rakendus saab sealt teie nime ja sünnikuupäeva ning salvestab need teie konto juurde.",
       "ai": "Keelemudel (tehisintellekt) töötleb küsimusi ning kommentaare, mille kandidaadid ja erakonnad oma vastustele kirjutavad, et koostada kokkuvõtete mustandeid. Inimene vaatab iga kokkuvõtte enne selle näitamist üle.",
+      "botCheck": "Robotikaitse teenus (Cloudflare Turnstile) kontrollib, et sisselogimised ja lingitaotlused tulevad inimeselt. See saab sinu võrguaadressi ja brauseri tehnilised andmed.",
       "deletionTitle": "Millal isikuandmed kustutatakse",
       "deletion": "Alates {date} kustutab väljaandja kandidaatide ja erakondade sisselogimiskontod, neile saadetud kutsed ja sõnumid ning selle rakenduse kaudu antud tagasiside. Avaldatud vastused jäävad alles.",
       "rightsTitle": "Teie õigused",

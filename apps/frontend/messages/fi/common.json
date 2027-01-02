@@ -54,6 +54,10 @@
         }
       ]
     },
+    "botCheck": {
+      "failed": "Emme voineet varmistaa, ettet ole robotti. Yritä uudelleen.",
+      "label": "Tarkistus, ettet ole robotti"
+    },
     "alliance": {
       "plural": "vaaliliitot",
       "singular": "vaaliliitto"

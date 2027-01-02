@@ -53,6 +53,20 @@ describe('securityHeaders', () => {
     expect(policy).not.toContain('frame-ancestors');
   });
 
+  it('names the bot check’s provider as a script and frame source only while the check is on', () => {
+    const input = {
+      url: new URL('https://vaa.example/'),
+      routeId: VOTERS,
+      headers: new Headers({ 'content-security-policy': KIT_POLICY }),
+      supabaseUrl: SUPABASE
+    };
+    expect(new Map(securityHeaders(input)).get('content-security-policy')).not.toContain('challenges.cloudflare.com');
+    const policy = new Map(securityHeaders({ ...input, botCheckOn: true })).get('content-security-policy');
+    expect(policy).toContain("script-src 'self' 'nonce-x' https://challenges.cloudflare.com");
+    expect(policy).toContain("frame-src 'self' https://challenges.cloudflare.com");
+    expect(policy).toContain("connect-src 'self' https://abc.supabase.co wss://abc.supabase.co");
+  });
+
   it('leaves the policy as it is when the Supabase address is not a URL', () => {
     expect(headersOf(VOTERS, { 'content-security-policy': KIT_POLICY }, '').get('content-security-policy')).toBe(
       KIT_POLICY

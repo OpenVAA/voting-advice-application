@@ -1,5 +1,6 @@
 import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BotCheckRefusedError } from '#lib/api/base/botCheckRefusedError.ts';
 import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { ROUTE } from '#lib/routes/index.ts';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
@@ -2700,6 +2701,28 @@ describe('SupabaseDataWriter', () => {
 
         expect(rejection).toBeInstanceOf(TooManyRequestsError);
         expect((rejection as TooManyRequestsError).retryAfterSeconds).toBe(seconds);
+      });
+
+      it.each<[number, string, boolean]>([
+        [422, 'bot-check-failed', true],
+        [503, 'bot-check-unavailable', true],
+        [422, 'invalid', false],
+        [503, 'unavailable', false]
+      ])('for a %i answering %j, throws a BotCheckRefusedError: %j', async (status, error, refused) => {
+        mockSupabase.functions.invoke.mockResolvedValue({
+          data: null,
+          error: {
+            name: 'FunctionsHttpError',
+            message: 'Edge Function returned a non-2xx status code',
+            context: new Response(JSON.stringify({ error }), { status })
+          }
+        });
+
+        const rejection = await writer
+          .requestPasswordRecovery({ email: 'a@example.com', locale: 'en' })
+          .catch((thrown: unknown) => thrown);
+
+        expect(rejection instanceof BotCheckRefusedError).toBe(refused);
       });
 
       it('throws a plain error naming the operation for any other error status', async () => {

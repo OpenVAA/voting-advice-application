@@ -143,6 +143,7 @@ const { tracking } = vi.hoisted(() => {
 
 vi.mock('../app', () => ({
   getAppContext: () => ({
+    t: (key: string) => key,
     get dataRoot() {
       return world.dataRoot;
     },

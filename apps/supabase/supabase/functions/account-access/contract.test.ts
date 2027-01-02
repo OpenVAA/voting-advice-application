@@ -458,7 +458,7 @@ describe('the answers are a closed set', () => {
     expect(ACCEPTED_BODY).toEqual({ accepted: true });
   });
 
-  it('gives the request-recovery operation no answer of its own: the module exports the ten fixed bodies and no eleventh', () => {
+  it('gives the request-recovery operation no answer of its own: the module exports its fixed bodies and no other', () => {
     const bodies = Object.keys(contract).filter((name) => name.endsWith('_BODY'));
     expect(bodies.sort()).toEqual([
       'ACCEPTED_BODY',
@@ -467,6 +467,8 @@ describe('the answers are a closed set', () => {
       'ADDRESS_REFUSED_BODY',
       'ADDRESS_SENT_BODY',
       'BAD_REQUEST_BODY',
+      'BOT_CHECK_FAILED_BODY',
+      'BOT_CHECK_UNAVAILABLE_BODY',
       'INTERNAL_ERROR_BODY',
       'INVALID_CREDENTIALS_BODY',
       'METHOD_NOT_ALLOWED_BODY',

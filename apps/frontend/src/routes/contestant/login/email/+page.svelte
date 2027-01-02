@@ -27,6 +27,7 @@ Signs a user in with an email address and a password, and leads a user who has n
   import { signInLinkOffered } from '#contestant/utils/registrationOffer.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { AUTH_RATE_LIMIT_MINUTES } from '#lib/auth/index.ts';
+  import { BOT_CHECK_FIELD, botCheckSlot, withBotCheckToken } from '#lib/botCheck/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailField } from '#lib/components/emailField/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
@@ -82,6 +83,7 @@ Signs a user in with an email address and a password, and leads a user who has n
   function failureSentence(status: number): string {
     if (status === 400) return t('error.wrongEmailOrPassword');
     if (status === 403) return t('contestantApp.login.noProfile');
+    if (status === 422) return t('common.botCheck.failed');
     if (status === 429) return t('common.account.tooManyAttempts', { minutes: AUTH_RATE_LIMIT_MINUTES });
     return t('contestantApp.login.unknownError');
   }
@@ -108,7 +110,9 @@ Signs a user in with an email address and a password, and leads a user who has n
     // The submit button is natively disabled while the sign-in runs, and a browser may drop the focus of a button that becomes disabled.
     const focused = document.activeElement;
     scriptedOutcome = { state: 'submitting' };
-    return async ({ result }) => {
+    async function handleResult({
+      result
+    }: Parameters<Exclude<Awaited<ReturnType<SubmitFunction>>, void>>[0]): Promise<void> {
       if (result.type === 'failure') {
         scriptedOutcome = { state: 'failed', status: result.status };
         await tick();
@@ -118,7 +122,14 @@ Signs a user in with an email address and a password, and leads a user who has n
       if (result.type !== 'error') clearEntryFlow();
       await applyAction(result);
       scriptedOutcome = { state: 'idle' };
-    };
+    }
+    return withBotCheckToken(
+      () => t('common.botCheck.label'),
+      (token) => {
+        if (token) formData.set(BOT_CHECK_FIELD, token);
+        return handleResult;
+      }
+    );
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -168,6 +179,7 @@ Signs a user in with an email address and a password, and leads a user who has n
   </form>
 
   {#snippet primaryActions()}
+    <div class="w-full" {@attach botCheckSlot}></div>
     <Button
       type="submit"
       form={formId}

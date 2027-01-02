@@ -5,6 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BotCheckRefusedError } from '#lib/api/base/botCheckRefusedError.ts';
 import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { LINK_REQUEST_SETTLE_BOUND_MS, RESEND_WAIT_SECONDS } from './entryFlow';
 import { EntryFlowHolder } from './entryFlowHolder.svelte';
@@ -15,13 +16,18 @@ const CODE = 'ABCD-EFGH-JKLM';
 const START = Date.UTC(2026, 10, 12, 9, 0, 0);
 
 /** A holder over a request function that answers at once, and the list of requests it was handed. */
-function holderWith(answer: () => Promise<unknown> = async () => ({ accepted: true })) {
+function holderWith(
+  answer: () => Promise<unknown> = async () => ({ accepted: true }),
+  takeToken: () => Promise<string | undefined> = async () => undefined
+) {
   const requests = new Array<EntryLinkRequest>();
-  const holder = new EntryFlowHolder((request) => {
+  const tokens = new Array<string | undefined>();
+  const holder = new EntryFlowHolder((request, botCheckToken) => {
     requests.push(request);
+    tokens.push(botCheckToken);
     return answer();
-  });
-  return { holder, requests };
+  }, takeToken);
+  return { holder, requests, tokens };
 }
 
 beforeEach(() => {
@@ -82,6 +88,16 @@ describe('EntryFlowHolder', () => {
     expect(holder.flow).toBe(before);
   });
 
+  it('resolves to a refusal at the bot check, and holds nothing of the refused request', async () => {
+    const { holder } = holderWith(async () => {
+      throw new BotCheckRefusedError();
+    });
+
+    await expect(holder.send({ origin: 'forgotPassword', email: ADDRESS })).resolves.toStrictEqual({ botCheck: true });
+
+    expect(holder.flow).toBeUndefined();
+  });
+
   it('resolves a repeat refused over the per-caller limit to its wait, and keeps the held request as it was', async () => {
     let refuse = false;
     const { holder, requests } = holderWith(async () => {
@@ -107,6 +123,25 @@ describe('EntryFlowHolder', () => {
     await sent;
 
     expect(holder.flow?.request?.settledAt).toBe(START + LINK_REQUEST_SETTLE_BOUND_MS);
+  });
+
+  it('waits for the bot check’s token outside the bound: a slow challenge moves no screen on, and a refusal after it is passed on', async () => {
+    const challengeMs = 3 * LINK_REQUEST_SETTLE_BOUND_MS;
+    const { holder, requests, tokens } = holderWith(
+      async () => {
+        throw new BotCheckRefusedError();
+      },
+      () => new Promise((resolve) => setTimeout(() => resolve('token'), challengeMs))
+    );
+
+    const sent = holder.send({ origin: 'signIn', email: ADDRESS });
+    await vi.advanceTimersByTimeAsync(challengeMs - 1);
+    expect(requests).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1);
+
+    await expect(sent).resolves.toStrictEqual({ botCheck: true });
+    expect(tokens).toStrictEqual(['token']);
+    expect(holder.flow).toBeUndefined();
   });
 
   it('decides before the request whether the same address was asked for inside the wait', async () => {

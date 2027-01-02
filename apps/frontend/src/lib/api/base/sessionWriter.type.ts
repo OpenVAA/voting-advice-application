@@ -14,6 +14,8 @@ export interface SessionWriter {
     email: string;
     password: string;
     visitor?: VisitorSignIn;
+    /** The visitor's token of the bot check, when the deployment has the check on. A sign-in the check refuses fails with status 422. */
+    botCheckToken?: string;
   }) => Promise<SessionResult>;
   /** Spend the token of a mailed link or of an identity provider's sign-in. A verified token of an address change starts a session only once the change is confirmed, which `signedIn` tells. */
   signInWithToken: (options: { token: string; type: SignInTokenType }) => Promise<TokenSignInResult>;
