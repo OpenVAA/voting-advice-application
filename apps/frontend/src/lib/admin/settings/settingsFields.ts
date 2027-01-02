@@ -580,6 +580,18 @@ export function groupOf(id: string): SettingsGroup | undefined {
   return SETTINGS_GROUPS.find((group) => group.id === id);
 }
 
+/**
+ * Whether a user holds a group's permission.
+ * @param group - The group.
+ * @param permissions - The user's permissions on the project; an unread list leaves it to the database.
+ */
+export function mayEditGroup(
+  { permission }: SettingsGroup,
+  permissions: ReadonlyArray<GrantPermission> | null | undefined
+): boolean {
+  return !permissions || permissions.includes(permission);
+}
+
 /** Every field of the app settings. */
 export const APP_SETTING_FIELDS: ReadonlyArray<SettingField> = SETTINGS_GROUPS.filter(
   ({ store }) => store === 'app'

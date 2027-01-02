@@ -36,6 +36,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   import { projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { commandForm } from '#lib/commands/index.ts';
   import { Input } from '#lib/components/input/index.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import BrandingImageField from './BrandingImageField.svelte';
@@ -164,8 +165,14 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   }
 </script>
 
+{#snippet otherMessages()}
+  <StatusBanner mode="static" tone="error" data-testid="branding-other-issues">
+    <IssueList issues={otherIssues} />
+  </StatusBanner>
+{/snippet}
+
 <fieldset {...concatClass(restProps, 'gap-lg flex min-w-0 flex-col')}>
-  <legend class="mb-sm font-bold">
+  <legend class={labelClass}>
     {entry ? t('adminApp.branding.partnerLogos.entry', { position }) : t('adminApp.branding.partnerLogos.new')}
   </legend>
 
@@ -246,6 +253,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   <FormActions
     submitLabel={t('adminApp.branding.partnerLogos.save')}
     form={formId}
+    keepShown
     {pending}
     submitDisabled={!!blockedReasonId}
     submitDisabledReasonId={blockedReasonId}
@@ -254,15 +262,8 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     {onCancel}
     {status}
     statusLive={false}
+    messages={otherIssues.length > 0 ? otherMessages : undefined}
     submitTestId="branding-partner-logo-save"
     cancelTestId="branding-partner-logo-cancel"
-    statusTestId="branding-partner-logo-save-status">
-    {#snippet messages()}
-      {#if otherIssues.length > 0}
-        <StatusBanner mode="static" tone="error" data-testid="branding-other-issues">
-          <IssueList issues={otherIssues} />
-        </StatusBanner>
-      {/if}
-    {/snippet}
-  </FormActions>
+    statusTestId="branding-partner-logo-save-status" />
 </fieldset>

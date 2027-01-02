@@ -230,6 +230,7 @@ The contrast check of the branding editor's colour form: a summary of the failin
 
   {#each tables as table (table.palette)}
     <Expander title={t(SHOW_KEYS[table.contrast.scheme])}>
+      <p class="font-bold" aria-hidden="true">{captionOf(table.contrast.scheme, table.contrast.results)}</p>
       <AdminTable
         rows={rowsOf(table)}
         {rowId}

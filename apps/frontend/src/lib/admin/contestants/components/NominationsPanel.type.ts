@@ -19,7 +19,7 @@ export type NominationsPanelProps = SvelteHTMLElements['section'] & {
   contestantName: string;
   /** What a nomination can be made of, for a caller who may add, edit and remove them. Without it the panel offers none of the three. */
   choices?: NominationChoices | null;
-  /** The forms on each row, which only a contestant's page has. Without them a nomination is confirmed and given its symbol in the dialog alone. */
+  /** What the symbol and the confirmation of a row are written with, which only a contestant's page has. Without them a nomination is confirmed and given its symbol in the dialog alone. */
   rowForms?: {
     /** Gives each form its Command, and the page the outcome. */
     send: ContestantFormSend;

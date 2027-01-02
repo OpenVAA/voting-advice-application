@@ -21,6 +21,7 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { localeNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { refreshAll } from '$app/navigation';
   import MailingSend from './MailingSend.svelte';
@@ -96,7 +97,7 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
     {refusal}
     refusalAction={started ? reload : undefined}
     reply={form}
-    status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved'), key: form } : undefined}>
+    status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved') } : undefined}>
     <p>{t('adminApp.mailings.editor.languages', { language: names[LOCALE_CODES[0]] })}</p>
     <div>
       <h2 class="mb-sm" id="{uid}-variables">{t('adminApp.mailings.variables.title')}</h2>
@@ -119,7 +120,7 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
     <div class="gap-lg flex flex-col" onfocusin={rememberField}>
       {#each LOCALE_CODES as code (code)}
         <fieldset class="gap-md flex flex-col">
-          <legend class="mb-sm font-bold">{names[code]}</legend>
+          <legend class={labelClass}>{names[code]}</legend>
           <FormField
             type="text"
             id="{uid}-{code}-subject"

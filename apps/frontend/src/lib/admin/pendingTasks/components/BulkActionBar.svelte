@@ -13,6 +13,7 @@ The bar above the pending-tasks queue that accepts or rejects the selected rows 
 
 - `rows`: the selected rows.
 - `onApply`: called with the plan the admin confirmed.
+- `onClear`: called to clear the selection.
 - `pending`: whether an earlier plan is still being applied. @default false
 - Any valid attributes of a `<div>` element.
 
@@ -21,7 +22,7 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
 ### Usage
 
 ```tsx
-<BulkActionBar rows={selection.rows} onApply={apply} pending={applying} />
+<BulkActionBar rows={selection.rows} onApply={apply} onClear={selection.clear} pending={applying} />
 ```
 -->
 
@@ -37,7 +38,7 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   import type { BulkCounts, BulkIntent, BulkSkipReason } from '../bulkPlan';
   import type { BulkActionBarProps } from './BulkActionBar.type';
 
-  let { rows, onApply, pending = false, ...restProps }: BulkActionBarProps = $props();
+  let { rows, onApply, onClear, pending = false, ...restProps }: BulkActionBarProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -91,9 +92,11 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   {...restProps}
   label={t('adminApp.pendingTasks.bulk.label')}
   count={t('adminApp.pendingTasks.bulk.selected', { count: rows.length })}
+  {onClear}
   testId={TEST_ID}>
   <Button
     type="button"
+    icon="check"
     text={t('adminApp.pendingTasks.bulk.accept', { count: acceptPlan.actions.length })}
     disabled={pending || acceptPlan.actions.length === 0}
     onclick={() => open('accept')}
@@ -101,6 +104,7 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   <Button
     type="button"
     color="warning"
+    icon="close"
     text={t('adminApp.pendingTasks.bulk.reject', { count: rejectPlan.actions.length })}
     disabled={pending || rejectPlan.actions.length === 0}
     onclick={() => open('reject')}

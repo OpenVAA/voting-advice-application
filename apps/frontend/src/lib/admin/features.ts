@@ -1,6 +1,7 @@
+import { ROUTE } from '#lib/routes/index.ts';
 import type { FeatureKeyword, GrantPermission, PlanFeature } from '@openvaa/app-shared';
 import type { IconName } from '#lib/components/icon/index.ts';
-import type { Route } from '#lib/routes/index.ts';
+import type { Route, RouteOptions } from '#lib/routes/index.ts';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -33,7 +34,7 @@ export const ADMIN_FEATURE: Record<AdminFeature, { route: Route }> = {
 export const ADMIN_FEATURES = Object.keys(ADMIN_FEATURE) as ReadonlyArray<AdminFeature>;
 
 /** The groups the Admin App's pages are listed under, in their order. */
-export const ADMIN_PAGE_GROUPS = ['people', 'content', 'tools'] as const;
+export const ADMIN_PAGE_GROUPS = ['support', 'contestants', 'configuration', 'content', 'tools'] as const;
 
 /** One of `ADMIN_PAGE_GROUPS`. */
 export type AdminPageGroup = (typeof ADMIN_PAGE_GROUPS)[number];
@@ -41,6 +42,8 @@ export type AdminPageGroup = (typeof ADMIN_PAGE_GROUPS)[number];
 /** A page of one of the Admin App's features. */
 export type AdminFeaturePage = {
   route: Route;
+  /** The route's params that tell the page from another of the same route. */
+  params?: Readonly<Record<string, string>>;
   titleKey: TranslationKey;
   icon: IconName;
   group: AdminPageGroup;
@@ -48,6 +51,10 @@ export type AdminFeaturePage = {
   permission: GrantPermission;
   /** The project feature the page needs. Unset for a page every project has. */
   feature?: PlanFeature;
+  /** Whether Home and the menu leave the page out. It is reached from another page. */
+  unlisted?: true;
+  /** Whether the page is open while the project's setup waits: its settings hold the access, and the project file sets everything up at once. */
+  beforeSetup?: true;
 };
 
 /** What decides which pages are listed, as the protected load answers it. */
@@ -65,79 +72,91 @@ export type AdminPageAccess = {
  */
 export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
   {
-    route: 'AdminAppContestants',
-    titleKey: 'adminApp.contestants.title',
-    icon: 'list',
-    group: 'people',
-    permission: 'project.edit_entities'
-  },
-  {
-    route: 'AdminAppAlliances',
-    titleKey: 'adminApp.entities.alliances.title',
-    icon: 'list',
-    group: 'people',
-    permission: 'project.edit_entities'
-  },
-  {
-    route: 'AdminAppFactions',
-    titleKey: 'adminApp.entities.factions.title',
-    icon: 'list',
-    group: 'people',
-    permission: 'project.edit_entities'
-  },
-  {
-    route: 'AdminAppMailings',
-    titleKey: 'adminApp.mailings.title',
-    icon: 'mail',
-    group: 'people',
-    permission: 'project.edit_entities'
-  },
-  {
-    route: 'AdminAppOfficialList',
-    titleKey: 'adminApp.officialList.title',
-    icon: 'checkAll',
-    group: 'people',
-    permission: 'nomination.confirm'
-  },
-  {
     route: 'AdminAppPendingTasks',
     titleKey: 'adminApp.pendingTasks.title',
-    icon: 'list',
-    group: 'people',
+    icon: 'info',
+    group: 'support',
     permission: 'project.edit_entities'
   },
   {
     route: 'AdminAppSupport',
     titleKey: 'adminApp.support.title',
     icon: 'feedback',
-    group: 'people',
+    group: 'support',
     permission: 'feedback.read'
+  },
+  {
+    route: 'AdminAppMailings',
+    titleKey: 'adminApp.mailings.title',
+    icon: 'mail',
+    group: 'support',
+    permission: 'project.edit_entities'
+  },
+  {
+    route: 'AdminAppContestantList',
+    params: { entityType: 'candidate' },
+    titleKey: 'adminApp.contestants.lists.candidate.title',
+    icon: 'candidates',
+    group: 'contestants',
+    permission: 'project.edit_entities'
+  },
+  {
+    route: 'AdminAppContestantList',
+    params: { entityType: 'organization' },
+    titleKey: 'adminApp.contestants.lists.organization.title',
+    icon: 'organization',
+    group: 'contestants',
+    permission: 'project.edit_entities'
+  },
+  {
+    route: 'AdminAppAlliances',
+    titleKey: 'adminApp.entities.alliances.title',
+    icon: 'alliance',
+    group: 'contestants',
+    permission: 'project.edit_entities'
+  },
+  {
+    route: 'AdminAppFactions',
+    titleKey: 'adminApp.entities.factions.title',
+    icon: 'list',
+    group: 'contestants',
+    permission: 'project.edit_entities',
+    unlisted: true
+  },
+  {
+    route: 'AdminAppOfficialList',
+    titleKey: 'adminApp.officialList.title',
+    icon: 'checkAll',
+    group: 'contestants',
+    permission: 'nomination.confirm',
+    unlisted: true
+  },
+  {
+    route: 'AdminAppSettings',
+    titleKey: 'adminApp.settings.title',
+    icon: 'settings',
+    group: 'configuration',
+    permission: 'project.edit_app_settings',
+    beforeSetup: true
   },
   {
     route: 'AdminAppElections',
     titleKey: 'adminApp.structure.elections.title',
-    icon: 'list',
-    group: 'content',
-    permission: 'project.edit_structure'
-  },
-  {
-    route: 'AdminAppConstituencyGroups',
-    titleKey: 'adminApp.structure.constituencyGroups.title',
-    icon: 'list',
-    group: 'content',
+    icon: 'election',
+    group: 'configuration',
     permission: 'project.edit_structure'
   },
   {
     route: 'AdminAppConstituencies',
     titleKey: 'adminApp.structure.constituencies.title',
-    icon: 'list',
-    group: 'content',
+    icon: 'constituency',
+    group: 'configuration',
     permission: 'project.edit_structure'
   },
   {
     route: 'AdminAppQuestions',
     titleKey: 'adminApp.questions.title',
-    icon: 'list',
+    icon: 'opinion',
     group: 'content',
     permission: 'project.edit_questions'
   },
@@ -151,28 +170,29 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
   {
     route: 'AdminAppBranding',
     titleKey: 'adminApp.branding.title',
-    icon: 'settings',
-    group: 'tools',
+    icon: 'photo',
+    group: 'content',
     permission: 'project.edit_app_settings'
   },
   {
-    route: 'AdminAppSettings',
-    titleKey: 'adminApp.settings.title',
-    icon: 'settings',
+    route: 'AdminAppTryApps',
+    titleKey: 'adminApp.tryApps.title',
+    icon: 'show',
     group: 'tools',
-    permission: 'project.edit_app_settings'
+    permission: 'project.edit_entities'
   },
   {
     route: 'AdminAppProjectFile',
     titleKey: 'adminApp.project.transfer.title',
     icon: 'download',
     group: 'tools',
-    permission: 'project.edit_structure'
+    permission: 'project.edit_structure',
+    beforeSetup: true
   },
   {
     route: 'AdminAppJobs',
     titleKey: 'adminApp.jobs.title',
-    icon: 'list',
+    icon: 'replay',
     group: 'tools',
     permission: 'project.edit_questions'
   },
@@ -207,6 +227,52 @@ export function pagePermission(route: Route): GrantPermission {
 }
 
 /**
+ * The address of a page of `ADMIN_FEATURE_PAGES`, as `getRoute` and `buildRoute` take it.
+ * @param page - The page.
+ */
+export function pageRoute({ route, params }: Pick<AdminFeaturePage, 'route' | 'params'>): RouteOptions {
+  return params ? { route, ...params } : route;
+}
+
+/**
+ * The section a page of the Admin App belongs to.
+ * @param routeId - The page's route id, as `page.route.id` gives it.
+ * @param params - The page's params, as `page.params` gives them, which tell apart the sections of one route.
+ * @returns The entry of `ADMIN_FEATURE_PAGES` whose route the page is or stands below; `undefined` for a page of no section.
+ */
+export function pageSection(
+  routeId: string | null | undefined,
+  params: Record<string, string | undefined> = {}
+): AdminFeaturePage | undefined {
+  if (!routeId) return undefined;
+  let found: AdminFeaturePage | undefined;
+  for (const candidate of ADMIN_FEATURE_PAGES) {
+    const root = ROUTE[candidate.route];
+    if (routeId !== root && !routeId.startsWith(`${root}/`)) continue;
+    if (Object.entries(candidate.params ?? {}).some(([name, value]) => params[name] !== value)) continue;
+    if (!found || root.length > ROUTE[found.route].length) found = candidate;
+  }
+  return found;
+}
+
+/**
+ * The page above a page of the Admin App.
+ * @param routeId - The page's route id, as `page.route.id` gives it.
+ * @param params - The page's params.
+ * @returns Home for a section's own page, the section for a page below it; `undefined` for a page of no section.
+ */
+export function pageAbove(
+  routeId: string | null | undefined,
+  params?: Record<string, string | undefined>
+): { route: RouteOptions; titleKey: TranslationKey } | undefined {
+  const section = pageSection(routeId, params);
+  if (!section) return undefined;
+  return routeId === ROUTE[section.route]
+    ? { route: 'AdminAppHome', titleKey: 'adminApp.common.home' }
+    : { route: pageRoute(section), titleKey: section.titleKey };
+}
+
+/**
  * The entries of `ADMIN_FEATURE_PAGES` offered to the caller.
  * @param access - The protected load's answer, usually `page.data`.
  * @returns The pages that need no disabled feature and no permission the caller is known to lack, in the same order.
@@ -224,9 +290,18 @@ export function getOfferedFeaturePages({
 }
 
 /**
+ * Whether the caller is offered a page, for a link to it from another page.
+ * @param access - The protected load's answer, usually `page.data`.
+ * @param route - The page's route.
+ */
+export function isPageOffered(access: AdminPageAccess, route: Route): boolean {
+  return getOfferedFeaturePages(access).some((page) => page.route === route);
+}
+
+/**
  * The offered pages by group.
  * @param access - The protected load's answer, usually `page.data`.
- * @returns Each group with an offered page, in the order of `ADMIN_PAGE_GROUPS`, with its heading's translation key.
+ * @returns Each group with an offered, listed page, in the order of `ADMIN_PAGE_GROUPS`, with its heading's translation key.
  */
 export function getOfferedPageGroups(
   access: AdminPageAccess
@@ -235,6 +310,6 @@ export function getOfferedPageGroups(
   return ADMIN_PAGE_GROUPS.map((group) => ({
     group,
     titleKey: `adminApp.common.groups.${group}` as const,
-    pages: offered.filter((page) => page.group === group)
+    pages: offered.filter((page) => page.group === group && !page.unlisted)
   })).filter(({ pages }) => pages.length > 0);
 }

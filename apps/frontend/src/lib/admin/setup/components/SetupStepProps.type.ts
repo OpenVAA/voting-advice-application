@@ -1,7 +1,7 @@
 import type { LocalizedFieldLocale } from '#lib/admin/components/localizedField/index.ts';
 import type { SetupAnswers } from '../projectSetup';
 
-/** What a step of the wizard is given. */
+/** What a step of the setup is given. */
 export type SetupStepProps = {
   /**
    * Bindable: the answers, whose members the step changes in place.

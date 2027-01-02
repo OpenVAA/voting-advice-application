@@ -10,6 +10,7 @@ import type {
 } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { CommandResult } from '#lib/commands/index.ts';
+import type { IconName } from '#lib/components/icon/index.ts';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -47,6 +48,14 @@ export const ACCOUNT_STATE_KEYS: Readonly<Record<ContestantAccountState, Transla
   invited: 'adminApp.contestants.states.invited',
   email: 'adminApp.contestants.states.email',
   'identity-provider': 'adminApp.contestants.states.identityProvider'
+};
+
+/** The icon of each account state. */
+export const ACCOUNT_STATE_ICONS: Readonly<Record<ContestantAccountState, IconName>> = {
+  none: 'uncheckAll',
+  invited: 'mail',
+  email: 'profile',
+  'identity-provider': 'login'
 };
 
 /** The label of each time since the last sign-in that the list is filtered by. */

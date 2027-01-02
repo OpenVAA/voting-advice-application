@@ -1,11 +1,13 @@
 /**
- * `NominationsPanel.svelte`, mounted against a fake context whose `t` returns its key with its parameters, and an `enhance` that hands each submitted form to the panel's `submit`: the rows and their parents' status, the symbol form with its version, confirming and unconfirming one row, Confirm all over the confirmable rows, no confirm for a row with a pending request, the read-only panel, the changed message, the names of Edit and Remove, and a removal.
+ * `NominationsPanel.svelte`, mounted against a fake context whose `t` returns its key with its parameters, and an `enhance` that hands each submitted form to the panel's `submit`: the rows and their parents' status, the symbol dialog with its version, confirming and unconfirming one row from its menu, Confirm all over the confirmable rows, no confirm for a row with a pending request, the read-only panel, the changed message, the names of the rows' menus, and a removal.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { chooseAction, mockLayout, openActions, press, settle } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { nominationRefusalKey } from '#lib/admin/nominations/labels.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { NominationPanelElement } from '@openvaa/app-shared';
 import type { NominationChoices } from '#lib/admin/nominations/nominationDraft.ts';
@@ -97,6 +99,7 @@ let component: ReturnType<typeof mount> | undefined;
 let target: HTMLElement;
 
 beforeAll(() => {
+  mockLayout();
   restoreDialogs = polyfillDialogs();
 });
 
@@ -151,6 +154,22 @@ function rows(root: ParentNode): Array<HTMLElement> {
   return all(root, 'admin-contestant-nomination');
 }
 
+function menuOf(row: HTMLElement): HTMLElement {
+  return one(row, 'admin-contestant-nomination-actions');
+}
+
+/** Choose Confirm or Remove confirmation in a row's menu, and answer the dialog that it opens. */
+async function askToConfirm(row: HTMLElement): Promise<HTMLDialogElement> {
+  await chooseAction(menuOf(row), 'admin-contestant-nomination-confirm');
+  const dialog = one(document, 'admin-contestant-nomination-confirm-prompt') as HTMLDialogElement;
+  expect(dialog.open).toBe(true);
+  return dialog;
+}
+
+function headers(root: ParentNode): Array<string | undefined> {
+  return [...root.querySelectorAll('thead th')].map((header) => header.textContent?.trim());
+}
+
 describe('NominationsPanel', () => {
   it('renders a labelled section with one row per nomination: election, constituency, parent, status, symbol and confirmed', () => {
     const root = render();
@@ -169,9 +188,28 @@ describe('NominationsPanel', () => {
     for (const text of ['New Party', 'nominations.status.requested']) expect(requested.textContent).toContain(text);
   });
 
+  it('has no accessibility violations', async () => {
+    await expectNoAxeViolations(render({ choices: CHOICES }));
+  });
+
+  it('shows the round only where a nomination is of a later one', () => {
+    expect(headers(render())).not.toContain('adminApp.nominations.round');
+    unmount(component!);
+    target.remove();
+    const root = render({ nominations: [LINKED, nomination({ id: 'n-4', election_round: 2 })] });
+    expect(headers(root)).toContain('adminApp.nominations.round');
+    expect(all(root, 'admin-nomination-row-round').map(({ textContent }) => textContent)).toEqual(['1', '2']);
+  });
+
+  it('shows no parent and no status for an alliance', () => {
+    const shown = headers(render({ entityType: 'alliance', rowForms: undefined, nominations: [LINKED] }));
+    expect(shown).not.toContain('adminApp.contestants.columns.alliance');
+    expect(shown).not.toContain('adminApp.contestants.nominations.fields.status');
+  });
+
   it("names an organization's parent as its alliance", () => {
     const root = render({ entityType: 'organization', nominations: [LINKED] });
-    expect(rows(root)[0].textContent).toContain('adminApp.contestants.columns.alliance');
+    expect(root.querySelector('thead')?.textContent).toContain('adminApp.contestants.columns.alliance');
   });
 
   it('says when there are no nominations, and when they could not be read', () => {
@@ -184,31 +222,33 @@ describe('NominationsPanel', () => {
     expect(one(root, 'admin-contestant-nominations-load-failed').getAttribute('role')).toBe('alert');
   });
 
-  it('posts a symbol with the nomination id and the version the row was read at', () => {
+  it('posts a symbol from its dialog with the nomination id and the version the row was read at', async () => {
     const root = render();
-    const form = one(rows(root)[0], 'admin-contestant-nomination-symbol') as HTMLFormElement;
-    const input = form.querySelector<HTMLInputElement>('input[name="symbol"]')!;
+    await chooseAction(menuOf(rows(root)[0]), 'admin-contestant-nomination-symbol-open');
+    const dialog = one(root, 'admin-contestant-nomination-symbol-dialog') as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    expect(dialog.textContent).toContain('Parliament, Helsinki');
+    const input = dialog.querySelector<HTMLInputElement>('input[name="symbol"]')!;
     expect(input.value).toBe('12');
     expect(input.maxLength).toBe(50);
-    expect(form.querySelector('label')?.htmlFor).toBe(input.id);
+    expect(dialog.querySelector('label')?.htmlFor).toBe(input.id);
     input.value = '7';
-    one(form, 'admin-contestant-nomination-symbol-save').click();
+    one(dialog, 'admin-contestant-nomination-symbol-save').click();
+    await settle();
     expect(mocks.runCommand).toHaveBeenCalledExactlyOnceWith('saveNominationSymbol', {
       id: 'n-1',
       version: V1,
       symbol: '7'
     });
+    expect(dialog.open).toBe(false);
   });
 
-  it('confirms an unconfirmed row after a prompt that says voters will see it now, as the contestant is confirmed', () => {
+  it('confirms an unconfirmed row after a prompt that says voters will see it now, as the contestant is confirmed', async () => {
     const root = render();
     const row = rows(root)[0];
-    one(row, 'admin-contestant-nomination-confirm').click();
-    flushSync();
-    expect(one(row, 'admin-contestant-nomination-confirm-prompt').textContent).toContain(
-      'adminApp.contestants.nominations.dialogs.confirm.bodyVisible'
-    );
-    one(row, 'admin-contestant-nomination-confirm-confirm').click();
+    const dialog = await askToConfirm(row);
+    expect(dialog.textContent).toContain('adminApp.contestants.nominations.dialogs.confirm.bodyVisible');
+    one(dialog, 'admin-contestant-nomination-confirm-confirm').click();
     flushSync();
     expect(mocks.runCommand).toHaveBeenCalledExactlyOnceWith('confirmNominations', {
       nominations: [{ id: 'n-1', version: V1 }],
@@ -217,27 +257,21 @@ describe('NominationsPanel', () => {
     });
   });
 
-  it('says voters will see a confirmed nomination only once the contestant is confirmed too', () => {
+  it('says voters will see a confirmed nomination only once the contestant is confirmed too', async () => {
     const root = render({ entityConfirmed: false });
     const row = rows(root)[0];
-    one(row, 'admin-contestant-nomination-confirm').click();
-    flushSync();
-    expect(one(row, 'admin-contestant-nomination-confirm-prompt').textContent).toContain(
-      'adminApp.contestants.nominations.dialogs.confirm.bodyHidden'
-    );
+    const dialog = await askToConfirm(row);
+    expect(dialog.textContent).toContain('adminApp.contestants.nominations.dialogs.confirm.bodyHidden');
   });
 
   it.each(['candidate', 'organization'] as const)(
     'unconfirms a confirmed row of a contestant of type %s',
-    (entityType) => {
+    async (entityType) => {
       const root = render({ entityType });
       const row = rows(root)[1];
-      one(row, 'admin-contestant-nomination-confirm').click();
-      flushSync();
-      expect(one(row, 'admin-contestant-nomination-confirm-prompt').textContent).toContain(
-        'adminApp.contestants.nominations.dialogs.unconfirm.body'
-      );
-      one(row, 'admin-contestant-nomination-confirm-confirm').click();
+      const dialog = await askToConfirm(row);
+      expect(dialog.textContent).toContain('adminApp.contestants.nominations.dialogs.unconfirm.body');
+      one(dialog, 'admin-contestant-nomination-confirm-confirm').click();
       flushSync();
       expect(mocks.runCommand).toHaveBeenCalledExactlyOnceWith(
         'confirmNominations',
@@ -246,41 +280,47 @@ describe('NominationsPanel', () => {
     }
   );
 
-  it('confirms a row along with its parent where that is not confirmed, and says so', () => {
+  it('confirms a row along with its parent where that is not confirmed, and says so', async () => {
     const root = render({ nominations: [nomination({ parent_confirmed: false })] });
     const [row] = rows(root);
-    one(row, 'admin-contestant-nomination-confirm').click();
-    flushSync();
-    expect(one(row, 'admin-contestant-nomination-also-confirms').textContent).toContain('{"parent":"Green Party"}');
-    one(row, 'admin-contestant-nomination-confirm-confirm').click();
+    const dialog = await askToConfirm(row);
+    expect(one(dialog, 'admin-contestant-nomination-also-confirms').textContent).toContain('{"parent":"Green Party"}');
+    one(dialog, 'admin-contestant-nomination-confirm-confirm').click();
     flushSync();
     expect(mocks.runCommand.mock.calls[0][1]).toMatchObject({ confirmed: true, withParents: true });
   });
 
-  it('says how many under a row lose their confirmation with it', () => {
+  it('says how many under a row lose their confirmation with it', async () => {
     const root = render({
       entityType: 'organization',
       nominations: [nomination({ confirmed: true, confirmed_under: 4 })]
     });
     const [row] = rows(root);
-    one(row, 'admin-contestant-nomination-confirm').click();
-    flushSync();
-    expect(one(row, 'admin-contestant-nomination-also-unconfirms').textContent).toContain('{"count":4}');
+    const dialog = await askToConfirm(row);
+    expect(one(dialog, 'admin-contestant-nomination-also-unconfirms').textContent).toContain('{"count":4}');
   });
 
-  it('says why a caller who may not confirm cannot edit a row with confirmed ones under it', () => {
+  it('says why a caller who may not confirm cannot edit or remove a row with confirmed ones under it', async () => {
     const locked = nomination({ confirmed: true, confirmed_under: 1 });
     const root = render({ choices: CHOICES, mayConfirm: false, nominations: [locked, nomination({ id: 'n-4' })] });
     const [first, second] = rows(root);
-    expect(one(first, 'admin-nomination-confirmed-under')).toBeTruthy();
-    expect(all(first, 'admin-nomination-edit')).toHaveLength(0);
-    expect(all(second, 'admin-nomination-edit')).toHaveLength(1);
+    await openActions(menuOf(first));
+    for (const id of ['admin-nomination-edit', 'admin-nomination-remove']) {
+      const item = one(document, id);
+      expect(item.getAttribute('aria-disabled')).toBe('true');
+      expect(item.textContent).toContain('adminApp.nominations.refusals.confirmedUnder');
+    }
+    await press('Escape');
+    await openActions(menuOf(second));
+    expect(one(document, 'admin-nomination-edit').getAttribute('aria-disabled')).toBeNull();
   });
 
-  it('offers no confirm for a row with a pending request, and links to Pending tasks narrowed to that row', () => {
+  it('offers no confirm for a row with a pending request, and links to Pending tasks narrowed to that row', async () => {
     const root = render();
     const row = rows(root)[2];
-    expect(all(row, 'admin-contestant-nomination-confirm')).toHaveLength(0);
+    await openActions(menuOf(row));
+    expect(one(document, 'admin-contestant-nomination-symbol-open')).toBeTruthy();
+    expect(all(document, 'admin-contestant-nomination-confirm')).toHaveLength(0);
     const note = one(row, 'admin-contestant-nomination-requested');
     expect(note.textContent).toContain('adminApp.contestants.nominations.requestPending');
     expect(note.querySelector('a')?.getAttribute('href')).toBe('/admin/pending-tasks?election=e-1');
@@ -314,7 +354,14 @@ describe('NominationsPanel', () => {
     one(root, 'admin-contestant-nominations-confirm-all').click();
     flushSync();
     expect(one(document.body, 'admin-contestant-nominations-confirm-all-parents')).toBeTruthy();
-    [...root.querySelectorAll('form')].at(-1)!.requestSubmit();
+    [
+      ...one(document.body, 'admin-contestant-nominations-confirm-all-body')
+        .closest('dialog')!
+        .querySelectorAll('button')
+    ]
+      .find(({ textContent }) => textContent?.trim() === 'adminApp.contestants.nominations.actions.confirmAll')!
+      .click();
+    flushSync();
     expect(mocks.runCommand.mock.lastCall![1]).toMatchObject({ withParents: true });
   });
 
@@ -323,10 +370,11 @@ describe('NominationsPanel', () => {
     expect(all(root, 'admin-contestant-nominations-confirm-all')).toHaveLength(0);
   });
 
-  it('is read-only without nomination.confirm: no input, no button, and a note', () => {
+  it('is read-only without nomination.confirm: no field, no form, no row menu, and a note', () => {
     const root = render({ mayConfirm: false });
     expect(rows(root)).toHaveLength(3);
-    expect(root.querySelectorAll('input, button, form')).toHaveLength(0);
+    expect(root.querySelectorAll('input, form')).toHaveLength(0);
+    expect(all(root, 'admin-contestant-nomination-actions')).toHaveLength(0);
     expect(one(root, 'admin-contestant-nominations-read-only').textContent).toContain(
       'adminApp.contestants.nominations.readOnly'
     );
@@ -346,24 +394,20 @@ describe('NominationsPanel', () => {
     expect(rows(root)[0].textContent).toContain('<b>x</b>');
   });
 
-  it('has no forms on its rows without `rowForms`', () => {
+  it('has no forms and no row menu without `rowForms` and `choices`', () => {
     const root = render({ rowForms: undefined });
     expect(root.querySelectorAll('form')).toHaveLength(0);
+    expect(all(root, 'admin-contestant-nomination-actions')).toHaveLength(0);
     expect(rows(root)[0].textContent).toContain('12');
   });
 
-  it('names Edit and Remove by the election and the constituency of their nomination', () => {
+  it("names a row's menu by the election and the constituency of its nomination", () => {
     const root = render({ choices: CHOICES });
-    function nameOf(button: HTMLElement): string {
-      const ids = button.getAttribute('aria-labelledby')!.split(' ');
-      expect(ids[0]).toBe(button.id);
-      return ids.map((id) => document.getElementById(id)!.textContent!.trim()).join(' ');
-    }
-    expect(all(root, 'admin-nomination-edit').map(nameOf).slice(0, 2)).toEqual([
-      'adminApp.nominations.edit Parliament Helsinki',
-      'adminApp.nominations.edit Municipal Espoo'
+    expect(rows(root).map((row) => menuOf(row).getAttribute('aria-label'))).toEqual([
+      'adminApp.components.table.rowActions{"name":"Parliament, Helsinki"}',
+      'adminApp.components.table.rowActions{"name":"Municipal, Espoo"}',
+      'adminApp.components.table.rowActions{"name":"Parliament, Helsinki"}'
     ]);
-    expect(nameOf(one(rows(root)[1], 'admin-nomination-remove'))).toBe('adminApp.nominations.remove Municipal Espoo');
   });
 });
 
@@ -373,7 +417,7 @@ describe('a removal', () => {
     mocks.runCommand.mockResolvedValue(answer);
     const onSaved = vi.fn();
     const root = render({ choices: CHOICES, onSaved });
-    one(rows(root)[0], 'admin-nomination-remove').click();
+    await chooseAction(menuOf(rows(root)[0]), 'admin-nomination-remove');
     const dialog = one(root, 'admin-nomination-remove-dialog') as HTMLDialogElement;
     await vi.waitFor(() => expect(dialog.open).toBe(true));
     [...dialog.querySelectorAll('button')]

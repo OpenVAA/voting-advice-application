@@ -32,7 +32,6 @@ The page on which a row of a described collection is created or edited: its titl
   import { onMount, untrack } from 'svelte';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import CollectionForm from './CollectionForm.svelte';
@@ -84,14 +83,15 @@ The page on which a row of a described collection is created or edited: its titl
   });
 </script>
 
-<AdminPage {...restProps} {title}>
+<AdminPage
+  {...restProps}
+  {title}
+  back={{
+    href: back?.href ?? listHref,
+    label: back?.label ?? t(collection.texts.title),
+    testId: `${collection.testId}-back`
+  }}>
   <div class="gap-lg flex w-full flex-col">
-    <Button
-      href={back?.href ?? listHref}
-      icon="previous"
-      class="self-start"
-      text={back?.text ?? t(collection.texts.title)}
-      data-testid="{collection.testId}-back" />
     <div
       class="sr-only"
       role="status"

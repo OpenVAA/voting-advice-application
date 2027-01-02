@@ -2,7 +2,7 @@
 
 # Constituencies step
 
-The step of the setup wizard that asks how the constituencies are arranged, what they are called and, when smaller ones lie inside larger ones, which of the two each election is held in.
+The step of the setup that asks how the constituencies are arranged, what they are called and, when smaller ones lie inside larger ones, which of the two each election is held in.
 
 ### Properties
 

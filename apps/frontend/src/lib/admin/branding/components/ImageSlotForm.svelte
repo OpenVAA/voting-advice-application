@@ -42,10 +42,12 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   import { projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { commandForm } from '#lib/commands/index.ts';
   import { Input } from '#lib/components/input/index.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import BrandingImageField from './BrandingImageField.svelte';
   import BrandingLocaleImages from './BrandingLocaleImages.svelte';
+  import { createChosenFiles } from './chosenFiles.svelte';
   import { focusImageField, slug } from './imageFields';
   import { imageMaxBytes, imageSizeText, imageTypes, SLOT_LABELS } from './imageSlotInfo';
   import IssueList from './IssueList.svelte';
@@ -118,6 +120,15 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   });
   // `lightChosen` is read first, so it is read at every stored address: a derived that is not read misses an address that comes and goes.
   const darkDisabled = $derived(!lightChosen && !current.url);
+
+  let saveForm = $state<HTMLFormElement | undefined>();
+  const chosenFiles = createChosenFiles(
+    () => saveForm,
+    () => version
+  );
+  const dirty = $derived(
+    chosenFiles.any || locales.some((code) => (altText[code] ?? '') !== (current.alt?.[code] ?? ''))
+  );
 
   /** Where the slot's image is stored, as the issues name it. */
   const storedPath = $derived(isPageHeroSlot(imageSlot) ? `pages.${pageOfHeroSlot(imageSlot)}.hero.image` : imageSlot);
@@ -197,11 +208,18 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   }
 </script>
 
+{#snippet otherMessages()}
+  <StatusBanner mode="static" tone="error" data-testid="branding-other-issues">
+    <IssueList issues={otherIssues} />
+  </StatusBanner>
+{/snippet}
+
 <fieldset
   {...concatClass(restProps, 'gap-lg flex min-w-0 flex-col')}
+  onchange={() => void chosenFiles.check()}
   aria-describedby={note ? `${infoId} ${noteId}` : infoId}
   data-testid="branding-image-slot-{imageSlot}">
-  <legend class="mb-sm font-bold">{slotName}</legend>
+  <legend class={labelClass}>{slotName}</legend>
   <p id={infoId} class="text-secondary text-sm">{t(SLOT_LABELS[imageSlot].info)}</p>
   {#if note}
     <p id={noteId} class="text-secondary text-sm" data-testid="branding-image-note">{note}</p>
@@ -278,6 +296,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   <form
     method="POST"
     id={formId}
+    bind:this={saveForm}
     data-save
     use:commandForm={saveOf(imageSlot)}
     aria-busy={pending || undefined}
@@ -288,20 +307,15 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   <FormActions
     submitLabel={t('adminApp.branding.images.save', { slot: slotName })}
     form={formId}
+    {dirty}
+    guardsLeave={false}
     {pending}
     submitDisabled={!!blockedReasonId}
     submitDisabledReasonId={blockedReasonId}
     onDisabledPress={handleBlockedSave}
     {status}
     statusLive={false}
+    messages={otherIssues.length > 0 ? otherMessages : undefined}
     submitTestId="branding-image-save-{imageSlot}"
-    statusTestId="branding-image-status-{imageSlot}">
-    {#snippet messages()}
-      {#if otherIssues.length > 0}
-        <StatusBanner mode="static" tone="error" data-testid="branding-other-issues">
-          <IssueList issues={otherIssues} />
-        </StatusBanner>
-      {/if}
-    {/snippet}
-  </FormActions>
+    statusTestId="branding-image-status-{imageSlot}" />
 </fieldset>

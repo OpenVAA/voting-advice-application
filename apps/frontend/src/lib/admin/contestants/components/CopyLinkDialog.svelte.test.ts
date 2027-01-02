@@ -64,7 +64,7 @@ function deferredAnswer(): (body: unknown) => void {
   return resolve;
 }
 
-function render(): HTMLElement {
+function render(): { target: HTMLElement; open: () => void } {
   const target = document.body.appendChild(document.createElement('div'));
   const component = mount(CopyLinkDialog, {
     target,
@@ -80,7 +80,13 @@ function render(): HTMLElement {
     unmount(component);
     target.remove();
   });
-  return target;
+  return {
+    target,
+    open: () => {
+      component.openModal();
+      flushSync();
+    }
+  };
 }
 
 function click(target: HTMLElement, testId: string): void {
@@ -99,9 +105,9 @@ async function settle(): Promise<void> {
 describe('CopyLinkDialog', () => {
   it('shows the link the Command answered, asked for with its kind', async () => {
     const release = deferredAnswer();
-    const target = render();
-    expect(target.querySelector(`[data-testid="${TEST_ID}"]`)?.textContent).toContain('actions.copyReset');
-    click(target, TEST_ID);
+    const { target, open } = render();
+    open();
+    expect(target.querySelector('h2')?.textContent).toContain('actions.copyReset');
     expect(target.textContent).toContain('dialogs.copyLink.resetBody');
     click(target, `${TEST_ID}-show`);
     expect(runCommand).toHaveBeenCalledExactlyOnceWith('copyLink', {
@@ -121,8 +127,8 @@ describe('CopyLinkDialog', () => {
 
   it('does not show a link answered after the dialog was closed, and reads the page data again', async () => {
     const release = deferredAnswer();
-    const target = render();
-    click(target, TEST_ID);
+    const { target, open } = render();
+    open();
     click(target, `${TEST_ID}-show`);
     click(target, `${TEST_ID}-close`);
     release({ type: 'success', status: 200, data: { type: 'link', link: LINK } });
@@ -131,15 +137,15 @@ describe('CopyLinkDialog', () => {
     expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(track).not.toHaveBeenCalled();
 
-    click(target, TEST_ID);
+    open();
     expect(target.querySelector(`[data-testid="${TEST_ID}-value"]`)).toBeNull();
     expect(target.querySelector(`[data-testid="${TEST_ID}-error"]`)).toBeNull();
   });
 
   it.each([401, 403])('says the caller is not allowed for a %i failure', async (status) => {
     const release = deferredAnswer();
-    const target = render();
-    click(target, TEST_ID);
+    const { target, open } = render();
+    open();
     click(target, `${TEST_ID}-show`);
     release({ type: 'failure', status, data: { type: 'forbidden' } });
     await settle();

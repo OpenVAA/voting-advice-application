@@ -94,7 +94,7 @@ export type CollectionEditorProps = Omit<AdminPageProps, 'title' | 'children'> &
   /**
    * The page Back and Cancel go to instead of the list, with the words of Back.
    */
-  back?: { href: string; text: string };
+  back?: { href: string; label: string };
   /**
    * The address of the page of a row that a derived field names. Without it the names are plain text.
    */

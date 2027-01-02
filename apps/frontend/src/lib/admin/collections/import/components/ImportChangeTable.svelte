@@ -8,6 +8,7 @@ The field-level changes of one row of an import's preview.
 - An update has the columns Field, Now and After import; a create has Field and Value and lists every value it sets.
 - Text is shown verbatim and keeps its line breaks, a localized text marked with its language; numbers are written in the UI locale; booleans as Yes and No, and a value the description names, such as a status, by its name; a list of texts, such as external ids, with commas; objects and other lists as code.
 - An empty stored value and a cleared value are marked in words.
+- It is a plain table and not an `AdminTable`, whose own named scroll region and measuring would be repeated in every row of a preview that already scrolls and can hold hundreds of rows.
 
 ### Properties
 
