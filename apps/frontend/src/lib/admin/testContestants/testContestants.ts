@@ -46,10 +46,12 @@ export type TestSource = {
   /** The project's contests, election by election. */
   elections: ReadonlyArray<{ id: string; constituencyIds: ReadonlyArray<string> }>;
   questions: ReadonlyArray<TestQuestion>;
-  /** The texts that are stored, each in every language of the project. */
+  /** The texts that are stored, each in every language of the project unless it says otherwise. */
   texts: {
     organizationName: (letter: string) => Record<string, string>;
     organizationShortName: (letter: string) => Record<string, string>;
+    /** The last names of candidates, words that mark a person as invented. A name is stored once, not by language. */
+    lastNames: Array<string>;
     info: Record<string, string>;
     answer: Record<string, string>;
   };
@@ -148,7 +150,7 @@ function testCandidate(
 ): NewTestCandidate {
   return {
     first_name: pick(source, FIRST_NAMES),
-    last_name: pick(source, LAST_NAMES),
+    last_name: pick(source, source.texts.lastNames),
     ...(level === 'name' ? {} : { info: source.texts.info }),
     answers: answersOf(source, 'candidate', level, organizationAnswers),
     contests
@@ -183,7 +185,6 @@ function answersOf(
 const SINGLE_CHOICE: ReadonlyArray<QuestionType> = Object.values(SINGLE_CHOICE_QUESTION_TYPE);
 
 const FIRST_NAMES = ['Alex', 'Sam', 'Kim', 'Robin', 'Noa', 'Mika', 'Toni', 'Eli', 'Ari', 'Jo', 'Kai', 'Lumi'];
-const LAST_NAMES = ['Example', 'Sample', 'Tester', 'Trial', 'Demo', 'Pilot', 'Draft', 'Model', 'Pattern', 'Mock'];
 const COLORS = ['#1d6fb8', '#b8321d', '#2e8540', '#8a3ffc', '#b86e00', '#00797a', '#a8326e', '#4a5568'];
 
 /** The share of opinion questions a contestant filled in to `most` answers. */

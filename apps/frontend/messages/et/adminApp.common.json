@@ -28,7 +28,7 @@
       "hide_credit": "Sinu pakett ei sisalda OpenVAA rea peitmist. Seda näidatakse alati.",
       "identity_provider": "Sinu pakett ei sisalda panga või muu tuvastusteenusega sisselogimist. Keegi ei saa nii registreeruda, isegi kui see on siin valitud.",
       "llm": "Sinu pakett ei sisalda keelemudeli funktsioone.",
-      "previews": "Sinu pakett ei sisalda testkandidaate ja -erakondi ega eelvaate linke."
+      "try_apps": "Sinu pakett ei sisalda testkandidaate ja -erakondi ega eelvaate linke."
     },
     "search": {
       "label": "Otsing"

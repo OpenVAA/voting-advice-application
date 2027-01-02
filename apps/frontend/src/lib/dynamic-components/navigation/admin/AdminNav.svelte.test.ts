@@ -155,11 +155,45 @@ describe('AdminNav: with no downstream registry', () => {
   });
 });
 
-describe('AdminNav: the start page, whose user has no project yet', () => {
-  it('lists no page and offers no login', () => {
+describe('AdminNav: a user with no project', () => {
+  it("lists the user's own settings alone on the start page, and offers no login", () => {
     fake.routeId = '/admin/start';
     render();
-    expect(items()).toEqual([]);
+    expect(items()).toEqual([OWN]);
+  });
+
+  it("adds the way home on the user's own settings", () => {
+    fake.routeId = '/admin/[[project=uuid]]/(protected)/your-settings';
+    fake.data = { projectId: null };
+    render();
+    expect(items()).toEqual([UPSTREAM_ITEMS[0], OWN]);
+  });
+
+  it("lists the project's pages on the user's own settings once there is one", () => {
+    fake.routeId = '/admin/[[project=uuid]]/(protected)/your-settings';
+    fake.data = { projectId: PROJECT };
+    render();
+    expect(items()).toEqual([...UPSTREAM_ITEMS, OWN]);
+  });
+});
+
+describe('AdminNav: a project whose setup waits', () => {
+  it('leaves open only the pages that come before the setup, and says why at the others', () => {
+    fake.data = { setupPending: true };
+    render();
+    expect(items()).toEqual([
+      UPSTREAM_ITEMS[0],
+      ['/admin/settings', 'adminApp.settings.title'],
+      ['/admin/project-file', 'adminApp.project.transfer.title'],
+      OWN
+    ]);
+    const closed = [
+      ...document.querySelectorAll<HTMLElement>('button[data-testid="nav-menu-item"][aria-disabled="true"]')
+    ];
+    expect(closed).toHaveLength(ADMIN_FEATURE_PAGES.filter(({ unlisted }) => !unlisted).length - 2);
+    closed[0].click();
+    flushSync();
+    expect(document.body.textContent).toContain('adminApp.setup.home.pending');
   });
 });
 

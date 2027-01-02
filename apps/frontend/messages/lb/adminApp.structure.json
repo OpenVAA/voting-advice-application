@@ -181,9 +181,7 @@
         "done": "Walbezierker an {parent} geréckelt: {count}.",
         "changed": "Een aneren huet an der Tëschenzäit e Walbezierk geännert. D’Lëscht weist elo den aktuelle Stand: maacht d’Réckelen nach eng Kéier.",
         "cycle": "E Walbezierk kann net a sech selwer oder an engem leien, deen an him läit.",
-        "nominations": "Gespäichert Nominatioune widderspriechen dem Réckelen, dofir gouf et net gemaach.",
-        "failed": "D’Réckele konnt net gemaach ginn. Probéiert w.e.g. nach eng Kéier.",
-        "partly": "Virdru geréckelt: {moved}."
+        "failed": "D’Réckele konnt net gemaach ginn. Probéiert w.e.g. nach eng Kéier."
       },
       "selection": {
         "label": "Aktioune fir déi ausgewielte Walbezierker",

@@ -12,6 +12,7 @@ const DEFAULTS: SettingValues = {
 const FACTS: SettingsFacts = {
   opinionQuestions: 10,
   nominated: { candidate: true, organization: true, alliance: false },
+  nominable: ['candidate', 'organization'],
   constituencyGroups: { 'group-1': null },
   elections: { 'election-1': null },
   questions: { 'question-1': null }
@@ -47,6 +48,12 @@ describe('settingWarnings', () => {
       {},
       'contestantApp.servedEntityTypes: noRegistration'
     ],
+    [{}, { nominable: ['organization'] }, 'contestantApp.servedEntityTypes: servedCandidates'],
+    [
+      { 'contestantApp.servedEntityTypes': { organization: { registrationModes: ['email'] } } },
+      { nominable: ['candidate'] },
+      'contestantApp.servedEntityTypes: servedOrganizations'
+    ],
     [{ 'survey.linkTemplate': 'https://example.org' }, {}, 'survey.showIn: surveyNowhere'],
     [
       { 'survey.showIn': ['resultsPopup'], 'results.showSurveyPopup': 0 },
@@ -58,12 +65,15 @@ describe('settingWarnings', () => {
     expect(warned(values, facts)).toEqual([expected]);
   });
 
-  it('allows a closed Contestant App with no way to register', () => {
+  it('allows a closed Contestant App with no way to register, whoever is nominated', () => {
     expect(
-      warned({
-        'access.contestantApp': false,
-        'contestantApp.servedEntityTypes': { candidate: { registrationModes: [] } }
-      })
+      warned(
+        {
+          'access.contestantApp': false,
+          'contestantApp.servedEntityTypes': { candidate: { registrationModes: [] } }
+        },
+        { nominable: ['organization'] }
+      )
     ).toEqual([]);
   });
 });

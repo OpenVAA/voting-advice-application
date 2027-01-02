@@ -181,9 +181,7 @@
         "done": "Valkretsar flyttade till {parent}: {count}.",
         "changed": "Någon annan ändrade en valkrets under tiden. Listan visar nu det aktuella läget: gör flytten på nytt.",
         "cycle": "En valkrets kan inte ligga inom sig själv eller inom en som ligger inom den.",
-        "nominations": "Sparade nomineringar strider mot flytten, så den gjordes inte.",
-        "failed": "Flytten kunde inte göras. Försök igen.",
-        "partly": "Flyttade före det: {moved}."
+        "failed": "Flytten kunde inte göras. Försök igen."
       },
       "selection": {
         "label": "Åtgärder för de valda valkretsarna",

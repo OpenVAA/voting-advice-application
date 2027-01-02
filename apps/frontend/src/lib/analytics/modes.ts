@@ -9,6 +9,14 @@ export const ANALYTICS_APPS = ['voter', 'contestant', 'admin'] as const;
 /** One of {@link ANALYTICS_APPS}. */
 export type AnalyticsApp = (typeof ANALYTICS_APPS)[number];
 
+/**
+ * Whose use an event records: `public`, a voter's or a contestant's own; `preview`, that of an app the public cannot open, by a holder of an Admin App grant or a visitor with a preview link; `admin`, that of the Admin App.
+ */
+export const ANALYTICS_USAGES = ['public', 'preview', 'admin'] as const;
+
+/** One of {@link ANALYTICS_USAGES}. */
+export type AnalyticsUsage = (typeof ANALYTICS_USAGES)[number];
+
 /** The analytics state the browser acts on: as the server sends it, the deployment's values; in the send policy, those values with the project's stored settings applied by `effectiveProjection`. The provider itself is never part of it. */
 export type AnalyticsProjection = {
   /** Whether analytics is on. `false` when no provider is configured, on the deployment's own hosts in `host` mode, and, once the project's settings are applied, when the project has switched analytics off. */

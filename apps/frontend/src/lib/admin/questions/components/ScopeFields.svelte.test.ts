@@ -1,5 +1,5 @@
 /**
- * `ScopeFields.svelte`, mounted for real, against a fake context whose `t` returns its key: the filters shown by what the project holds, what each posts, the stored elections posted while their filter is hidden, a filter closed with one option, the options a category's lists leave, "No filter" while nothing is chosen, the `change` told to the form, and the `unknownScope` error on the first filter shown.
+ * `ScopeFields.svelte`, mounted for real, against a fake context whose `t` returns its key: the limits shown by what the project holds, what each posts, the stored elections posted while their limit is hidden, a limit closed with one option, the options a category's lists leave, "No limit" while nothing is chosen, the `change` told to the form, and the `unknownScope` error on the first limit shown.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -89,11 +89,11 @@ describe('ScopeFields', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('says No filter in a text box that has the id of its group, and offers every option', async () => {
+  it('says No limit in a text box that has the id of its limit, and offers every option', async () => {
     const target = render();
     const elections = byTestId(target, 'p-elections')!;
     expect(pickerInput(elections).id).toBe('s-elections');
-    expect(pickerInput(elections).placeholder).toBe(`${Q}.fields.noFilter`);
+    expect(pickerInput(elections).placeholder).toBe(`${Q}.fields.noLimit`);
     expect(await offeredOptions(elections)).toEqual(['Election one', 'Election two']);
   });
 

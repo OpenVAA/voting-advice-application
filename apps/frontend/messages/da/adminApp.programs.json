@@ -8,9 +8,9 @@
       "failed": "Programmerne kunne ikke læses. Prøv igen senere.",
       "intro": "Disse programmer må handle for dig, hvert i de projekter, du har valgt til det. Hvis du vil ændre, hvad et program må, skal du fjerne det og tilslutte det igen.",
       "noAccess": "Har ikke adgang til noget projekt. Fjern programmet, og tilslut det igen, hvis du vil bruge det.",
-      "remove": "Fjern {name}",
+      "program": "Program",
+      "remove": "Fjern",
       "removeConfirm": "Vil du fjerne {name} fra dine tilsluttede programmer?",
-      "removeConfirmLabel": "Fjern",
       "removeFailed": "Programmet kunne ikke fjernes. Prøv igen.",
       "removed": "Programmet blev fjernet. Det har ikke længere adgang til dine projekter.",
       "title": "Tilsluttede programmer"

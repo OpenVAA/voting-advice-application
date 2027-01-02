@@ -260,10 +260,10 @@
       "elections": "Élections",
       "constituencies": "Circonscriptions",
       "entityTypes": "Répondants",
-      "scopeHint": "Sans filtre, elle s’applique à tous.",
+      "scopeHint": "Sans limite, elle s’applique à tous.",
       "externalId": "Identifiant externe",
       "externalIdHint": "Utilisé par les imports et les exports. Il ne peut pas être modifié.",
-      "noFilter": "Aucun filtre",
+      "noLimit": "Aucune limite",
       "onlyOption": "La seule option."
     },
     "errors": {
@@ -441,9 +441,9 @@
       "scope": {
         "categoryLimits": "La catégorie s’applique à : {scope}.",
         "categoryAll": "La catégorie s’applique partout.",
-        "hint": "Sans filtre, elle s’applique partout où la catégorie s’applique.",
-        "outside": "Une partie de ce qui est coché sort de la portée de la catégorie, donc la question n’y est pas affichée : {values}.",
-        "narrows": "Une question ne peut que restreindre les filtres de sa catégorie ; le reste n’est donc pas proposé."
+        "hint": "Sans limite, elle s’applique partout où la catégorie s’applique.",
+        "outside": "Une partie de ce qui est choisi sort des limites de la catégorie, donc la question n’y est pas affichée : {values}.",
+        "narrows": "Une question ne peut que resserrer les limites de sa catégorie ; le reste n’est donc pas proposé."
       },
       "create": "Ajouter la question",
       "save": "Enregistrer la question",
@@ -537,7 +537,7 @@
         "atLeast": "Utilisez {min} ou plus.",
         "atMost": "Utilisez {max} ou moins.",
         "minAboveMax": "La limite inférieure ne doit pas dépasser la limite supérieure.",
-        "unknownScope": "L’un des éléments cochés n’existe plus. Rechargez la page.",
+        "unknownScope": "L’un des éléments choisis n’existe plus. Rechargez la page.",
         "rangeEmpty": "Les valeurs minimale et maximale doivent être différentes.",
         "rankingIdsNotText": "Une question d’ordre de préférence ne peut pas garder ces choix : supprimez les choix {positions} et ajoutez-les de nouveau.",
         "scaleFlat": "Donnez aux choix au moins deux valeurs différentes.",
@@ -658,6 +658,16 @@
           "match": {
             "count=1": "1 question déplacée vers {category}.",
             "count=*": "{count} questions déplacées vers {category}."
+          }
+        }
+      ],
+      "noScope": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question ne s’applique plus à personne : ses propres limites et celles de la catégorie n’ont rien en commun.",
+            "count=*": "{count} questions ne s’appliquent plus à personne : leurs propres limites et celles de la catégorie n’ont rien en commun."
           }
         }
       ],

@@ -6,8 +6,8 @@ You need an account that administers the project. An editor of the project can d
 
 <figure>
 <img src="/images/guides/admin-home.png"
- alt="The Admin App's home page, a list of links under the headings People and messages and Content" class="w-full"/>
-<figcaption>The home page lists every tool. The same links are in the menu.</figcaption>
+ alt="The Admin App's home page, links to the pages under the headings Contestant support, Contestants, Configuration, Content and Tools" class="w-full"/>
+<figcaption>The home page lists every page, by group. The same links are in the menu.</figcaption>
 </figure>
 
 ## Signing in
@@ -19,27 +19,47 @@ Sign in with your email address and your password, or with the link the service 
 After you sign in, the Admin App asks for a six-digit code from an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 1Password. Until you give the code, you can open no project and create none.
 
 - **Who is asked.** Every administrator, unless whoever runs the service has chosen to ask only its own staff. If you have set two-step sign-in up yourself, you are asked in either case. Candidates and parties are not asked.
-- **Setting it up.** The first time you are asked, the Admin App shows a QR code: add an account in the authenticator app by scanning it, and enter the code the app then shows. From then on you only enter the code. If the service does not ask you, you can still set it up on the **Two-step sign-in** page in the menu.
-- **Turning it off.** The **Two-step sign-in** page shows whether it is on for your account. Where the service does not ask you for the code, you can turn it off there. Where it does, two-step sign-in stays on: the page says so and offers **Set up a new authenticator** in place of **Turn off two-step sign-in**, which removes the old authenticator app and asks you at once to set up a new one.
+- **Setting it up.** The first time you are asked, the Admin App shows a QR code: add an account in the authenticator app by scanning it, and enter the code the app then shows. From then on you only enter the code. If the service does not ask you, you can still set it up in the **Two-step sign-in** section of **Your settings**, which is in the menu.
+- **Turning it off.** The **Two-step sign-in** section of **Your settings** shows whether it is on for your account. Where the service does not ask you for the code, you can turn it off there. Where it does, two-step sign-in stays on: the section says so and offers **Set up a new authenticator** in place of **Turn off two-step sign-in**, which removes the old authenticator app and asks you at once to set up a new one.
 - **Connected programs.** A program you [connected](/publishers-guide/data-collection/filling-with-an-ai-agent#let-a-program-work-in-the-project) before you had two-step sign-in stops working once you are asked for the code. Remove it on the **Connected programs** page and connect it again.
 - **A lost phone.** There are no recovery codes. Ask whoever runs the service to reset two-step sign-in for your account; you then set it up again the next time you sign in.
 
-## Start with the setup
+In **Your settings** you can also change your email address and password and delete your account. Deleting it removes your rights in every project, but what you have made in the projects stays. If you are the only administrator of a project or an account, add another one first.
 
-While the project is empty, the home page offers **Set up the project**. It asks for the languages, the elections, who is nominated in each, how the constituencies are arranged, who answers in the Contestant App, and the organisation responsible for the data with the address for privacy questions, and then does steps 1 and 2 below for you. Nothing is saved before its last step, and it never opens the application to voters.
+## Getting started
 
-What is left of step 2 is the constituencies themselves, unless the whole area is one: add them and choose the ones of each constituency group.
+**Getting started**, the main button of the home page, lists the steps from an empty project to an open one and ticks those that are done. In a new project the button says **Set up the project**. The steps are:
 
-You can change the answers in the same place until the project has questions, candidates or parties, or an election or constituency group that you added yourself. After that, use the pages named in the steps.
+1. Choose the languages
+2. Add the elections
+3. Arrange the constituencies
+4. Who answers the questions
+5. Add the constituencies
+6. Write the questions
+7. Add the parties and candidates
+8. Collect the answers
+9. Check the texts and the look
+10. Try the apps
+11. Open to voters
+
+**The first three steps** are the setup. An administrator of the project answers them on the list itself, one after the other, and each is saved on its own with **Save and continue**. They do most of steps 1 and 2 below for you: the languages, the elections with who is nominated in each, and the constituency groups. Until all three are saved, only **Settings** and **Whole project** are open among the other pages on the home page. You can change the answers in the same place until the project has question categories, candidates, parties, alliances or factions, or an election or constituency group that you added yourself. After that, change them on their own pages, which the list links to.
+
+**Who answers the questions** is answered on the list too, once the elections are saved, and also later, when the project has content of its own. Choose candidates, parties or both, of those your elections nominate, and how each signs in to the Contestant App; bank sign-in is offered only where the service has it. Choose that nobody answers, and the Contestant App is closed. Choosing somebody does not open a Contestant App that is closed: the step says so and links to the settings, where you open it. If you later change the elections so that someone you chose is no longer nominated, the step is marked **Check this** and says who.
+
+**The other steps** are done on their own pages, which the list links to, and are ticked from what the project holds. If the whole area is one constituency, there are none to add and that step is left out. Two steps only you can judge, **Check the texts and the look** and **Try the apps**: tick **Mark as completed** when you are done with them.
+
+If you already have the whole project in a file, choose **Import a whole project** on the list instead: see [Fill the project in with Excel](#fill-the-project-in-with-excel).
+
+The sections below go through the work in more detail.
 
 ## 1. Choose the languages and how candidates sign in
 
-Open **Settings**.
+Open **Settings**. All the settings are on one page, in groups that unfold, with a search and one save.
 
 - **Languages:** the languages the application is offered in, and the default one. Do this first, because every name and text you write from now on has a field for each language.
-- **Access:** whether candidates, parties or both use the Contestant App, and how they are let in: by bank sign-in, by an email invitation or by a registration code. Choose email here if you plan to invite people by email. An import with email addresses is refused while it is off.
+- **Access and registration:** whether candidates, parties or both use the Contestant App, and how they are let in: by bank sign-in, by an email invitation or by a registration code. The step **Who answers the questions** of **Getting started** changes the same choice. Choose email here if you plan to invite people by email. An import with email addresses is refused while it is off.
 
-The application is closed to voters until you open it in step 8.
+The application is closed to voters until you open it in step 9.
 
 ## 2. Describe the election
 
@@ -59,19 +79,19 @@ If the whole country is one constituency, add that one constituency and a group 
 
 ## 3. Write the questions
 
-Open **Questions**. Add a category first, then its questions. The categories of opinion questions are used in matching, and those of information questions, such as age or occupation, are not.
+Open **Questions**, which lists all the questions in one table under their categories. Add a category first, then its questions. The categories of opinion questions are used in matching, and those of information questions, such as age or occupation, are not.
 
-A new category or question is a draft that only you see. **Publish** it when its texts are ready. Finish the questions before you invite anyone: once there are answers, a change that alters what they mean asks for a confirmation or is refused, and a new wording asks for a confirmation too.
+A new category or question is a draft that only you see. **Publish** it when its texts are ready. The menu at the end of its row edits, publishes, duplicates, moves and deletes a question, and a category has a menu of its own. Select several questions to publish, move or delete them together. Finish the questions before you invite anyone: once there are answers, a change that alters what they mean asks for a confirmation or is refused, and a new wording asks for a confirmation too.
 
 <figure>
 <img src="/images/guides/admin-questions.png"
- alt="The question list with one category of two questions; the first is shown with its status and the buttons Unpublish and Delete" class="w-full"/>
+ alt="The table of questions with one category of two questions, each with its type, answer counts and status and a menu of actions" class="w-full"/>
 <figcaption>The questions of a category, with how many have answered each and whether voters see it.</figcaption>
 </figure>
 
 ## 4. Add the parties and candidates
 
-Open **Contestants**. Add the parties first, then the candidates. **Alliances** and **Factions** have lists of their own; add them if your election has them.
+**Candidates**, **Parties**, **Alliances** and **Factions** each have a list of their own. Open **Parties** and add the parties first, then open **Candidates** and add the candidates. Add alliances and factions if your election has them.
 
 You can add a candidate with a form, which also takes the first nomination and the invitation. For more than a few, use a spreadsheet:
 
@@ -91,14 +111,14 @@ A nomination that is entered in advance like this is **unconfirmed**. Voters do 
 
 An import or a form creates the invitations but sends no mail. When you are ready:
 
-- **Email:** on the Contestants list, select the candidates and choose **Announce invitations**. Each gets a mail that tells where to ask for a sign-in link.
+- **Email:** on the **Candidates** list, select the candidates and choose **Announce invitations**. Each gets a mail that tells where to ask for a sign-in link.
 - **Registration codes:** choose **Make registration codes** and download the file. The codes cannot be shown again, so keep the file safe and deliver the codes yourself.
 
 On a candidate's page you can later send a password reset link or a sign-in link, or change the address, if someone cannot get in.
 
 ## 6. Remind those who have not answered
 
-Filter the Contestants list, for example by unanswered questions, choose all that the filters match and then **Write an email**. Write it in each language of the project. You see exactly how many people it goes to and what one of them receives before you send it. Nobody gets the same mail twice.
+Filter the **Candidates** or the **Parties** list, for example by unanswered questions, choose all that the filters match and then **Write an email**. Write it in each language of the project. You see exactly how many people it goes to and what one of them receives before you send it. Nobody gets the same mail twice.
 
 <figure>
 <img src="/images/guides/admin-mass-mail.png"
@@ -125,24 +145,26 @@ Nominations that are in the Admin App but not in the list are shown last. They a
 
 When the authority publishes a corrected list, compare it in the same way. Rows that are already confirmed are listed as such, so only what changed needs your attention. See [Data from final election lists](/publishers-guide/data-collection/data-from-final-election-lists) for the parties and nominations that candidates add themselves.
 
-## Try the application before you open it
+## 8. Try the apps before you open them
 
-Under **Tools**, **Try the apps** lets you see both applications while they are still closed.
+Go through both applications as their users will while they are still closed. Open **Try the apps**, under **Tools**.
 
-- **Test candidates and parties.** Add as many as you need for the results to look like the real ones. They are invented from your own elections and questions, and nobody else sees them.
-- **The Voter App.** Open it from the page while it is closed to voters, and walk through it as a voter would.
-- **The Contestant App.** Open it as any of the test candidates or parties, to see what a candidate sees.
-- **A preview link.** Make a link for somebody without an account, such as a colleague or a party's contact. It shows the closed Voter App and works for one, seven or thirty days; you can withdraw it earlier.
+- **The Voter App.** **Open the Voter App** is on this page and on the home page. Administrators and editors of the project see the app while it is closed, and everybody else sees a notice. A floating **Preview mode** button reminds you of that and leads back to the Admin App.
+- **Test candidates and parties.** Add several at once, so that the results look like the real ones, or a single one with as much filled in as you choose. They are invented from your own elections and questions. The public never sees them, and they are not counted as contestants.
+- **The Contestant App.** Open it as any of the test candidates or parties, to see what they see and to try answering.
+- **Preview links.** An administrator or editor can make a link for somebody without an account, such as a colleague. It shows the closed Voter App, with the test candidates and parties, for one, seven or thirty days. Copy the link when you make it, because it is shown only once. You can withdraw it earlier on the same page.
+
+A plan may leave out test candidates and parties and preview links. The page then says so.
 
 Remove the test candidates and parties when you are done, or leave them: opening the application to voters hides them.
 
-## 8. Adjust the application and open it
+## 9. Adjust the application and open it
 
 - **Settings** holds what voters see and how matching works, such as how many questions a voter has to answer before the results.
 - **Texts** holds every text of the application in every language. Search for the words you want to change and write your own. You can always go back to the original.
-- **Settings**, **Privacy** holds who is responsible for the personal data and the day the candidates' accounts are deleted. Fill it in before you open the application: the privacy pages show it. See [`privacy`](/publishers-guide/app-settings#privacy).
+- The group **Privacy details** of **Settings** holds who is responsible for the personal data and the day the candidates' accounts are deleted. Fill it in before you open the application: the privacy pages show it. See [`privacy`](/publishers-guide/app-settings#privacy).
 
-When you have walked through the application yourself as a voter, as described [above](#try-the-application-before-you-open-it), and all is ready, open **Settings**, choose **Project** and tick **Open to voters**. Only candidates who are confirmed, and whose nomination is, are in the results.
+When you have walked through the application yourself as a voter, as described in [step 8](#8-try-the-apps-before-you-open-them), and all is ready, open **Settings**, unfold **Project** and tick **Open to voters**. Only candidates who are confirmed, and whose nomination is, are in the results.
 
 ## If your project has a plan
 

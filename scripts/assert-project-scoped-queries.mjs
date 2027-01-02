@@ -311,6 +311,8 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `admin_create_preview_link`, `admin_list_preview_links` and `admin_remove_preview_link` make, list
  * and withdraw the preview links of one project. Each takes the project as a required argument and
  * refuses with 42501 a caller without `project.edit_entities` on it, so each is held to check 4.
+ * Editors hold that permission and make links on purpose, although only administrators open the
+ * project to voters.
  *
  * `project_open_without_preview` answers as `project_open_for_voters` without the preview, for the
  * id the adapter already holds, so it is held to check 4. `preview_link_project` takes no argument and

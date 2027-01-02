@@ -4,7 +4,7 @@
  * `saveSettings` answers `{ type: 'saved' }`, with the languages a save of them left the project with in `routing`, `fail(422, { type: 'invalid', errors })`, `fail(409, { type: 'changed', version })` when a setting of the group was saved by somebody else since the form was loaded, `fail(422, { type: 'contestant-limit' })` when the save would make more contestants count than the project may have, 400 for a form of another shape, 403 or 500.
  */
 
-import { getPath, supportedLocaleCodes } from '@openvaa/app-shared';
+import { getPath, SERVED_ENTITY_TYPES, supportedLocaleCodes } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import {
   APP_SETTING_FIELDS,
@@ -20,6 +20,7 @@ import {
   storedMembersOf,
   valuesByKey
 } from '#lib/admin/settings/settingsForm.ts';
+import { offeredEntityTypes, shapeOf } from '#lib/admin/setup/projectSetup.ts';
 import { t } from '#lib/i18n/index.ts';
 import { adminRpcFailure, badInput, internalError } from './actionFailures';
 import { storedLocalesOf } from './storedLocales';
@@ -309,7 +310,7 @@ export async function readAppSettings(
     readReferences(writer)
   ]);
   if (stored.type !== 'success' || nominated.type !== 'success' || !read) return null;
-  const { references, content } = read;
+  const { references, content, nominable } = read;
   const opinionCategories = new Set(
     content.categories.filter((row) => row.category_type === 'opinion' && !row.draft).map(({ id }) => id)
   );
@@ -324,6 +325,7 @@ export async function readAppSettings(
     facts: {
       opinionQuestions: content.questions.filter((row) => !row.draft && opinionCategories.has(row.category_id)).length,
       nominated: nominated.nominated,
+      nominable,
       ...references
     }
   };
@@ -331,13 +333,15 @@ export async function readAppSettings(
 
 type QuestionContent = Extract<Awaited<ReturnType<SettingsWriter['listQuestionsAndCategories']>>, { type: 'success' }>;
 
-/** The rows a setting can refer to and the questions they were read with, or null when they could not be read. */
-async function readReferences(
-  writer: SettingsWriter
-): Promise<{ references: SettingReferences; content: QuestionContent } | null> {
+/** The rows a setting can refer to, the questions they were read with and who the elections nominate, or null when they could not be read. */
+async function readReferences(writer: SettingsWriter): Promise<{
+  references: SettingReferences;
+  content: QuestionContent;
+  nominable: SettingsFacts['nominable'];
+} | null> {
   const [groups, elections, content] = await Promise.all([
     writer.listCollectionRows('constituency_groups', ['name']),
-    writer.listCollectionRows('elections', ['name']),
+    writer.listCollectionRows('elections', ['name', 'nomination_shape']),
     writer.listQuestionsAndCategories()
   ]);
   if (groups.type !== 'success' || elections.type !== 'success' || content.type !== 'success') return null;
@@ -347,7 +351,11 @@ async function readReferences(
       elections: namesById(elections.rows),
       questions: namesById(content.questions)
     },
-    content
+    content,
+    nominable:
+      elections.rows.length > 0
+        ? offeredEntityTypes(elections.rows.map((row) => ({ shape: shapeOf(row) })))
+        : SERVED_ENTITY_TYPES
   };
 }
 

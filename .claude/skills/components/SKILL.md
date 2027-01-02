@@ -249,7 +249,7 @@ App, so neither app grows a second copy:
 
 - **`AdminTable<TRow>`** (`apps/frontend/src/lib/admin/components/table`, `generics="TRow"`, outside
   this skill's targets): the one table of the Admin App. Typed `AdminColumn<TRow>[]` columns (`id`,
-  `header`, `cell` snippet called with the row and the column id, `rowHeader`, `sticky`, test ids,
+  `header`, `cell` snippet called with the row and the column id, `rowHeader`, `hideBelow`, test ids,
   `cellClass`), a caption, `scope="col"` headers and a focusable, labelled scroll region
   (`regionLabel`, its `svelte-warning: accepted` comment). Optional `selection`
   (`AdminTableSelection<TRow>`), held by the caller: `selected` ids (which may include other pages'
@@ -259,6 +259,10 @@ App, so neither app grows a second copy:
   `empty` snippet replaces the body when `rows` is empty. A list page renders it through
   `CollectionList`, which adds the filter bar, the bulk actions and the empty and unread states, and an
   editor page renders `EditorForm`; a new collection does too, rather than writing `<table>` or a save flow.
+  **Every list of records in the Admin App is an `AdminTable`**, with the row's actions in its “…” menu and an edited
+  value in a dialog opened from there, unless it is a list of links to choose from (`ProjectChooser`), cards, a plain
+  bullet list in a text, or an ordered list whose rows are forms (`PartnerLogoList`). A component that has another reason
+  says it in its `@component` documentation, as `ImportChangeTable` does.
 - **`EntityProfileFields`** (`#lib/dynamic-components/entityProfileFields`): a candidate's or
   organization's name, image and colour fields, prop-driven, reading **no** context (its test mocks
   `getContestantContext` to throw). `type`, `values`, `nameEditable`, `requiredLocale`, `nameNoteId`,
@@ -275,14 +279,13 @@ App, so neither app grows a second copy:
   pending request in an always-rendered `role="status"` region and each decided notice through
   `DecidedNotice`, which offers Dismiss unless `nameState` is `'locked-act-as'`.
 - **`NominationsPanel`** (`apps/frontend/src/lib/admin/contestants/components`, outside the targets):
-  the Admin App contestant page's nominations, read from `admin_get_nomination_panel`. Per row a
-  `<dl>` of election, constituency, party, status, symbol and confirmed; for a `mayConfirm` caller an
-  inline symbol form, an inline `ButtonWithConfirmation` confirm or unconfirm whose sentence says what
-  voters will see, and a Confirm all modal over the confirmable rows; read-only otherwise. A requested
-  parent offers no confirm and links to Pending tasks. Its three Commands
-  (`setNominationConfirmed`, `saveNominationSymbol`, `confirmAllNominations`) send `admin_nomination_actions` with the versions
-  the panel read; `changed` answers 409, a mix answers `partial`. The page wraps it in `{#key}` over
-  every nomination's `id@updated_at`, so it redraws after a write.
+  the nominations of an entity on its Admin App page, read from `admin_get_nomination_panel`, as an
+  `AdminTable`: election, constituency, round where one has a later one, parent, status, symbol and
+  confirmed. Everything done to a row is in its menu and asked in a dialog: with `choices` edit and
+  remove, and for a `mayConfirm` caller with `rowForms` the symbol and the confirmation, whose dialog
+  says what voters will see; Confirm all stands below the table. A requested parent offers no confirm
+  and links to Pending tasks. `confirmNominations` and `saveNominationSymbol` send the versions the
+  panel read; a newer nomination answers `changed`, a mix `partial`.
 - **`createEntityNotices(contestantCtx)`** (`apps/frontend/src/lib/contestant/utils/entityNotices.svelte.ts`):
   the rune helper that reads the selected entity's pending name request and decided notices through
   the context's `getNotices` (by the entity's editor or an administrator acting as it), drops a read

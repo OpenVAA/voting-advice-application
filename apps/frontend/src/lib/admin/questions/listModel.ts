@@ -12,6 +12,9 @@ import type { Arrangement } from './reorderModel.ts';
  * The admin question list as the page renders it: the questions of every category in the order they are arranged in, narrowed by the list's filters and, when a sort is set, sorted as one list, which the table then lists below the heading of each category.
  */
 
+/** The columns that limit where a category or a question applies. */
+const SCOPE_DIMENSIONS = ['election_ids', 'constituency_ids', 'entity_type'] as const;
+
 /** Whether voters see a question: visible, a draft itself, or published but in a draft category. */
 export type EffectiveStatus = (typeof QUESTION_LIST_STATUSES)[number];
 
@@ -104,10 +107,25 @@ export function buildQuestionList({
  */
 export function effectiveScope(
   { question, category }: Pick<QuestionListRow, 'question' | 'category'>,
-  dimension: 'election_ids' | 'constituency_ids' | 'entity_type'
+  dimension: (typeof SCOPE_DIMENSIONS)[number]
 ): Array<string> | undefined {
   const ids = intersectFilters<string>(question[dimension], category[dimension]);
   return isFilterNoneApplicable(ids) ? [] : ids.length ? ids : undefined;
+}
+
+/**
+ * The questions that would apply to no one in a category: those whose limits share nothing with the category's in some dimension of the scope.
+ * @param questions - The questions.
+ * @param category - The category they are in, or are to be moved to.
+ * @returns Those of the questions whose effective scope is empty.
+ */
+export function contradictedBy(
+  questions: ReadonlyArray<AdminQuestionRow>,
+  category: AdminQuestionCategoryRow
+): Array<AdminQuestionRow> {
+  return questions.filter((question) =>
+    SCOPE_DIMENSIONS.some((dimension) => effectiveScope({ question, category }, dimension)?.length === 0)
+  );
 }
 
 /** Whether a question passes the search and every filter. */

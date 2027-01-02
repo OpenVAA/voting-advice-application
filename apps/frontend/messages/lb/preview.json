@@ -1,6 +1,6 @@
 {
   "preview": {
-    "button": "Virschau",
+    "button": "Virschau-Modus",
     "title": {
       "maintenance": "Ënnerhalt",
       "voter": "Net op fir Wieler",
@@ -16,6 +16,6 @@
     },
     "leave": "Zréck an d’Verwaltungsapp",
     "moveSide": "Op déi aner Säit réckelen",
-    "moveHint": "Dir kënnt de Knäppchen Virschau zéien oder mat de Feiltaste réckelen."
+    "moveHint": "Dir kënnt de Knäppche Virschau-Modus zéien oder mat de Feiltaste réckelen."
   }
 }

@@ -28,7 +28,7 @@
       "hide_credit": "Pakettiisi ei kuulu rivin ”Rakennettu OpenVAA:n avulla” piilottaminen. Se näytetään aina.",
       "identity_provider": "Pakettiisi ei kuulu tunnistautuminen pankkitunnuksilla tai muulla tunnistuspalvelulla. Kukaan ei voi rekisteröityä sillä, vaikka se olisi valittu tässä.",
       "llm": "Pakettiisi eivät kuulu kielimallitoiminnot.",
-      "previews": "Tilaukseesi eivät kuulu testiehdokkaat ja -puolueet eivätkä esikatselulinkit."
+      "try_apps": "Tilaukseesi eivät kuulu testiehdokkaat ja -puolueet eivätkä esikatselulinkit."
     },
     "search": {
       "label": "Haku"

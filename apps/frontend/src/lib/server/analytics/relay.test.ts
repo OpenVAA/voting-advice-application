@@ -117,7 +117,7 @@ function withVisitId<TEvent extends object>(event: TEvent, visitId = VISIT_ID): 
  * @param routeId - The route id of the view; a voter route by default.
  */
 function batch(events: Array<unknown>, routeId: string = VOTER_ROUTE): Record<string, unknown> {
-  return { routeId, locale: 'en', events };
+  return { routeId, locale: 'en', usage: 'public', events };
 }
 
 /**

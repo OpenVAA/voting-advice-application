@@ -44,15 +44,13 @@ export async function fillLocalizedField(
 }
 
 /**
- * Open an action menu and wait until its items are shown. A menu whose trigger was pressed before the page took over is opened by a second press.
+ * Open an action menu with one press and wait until its items are shown. The page must have hydrated, and the menu must be closed.
  *
  * @param trigger - The menu's button.
  */
 export async function openMenu(trigger: Locator): Promise<void> {
-  await expect(async () => {
-    if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true', { timeout: 1000 });
-  }).toPass({ timeout: TIMEOUTS.page });
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true', { timeout: TIMEOUTS.page });
 }
 
 /**
@@ -71,14 +69,16 @@ export async function pressPageAction(page: Page, testId: string): Promise<void>
 }
 
 /**
- * Open the filters of a collection list.
+ * Open the filters of a collection list, or leave them open when they are, as they are after a first filter is chosen.
  *
  * @param page - The page.
  * @param prefix - The list's test-id prefix.
  */
 export async function openFilters(page: Page, prefix: string): Promise<void> {
+  const filters = page.getByTestId(`${prefix}-filters`);
+  if (await filters.isVisible()) return;
   await openMenu(page.getByTestId(`${prefix}-filters-open`));
-  await expect(page.getByTestId(`${prefix}-filters`)).toBeVisible();
+  await expect(filters).toBeVisible();
 }
 
 /**

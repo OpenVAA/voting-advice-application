@@ -418,6 +418,8 @@
       "cardQuestion": "The card shows the answer to a question that no longer exists. Remove it.",
       "constituencyGroup": "The constituency group chosen here no longer exists. Choose another one or none.",
       "noRegistration": "The Contestant App is open, but nobody can register: no way of registering is allowed.",
+      "servedCandidates": "Candidates use the Contestant App, but no election nominates them. Choose who uses it again.",
+      "servedOrganizations": "Parties use the Contestant App, but no election nominates them. Choose who uses it again.",
       "surveyNowhere": "The survey has a link but is shown nowhere. Choose where voters are asked.",
       "surveyPopupOff": "The pop-up is chosen above, but with 0 seconds it is never shown.",
       "trackingOff": "This has no effect while the use of the apps is not counted at all.",

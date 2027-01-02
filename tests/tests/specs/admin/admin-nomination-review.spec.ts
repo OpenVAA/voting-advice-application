@@ -81,7 +81,7 @@ import type { ReviewCandidateKey } from '../../utils/adminNominationReviewData';
  * - `queue:` a project editor sees the requested-party queue read-only, with no checkbox, bar or action, and its confirm action is answered `forbidden`; a candidate and another project's admin are shown no queue and their action call is refused, beside the admin who is shown the bar and whose call is answered.
  * - `panel:` A's requested, B's provisional and D's parentless nomination are listed with their status, symbol and confirmation, A's after a link as linked.
  * - `panel:` on D, the admin saves a symbol, confirms and unconfirms the nomination after a prompt that says what voters will see, and confirms all; A's requested nomination offers no confirm; the history lists the symbol and the confirmations by the admin.
- * - `panel:` a project editor sees D's nomination with no symbol field, no confirm and no Confirm all, beside the admin who is shown them.
+ * - `panel:` a project editor sees D's nomination with no symbol action, no confirm and no Confirm all, beside the admin who is shown them.
  * - `conflict:` with D's or A's nomination editor opened before, a symbol saved in the panel, a confirm in the panel and a link in Pending tasks each refuse the editor's save, which then shows the admin's version.
  * - `name:` the confirmed candidate's editor requests a name change from the profile, the admin approves it in Pending tasks, and the profile shows the new name and the approval, which is mailed.
  * - `name:` a rejection with a reason shows as not accepted with the reason as text until dismissed, and the mail carries the reason.
@@ -725,7 +725,7 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
         const row = await openPanelOf(page, key);
         await expect(panel.status(row), key).toHaveText(status);
         await expect(row, key).toContainText(parent);
-        await expect(panel.symbolInput(row), key).toHaveValue(REVIEW_CANDIDATES[key].nomination.electionSymbol);
+        await expect(panel.symbol(row), key).toHaveText(REVIEW_CANDIDATES[key].nomination.electionSymbol);
         await expect(panel.confirmed(row), key).toHaveText(PANEL_COPY.confirmed.no);
       }
 
@@ -743,7 +743,9 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       await signInToAdminApp(page, personas.admin);
       const requested = await openPanelOf(page, 'a');
       await expect(panel.requested(requested)).toBeVisible();
-      await expect(panel.confirmButton(requested)).toHaveCount(0);
+      await panel.openActions(requested);
+      await expect(panel.symbolAction()).toBeVisible();
+      await expect(panel.confirmAction()).toHaveCount(0);
 
       const row = await openPanelOf(page, 'd');
       await panel.saveSymbol(row, ADMIN_SYMBOL);
@@ -768,17 +770,18 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       await expect(entries(PANEL_COPY.history.unconfirm)).toHaveCount(1);
     });
 
-    test('panel: a project editor may add and edit nominations with no symbol field in the row, no confirm and no Confirm all, beside the admin who is shown them', async ({
+    test('panel: a project editor may add and edit nominations with no symbol action in the row menu, no confirm and no Confirm all, beside the admin who is shown them', async ({
       browser,
       page
     }) => {
-      // The control: the project's admin is shown the symbol field, the confirm and Confirm all.
+      // The control: the project's admin is shown the symbol action, the confirm and Confirm all.
       const panel = createAdminContestantPage(page).nominationsPanel();
       await signInToAdminApp(page, personas.admin);
       const control = await openPanelOf(page, 'd');
-      await expect(panel.symbolInput(control)).toBeVisible();
-      await expect(panel.confirmButton(control)).toBeVisible();
       await expect(panel.confirmAllButton()).toBeVisible();
+      await panel.openActions(control);
+      await expect(panel.symbolAction()).toBeVisible();
+      await expect(panel.confirmAction()).toBeVisible();
 
       const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
       const editorPage = await context.newPage();
@@ -788,9 +791,10 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       await expect(editorPanel.status(row)).toHaveText(PANEL_COPY.status.none);
       await expect(row).toContainText(REVIEW_CANDIDATES.d.nomination.electionSymbol);
       await expect(editorPanel.addButton()).toBeVisible();
-      await expect(editorPanel.editButton(row)).toBeVisible();
-      await expect(editorPanel.symbolInput()).toHaveCount(0);
-      await expect(editorPanel.confirmButton()).toHaveCount(0);
+      await editorPanel.openActions(row);
+      await expect(editorPanel.editAction()).toBeVisible();
+      await expect(editorPanel.symbolAction()).toHaveCount(0);
+      await expect(editorPanel.confirmAction()).toHaveCount(0);
       await expect(editorPanel.confirmAllButton()).toHaveCount(0);
       await context.close();
     });

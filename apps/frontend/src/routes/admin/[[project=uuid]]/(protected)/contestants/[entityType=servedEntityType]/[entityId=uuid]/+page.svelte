@@ -2,7 +2,7 @@
 
 # Admin contestant page
 
-One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab. When no address was found for the project's Contestant App, it is disabled, with the reason as its description, and so are the buttons that send or copy a link, which point to a sentence at the top of the page that says why.
+One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab. When no address was found for the project's Contestant App, it is disabled, with the reason as its description, and so are the controls that send or copy a link; a sentence at the top of the page says why.
 
 The parts are the tabs of one `PartTabs`, so one is shown at a time:
 
@@ -305,7 +305,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
         modes={invitationModes(ctx.appSettings, contestant.type)}
         {inviteInputId}
         {issuedCodeInputId}
-        noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
+        noLinkReason={noContestantApp ? t('adminApp.contestants.page.noContestantAppHost') : undefined}
         {send} />
     </section>
   {/if}

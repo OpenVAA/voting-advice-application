@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { SETTINGS_GROUPS } from '#lib/admin/settings/settingsFields.ts';
 import { HAND_MARKED_STEPS } from '#lib/admin/setup/gettingStarted.ts';
 import { SETUP_STEPS, SetupAnswersSchema } from '#lib/admin/setup/projectSetup.ts';
+import { RegistrationAnswerSchema } from '#lib/admin/setup/registration.ts';
 import { NOT_PREVIEWED } from './notPreviewed';
 import { jsonVersionSchema } from '../schemas';
 import type { CommandRegistry } from '../command.type';
@@ -48,7 +49,14 @@ export const SETTINGS_COMMANDS = {
     effect: 'change',
     programUse: { tool: false, reason: NOT_PREVIEWED }
   },
-  markStep: {
+  saveRegistrationStep: {
+    description:
+      'Save who answers the questions in the Contestant App and how they register, or that nobody does, which closes the app.',
+    payload: z.strictObject({ answer: RegistrationAnswerSchema }),
+    effect: 'change',
+    programUse: { tool: false, reason: NOT_PREVIEWED }
+  },
+  markGettingStartedStep: {
     description: 'Mark a step of getting started as completed by hand, or take the mark away.',
     payload: z.strictObject({ step: z.enum(HAND_MARKED_STEPS), done: z.boolean() }),
     effect: 'change',

@@ -39,25 +39,10 @@ export class ConstituencyGroup
    * @param group - The group to check for implication.
    */
   impliedBy(group: ConstituencyGroup): boolean {
-    // Only a group of the same or larger size can imply this.
-    if (this.data.constituencyIds.length > group.data.constituencyIds.length) return false;
-    // Use ids for matching
-    const ownConstituencyIds = this.data.constituencyIds;
-    const othersConstituencies = group.constituencies;
-    const othersConstituencyIds = group.data.constituencyIds;
-    const othersParentIds = group.constituencies
-      .map((c) => c.parentConstituency)
-      .filter((p) => p != null)
-      .map((p) => p.id);
-    // Use other to imply this if:
-    // 1. every constituency in this is a member of or the parent of some constituency in the other, and
-    if (!ownConstituencyIds.every((id) => othersConstituencyIds.includes(id) || othersParentIds.includes(id)))
-      return false;
-    // 2. every constituency in other is a member of this or has a parent in this
-    return othersConstituencies.every(
-      (c) =>
-        ownConstituencyIds.includes(c.id) ||
-        (c.parentConstituency && ownConstituencyIds.includes(c.parentConstituency.id))
+    return isGroupImpliedBy(
+      this.data.constituencyIds,
+      group.data.constituencyIds,
+      (id) => this.root.getConstituency(id).parentConstituency?.id
     );
   }
 
@@ -77,4 +62,33 @@ export class ConstituencyGroup
     if (results.length > 1) throw new Error(`Multiple constituencies match the lineage: ${lineageIds.join(', ')}`);
     return results[0] ?? null;
   }
+}
+
+/**
+ * Tell whether one group of constituencies is implied by another, as {@link ConstituencyGroup.impliedBy} defines it, from ids alone. For stored rows that are not in a `DataRoot`.
+ * @param own - The constituencies of the group that may be implied.
+ * @param other - The constituencies of the group that may imply it.
+ * @param parentOf - Gives the constituency that one of `other` is nested within, if any.
+ * @param options.allowEmpty - Whether a constituency of `own` may have none in `other`, as while the constituencies are still being entered. @defaultValue false
+ * @returns `true` if every constituency of `other` is in `own` or has its parent there and, unless `allowEmpty` is set, every constituency of `own` is in `other` or is the parent of one there.
+ */
+export function isGroupImpliedBy(
+  own: ReadonlyArray<Id>,
+  other: ReadonlyArray<Id>,
+  parentOf: (id: Id) => Id | null | undefined,
+  { allowEmpty = false }: { allowEmpty?: boolean } = {}
+): boolean {
+  // Only a group of the same or larger size can imply this.
+  if (!allowEmpty && own.length > other.length) return false;
+  const ownIds = new Set(own);
+  const implied = new Set<Id>();
+  for (const id of other) {
+    const parentId = parentOf(id);
+    const isOwn = ownIds.has(id);
+    const isParentOwn = parentId != null && ownIds.has(parentId);
+    if (!isOwn && !isParentOwn) return false;
+    if (isOwn) implied.add(id);
+    if (isParentOwn) implied.add(parentId);
+  }
+  return allowEmpty || own.every((id) => implied.has(id));
 }

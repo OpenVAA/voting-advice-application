@@ -93,7 +93,7 @@ export const COLLECTION_COMMANDS = {
     programUse: { tool: false, reason: NOT_PREVIEWED }
   },
   moveConstituencies: {
-    description: 'Move constituencies to lie inside another, larger one.',
+    description: 'Move constituencies to lie inside another, larger one. All are moved, or none is.',
     payload: z.strictObject({
       rows: z
         .array(z.strictObject({ id: IdSchema, expectedVersion: VersionSchema }))

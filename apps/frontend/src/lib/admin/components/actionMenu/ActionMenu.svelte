@@ -10,7 +10,7 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
 ### Properties
 
 - `label`: the name of the button, unique on the page where there are several menus, such as `t('…', { question })`.
-- `items`: the actions, as `ActionItem`: `label`, `icon`, `href` or `onSelect`, `disabled`, `disabledReason`, `danger`, `separated` and `testId`.
+- `items`: the actions, as `ActionItem`: `label`, `icon`, `href` (with `reload`) or `onSelect`, `disabled`, `disabledReason`, `danger`, `separated` and `testId`.
 - `showLabel`: whether the button shows its label instead of the “…”. Default: `false`
 - `id`, `data-testid`: set on the button.
 
@@ -89,7 +89,8 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
           data-testid={item.testId}>
           {#snippet child({ props })}
             {#if item.href && !item.disabled}
-              <a {...props} href={item.href}>{@render content(item)}</a>
+              <a {...props} href={item.href} data-sveltekit-reload={item.reload ? '' : undefined}
+                >{@render content(item)}</a>
             {:else}
               <div {...props} aria-disabled={item.disabled ? 'true' : undefined}>{@render content(item)}</div>
             {/if}

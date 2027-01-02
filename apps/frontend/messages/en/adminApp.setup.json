@@ -24,7 +24,10 @@
       "constituencies": {
         "title": "Arrange the constituencies"
       },
-      "districts": {
+      "registration": {
+        "title": "Who answers the questions"
+      },
+      "constituencyList": {
         "title": "Add the constituencies",
         "text": "Add them one by one or import a file. For each smaller one, choose the larger one it lies in."
       },
@@ -38,7 +41,8 @@
       },
       "answers": {
         "title": "Collect the answers",
-        "text": "Choose in the settings who answers and open the Contestant App. Then invite the candidates."
+        "text": "Choose in the step “Who answers the questions” who uses the Contestant App and how they sign in, and check there that it is open. Then invite the candidates.",
+        "showRegistration": "Show that step"
       },
       "look": {
         "title": "Check the texts and the look",
@@ -80,17 +84,30 @@
         "smaller": "What the smaller constituencies are called"
       },
       "singleHint": "Such as the name of the country, municipality or organisation.",
-      "namesHint": "One word for all of them, such as Municipalities. You add the constituencies themselves in the next step.",
+      "namesHint": "One word for all of them, such as Municipalities. You add the constituencies themselves in a later step.",
       "level": "Constituencies of {election}",
       "levels": {
         "larger": "The larger ones",
         "smaller": "The smaller ones"
       }
     },
+    "registration": {
+      "hint": "They answer in the Contestant App themselves. Choose nobody if you enter the answers yourselves: the Contestant App is then closed.",
+      "noBankId": "Signing in with bank ID is not offered, because it has not been taken into use in this installation.",
+      "nobody": "Nobody: the Contestant App is closed",
+      "appClosed": "The Contestant App is closed, and saving this does not open it. Open it in the settings when you want the answers.",
+      "check": "Check this",
+      "notNominated": {
+        "candidate": "Candidates use the Contestant App, but no election nominates them any more. Save this step again to leave them out.",
+        "organization": "Parties use the Contestant App, but no election nominates them any more. Save this step again to leave them out."
+      }
+    },
     "errors": {
       "locales": "Choose at least one language.",
       "elections": "Add at least one election.",
       "arrangement": "Choose how the constituencies are arranged.",
+      "registration": "Choose who answers, or nobody.",
+      "modes": "Choose at least one way to register.",
       "failed": "The step could not be saved completely. Try again: nothing is added twice."
     },
     "closed": "The project already has content, so it cannot be set up here any more. Change it on the pages of its elections, constituencies and settings.",

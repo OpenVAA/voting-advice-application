@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { appPreviewReason, previewHeaders } from './preview';
+import { ROUTE } from '#lib/routes/route.ts';
+import { appPreviewReason, previewHeaders, previewOfPage } from './preview';
 
 const OPEN = { access: { underMaintenance: false, contestantApp: true } } as Parameters<typeof appPreviewReason>[2];
 const MAINTENANCE = { access: { underMaintenance: true, contestantApp: true } } as typeof OPEN;
@@ -39,6 +40,34 @@ describe('appPreviewReason', () => {
     expect(appPreviewReason({ ...GRANT, voterAppOpenWithoutPreview: true }, 'contestant', NO_CONTESTANTS)).toBe(
       'closed'
     );
+  });
+
+  it('answers nothing for the Contestant App to a visitor with a preview link, which opens the Voter App alone', () => {
+    const link = { by: 'link', voterAppOpenWithoutPreview: false } as const;
+    expect(appPreviewReason(link, 'contestant', NO_CONTESTANTS)).toBeUndefined();
+    expect(appPreviewReason(link, 'contestant', MAINTENANCE)).toBeUndefined();
+  });
+});
+
+describe('previewOfPage', () => {
+  const preview = { ...GRANT, voterAppOpenWithoutPreview: false };
+
+  it('names the app of the page and why the public does not see it', () => {
+    expect(previewOfPage(preview, ROUTE.Home, OPEN)).toEqual({ app: 'voter', reason: 'closed' });
+    expect(previewOfPage(preview, ROUTE.ContestantAppHelp, NO_CONTESTANTS)).toEqual({
+      app: 'contestant',
+      reason: 'closed'
+    });
+    expect(previewOfPage(preview, null, MAINTENANCE)).toEqual({ app: 'voter', reason: 'maintenance' });
+  });
+
+  it('answers nothing where the public sees the page too, and for everybody else', () => {
+    expect(previewOfPage(preview, ROUTE.ContestantAppHelp, OPEN)).toBeUndefined();
+    expect(previewOfPage(null, ROUTE.Home, MAINTENANCE)).toBeUndefined();
+  });
+
+  it.each([ROUTE.AdminAppHome, ROUTE.AdminAppLogin, ROUTE.AuthConfirm])('answers nothing on %s', (routeId) => {
+    expect(previewOfPage(preview, routeId, MAINTENANCE)).toBeUndefined();
   });
 });
 

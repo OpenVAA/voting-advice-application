@@ -18,6 +18,7 @@ The `ProjectSelectionProps` a downstream's project selection gets: `projects`, `
 -->
 
 <script lang="ts">
+  import { projectAccessKey } from '#lib/admin/projectAccess.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
@@ -58,7 +59,8 @@ The `ProjectSelectionProps` a downstream's project selection gets: `projects`, `
         </p>
       </search>
     {/if}
-    <ul class="m-0 flex list-none flex-col p-0" aria-label={t('adminApp.common.projects.list')}>
+    <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
+    <ul class="m-0 flex list-none flex-col p-0" role="list" aria-label={t('adminApp.common.projects.list')}>
       {#each shown as project (project.id)}
         <li>
           <a
@@ -69,7 +71,7 @@ The `ProjectSelectionProps` a downstream's project selection gets: `projects`, `
             data-testid="admin-project-link">
             {project.name}
             {#if project.status !== 'active'}
-              <span class="text-secondary">({t(`adminApp.common.access.${project.status}`)})</span>
+              <span class="text-secondary">({t(projectAccessKey(project.status))})</span>
             {/if}
           </a>
         </li>

@@ -85,6 +85,7 @@ type ServerData =
       disabledFeatures: Array<string>;
       permissions: Array<string> | null;
       connectedProgramsEnabled?: boolean;
+      setupPending?: boolean;
       projectChoices?: unknown;
     };
 const ADMITTED: ServerData = {
@@ -240,6 +241,12 @@ describe("the Admin App's protected load", () => {
     });
     expect(getUserData).not.toHaveBeenCalled();
     expect(createDataWriter).not.toHaveBeenCalled();
+  });
+
+  it("passes on whether the project's setup waits", async () => {
+    await expect(runLoad(makeEvent(SESSION, { ...ADMITTED, setupPending: true }))).resolves.toMatchObject({
+      setupPending: true
+    });
   });
 
   it('passes on whether the deployment lets programs act for the user', async () => {

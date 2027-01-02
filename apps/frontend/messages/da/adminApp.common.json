@@ -28,7 +28,7 @@
       "hide_credit": "Din pakke omfatter ikke at skjule linjen om OpenVAA. Den vises altid.",
       "identity_provider": "Din pakke omfatter ikke login med bank eller en anden identitetsudbyder. Ingen kan registrere sig på den måde, selv om det er valgt her.",
       "llm": "Din pakke omfatter ikke sprogmodelfunktionerne.",
-      "previews": "Din plan omfatter ikke testkandidater og testpartier eller forhåndsvisningslinks."
+      "try_apps": "Din plan omfatter ikke testkandidater og testpartier eller forhåndsvisningslinks."
     },
     "search": {
       "label": "Søg"

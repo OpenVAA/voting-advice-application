@@ -53,6 +53,8 @@ export type AdminFeaturePage = {
   feature?: PlanFeature;
   /** Whether Home and the menu leave the page out. It is reached from another page. */
   unlisted?: true;
+  /** Whether the page is open while the project's setup waits: its settings hold the access, and the project file sets everything up at once. */
+  beforeSetup?: true;
 };
 
 /** What decides which pages are listed, as the protected load answers it. */
@@ -134,7 +136,8 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
     titleKey: 'adminApp.settings.title',
     icon: 'settings',
     group: 'configuration',
-    permission: 'project.edit_app_settings'
+    permission: 'project.edit_app_settings',
+    beforeSetup: true
   },
   {
     route: 'AdminAppElections',
@@ -142,14 +145,6 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
     icon: 'election',
     group: 'configuration',
     permission: 'project.edit_structure'
-  },
-  {
-    route: 'AdminAppConstituencyGroups',
-    titleKey: 'adminApp.structure.constituencyGroups.title',
-    icon: 'constituency',
-    group: 'configuration',
-    permission: 'project.edit_structure',
-    unlisted: true
   },
   {
     route: 'AdminAppConstituencies',
@@ -191,7 +186,8 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
     titleKey: 'adminApp.project.transfer.title',
     icon: 'download',
     group: 'tools',
-    permission: 'project.edit_structure'
+    permission: 'project.edit_structure',
+    beforeSetup: true
   },
   {
     route: 'AdminAppJobs',

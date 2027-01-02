@@ -4,7 +4,7 @@
     "ingress": "Kuckt d’Wielerapp an d’Kandidatenapp esou, wéi hir Benotzer se gesinn, ier se opginn. Testkandidaten an Testparteie ginn an der Wielerapp nëmme gewisen, soulaang se net fir jiddereen op ass, a si ginn net als Kandidate gezielt.",
     "voter": {
       "title": "Wielerapp",
-      "text": "Soulaang d’App zou ass, gesitt Dir se als Administrateur. E Virschau-Knäppche seet Iech dat.",
+      "text": "Soulaang d’App zou ass, gesitt Dir se als Administrateur. De Knäppche Virschau-Modus seet Iech dat.",
       "open": "Wielerapp opmaachen",
       "noAddress": "De Projet huet nach keng Adress."
     },
@@ -87,6 +87,7 @@
     "generated": {
       "partyName": "Testpartei {letter}",
       "partyShortName": "T{letter}",
+      "lastNames": "Beispill|Prouf|Tester|Versuch|Demo|Pilot|Entworf|Modell|Muster|Übung",
       "info": "Testtext",
       "answer": "Dëst ass eng Testäntwert."
     },
@@ -107,18 +108,8 @@
       "copied": "De Link gouf kopéiert.",
       "copyFailed": "D’Kopéiere huet net geklappt. Markéiert de Link a kopéiert en.",
       "listEmpty": "Et gi keng Linken.",
-      "info": [
-        {
-          "declarations": ["input opened", "input until"],
-          "selectors": ["opened"],
-          "match": {
-            "opened=1": "1 Mol opgemaach. Funktionéiert bis {until}.",
-            "opened=*": "{opened} Mol opgemaach. Funktionéiert bis {until}."
-          }
-        }
-      ],
+      "opened": "Wéi oft opgemaach",
       "withdraw": "Zréckzéien",
-      "withdrawLabel": "De Link {name} zréckzéien",
       "outcome": {
         "withdrawn": "De Link gouf zréckgezunn. E funktionéiert net méi.",
         "limit": "E Projet huet héchstens {max} Linken. Zitt een zréck, fir en neien ze maachen.",

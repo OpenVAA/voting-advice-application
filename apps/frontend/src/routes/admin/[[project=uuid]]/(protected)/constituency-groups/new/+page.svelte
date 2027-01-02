@@ -22,5 +22,6 @@ The form a constituency group is created with. A saved one is added to the list,
   collection={CONSTITUENCY_GROUPS}
   {data}
   {form}
+  icon="constituency"
   listHref={getRoute.current('AdminAppConstituencies')}
   back={{ href: getRoute.current('AdminAppConstituencies'), label: t('adminApp.structure.constituencies.title') }} />

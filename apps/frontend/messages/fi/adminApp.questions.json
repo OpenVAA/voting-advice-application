@@ -263,7 +263,7 @@
       "scopeHint": "Ilman rajausta se koskee kaikkia.",
       "externalId": "Ulkoinen tunniste",
       "externalIdHint": "Käytetään tuonneissa ja vienneissä. Sitä ei voi muuttaa.",
-      "noFilter": "Ei rajausta",
+      "noLimit": "Ei rajausta",
       "onlyOption": "Ainoa vaihtoehto."
     },
     "errors": {
@@ -442,7 +442,7 @@
         "categoryLimits": "Teema koskee kohteita: {scope}.",
         "categoryAll": "Teema koskee kaikkea.",
         "hint": "Ilman rajausta se koskee kaikkea, mitä kategoriakin.",
-        "outside": "Osa valituista on teeman kohdistuksen ulkopuolella, joten kysymystä ei näytetä niissä: {values}.",
+        "outside": "Osa valituista on teeman rajausten ulkopuolella, joten kysymystä ei näytetä niissä: {values}.",
         "narrows": "Kysymys voi vain tiukentaa kategoriansa rajauksia, joten muita ei tarjota."
       },
       "create": "Lisää kysymys",
@@ -658,6 +658,16 @@
           "match": {
             "count=1": "1 kysymys siirretty teemaan {category}.",
             "count=*": "{count} kysymystä siirretty teemaan {category}."
+          }
+        }
+      ],
+      "noScope": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kysymys ei nyt koske ketään: sen omilla ja teeman rajauksilla ei ole mitään yhteistä.",
+            "count=*": "{count} kysymystä ei nyt koske ketään: niiden omilla ja teeman rajauksilla ei ole mitään yhteistä."
           }
         }
       ],

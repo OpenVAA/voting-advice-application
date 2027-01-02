@@ -1,6 +1,6 @@
 -- Test contestants: invented candidates and organizations for trying the apps
 --
--- A test contestant is a row of public.candidates or public.organizations whose `is_test` is true. It is public nowhere: private.entity_has_confirmed_nomination and private.nomination_entities_confirmed (301-auth-functions.sql) pass over test nominations, so only a caller with authority over the project or the entity reads one. It counts toward no limit of a plan, and a test contestant and a real one never stand under each other.
+-- A test contestant is a row of public.candidates or public.organizations whose `is_test` is true. It is public nowhere: private.entity_has_confirmed_nomination and private.nomination_entities_confirmed (301-auth-functions.sql) pass over test nominations, so only a caller with authority over the project or the entity reads one. It counts toward no limit of a plan, is in no mailing and is listed only on the Admin App's Try page, never in its contestant list, and a test contestant and a real one never stand under each other.
 --
 -- Provides:
 -- - private.entity_is_test() - whether a candidate or an organization is a test one
@@ -116,7 +116,7 @@ EXECUTE FUNCTION private.set_nomination_test_mark ();
 --
 -- All or none. Returns `{ "organizations": [<id>], "candidates": [<id>] }` in the order given.
 --
--- Refusals: 42501 without `project.edit_entities` and `project.edit_nominations` on p_project_id; `OV109` when the project's plan lacks the feature `previews`; 22023 for an argument that is no array, a candidate without a name, or an organization that is not a test one of the project; OV030 when the project would hold more than 300 test contestants. A contest outside the project and a stored shape the tables refuse raise as for any writer.
+-- Refusals: 42501 without `project.edit_entities` and `project.edit_nominations` on p_project_id; `OV109` when the project's plan lacks the feature `try_apps`; 22023 for an argument that is no array, a candidate without a name, or an organization that is not a test one of the project; OV030 when the project would hold more than 300 test contestants. A contest outside the project and a stored shape the tables refuse raise as for any writer.
 --
 -- SECURITY DEFINER: confirming is an administrator's right, and an editor may create a confirmed test contestant and no other confirmed one.
 --------------------------------------------------------------------------------
@@ -145,7 +145,7 @@ BEGIN
   PERFORM private.require_project_permission('admin_add_test_contestants', p_project_id, 'project.edit_entities');
   PERFORM private.require_project_permission('admin_add_test_contestants', p_project_id, 'project.edit_nominations');
 
-  IF NOT private.feature_allowed(p_project_id, 'previews') THEN
+  IF NOT private.feature_allowed(p_project_id, 'try_apps') THEN
     RAISE EXCEPTION 'admin_add_test_contestants: the project''s plan does not include test contestants'
       USING ERRCODE = 'OV109';
   END IF;

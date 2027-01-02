@@ -4,7 +4,7 @@
     "ingress": "Se valkompassen och kandidatappen som användarna ser dem, innan de öppnas. Testkandidater och testpartier visas i valkompassen bara när den inte är öppen för alla, och de räknas inte som kandidater.",
     "voter": {
       "title": "Valkompassen",
-      "text": "När appen är stängd ser du den som administratör. En förhandsvisningsknapp säger det.",
+      "text": "När appen är stängd ser du den som administratör. Knappen Förhandsvisningsläge säger det.",
       "open": "Öppna valkompassen",
       "noAddress": "Projektet har ingen adress ännu."
     },
@@ -87,6 +87,7 @@
     "generated": {
       "partyName": "Testparti {letter}",
       "partyShortName": "T{letter}",
+      "lastNames": "Exempel|Prov|Testare|Försök|Demo|Pilot|Utkast|Modell|Mönster|Övning",
       "info": "Testtext",
       "answer": "Det här är ett testsvar."
     },
@@ -107,18 +108,8 @@
       "copied": "Länken kopierades.",
       "copyFailed": "Det gick inte att kopiera. Markera länken och kopiera den.",
       "listEmpty": "Det finns inga länkar.",
-      "info": [
-        {
-          "declarations": ["input opened", "input until"],
-          "selectors": ["opened"],
-          "match": {
-            "opened=1": "Öppnad 1 gång. Fungerar till {until}.",
-            "opened=*": "Öppnad {opened} gånger. Fungerar till {until}."
-          }
-        }
-      ],
+      "opened": "Antal öppningar",
       "withdraw": "Dra tillbaka",
-      "withdrawLabel": "Dra tillbaka länken {name}",
       "outcome": {
         "withdrawn": "Länken drogs tillbaka. Den fungerar inte längre.",
         "limit": "Ett projekt har högst {max} länkar. Dra tillbaka en för att skapa en ny.",

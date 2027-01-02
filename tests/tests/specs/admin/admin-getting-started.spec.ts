@@ -26,6 +26,7 @@ import type { ImportFile } from '../../fixtures/admin/adminQuestionImport';
  * - The list before anything is saved, a refused step, each answered step and the list after the setup are scanned with axe in both themes and checked at 320 px.
  * - While the setup waits, Home keeps the other pages closed and says why.
  * - Each step is saved on its own and only after those before it, and makes its rows at once.
+ * - Who answers the questions is asked after the setup, needs an answer with a way to register, and is stored as the settings of the Contestant App, which stays as open as it was.
  * - A step saved again replaces the earlier constituency groups, and an election keeps its row when the one before it is removed.
  * - A step whose end only the reader can judge is marked as completed by hand.
  * - The project is filled from a JSON project file, and its workbook then imports as nothing to change.
@@ -223,7 +224,7 @@ test('a step asks for what is missing, and the setup makes the election and its 
   await arrange(page);
   await checkList(page, testInfo, 'getting-started-constituencies', 'admin-setup-group-districts-en', arrange);
   await saveStep(page, 'constituencies');
-  await expect(page.getByTestId('getting-started-step-districts-toggle')).toBeFocused();
+  await expect(page.getByTestId('getting-started-step-registration-toggle')).toBeFocused();
   await expect(page.getByTestId('getting-started-import')).toBeVisible();
   expect(await svc.rowsOf('constituency_groups')).toMatchObject([{ name: inEveryLocale(GROUP) }]);
   await checkList(page, testInfo, 'getting-started-set-up', 'getting-started-count');
@@ -239,6 +240,34 @@ test('a step asks for what is missing, and the setup makes the election and its 
   await openAdminPage(page, 'AdminAppHome');
   await expect(page.getByTestId('admin-home-start')).toBeVisible({ timeout: TIMEOUTS.slowPage });
   await expect(page.getByTestId('admin-home-pending')).toHaveCount(0);
+});
+
+test('who answers the questions is saved as the settings of the Contestant App', async ({ page }, testInfo) => {
+  await signInToAdminApp(page, persona);
+  await openList(page);
+  await expect(stepOf(page, 'registration')).toHaveAttribute('aria-current', 'step');
+  const refuse = async (reached: Page) => {
+    await reached.getByTestId('admin-setup-registration-candidate').check();
+    await reached.getByTestId('admin-setup-registration-save').click();
+    await expect(reached.getByTestId('admin-setup-registration-candidate-error')).toBeVisible();
+  };
+  await refuse(page);
+  await checkList(page, testInfo, 'getting-started-registration-refused', 'admin-setup-registration-form', refuse);
+  expect(await svc.requireAppSettings(), 'a refused step writes nothing').not.toHaveProperty('contestantApp');
+
+  await page.getByTestId('admin-setup-registration-candidate-email').check();
+  await saveStep(page, 'registration');
+  await expect(page.getByTestId('getting-started-step-constituencyList-toggle')).toBeFocused();
+  const settings = await svc.requireAppSettings();
+  expect(settings).toMatchObject({
+    contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['email'] } } }
+  });
+  expect(settings, 'the opening of the Contestant App is left as it was').not.toHaveProperty('access.contestantApp');
+
+  await unfold(page, 'answers');
+  await page.getByTestId('getting-started-show-registration').click();
+  await expect(page.getByTestId('getting-started-step-registration-toggle')).toBeFocused();
+  await expect(page.getByTestId('admin-setup-registration-candidate-email')).toBeChecked();
 });
 
 test('a step saved again replaces what it made, and keeps the election that stays', async ({ page }) => {

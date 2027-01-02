@@ -1,6 +1,6 @@
 -- 67-admin-contestant-reads.test.sql: the service-role reads, link requests and address checks of the admin contestant pages
 --
--- `admin_contestant_page` searches names, real addresses, masked identifiers, external ids and election symbols, never party or constituency names, placeholder addresses or unmasked identifiers, filters by account state, confirmation, election and constituency, and pages at most 50 rows, ordering organizations by their name in the asked locale, else the project's default locale, else any name they hold. `admin_contestant_ids` answers the ids of every match of the same search and filters. `admin_contestant_account` summarises an entity's accounts, invitations and history, an open invitation the project does not honour (its registration mode off, or the Contestant App closed) reading `suspended`, for which `admin_link_request` refuses a link. `admin_identifier_reveal`, `admin_link_request` and `admin_address_change_check` refuse a privileged account, and the link request shares the contestant's own link throttle and refuses an invitation addressed to a privileged account before it takes a slot. Only the service role executes the seven functions. Every assertion's description begins with `ADMIN-READS: `.
+-- `admin_contestant_page` searches names, real addresses, masked identifiers, external ids and election symbols, never party or constituency names, placeholder addresses or unmasked identifiers, filters by account state, confirmation, election and constituency, and pages at most 50 rows, ordering organizations by their name in the asked locale, else the project's default locale, else any name they hold. `admin_contestant_ids` answers the ids of every match of the same search and filters. Neither finds a test contestant. `admin_contestant_account` summarises an entity's accounts, invitations and history, an open invitation the project does not honour (its registration mode off, or the Contestant App closed) reading `suspended`, for which `admin_link_request` refuses a link. `admin_identifier_reveal`, `admin_link_request` and `admin_address_change_check` refuse a privileged account, and the link request shares the contestant's own link throttle and refuses an invitation addressed to a privileged account before it takes a slot. Only the service role executes the seven functions. Every assertion's description begins with `ADMIN-READS: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
@@ -16,7 +16,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (124);
+  plan (128);
 
 SELECT
   create_test_data ();
@@ -2243,6 +2243,101 @@ SELECT
     '22023',
     NULL,
     'ADMIN-READS: admin_contestant_ids refuses a malformed filter as the page does'
+  );
+
+-- =====================================================================
+-- TEST CONTESTANTS: left out of the list, its ids and its party filter
+-- =====================================================================
+SELECT
+  reset_role ();
+
+SELECT
+  set_config('openvaa.adding_test_contestants', 'true', true);
+
+INSERT INTO
+  organizations (id, project_id, name, confirmed, is_test)
+VALUES
+  (
+    '67676767-0000-0000-0000-000000000050',
+    test_id ('project_a'),
+    '{"en":"Invented Party"}',
+    true,
+    true
+  );
+
+INSERT INTO
+  candidates (
+    project_id,
+    first_name,
+    last_name,
+    confirmed,
+    is_test
+  )
+VALUES
+  (
+    test_id ('project_a'),
+    'Invented',
+    'Candidate',
+    true,
+    true
+  );
+
+SELECT
+  set_config('openvaa.adding_test_contestants', '', true);
+
+INSERT INTO
+  nominations (
+    project_id,
+    organization_id,
+    election_id,
+    constituency_id,
+    election_round,
+    confirmed
+  )
+VALUES
+  (
+    test_id ('project_a'),
+    '67676767-0000-0000-0000-000000000050',
+    test_id ('election_a'),
+    test_id ('constituency_a'),
+    1,
+    true
+  );
+
+SELECT
+  set_config('role', 'service_role', true);
+
+SELECT
+  is (
+    pg_temp.page ('candidate', 'Invented', NULL) -> 'total',
+    '0'::jsonb,
+    'ADMIN-READS: admin_contestant_page lists no test candidate'
+  );
+
+SELECT
+  is (
+    pg_temp.page ('organization', 'Invented', NULL) -> 'total',
+    '0'::jsonb,
+    'ADMIN-READS: admin_contestant_page lists no test organization'
+  );
+
+SELECT
+  ok (
+    NOT pg_temp.page ('candidate', NULL, NULL) -> 'organizations' @> '[{"id":"67676767-0000-0000-0000-000000000050"}]'::jsonb,
+    'ADMIN-READS: a nominated test organization is not among the organizations to filter by'
+  );
+
+SELECT
+  is (
+    public.admin_contestant_ids (
+      test_id ('project_a'),
+      'candidate',
+      'Invented',
+      NULL,
+      NULL
+    ),
+    '{}'::uuid[],
+    'ADMIN-READS: admin_contestant_ids finds no test candidate'
   );
 
 -- =====================================================================

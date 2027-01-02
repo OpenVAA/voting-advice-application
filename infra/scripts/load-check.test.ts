@@ -603,6 +603,7 @@ describe('voter-journey.js', () => {
       `${source('visitId')}\n${source('relayBody')}\nreturn (journey) => relayBody(visitId(), journey);`
     )() as (journey: { routeId: string; locale: string }) => string;
     const body = JSON.parse(relayBody({ routeId: '/(voters)', locale: 'en' })) as { events: Array<unknown> };
+    expect(body).toMatchObject({ routeId: '/(voters)', locale: 'en', usage: 'public' });
     expect(body.events).toHaveLength(1);
     const event = EventSchema.safeParse(body.events[0]);
     expect(event.success).toBe(true);

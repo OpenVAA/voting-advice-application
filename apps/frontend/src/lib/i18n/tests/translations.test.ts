@@ -306,6 +306,27 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'fr',
     file: 'adminApp.contestants.json',
+    key: 'adminApp.contestants.history.columns.action',
+    value: 'Action',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'da',
+    file: 'adminApp.programs.json',
+    key: 'adminApp.programs.list.program',
+    value: 'Program',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.programs.json',
+    key: 'adminApp.programs.list.program',
+    value: 'Program',
+    reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.contestants.json',
     key: 'adminApp.contestants.columns.alliance',
     value: 'Alliance',
     reason: 'the same word in French'

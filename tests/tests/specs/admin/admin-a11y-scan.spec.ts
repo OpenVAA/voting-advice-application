@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import { SETTINGS_GROUPS } from '../../../../apps/frontend/src/lib/admin/settings/settingsFields';
 import { ADMIN_COLLECTIONS } from '../../fixtures/admin/adminCollection.fixture';
 import {
+  contestantListAddress,
   contestantPageAddress,
   createAdminContestantPage,
   createAdminContestantsList,
@@ -163,9 +164,12 @@ declareLightAndDarkScans({
 
 declareLightAndDarkScans({
   name: 'admin-contestants-list',
-  routeId: 'AdminAppContestants',
+  routeId: 'AdminAppContestantList',
   contentTestId: LIST_TEST_IDS.table,
-  open: (page) => signInAndOpen(page, 'AdminAppContestants'),
+  open: async (page) => {
+    await signInToAdminApp(page, persona);
+    await createAdminContestantsList(page).open();
+  },
   reach: (page) => createAdminContestantsList(page).expectLoaded(),
   proveReach: async (page) => {
     await expect(page.getByTestId(LIST_TEST_IDS.row).first()).toBeVisible();
@@ -351,6 +355,7 @@ interface CollectionPage {
   readonly label: string;
   readonly route: Route;
   readonly params?: () => Record<string, string>;
+  readonly search?: () => Record<string, string>;
   readonly contentTestId: string;
 }
 
@@ -406,8 +411,8 @@ const COLLECTION_PAGES: Readonly<Record<string, ReadonlyArray<CollectionPage>>> 
     { label: 'admin-settings', route: 'AdminAppSettings', contentTestId: 'admin-settings-form' },
     ...SETTINGS_GROUPS.map(({ id }) => ({
       label: `admin-settings-${id}`,
-      route: 'AdminAppSettingsGroup' as const,
-      params: () => ({ group: id }),
+      route: 'AdminAppSettings' as const,
+      search: () => ({ group: id }),
       contentTestId: 'admin-settings-form'
     }))
   ],
@@ -429,8 +434,9 @@ const COLLECTION_PAGES: Readonly<Record<string, ReadonlyArray<CollectionPage>>> 
 };
 
 /** The address of a page scanned with its section. */
-function addressOf({ route, params }: CollectionPage): string {
-  return buildRoute({ route, locale: 'en', params: params?.() });
+function addressOf({ route, params, search }: CollectionPage): string {
+  const query = search ? `?${new URLSearchParams(search())}` : '';
+  return buildRoute({ route, locale: 'en', params: params?.() }) + query;
 }
 
 for (const [section, pages] of Object.entries(COLLECTION_PAGES))
@@ -476,7 +482,7 @@ const LOADED_PAGES: ReadonlyArray<LocalePage> = [
   },
   {
     label: 'admin-contestants-list',
-    path: () => buildRoute({ route: 'AdminAppContestants', locale: 'en' }),
+    path: () => contestantListAddress(),
     contentTestId: LIST_TEST_IDS.table,
     dataRegionTestIds: [LIST_TEST_IDS.row]
   },

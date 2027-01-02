@@ -51,25 +51,22 @@ export interface SettingsAdminWriter {
     project: { expected: Record<string, unknown>; changes: Record<string, unknown> } | null
   ): Promise<SaveAppSettingsOutcome>;
   /**
-   * Read the steps of getting started that are marked as done, by hand or by the setup.
-   * @returns Them, without a stored name that is no such step, or a failure.
-   */
-  getMarkedSteps(): Promise<{ type: 'success'; steps: Array<MarkedStep> } | { type: 'failure' }>;
-  /**
    * Mark a step of getting started as done, or take the mark away. The user marks a step by hand, and the setup marks its own when it saves it.
    * @param step - The step.
    * @param done - Whether it is marked.
    */
-  markStep(step: MarkedStep, done: boolean): Promise<{ type: 'saved' } | AdminRefusal>;
+  markGettingStartedStep(step: MarkedStep, done: boolean): Promise<{ type: 'saved' } | AdminRefusal>;
 }
 
-/** A project's own settings, and its status, which an account's administrator sets. */
+/** A project's own settings, its status, which an account's administrator sets, and its marks of getting started. */
 export type ProjectSettings = {
   name: string;
   open_for_voters: boolean;
   locales: Array<string> | null;
   default_locale: string;
   status: ProjectStatus;
+  /** The steps of getting started that are marked as done, by hand or by the setup, as they are stored. */
+  getting_started_done: Array<string>;
 };
 
 /** The outcome of a save of app settings. `contestant-limit`: the Contestant App would serve an entity type that it does not serve now, and the project then has more contestants than it may. Nothing was saved. */

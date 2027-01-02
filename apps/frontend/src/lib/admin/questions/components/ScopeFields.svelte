@@ -2,26 +2,26 @@
 
 # Scope fields
 
-The filters of the Admin App's category and question forms, inside the form's own scope section: where the category or the question applies. Each is a `Picker` of several; nothing chosen in a filter means all of them, which the field says as "No filter".
+The limits set in the Admin App's category and question forms, inside the form's own scope section: where the category or the question applies. Each is a `Picker` of several; a limit with nothing chosen means all of them, which the field says as "No limit".
 
 - **Elections:** posted as `election_ids`, shown only when the project has more than one election; otherwise the stored elections are posted unchanged in hidden inputs.
 - **Constituencies:** posted as `constituency_ids`, shown only when the project has any.
 - **Who answers:** the entity types the forms offer, posted as `entity_type`.
-- A filter with one option has nothing to choose: its field is disabled and shows the option, and what is stored is posted unchanged.
-- With `allowed`, a filter offers only what its list names, besides what is chosen already, and `note` says why the rest is left out.
-- An `unknownScope` error is shown on the first filter shown.
+- A limit with one option has nothing to choose: its field is disabled and shows the option, and what is stored is posted unchanged.
+- With `allowed`, a limit offers only what its list names, besides what is chosen already, and `note` says why the rest is left out.
+- An `unknownScope` error is shown on the first limit shown.
 
 ### Properties
 
-- `id`: the base of the ids: `{id}-elections`, `{id}-constituencies` and `{id}-entity-types`, each the id of the filter's text box.
+- `id`: the base of the ids: `{id}-elections`, `{id}-constituencies` and `{id}-entity-types`, each the id of the limit's text box.
 - `elections`, `constituencies`: the project's elections and constituencies, each with its name.
 - `selectedElections`, `selectedConstituencies`, `selectedEntityTypes`: what is chosen. Bindable.
-- `initialElections`: the stored elections, posted while their filter is hidden.
-- `allowed`: the lists the filters stay within, each all when `null` or empty.
-- `note`: a sentence shown on a filter that leaves options out.
-- `hint`: the hint shown on each filter.
+- `initialElections`: the stored elections, posted while their limit is hidden.
+- `allowed`: the lists the limits stay within, each all when `null` or empty.
+- `note`: a sentence shown on a limit that leaves options out.
+- `hint`: the hint shown on each limit.
 - `scopeError`: the `unknownScope` message, or `undefined`.
-- `testIdPrefix`: the prefix of the filters' test ids.
+- `testIdPrefix`: the prefix of the limits' test ids.
 - `entityTypeLabel`: the label of an entity type.
 
 ### Usage
@@ -154,7 +154,7 @@ The filters of the Admin App's category and question forms, inside the form's ow
     label={filter.label}
     name={filter.name}
     options={filter.options.map(({ id, label }) => ({ value: id, label }))}
-    placeholder={t('adminApp.questions.fields.noFilter')}
+    placeholder={t('adminApp.questions.fields.noLimit')}
     hint={infoOf(filter, single)}
     error={errorGroup === filter.group ? scopeError : undefined}
     disabled={single}

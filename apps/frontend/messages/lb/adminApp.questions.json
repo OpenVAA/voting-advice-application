@@ -260,10 +260,10 @@
       "elections": "Walen",
       "constituencies": "Walbezierker",
       "entityTypes": "Beäntwert vun",
-      "scopeHint": "Ouni Filter gëllt se fir all.",
+      "scopeHint": "Ouni Limitt gëllt se fir all.",
       "externalId": "Extern ID",
       "externalIdHint": "Gëtt beim Import an Export benotzt. Si kann net geännert ginn.",
-      "noFilter": "Kee Filter",
+      "noLimit": "Keng Limitt",
       "onlyOption": "Déi eenzeg Optioun."
     },
     "errors": {
@@ -441,9 +441,9 @@
       "scope": {
         "categoryLimits": "D’Kategorie gëllt fir: {scope}.",
         "categoryAll": "D’Kategorie gëllt iwwerall.",
-        "hint": "Ouni Filter gëllt se iwwerall, wou d’Kategorie gëllt.",
-        "outside": "En Deel vum Ugehokten läit baussent dem Ëmfang vun der Kategorie, dofir gëtt d’Fro do net gewisen: {values}.",
-        "narrows": "Eng Fro kann d’Filtere vun hirer Kategorie nëmmen aschränken, dofir gëtt de Rescht net ugebueden."
+        "hint": "Ouni Limitt gëllt se iwwerall, wou d’Kategorie gëllt.",
+        "outside": "En Deel vum Gewielte läit baussent de Limitte vun der Kategorie, dofir gëtt d’Fro do net gewisen: {values}.",
+        "narrows": "Eng Fro kann d’Limitte vun hirer Kategorie nëmmen aschränken, dofir gëtt de Rescht net ugebueden."
       },
       "create": "Fro derbäisetzen",
       "save": "Fro späicheren",
@@ -537,7 +537,7 @@
         "atLeast": "Benotzt {min} oder méi.",
         "atMost": "Benotzt {max} oder manner.",
         "minAboveMax": "Déi kleng Grenz däerf net iwwer der grousser leien.",
-        "unknownScope": "Eent vun den ugehokten Elementer gëtt et net méi. Luet d’Säit nei.",
+        "unknownScope": "Eent vun de gewielten Elementer gëtt et net méi. Luet d’Säit nei.",
         "rangeEmpty": "De klengsten an de gréisste Wäert mussen ënnerschiddlech sinn.",
         "rankingIdsNotText": "Eng Fro mat Präferenzuerdnung kann dës Wielméiglechkeeten net behalen: läscht d’Wielméiglechkeeten {positions} a setzt se nei derbäi.",
         "scaleFlat": "Gitt de Wielméiglechkeeten op d’mannst zwee verschidde Wäerter.",
@@ -658,6 +658,16 @@
           "match": {
             "count=1": "1 Fro an {category} geréckelt.",
             "count=*": "{count} Froen an {category} geréckelt."
+          }
+        }
+      ],
+      "noScope": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Fro gëllt elo fir keen: hir eege Limitten an déi vun der Kategorie hunn näischt gemeinsam.",
+            "count=*": "{count} Froe gëllen elo fir keen: hir eege Limitten an déi vun der Kategorie hunn näischt gemeinsam."
           }
         }
       ],

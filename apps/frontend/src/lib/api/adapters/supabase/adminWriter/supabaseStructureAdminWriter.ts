@@ -1,9 +1,10 @@
 import { formatName } from '@openvaa/data';
 import { z } from 'zod';
-import { reportAnswerFailure, reportRpcFailure } from './adminRpcOutcome';
+import { emptyReplyOutcome, reportAnswerFailure, reportRpcFailure } from './adminRpcOutcome';
 import { structureRefusalOf, SupabaseCollectionAdminWriter } from './supabaseCollectionAdminWriter';
 import type { Json } from '@openvaa/supabase-types';
 import type { ImportCommit, ImportRowVersion } from '#lib/admin/collections/import/importPlan.type.ts';
+import type { MoveConstituenciesOutcome } from '#lib/api/base/adminWriter/collections.type.ts';
 import type { ImportStructureOutcome, NominationNamesOutcome } from '#lib/api/base/adminWriter/imports.type.ts';
 
 /** The created and updated rows of each collection of an import. */
@@ -22,7 +23,7 @@ const NominationNamesSchema = z.array(
 );
 
 /**
- * Supabase implementation of what the electoral structure needs beyond its rows: an import of elections, constituency groups and constituencies in one transaction, by a function of the database that runs on the admin's own session and takes this adapter's project, and the names of the nominations that stand in the way of a change.
+ * Supabase implementation of what the electoral structure needs beyond its rows: an import of elections, constituency groups and constituencies and a move of constituencies, each in one transaction, by a function of the database that runs on the admin's own session and takes this adapter's project, and the names of the nominations that stand in the way of a change.
  */
 export class SupabaseStructureAdminWriter extends SupabaseCollectionAdminWriter {
   async importStructure(
@@ -46,6 +47,24 @@ export class SupabaseStructureAdminWriter extends SupabaseCollectionAdminWriter 
       created: counts.reduce((sum, { created }) => sum + created, 0),
       updated: counts.reduce((sum, { updated }) => sum + updated, 0)
     };
+  }
+
+  async moveConstituencies(
+    rows: ReadonlyArray<{ id: string; expectedVersion: string }>,
+    parent: string
+  ): Promise<MoveConstituenciesOutcome> {
+    const { error } = await this.supabase.rpc('admin_move_constituencies', {
+      p_project_id: this.projectId,
+      p_parent_id: parent,
+      p_rows: rows.map(({ id, expectedVersion }) => ({ id, updated_at: expectedVersion }))
+    });
+    return emptyReplyOutcome('admin_move_constituencies', error, [
+      'rowChanged',
+      'parentCycle',
+      'forbidden',
+      'checkViolation',
+      'invalid'
+    ]);
   }
 
   async listNominationNames(ids: ReadonlyArray<string>): Promise<NominationNamesOutcome> {

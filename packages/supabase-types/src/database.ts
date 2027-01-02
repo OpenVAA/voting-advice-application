@@ -1715,6 +1715,10 @@ export type Database = {
         Args: { p_election_id?: string; p_kind: string; p_project_id: string; p_values: string[] };
         Returns: Json;
       };
+      admin_move_constituencies: {
+        Args: { p_parent_id: string; p_project_id: string; p_rows: Json };
+        Returns: undefined;
+      };
       admin_nomination_actions: { Args: { p_actions: Json; p_project_id: string }; Returns: Json };
       admin_official_list_data: { Args: { p_election_id?: string; p_project_id: string }; Returns: Json };
       admin_pending_tasks: {

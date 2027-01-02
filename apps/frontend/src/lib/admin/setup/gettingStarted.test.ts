@@ -6,7 +6,8 @@ const NONE: StepFacts = {
   languages: false,
   elections: false,
   constituencies: false,
-  districts: false,
+  registration: false,
+  constituencyList: false,
   questions: false,
   contestants: false,
   answers: false,
@@ -21,7 +22,8 @@ describe('gettingStartedSteps', () => {
       'languages',
       'elections',
       'constituencies',
-      'districts',
+      'registration',
+      'constituencyList',
       'questions',
       'contestants',
       'answers',
@@ -40,7 +42,7 @@ describe('gettingStartedSteps', () => {
 
   it('has no step for adding constituencies when the whole area is one', () => {
     const steps = gettingStartedSteps({ ...NONE, singleArea: true }, []);
-    expect(steps.map(({ step }) => step)).not.toContain('districts');
+    expect(steps.map(({ step }) => step)).not.toContain('constituencyList');
   });
 });
 
@@ -58,5 +60,6 @@ describe('isSetupStep', () => {
   it('tells the steps answered on the list from the others', () => {
     expect(isSetupStep('elections')).toBe(true);
     expect(isSetupStep('questions')).toBe(false);
+    expect(isSetupStep('registration')).toBe(false);
   });
 });

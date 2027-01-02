@@ -1,5 +1,5 @@
 import type { GettingStartedData } from '#lib/server/admin/projectSetup.ts';
-import type { SetupOptions } from '../projectSetup';
+import type { GettingStartedOptions } from '../gettingStarted';
 
 export type GettingStartedProps = {
   /**
@@ -7,7 +7,7 @@ export type GettingStartedProps = {
    */
   data: GettingStartedData;
   /**
-   * What the setup's answers are read against.
+   * What the answers given on the list are read against.
    */
-  options: SetupOptions;
+  options: GettingStartedOptions;
 };

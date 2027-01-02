@@ -4,12 +4,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import { isHandMarked } from '#lib/admin/setup/gettingStarted.ts';
 import { emptyElection } from '#lib/admin/setup/projectSetup.ts';
-import { loadGettingStarted, markStep, saveSetupStep, setupOffer, setupPending } from './projectSetup';
+import {
+  loadGettingStarted,
+  markGettingStartedStep,
+  saveRegistrationStep,
+  saveSetupStep,
+  setupOffer,
+  setupPending
+} from './projectSetup';
 import type { GrantPermission } from '@openvaa/app-shared';
+import type { GettingStartedOptions } from '#lib/admin/setup/gettingStarted.ts';
 import type { SetupAnswers } from '#lib/admin/setup/projectSetup.ts';
 
 const ACCESS = { admitted: true, permissions: null };
-const OPTIONS = { pool: ['en', 'fi', 'sv'] };
+const OPTIONS: GettingStartedOptions = { pool: ['en', 'fi', 'sv'], modes: ['identity_provider', 'email'] };
 
 const ANSWERS: SetupAnswers = {
   locales: ['en', 'fi'],
@@ -47,11 +55,16 @@ function writerOf(
     hasRows: vi.fn(async (table: string) => ({ type: 'success', any: filled.includes(table) })),
     getProjectSettings: vi.fn(async () => ({
       type: 'success',
-      project: { name: 'Vote', default_locale: 'en', locales: null, open_for_voters: false }
+      project: {
+        name: 'Vote',
+        default_locale: 'en',
+        locales: null,
+        open_for_voters: false,
+        getting_started_done: marks
+      }
     })),
     getStoredSettings: vi.fn(async () => ({ type: 'success', settings: {} })),
-    getMarkedSteps: vi.fn(async () => ({ type: 'success', steps: marks })),
-    markStep: recorded('mark', { type: 'saved' }),
+    markGettingStartedStep: recorded('mark', { type: 'saved' }),
     saveProjectSettings: recorded('languages', { type: 'saved' }),
     saveAppSettings: recorded('settings', { type: 'saved' }),
     getRowDeletion: vi.fn(async () => ({ type: 'success', deletion: {} })),
@@ -113,7 +126,8 @@ describe('loadGettingStarted', () => {
       'languages',
       'elections',
       'constituencies',
-      'districts',
+      'registration',
+      'constituencyList',
       'questions',
       'contestants',
       'answers',
@@ -136,7 +150,7 @@ describe('loadGettingStarted', () => {
         elections: [{ id: 'e1', external_id: null, constituency_group_ids: ['g1'] }],
         constituency_groups: [{ id: 'g1', external_id: null, constituency_ids: ['c1'] }]
       },
-      { marks: ['look', 'try'] }
+      { marks: ['registration', 'look', 'try'] }
     );
     writer.listQuestionsAndCategories.mockResolvedValue({
       type: 'success',
@@ -158,7 +172,7 @@ describe('loadGettingStarted', () => {
 
   it('answers 500 for a failed read', async () => {
     const writer = writerOf();
-    writer.getMarkedSteps.mockResolvedValue({ type: 'failure' } as never);
+    writer.getProjectSettings.mockResolvedValue({ type: 'failure' } as never);
     await expect(loadGettingStarted(writer as never, ACCESS, OPTIONS)).rejects.toMatchObject({ status: 500 });
   });
 });
@@ -171,13 +185,13 @@ describe('saveSetupStep', () => {
     expect(reply).toEqual({ type: 'saved', routing: { defaultLocale: 'fi', locales: ['fi', 'en'] } });
     expect(writer.calls).toEqual(['languages', 'mark']);
     expect(writer.saveProjectSettings.mock.calls[0][1]).toEqual({ locales: ['en', 'fi'], default_locale: 'fi' });
-    expect(writer.markStep).toHaveBeenCalledWith('languages', true);
+    expect(writer.markGettingStartedStep).toHaveBeenCalledWith('languages', true);
     expect(onLocalesSaved).toHaveBeenCalledOnce();
   });
 
   it('only marks the languages that are stored as they are answered', async () => {
     const writer = writerOf();
-    const answers = { ...ANSWERS, locales: OPTIONS.pool, defaultLocale: 'en' };
+    const answers = { ...ANSWERS, locales: [...OPTIONS.pool], defaultLocale: 'en' };
     expect(await saveSetupStep(writer as never, 'languages', answers, OPTIONS)).toMatchObject({ type: 'saved' });
     expect(writer.calls).toEqual(['mark']);
   });
@@ -281,12 +295,118 @@ describe('saveSetupStep', () => {
   });
 });
 
-describe('markStep', () => {
+/** A project's elections, one of each nomination shape given. */
+function electionsOf(...shapes: Array<string>): Rows {
+  return { elections: shapes.map((shape, i) => ({ id: `e${i}`, external_id: null, nomination_shape: shape })) };
+}
+
+describe('the step of who answers the questions', () => {
+  async function stepOf(rows: Rows, settings: unknown, marks: Array<string> = []) {
+    const writer = writerOf(rows, { marks });
+    writer.getStoredSettings.mockResolvedValue({ type: 'success', settings: settings as Record<string, never> });
+    return (await loadGettingStarted(writer as never, ACCESS, OPTIONS))?.registration;
+  }
+  const CANDIDATES = { contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['email', 'code'] } } } };
+
+  it('offers who the elections nominate, with the ways of registering the deployment has', async () => {
+    expect(await stepOf(electionsOf('candidate_only'), CANDIDATES)).toEqual({
+      answer: { candidate: { registrationModes: ['email'] } },
+      saved: false,
+      types: ['candidate'],
+      notNominated: [],
+      open: true
+    });
+    expect(await stepOf({}, CANDIDATES)).toMatchObject({ types: [], notNominated: [] });
+  });
+
+  it('tells nobody from nothing chosen by whether the step is saved', async () => {
+    expect(await stepOf(electionsOf('candidate_only'), {})).toMatchObject({ answer: {}, saved: false });
+    expect(
+      await stepOf(electionsOf('candidate_only'), { access: { contestantApp: false } }, ['registration'])
+    ).toMatchObject({ answer: null, saved: true, open: false });
+  });
+
+  it('names whom no election nominates any more, once saved', async () => {
+    const rows = electionsOf('organization_only');
+    expect(await stepOf(rows, CANDIDATES, ['registration'])).toMatchObject({ answer: {}, notNominated: ['candidate'] });
+    expect(await stepOf(rows, CANDIDATES)).toMatchObject({ notNominated: [] });
+  });
+
+  it('is given only to a user who may edit the app settings', async () => {
+    const access = { admitted: true, permissions: ['project.edit_structure'] as Array<GrantPermission> };
+    expect((await loadGettingStarted(writerOf() as never, access, OPTIONS))?.registration).toBeNull();
+  });
+
+  it('does not keep the other pages closed', async () => {
+    const writer = writerOf(ARRANGED);
+    const started = await loadGettingStarted(writer as never, ACCESS, OPTIONS);
+    expect(started?.steps.find(({ step }) => step === 'registration')?.done).toBe(false);
+    expect(await setupPending(writer as never, ACCESS, OPTIONS)).toBe(false);
+  });
+});
+
+describe('saveRegistrationStep', () => {
+  it('serves only whom an election nominates, leaves the opening of the app alone and marks the step', async () => {
+    const writer = writerOf(electionsOf('organization_only'));
+    writer.getStoredSettings.mockResolvedValue({
+      type: 'success',
+      settings: { access: { contestantApp: false } } as unknown as Record<string, never>
+    });
+    const answer = {
+      candidate: { registrationModes: ['email' as const] },
+      organization: { registrationModes: ['email' as const, 'code' as const] }
+    };
+    expect(await saveRegistrationStep(writer as never, answer, OPTIONS)).toEqual({ type: 'saved' });
+    expect(writer.saveAppSettings.mock.calls[0][1]).toEqual([
+      { path: ['contestantApp', 'servedEntityTypes'], value: { organization: { registrationModes: ['email'] } } }
+    ]);
+    expect(writer.calls).toEqual(['settings', 'mark']);
+    expect(writer.markGettingStartedStep).toHaveBeenCalledWith('registration', true);
+  });
+
+  it('closes the Contestant App for nobody, also in a project with content of its own', async () => {
+    const writer = writerOf(electionsOf('organization_only'), { filled: ['organizations'] });
+    expect(await saveRegistrationStep(writer as never, null, OPTIONS)).toEqual({ type: 'saved' });
+    expect(writer.saveAppSettings.mock.calls[0][1]).toEqual([
+      { path: ['access', 'contestantApp'], value: false },
+      { path: ['contestantApp', 'servedEntityTypes'], value: { organization: { registrationModes: [] } } }
+    ]);
+  });
+
+  it('writes nothing for an answer that is not complete', async () => {
+    const writer = writerOf(electionsOf('candidate_only'));
+    for (const [answer, errors] of [
+      [{}, ['answer']],
+      [{ organization: { registrationModes: ['email' as const] } }, ['answer']],
+      [{ candidate: { registrationModes: ['code' as const] } }, ['candidate']]
+    ] as const)
+      expect(await saveRegistrationStep(writer as never, answer as never, OPTIONS)).toMatchObject({
+        status: 422,
+        data: { type: 'invalid', errors }
+      });
+    expect(await saveRegistrationStep(writerOf() as never, null, OPTIONS)).toMatchObject({ status: 422 });
+    expect(writer.calls).toEqual([]);
+  });
+
+  it.each([
+    [{ type: 'contestant-limit' }, 422, 'contestant-limit'],
+    [{ type: 'forbidden' }, 403, 'error'],
+    [{ type: 'changed' }, 500, 'error']
+  ])('does not mark the step when the settings answer %j', async (outcome, status, type) => {
+    const writer = writerOf(electionsOf('candidate_only'));
+    writer.saveAppSettings.mockResolvedValueOnce(outcome);
+    const answer = { candidate: { registrationModes: ['email' as const] } };
+    expect(await saveRegistrationStep(writer as never, answer, OPTIONS)).toMatchObject({ status, data: { type } });
+    expect(writer.markGettingStartedStep).not.toHaveBeenCalled();
+  });
+});
+
+describe('markGettingStartedStep', () => {
   it('marks a step and answers a refusal', async () => {
     const writer = writerOf();
-    expect(await markStep(writer as never, 'look', true)).toEqual({ type: 'saved' });
-    expect(writer.markStep).toHaveBeenCalledWith('look', true);
-    writer.markStep.mockResolvedValueOnce({ type: 'forbidden' } as never);
-    expect(await markStep(writer as never, 'look', false)).toMatchObject({ status: 403 });
+    expect(await markGettingStartedStep(writer as never, 'look', true)).toEqual({ type: 'saved' });
+    expect(writer.markGettingStartedStep).toHaveBeenCalledWith('look', true);
+    writer.markGettingStartedStep.mockResolvedValueOnce({ type: 'forbidden' } as never);
+    expect(await markGettingStartedStep(writer as never, 'look', false)).toMatchObject({ status: 403 });
   });
 });

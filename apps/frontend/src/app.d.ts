@@ -76,6 +76,8 @@ declare global {
       projectStatus?: UserProject['status'] | null;
       /** Whether the deployment lets programs act for administrators, from the protected load; the Admin App links to the page of their programs only then. */
       connectedProgramsEnabled?: boolean;
+      /** Whether the project's setup waits for the admin, from the protected load; the Admin App then opens only the pages that come before it. */
+      setupPending?: boolean;
       /** The projects the Admin App's project chooser, or a downstream's project selection, offers, from the protected load for a request that names a project, or `null` when they could not be read. */
       projectChoices?: ReadonlyArray<ProjectChoice> | null;
     }

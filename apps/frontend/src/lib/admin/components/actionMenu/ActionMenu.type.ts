@@ -17,6 +17,10 @@ export type ActionItem = {
    */
   href?: string;
   /**
+   * Whether the link loads its page as a new document, as one that may be on another host does. @default false
+   */
+  reload?: boolean;
+  /**
    * Called when the action is chosen.
    */
   onSelect?: () => void;

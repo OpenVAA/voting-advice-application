@@ -18,6 +18,9 @@ A component for expanders that contain a title and some content. Use the `varian
 - `titleClass`: Variable with which to configure the expanders title if no variants are in use.
 - `contentClass`: Variable with which to configure the expanders content if no variants are in use.
 - `defaultExpanded`: Variable used to define if the expander is expanded or not by default.
+- `expanded`: Whether the expander is expanded. Bindable, for a caller that holds the state. Default: `defaultExpanded`
+- `headingLevel`: The level of the heading, from 2 to 6, that the toggle button is wrapped in. Without it, the button is in no heading.
+- `buttonProps`: Attributes of the toggle button, such as its `id`.
 - `variant`: Variable used to define a variant for the expander.
 - Any valid attributes of a `<div>` element, applied to the wrapper.
 
@@ -33,6 +36,7 @@ You should not try to use a variant and customize at the same time.
 - The expander follows the WAI-ARIA disclosure pattern: the toggle is a native button of type `button`, named by the title, so it never submits a surrounding form.
 - `aria-expanded` on the button reflects the state. While expanded, `aria-controls` names the content element; while collapsed the content is not rendered and the button names no controlled element.
 - Enter and Space operate the button natively.
+- With `headingLevel`, the button is the only content of a heading, so the expander is listed among the page's headings.
 
 ### Usage
 

@@ -8,7 +8,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - **Question text:** the question, short name and description, one input per project locale, the default locale first; the question is required in the default locale. Under each field, a line names the languages it is missing in, as the admin types: always for the question, and for the short name and description once one locale has text. The Before-publishing line lists everything the question lacks before it may be published, by the same rule as the questions list.
 - **Type and answers:** the answer type with a hint that follows it; on an answered question a note says what a type change does. A choice type shows its choices, the several-choice and ranking types their limits too, and every other type its own settings. Choices typed in the form survive a switch to another type and back; a switch into a choice type with no choices seeds two empty ones. Allow an explanation and Answer required apply to every type.
 - **Shared choices:** a scale whose choices other questions have too asks whether an edit goes to all of them. Such a save changes them together, and the confirmation counts the answers to all.
-- **Category and scope:** the category, each named with its type and marked when a draft; a line says where the chosen category applies; the elections, shown only when the project has more than one, the constituencies, shown only when it has any, and who answers it. A warning names what is checked outside the category's scope.
+- **Category and scope:** the category, each named with its type and marked when a draft; a line says where the chosen category applies; the elections, shown only when the project has more than one, the constituencies, shown only when it has any, and who answers it. A warning names what is chosen outside the category's limits.
 - **Parts:** the form is four tabs, Question text, Type and answers, Category and scope, and Settings (whether an open answer is allowed and whether an answer is required); one is shown at a time, all are sent, and a tab whose part has something to fix is marked.
 - It is an `EditorForm`, which gives it the save row, the error summary, the conflict and the question asked before unsaved changes are left.
 - The form is checked in the browser before it is sent, and again on the server. Field errors are shown on the fields and in an error summary above Save question, which takes focus and links to each field.
@@ -330,12 +330,12 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       : t('adminApp.questions.editor.scope.categoryAll');
   });
 
-  /** What is checked outside the chosen category's non-empty scope lists. */
+  /** What is chosen outside the category's non-empty limits. */
   const outsideScope = $derived.by(() => {
     const category = selectedCategory;
     if (!category) return [];
-    function outside(checked: ReadonlyArray<string> | null, allowed: ReadonlyArray<string> | null): Array<string> {
-      return allowed && allowed.length > 0 ? (checked ?? []).filter((value) => !allowed.includes(value)) : [];
+    function outside(chosen: ReadonlyArray<string> | null, allowed: ReadonlyArray<string> | null): Array<string> {
+      return allowed && allowed.length > 0 ? (chosen ?? []).filter((value) => !allowed.includes(value)) : [];
     }
     return [
       ...outside(model.election_ids, category.election_ids).map(electionName),
@@ -344,7 +344,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     ].filter((value): value is string => !!value);
   });
 
-  /** A change of category takes away what the new category's filters do not allow. What is stored outside the stored category stays until then. */
+  /** A change of category takes away what the new category's limits do not allow. What is stored outside the stored category stays until then. */
   let filteredFor = untrack(() => model.category_id);
   $effect(() => {
     const category = selectedCategory;

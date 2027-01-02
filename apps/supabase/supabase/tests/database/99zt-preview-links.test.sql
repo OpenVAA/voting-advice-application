@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Preview links
 --
--- A link is made by a holder of project.edit_entities where the plan has `previews`, opens a project closed to voters to a request that carries its secret, for reading what voters would read with the test contestants, is opened and counted in its own project alone, counts as no voter session, and stops when it runs out or is withdrawn. After a hundred openings its address opens it no more, and that alone: a request that carries its secret is still admitted. A suspended project stays closed.
+-- A link is made by a holder of project.edit_entities where the plan has `try_apps`, opens a project closed to voters to a request that carries its secret, for reading what voters would read with the test contestants, is opened and counted in its own project alone, counts as no voter session, and stops when it runs out or is withdrawn. After a hundred openings its address opens it no more, and that alone: a request that carries its secret is still admitted. A suspended project stays closed.
 --
 -- Project A is closed here, so each "not readable" assertion has the same read with the link beside it as its control.
 --
@@ -550,7 +550,7 @@ SELECT
     ),
     'OV109',
     NULL,
-    'a plan without previews makes no link'
+    'a plan without try_apps makes no link'
   );
 
 SELECT

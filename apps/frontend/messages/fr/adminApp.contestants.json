@@ -147,19 +147,26 @@
         "resetSend": "Lien de réinitialisation du mot de passe envoyé",
         "mailSend": "E-mail groupé envoyé"
       },
-      "actor": "par {actor}",
-      "actorThroughProgram": "par {actor}, via {program}",
-      "changedFields": "Modifié : {fields}",
+      "actorThroughProgram": "{actor}, via {program}",
+      "columns": {
+        "action": "Action",
+        "fields": "Champs modifiés",
+        "when": "Date",
+        "actor": "Par"
+      },
       "fields": {
         "image": "Photo ou logo"
       },
-      "unknownActor": "par un administrateur",
-      "unknownActorThroughProgram": "par un administrateur, via {program}"
+      "unknownActor": "Un administrateur"
     },
     "intro": "Trouvez un candidat ou un parti, consultez l’état de son compte et aidez-le à se connecter.",
     "invitation": {
-      "created": "Créée le {date}",
-      "expires": "Expire le {date}",
+      "columns": {
+        "kind": "Type",
+        "state": "État",
+        "created": "Créée",
+        "expires": "Expire"
+      },
       "kinds": {
         "code": "Code d’inscription",
         "email": "Invitation par e-mail"
@@ -203,6 +210,7 @@
       "actions": {
         "confirm": "Confirmer la candidature",
         "confirmAll": "Confirmer toutes les candidatures",
+        "editSymbol": "Modifier le numéro",
         "saveSymbol": "Enregistrer le numéro",
         "unconfirm": "Retirer la confirmation de la candidature"
       },

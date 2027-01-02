@@ -1112,6 +1112,18 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
     return data.length > 0 ? { type: 'deleted' } : { type: 'not-found' };
   }
 
+  async deleteQuestions(ids: ReadonlyArray<string>): Promise<DeleteOutcome> {
+    const { data, error } = await this.scopedFrom('questions')
+      .delete()
+      .in('id', [...ids])
+      .select('id');
+    if (error) {
+      reportRpcFailure('questions.delete', error.code);
+      return rpcRefusalOf(error, ['forbidden']);
+    }
+    return data.length > 0 ? { type: 'deleted' } : { type: 'not-found' };
+  }
+
   async deleteQuestionCategory(id: string): Promise<DeleteCategoryOutcome> {
     const { data, error } = await this.scopedFrom('question_categories').delete().eq('id', id).select('id');
     if (error) {

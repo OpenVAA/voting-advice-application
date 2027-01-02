@@ -3,7 +3,9 @@
  *
  * Runs on the terminal Playwright node: `data-setup-perm-closed-project` seeds `perm-closed-project`, whose `openForVoters: false` closes the E2E project the dev server serves. The node depends on every leaf of the suite, so no other spec observes the closed project.
  *
- * What it pins: an anonymous visitor sees the existing `MaintenancePage` with `dynamic.voterAppNotAccessible` on the voter app, including on deep links, never the global `ErrorMessage`; the contestant app's login screen still renders its entries, its sign-in screen and the admin login their forms, and a candidate can log in and reach the candidate home, because candidates must be able to answer before a project opens. A grant holder (the admin stored session) sees the real voter app and the admin shell, because preview is decided by what RLS returns to the caller, not by a client-side role check.
+ * What it pins: an anonymous visitor sees the existing `MaintenancePage` with `dynamic.voterAppNotAccessible` on the voter app, including on deep links, never the global `ErrorMessage`; the contestant app's login screen still renders its entries, its sign-in screen and the admin login their forms, and a candidate can log in and reach the candidate home, because candidates must be able to answer before a project opens. A grant holder (the admin stored session) sees the real voter app and the admin shell, because preview is decided by what RLS returns to the caller, not by a client-side role check. Over the voter app that grant holder is shown the Preview button, whose card leads back to the Admin App; the open card is scanned in both themes as `voter-home-preview`, which also pins the button's name, its description and its arrow keys.
+ *
+ * Preview links: the administrator adds a test party with a candidate and makes a preview link on the Admin App's page for trying the apps; a visitor with no session who opens the link reaches the voter app and finds the test candidate in the results; and once the link is withdrawn, the same visitor sees the closed notice again. The describe's `afterAll` withdraws every link and removes every test candidate and party.
  *
  * The project's branding on the entry screens: the closed project carries the `perm-branding` customization, and with no script, in light and in dark, an anonymous visitor's contestant login and admin login paint the brand's theme and font with its logo and favicon, and show the Contestant App poster and the Admin App poster with their alt texts, so the branding, posters included, reaches anon through `get_public_app_settings` before the project opens. Expected colours come from `deriveTheme(PERM_BRANDING_THEME)` and addresses from the customization the writer stored; the teardown empties the column and removes the branding objects.
  *
@@ -25,9 +27,14 @@ import {
   PERM_BRANDING_THEME
 } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
+import { createAdminTryApps } from '../../fixtures/admin/adminTryApps.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { createContestantRegisterPage } from '../../fixtures/contestant/contestantRegisterPage.fixture';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
+import { createPreviewButton, PREVIEW_TEST_IDS } from '../../fixtures/shared/previewButton.fixture';
+import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
+import { answerAndAdvanceToResults } from '../../fixtures/voter/voter-journey.fixture';
+import { createVoterHomePage } from '../../fixtures/voter/voterHomePage.fixture';
 import { SIGN_IN_REDIRECT_TIMEOUT, TIMEOUTS } from '../../helpers';
 import { ADMIN_STORAGE_STATE } from '../../utils/adminCredentials';
 import {
@@ -47,8 +54,10 @@ import { PHONE_VIEWPORTS, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { TEST_PASSWORD } from '../../utils/testCredentials';
 import { testIds } from '../../utils/testIds';
+import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
+import { startToFirstQuestion } from '../../utils/voterNavigation';
 import type { DynamicSettings } from '@openvaa/app-shared';
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import type { ContestantRegisterPageFixture } from '../../fixtures/contestant/contestantRegisterPage.fixture';
 import type { BrandingUrls, ImageUrls } from '../../utils/branding';
 
@@ -68,6 +77,7 @@ const APP_NAME = messagesOf('dynamic').contestantAppName as {
 };
 
 const LOGIN_ROUTE = buildRoute({ route: 'ContestantAppLogin', locale: 'en' });
+const ADMIN_HOME_ROUTE = buildRoute({ route: 'AdminAppHome', locale: 'en' });
 const ADMIN_LOGIN_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en' });
 const REGISTER_ROUTE = buildRoute({ route: 'ContestantAppRegister', locale: 'en' });
 /** The two screens a checked registration code leads to: the one that asks for an address, and the one that signs in the holder of a used code. */
@@ -226,8 +236,85 @@ test.describe('a project that is not open for voters', () => {
       await expect(page.getByTestId(testIds.voter.home.startButton)).toBeVisible();
       await expect(page.getByTestId(testIds.shared.maintenancePage)).toBeHidden();
 
-      await page.goto(buildRoute({ route: 'AdminAppHome', locale: 'en' }));
+      const preview = createPreviewButton(page);
+      await expect(preview.button()).toBeVisible();
+      await preview.open();
+      await expect(preview.leave()).toBeVisible();
+      await expect(preview.leave()).toHaveAttribute('href', urlOf(ADMIN_HOME_ROUTE));
+
+      await page.goto(ADMIN_HOME_ROUTE);
       await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible();
+    });
+
+    // The voter app's home as an administrator previews it, with the Preview button's card open.
+    declareLightAndDarkScans({
+      name: 'voter-home-preview',
+      routeId: 'Home',
+      contentTestId: PREVIEW_TEST_IDS.leave,
+      reach: async (page) => {
+        await createVoterHomePage(page).goToPage();
+        await createPreviewButton(page).open();
+      },
+      proveReach: async (page) => {
+        const preview = createPreviewButton(page);
+        await preview.expectNamedAndDescribed();
+        await preview.expectMovedByArrowKeys();
+      }
+    });
+
+    test.describe('a preview link', () => {
+      const LINK_NAME = 'E2E preview visitor';
+      /** A visitor with no session, who keeps the link's cookie from one test to the next. */
+      let visitorContext: BrowserContext;
+      let visitor: Page;
+      let linkAddress: string;
+      let testCandidate: string;
+
+      test.beforeAll(async ({ browser }) => {
+        visitorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+        visitor = await visitorContext.newPage();
+      });
+
+      test.afterAll(async ({ browser }) => {
+        await visitorContext.close();
+        const adminContext = await browser.newContext({ storageState: ADMIN_STORAGE_STATE });
+        const tryApps = createAdminTryApps(await adminContext.newPage());
+        await tryApps.open();
+        await tryApps.removeEverything();
+        await adminContext.close();
+      });
+
+      test('the administrator adds a test party with a candidate and makes a preview link', async ({ page }) => {
+        const tryApps = createAdminTryApps(page);
+        await tryApps.open();
+        [testCandidate] = await tryApps.addTestContestants({ parties: 1, listSize: 1 });
+        linkAddress = await tryApps.makeLink(LINK_NAME);
+        expect(testCandidate).not.toBe('');
+      });
+
+      test('a visitor with no session who opens the link reaches the voter app and finds the test candidate in the results', async () => {
+        await visitor.goto(linkAddress);
+        await createVoterHomePage(visitor).expectPageVisible();
+        await expect(visitor.getByTestId(testIds.shared.maintenancePage)).toBeHidden();
+        await expect(createPreviewButton(visitor).button()).toBeVisible();
+
+        await startToFirstQuestion(visitor);
+        await answerAndAdvanceToResults(visitor, 'max');
+        const results = createResultsPage(visitor);
+        await results.selectEntityTab('cands');
+        await expect(await results.getEntityCard(testCandidate)).toBeVisible();
+      });
+
+      test('the same visitor sees the closed notice again once the link is withdrawn', async ({ page }) => {
+        const tryApps = createAdminTryApps(page);
+        await tryApps.open();
+        await tryApps.withdrawLink(LINK_NAME);
+
+        await visitor.goto('/en');
+        await expect(visitor.getByTestId(testIds.shared.maintenancePage)).toBeVisible();
+        await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(MAINTENANCE_TITLE);
+        await expect(createPreviewButton(visitor).button()).toHaveCount(0);
+      });
     });
   });
 

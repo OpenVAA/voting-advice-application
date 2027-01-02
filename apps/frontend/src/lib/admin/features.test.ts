@@ -18,7 +18,7 @@ describe('pagePermission', () => {
     [ALLIANCES, 'AdminAppAlliances'],
     [FACTIONS, 'AdminAppFactions'],
     [ELECTIONS, 'AdminAppElections'],
-    [CONSTITUENCY_GROUPS, 'AdminAppConstituencyGroups'],
+    [CONSTITUENCY_GROUPS, 'AdminAppConstituencies'],
     [CONSTITUENCIES, 'AdminAppConstituencies']
   ] as const)('is the permission of the collection that the page lists: $name', ({ permission }, route) => {
     expect(permission).toBe(pagePermission(route));

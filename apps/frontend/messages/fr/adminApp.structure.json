@@ -181,9 +181,7 @@
         "done": "Circonscriptions déplacées vers {parent} : {count}.",
         "changed": "Quelqu’un d’autre a modifié une circonscription entre-temps. La liste montre maintenant l’état actuel : refaites le déplacement.",
         "cycle": "Une circonscription ne peut pas se trouver à l’intérieur d’elle-même ni d’une circonscription qu’elle contient.",
-        "nominations": "Des candidatures enregistrées contredisent le déplacement, il n’a donc pas été effectué.",
-        "failed": "Le déplacement n’a pas pu être effectué. Veuillez réessayer.",
-        "partly": "Déplacées avant cela : {moved}."
+        "failed": "Le déplacement n’a pas pu être effectué. Veuillez réessayer."
       },
       "selection": {
         "label": "Actions sur les circonscriptions sélectionnées",

@@ -175,7 +175,7 @@ describe('saving settings', () => {
   });
 });
 
-describe('the marked steps of getting started', () => {
+describe('the project settings and the marked steps of getting started', () => {
   function writerReading(data: unknown, error: { code: string; message: string } | null = null) {
     const eq = vi.fn();
     const builder = {
@@ -191,9 +191,17 @@ describe('the marked steps of getting started', () => {
     return { writer, eq };
   }
 
-  it('reads the marks of the project, without a name that is no marked step', async () => {
-    const { writer, eq } = writerReading({ getting_started_done: ['languages', 'look', 'retired'] });
-    expect(await writer.getMarkedSteps()).toEqual({ type: 'success', steps: ['languages', 'look'] });
+  it('reads the settings of the project with its marks', async () => {
+    const project = {
+      name: 'Vote',
+      open_for_voters: false,
+      locales: null,
+      default_locale: 'en',
+      status: 'active',
+      getting_started_done: ['languages', 'look']
+    };
+    const { writer, eq } = writerReading(project);
+    expect(await writer.getProjectSettings()).toEqual({ type: 'success', project });
     expect(eq).toHaveBeenCalledWith('id', TEST_PROJECT_ID);
   });
 
@@ -203,13 +211,13 @@ describe('the marked steps of getting started', () => {
   ])('answers %s as a failure', async (_, data, error) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { writer } = writerReading(data, error);
-    expect(await writer.getMarkedSteps()).toEqual({ type: 'failure' });
+    expect(await writer.getProjectSettings()).toEqual({ type: 'failure' });
   });
 
   it('marks a step of the project, and takes the mark away', async () => {
     const { writer, rpc } = writerAnswering(null);
-    expect(await writer.markStep('look', true)).toEqual({ type: 'saved' });
-    expect(await writer.markStep('look', false)).toEqual({ type: 'saved' });
+    expect(await writer.markGettingStartedStep('look', true)).toEqual({ type: 'saved' });
+    expect(await writer.markGettingStartedStep('look', false)).toEqual({ type: 'saved' });
     expect(rpc.mock.calls).toEqual([
       ['mark_getting_started_step', { p_project_id: TEST_PROJECT_ID, p_step: 'look', p_done: true }],
       ['mark_getting_started_step', { p_project_id: TEST_PROJECT_ID, p_step: 'look', p_done: false }]
@@ -224,6 +232,6 @@ describe('the marked steps of getting started', () => {
   ])('answers %s as %s', async (code, type) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { writer } = writerAnswering({ code });
-    expect(await writer.markStep('look', true)).toEqual({ type });
+    expect(await writer.markGettingStartedStep('look', true)).toEqual({ type });
   });
 });

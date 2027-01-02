@@ -73,6 +73,18 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { organizations: 3, candidates: 6 }
   },
+  adminPreviewLink_withdrawn: {
+    name: 'adminPreviewLink_withdrawn',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: {}
+  },
+  adminTestContestants_removed: {
+    name: 'adminTestContestants_removed',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: {}
+  },
   adminMailing_started: {
     name: 'adminMailing_started',
     ago: 200,
@@ -132,6 +144,12 @@ export const VALID_EVENTS = {
     ago: 200,
     visitId: SAMPLE_VISIT_ID,
     attributes: { elections: 2, arrangement: 'nested' }
+  },
+  adminProject_stepMarked: {
+    name: 'adminProject_stepMarked',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { step: 'look', done: true }
   },
   adminProgram_answered: {
     name: 'adminProgram_answered',
@@ -397,6 +415,7 @@ export const VALID_EXCEPTION_EVENT: ExceptionEvent = {
   name: '$exception',
   time: 1_792_400_000_000,
   app: 'voter',
+  usage: 'public',
   project: '00000000-0000-0000-0000-0000000000c1',
   host: 'vaa.example.org',
   attributes: {

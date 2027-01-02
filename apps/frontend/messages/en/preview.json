@@ -1,6 +1,6 @@
 {
   "preview": {
-    "button": "Preview",
+    "button": "Preview mode",
     "title": {
       "maintenance": "Under maintenance",
       "voter": "Not open to voters",
@@ -16,6 +16,6 @@
     },
     "leave": "Back to the Admin App",
     "moveSide": "Move to the other side",
-    "moveHint": "You can drag the Preview button, or move it with the arrow keys."
+    "moveHint": "You can drag the Preview mode button, or move it with the arrow keys."
   }
 }

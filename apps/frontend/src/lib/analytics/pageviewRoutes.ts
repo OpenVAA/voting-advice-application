@@ -86,7 +86,6 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   // Admin App
   [ROUTE.AdminAppHome]: NO_PARAMS,
   [ROUTE.AdminAppArgumentCondensation]: NO_PARAMS,
-  [ROUTE.AdminAppContestants]: NO_PARAMS,
   [ROUTE.AdminAppContestantList]: Object.freeze({ entityType: isServedEntityType }),
   // The entity type only: the entity id names a contestant.
   [ROUTE.AdminAppContestant]: Object.freeze({ entityType: isServedEntityType }),
@@ -108,7 +107,6 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   [ROUTE.AdminAppElections]: NO_PARAMS,
   [ROUTE.AdminAppElectionNew]: NO_PARAMS,
   [ROUTE.AdminAppElection]: NO_PARAMS,
-  [ROUTE.AdminAppConstituencyGroups]: NO_PARAMS,
   [ROUTE.AdminAppConstituencyGroupNew]: NO_PARAMS,
   [ROUTE.AdminAppConstituencyGroup]: NO_PARAMS,
   [ROUTE.AdminAppConstituencies]: NO_PARAMS,
@@ -119,7 +117,6 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   [ROUTE.AdminAppExtension]: NO_PARAMS,
   [ROUTE.AdminAppGettingStarted]: NO_PARAMS,
   [ROUTE.AdminAppSettings]: NO_PARAMS,
-  [ROUTE.AdminAppSettingsGroup]: NO_PARAMS,
   [ROUTE.AdminAppMailings]: NO_PARAMS,
   [ROUTE.AdminAppMailing]: NO_PARAMS,
   [ROUTE.AdminAppOfficialList]: NO_PARAMS,

@@ -512,4 +512,26 @@ describe('AdminTable rows', () => {
     expect(fold.getAttribute('aria-expanded')).toBe('false');
     expect(target.querySelectorAll('[data-testid="test-row"]')).toHaveLength(1);
   });
+
+  it('leaves the rows of a folded group out of the select-all of the header', () => {
+    const onChange = vi.fn<(selected: Set<string>) => void>();
+    renderWith({
+      groups: {
+        items: [
+          { id: 'g1', name: 'One' },
+          { id: 'g2', name: 'Two' }
+        ],
+        of: ({ id }) => (id === 'r3' ? 'g2' : 'g1')
+      },
+      selection: { selected: new Set(), label: ({ name }) => name, selectAllLabel: 'All', onChange }
+    });
+    const [first, second] = target.querySelectorAll<HTMLElement>('[data-testid="test-row-group"]');
+    first.querySelector('button')!.click();
+    flushSync();
+    selectAll().click();
+    expect([...onChange.mock.calls[0][0]]).toEqual(['r3']);
+    second.querySelector('button')!.click();
+    flushSync();
+    expect(selectAll().disabled).toBe(true);
+  });
 });

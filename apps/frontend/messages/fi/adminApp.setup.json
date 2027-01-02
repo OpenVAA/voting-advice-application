@@ -24,7 +24,10 @@
       "constituencies": {
         "title": "Järjestä vaalipiirit"
       },
-      "districts": {
+      "registration": {
+        "title": "Ketkä vastaavat kysymyksiin"
+      },
+      "constituencyList": {
         "title": "Lisää vaalipiirit",
         "text": "Lisää ne yksitellen tai tuo tiedostosta. Valitse jokaiselle pienemmälle se suurempi, johon se kuuluu."
       },
@@ -38,7 +41,8 @@
       },
       "answers": {
         "title": "Kerää vastaukset",
-        "text": "Valitse asetuksista, ketkä vastaavat, ja avaa ehdokassovellus. Kutsu sitten ehdokkaat."
+        "text": "Valitse vaiheessa ”Ketkä vastaavat kysymyksiin”, ketkä käyttävät ehdokassovellusta ja miten he kirjautuvat, ja tarkista siellä, että sovellus on avoinna. Kutsu sitten ehdokkaat.",
+        "showRegistration": "Näytä tämä vaihe"
       },
       "look": {
         "title": "Tarkista tekstit ja ulkoasu",
@@ -80,17 +84,30 @@
         "smaller": "Miksi pienempiä vaalipiirejä kutsutaan"
       },
       "singleHint": "Esimerkiksi maan, kunnan tai järjestön nimi.",
-      "namesHint": "Yksi sana niille kaikille, esimerkiksi Kunnat. Itse vaalipiirit lisätään seuraavassa vaiheessa.",
+      "namesHint": "Yksi sana niille kaikille, esimerkiksi Kunnat. Itse vaalipiirit lisätään myöhemmässä vaiheessa.",
       "level": "Vaalipiirit: {election}",
       "levels": {
         "larger": "Suuremmat",
         "smaller": "Pienemmät"
       }
     },
+    "registration": {
+      "hint": "He vastaavat itse ehdokassovelluksessa. Älä valitse ketään, jos syötätte vastaukset itse: ehdokassovellus on silloin suljettu.",
+      "noBankId": "Pankkitunnuksilla kirjautumista ei tarjota, koska sitä ei ole otettu käyttöön tässä asennuksessa.",
+      "nobody": "Ei kukaan: ehdokassovellus on suljettu",
+      "appClosed": "Ehdokassovellus on suljettu, eikä tämän tallentaminen avaa sitä. Avaa se asetuksissa, kun haluat vastaukset.",
+      "check": "Tarkista tämä",
+      "notNominated": {
+        "candidate": "Ehdokkaat käyttävät ehdokassovellusta, mutta yhdessäkään vaalissa ei enää aseteta heitä ehdolle. Tallenna tämä vaihe uudelleen, niin heidät jätetään pois.",
+        "organization": "Puolueet käyttävät ehdokassovellusta, mutta yhdessäkään vaalissa ei enää aseteta niitä ehdolle. Tallenna tämä vaihe uudelleen, niin ne jätetään pois."
+      }
+    },
     "errors": {
       "locales": "Valitse vähintään yksi kieli.",
       "elections": "Lisää vähintään yksi vaali.",
       "arrangement": "Valitse, miten vaalipiirit on järjestetty.",
+      "registration": "Valitse, ketkä vastaavat, tai ei ketään.",
+      "modes": "Valitse vähintään yksi rekisteröitymistapa.",
       "failed": "Vaihetta ei saatu tallennettua kokonaan. Yritä uudelleen: mitään ei lisätä kahdesti."
     },
     "closed": "Projektissa on jo sisältöä, joten sitä ei voi enää perustaa täällä. Muuta sitä vaalien, vaalipiirien ja asetusten sivuilla.",

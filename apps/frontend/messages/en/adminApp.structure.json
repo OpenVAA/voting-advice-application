@@ -181,9 +181,7 @@
         "done": "Constituencies moved to {parent}: {count}.",
         "changed": "Someone else changed a constituency meanwhile. The list now shows the current state: make the move again.",
         "cycle": "A constituency cannot lie inside itself or inside one that lies inside it.",
-        "nominations": "Stored nominations contradict the move, so it was not made.",
-        "failed": "The move could not be made. Please try again.",
-        "partly": "Moved before that: {moved}."
+        "failed": "The move could not be made. Please try again."
       },
       "selection": {
         "label": "Actions on the selected constituencies",

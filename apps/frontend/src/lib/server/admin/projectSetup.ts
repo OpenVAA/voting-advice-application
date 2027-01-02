@@ -2,13 +2,16 @@
  * What the project's setup and the list of getting started do on the server: tell whether the project can be set up here, read the steps and the answers, write what one step's answers make, and keep the marks made by hand. Each function takes the admin writer of the request, whose project is the adapter's.
  *
  * `saveSetupStep` writes the languages for the first step. For the others it writes the results list when who is nominated changes, then the structure in one transaction, and last removes the setup's earlier rows that the answers no longer make. So nothing is removed before what replaces it is stored. Every part can be written again, so a save that failed half-way is repeated as it is.
+ *
+ * `saveRegistrationStep` writes who answers the questions. It is no step of the setup: it waits only for an election, and can be saved in a project with content of its own.
  */
 
 import { getPath, log } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
-import { APP_SETTING_FIELDS, groupOf, keyOf } from '#lib/admin/settings/settingsFields.ts';
+import { notNominable } from '#lib/admin/settings/settingsAdvice.ts';
+import { APP_SETTING_FIELDS, groupOf, keyOf, mayEditGroup } from '#lib/admin/settings/settingsFields.ts';
 import { effectiveValue, settingChanges, storedMembersOf, valuesByKey } from '#lib/admin/settings/settingsForm.ts';
-import { gettingStartedSteps, SETUP_MARKED_STEPS } from '#lib/admin/setup/gettingStarted.ts';
+import { gettingStartedSteps, SAVE_MARKED_STEPS } from '#lib/admin/setup/gettingStarted.ts';
 import {
   initialAnswers,
   isSetupOnly,
@@ -22,15 +25,17 @@ import {
   shapeOf,
   WHOLE_AREA_ID
 } from '#lib/admin/setup/projectSetup.ts';
+import { registrationErrors, registrationSettings, storedRegistration } from '#lib/admin/setup/registration.ts';
 import { t } from '#lib/i18n/index.ts';
 import { adminRpcFailure, forbidden, internalError } from './actionFailures';
 import { importProject } from './projectContent';
 import { linkedIds } from './structureRows';
-import type { GrantPermission } from '@openvaa/app-shared';
-import type { SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
-import type { HandMarkedStep, MarkedStep, StepState } from '#lib/admin/setup/gettingStarted.ts';
+import type { GrantPermission, ServedEntityType } from '@openvaa/app-shared';
+import type { RegistrationValue, SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
+import type { GettingStartedOptions, HandMarkedStep, StepState } from '#lib/admin/setup/gettingStarted.ts';
 import type { SetupAnswers, SetupOptions, SetupRow, SetupStep, StoredSetup } from '#lib/admin/setup/projectSetup.ts';
-import type { AdminWriter } from '#lib/api/adminWriter.ts';
+import type { RegistrationAnswer } from '#lib/admin/setup/registration.ts';
+import type { AdminWriter, ProjectSettings } from '#lib/api/adminWriter.ts';
 import type { PageAccess } from './collectionPages';
 
 /** Whether the setup can be answered: `new` for a project with no election and no constituency group, `again` for one that holds only the setup's, `closed` for one with content of its own. */
@@ -42,8 +47,22 @@ export type GettingStartedData = {
   steps: Array<StepState>;
   /** The setup's answers and which of its steps are saved, while it can be answered on the list: the project has no content of its own and the user may set it up. */
   setup: { answers: SetupAnswers; saved: Record<SetupStep, boolean> } | null;
+  /** Who answers the questions, for a user who may edit the settings of access. It is answered on the list also in a project with content of its own. */
+  registration: RegistrationStepData | null;
   /** Whether the project has content of its own, so that the setup's answers are changed on their own pages. */
   closed: boolean;
+};
+
+/** What the step that asks who answers the questions is given. */
+export type RegistrationStepData = {
+  answer: RegistrationAnswer;
+  saved: boolean;
+  /** The entity types some election nominates. */
+  types: Array<ServedEntityType>;
+  /** Of a saved step, the entity types that still use the Contestant App although no election nominates them any more. */
+  notNominated: Array<ServedEntityType>;
+  /** Whether the Contestant App is open. */
+  open: boolean;
 };
 
 /** The writer's methods that tell whether a project can be set up. */
@@ -51,8 +70,8 @@ type SetupStateWriter = Pick<AdminWriter, 'listCollectionRows' | 'hasRows'>;
 
 const LOG_PREFIX = '[Admin App project setup]';
 
-/** The mark that the languages were chosen in the setup. */
-const [LANGUAGES_CHOSEN] = SETUP_MARKED_STEPS;
+/** The marks that the languages were chosen in the setup, and that who answers the questions was. */
+const [LANGUAGES_CHOSEN, REGISTRATION_ANSWERED] = SAVE_MARKED_STEPS;
 
 /** The permissions on the project that a setup needs. */
 const SETUP_PERMISSIONS: ReadonlyArray<GrantPermission> = [
@@ -88,22 +107,18 @@ export async function setupOffer(writer: SetupStateWriter, access: PageAccess): 
  * @param options - See {@link SetupOptions}.
  */
 export async function setupPending(
-  writer: SetupStateWriter & Pick<AdminWriter, 'getProjectSettings' | 'getMarkedSteps'>,
+  writer: SetupStateWriter & Pick<AdminWriter, 'getProjectSettings'>,
   access: PageAccess,
   options: SetupOptions
 ): Promise<boolean> {
   if (!maySetUp(access)) return false;
-  const [read, project, marks] = await Promise.all([
-    readState(writer),
-    writer.getProjectSettings(),
-    writer.getMarkedSteps()
-  ]);
-  if (!read || project.type !== 'success' || marks.type !== 'success') {
+  const [read, project] = await Promise.all([readState(writer), writer.getProjectSettings()]);
+  if (!read || project.type !== 'success') {
     log.error(`${LOG_PREFIX} The state of the project could not be read.`);
     return false;
   }
   if (read.state === 'closed') return false;
-  const stored = storedSetup(read, project.project, marks.steps, options);
+  const stored = storedSetup(read, project.project, options);
   return Object.values(savedSteps(stored, initialAnswers(stored, options))).includes(false);
 }
 
@@ -111,20 +126,20 @@ export async function setupPending(
  * Load the list of getting started.
  * @param writer - The admin's writer.
  * @param access - See {@link PageAccess}.
- * @param options - See {@link SetupOptions}.
+ * @param options - See {@link GettingStartedOptions}.
  * @returns The list's data, or null for a user who is not admitted.
  * @throws A 500 for a failed read.
  */
 export async function loadGettingStarted(
   writer: AdminWriter,
   access: PageAccess,
-  options: SetupOptions
+  options: GettingStartedOptions
 ): Promise<GettingStartedData | null> {
   if (!access.admitted) return null;
-  const [read, project, marks, content, nominations, answers] = await Promise.all([
+  const [read, project, settings, content, nominations, answers] = await Promise.all([
     readState(writer),
     writer.getProjectSettings(),
-    writer.getMarkedSteps(),
+    writer.getStoredSettings(),
     writer.listQuestionsAndCategories(),
     writer.getNominatedTypes(),
     writer.getQuestionAnswerCounts()
@@ -132,14 +147,14 @@ export async function loadGettingStarted(
   if (
     !read ||
     project.type !== 'success' ||
-    marks.type !== 'success' ||
+    settings.type !== 'success' ||
     content.type !== 'success' ||
     nominations.type !== 'success' ||
     answers.type !== 'success'
   )
     error(500, t('error.500'));
 
-  const stored = storedSetup(read, project.project, marks.steps, options);
+  const stored = storedSetup(read, project.project, options);
   const open = read.state !== 'closed';
   const setupAnswers = open ? initialAnswers(stored, options) : null;
   const saved = setupAnswers ? savedSteps(stored, setupAnswers) : null;
@@ -149,6 +164,8 @@ export async function loadGettingStarted(
   const opinions = new Set(
     content.categories.filter((row) => row.category_type === 'opinion' && !row.draft).map(({ id }) => id)
   );
+  const marks = project.project.getting_started_done;
+  const registrationSaved = marks.includes(REGISTRATION_ANSWERED);
   const steps = gettingStartedSteps(
     {
       languages: saved?.languages ?? true,
@@ -156,18 +173,24 @@ export async function loadGettingStarted(
       constituencies:
         saved?.constituencies ??
         (read.elections.length > 0 && read.elections.every((row) => linkedIds(row.constituency_group_ids).length > 0)),
-      singleArea: setupAnswers?.arrangement === 'single' && saved!.constituencies,
-      districts: read.elections.some((row) => linkedIds(row.constituency_group_ids).some((id) => filledGroups.has(id))),
+      registration: registrationSaved,
+      singleArea: saved?.constituencies === true && setupAnswers?.arrangement === 'single',
+      constituencyList: read.elections.some((row) =>
+        linkedIds(row.constituency_group_ids).some((id) => filledGroups.has(id))
+      ),
       questions: content.questions.some((row) => !row.draft && opinions.has(row.category_id)),
       contestants: nominations.nominated.candidate || nominations.nominated.organization,
       answers: [...answers.counts.values()].some(({ candidates, organizations }) => candidates + organizations > 0),
       open: project.project.open_for_voters
     },
-    marks.steps
+    marks
   );
   return {
     steps,
     setup: setupAnswers && saved && maySetUp(access) ? { answers: setupAnswers, saved } : null,
+    registration: mayEditGroup(groupOf('access')!, access.permissions)
+      ? registrationStep(settings.settings, nominatedTypes(read.elections), registrationSaved, options)
+      : null,
     closed: !open
   };
 }
@@ -216,8 +239,8 @@ export async function saveSetupStep(
       onLocalesSaved?.();
     }
     // A project that offers every language stores no list, so that the languages were chosen is kept as a mark.
-    const marked = await writer.markStep(LANGUAGES_CHOSEN, true);
-    return marked.type === 'saved' ? saved : adminRpcFailure(marked, LOG_PREFIX, 'markStep');
+    const marked = await writer.markGettingStartedStep(LANGUAGES_CHOSEN, true);
+    return marked.type === 'saved' ? saved : adminRpcFailure(marked, LOG_PREFIX, 'markGettingStartedStep');
   }
 
   // What the results list may have been chosen in the settings since, so it is written only when who is nominated changes.
@@ -243,6 +266,58 @@ export async function saveSetupStep(
   }
 }
 
+/** What the step that asks who answers the questions is given, from the stored settings and the entity types the elections nominate. */
+function registrationStep(
+  settings: unknown,
+  types: Array<ServedEntityType>,
+  saved: boolean,
+  { modes }: Pick<GettingStartedOptions, 'modes'>
+): RegistrationStepData {
+  const stored = settingOf(settings, 'contestantApp.servedEntityTypes') as RegistrationValue | null;
+  const open = settingOf(settings, 'access.contestantApp') === true;
+  return {
+    answer: storedRegistration(stored, saved, { types, modes }),
+    saved,
+    types,
+    notNominated: saved && types.length > 0 ? notNominable(stored, open, types) : [],
+    open
+  };
+}
+
+/**
+ * Save who answers the questions, among the entity types the stored elections nominate, and mark the step as done. It is saved whether or not the project has content of its own.
+ * @param writer - The admin's writer.
+ * @param answer - The answer.
+ * @param options - See {@link GettingStartedOptions}.
+ * @returns `{ type: 'saved' }`, `fail(422, { type: 'invalid', errors })`, `fail(422, { type: 'contestant-limit' })` when more contestants would count than the project may have, 400, 403 or 500.
+ */
+export async function saveRegistrationStep(
+  writer: AdminWriter,
+  answer: RegistrationAnswer,
+  { pool, modes }: GettingStartedOptions
+) {
+  const [elections, settings] = await Promise.all([
+    writer.listCollectionRows('elections', ['nomination_shape']),
+    writer.getStoredSettings()
+  ]);
+  if (elections.type !== 'success' || settings.type !== 'success') return internalError(LOG_PREFIX, 'read');
+  const offer = { types: nominatedTypes(elections.rows), modes };
+  const errors = registrationErrors(answer, offer);
+  if (errors.length > 0) return fail(422, { type: 'invalid' as const, errors });
+
+  const stored = settingOf(settings.settings, 'contestantApp.servedEntityTypes') as RegistrationValue | null;
+  const access = changesOf('access', settings.settings, registrationSettings(answer, offer, stored), pool);
+  if (access.changes.length > 0) {
+    const outcome = await writer.saveAppSettings(access.expected, access.changes);
+    if (outcome.type === 'contestant-limit') return fail(422, { type: outcome.type });
+    if (outcome.type !== 'saved') return refused(outcome, 'saveAppSettings');
+  }
+  const marked = await writer.markGettingStartedStep(REGISTRATION_ANSWERED, true);
+  return marked.type === 'saved'
+    ? { type: 'saved' as const }
+    : adminRpcFailure(marked, LOG_PREFIX, 'markGettingStartedStep');
+}
+
 /**
  * Mark a step of getting started as completed by hand, or take the mark away.
  * @param writer - The admin's writer.
@@ -250,9 +325,13 @@ export async function saveSetupStep(
  * @param done - Whether it is marked.
  * @returns `{ type: 'saved' }`, 403 or 500.
  */
-export async function markStep(writer: Pick<AdminWriter, 'markStep'>, step: HandMarkedStep, done: boolean) {
-  const outcome = await writer.markStep(step, done);
-  return outcome.type === 'saved' ? outcome : adminRpcFailure(outcome, LOG_PREFIX, 'markStep');
+export async function markGettingStartedStep(
+  writer: Pick<AdminWriter, 'markGettingStartedStep'>,
+  step: HandMarkedStep,
+  done: boolean
+) {
+  const outcome = await writer.markGettingStartedStep(step, done);
+  return outcome.type === 'saved' ? outcome : adminRpcFailure(outcome, LOG_PREFIX, 'markGettingStartedStep');
 }
 
 type SetupRead = {
@@ -264,8 +343,11 @@ type SetupRead = {
 /** What the setup reads of a project's own settings and its rows. The languages count as chosen once the step is marked or there is an election; a project that then stores no list offers every language. */
 function storedSetup(
   { elections, constituencyGroups }: SetupRead,
-  { locales, default_locale: defaultLocale }: { locales: Array<string> | null; default_locale: string },
-  marks: ReadonlyArray<MarkedStep>,
+  {
+    locales,
+    default_locale: defaultLocale,
+    getting_started_done: marks
+  }: Pick<ProjectSettings, 'locales' | 'default_locale' | 'getting_started_done'>,
   { pool }: SetupOptions
 ): StoredSetup {
   const chosen = marks.includes(LANGUAGES_CHOSEN) || elections.length > 0;
@@ -299,8 +381,12 @@ async function readState(writer: SetupStateWriter): Promise<SetupRead | null> {
 
 /** Whether the project has elections that nominate the same entity types as those of the answers. */
 function nominatesSameTypes(stored: ReadonlyArray<SetupRow>, { elections }: SetupAnswers): boolean {
-  const types = offeredEntityTypes(stored.map((row) => ({ shape: shapeOf(row) })));
-  return stored.length > 0 && types.join() === offeredEntityTypes(elections).join();
+  return stored.length > 0 && nominatedTypes(stored).join() === offeredEntityTypes(elections).join();
+}
+
+/** The entity types that some stored election nominates. */
+function nominatedTypes(elections: ReadonlyArray<SetupRow>): Array<ServedEntityType> {
+  return offeredEntityTypes(elections.map((row) => ({ shape: shapeOf(row) })));
 }
 
 /** The stored members of a settings group and the changes that give them the values of the group's fields. */

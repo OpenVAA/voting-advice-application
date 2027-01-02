@@ -6,7 +6,7 @@
  * - `shouldAnimate` short-circuits on SSR, missing browser support,
  *   `prefers-reduced-motion: reduce` (the JS half of the reduced-motion gate; the CSS half lives in the stylesheet), and the `?notr=1` escape hatch.
  * - `isOverlayNavigation` exempts navigations that open or close a modal overlay (the results entity drawer) from the document VT.
- * - `isInPlaceNavigation` recognises navigations that change only the search parameters of a page. In the Admin App they change a list in place and get no document VT: a popup left open, such as a column menu, is part of the `root` snapshot, and the named page content would be painted above it.
+ * - `isInPlaceNavigation` recognises navigations that change only the search parameters of a page. In the Admin App they change a list in place and get no document VT: a popup left open, such as a column menu, is part of the `root` snapshot, and the named page content would be painted above it. In every app they stay in the analytics view they are in.
  * - `startViewTransition` is a thin wrapper around the browser-native
  *   `document.startViewTransition`, using the built-in `lib.dom.d.ts` `ViewTransition` type (TS 5.9.3) so no local interface is hand-rolled and no `any` is needed (CLAUDE.md TS-strict rule).
  *

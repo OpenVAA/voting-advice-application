@@ -37,3 +37,25 @@ export async function press(key: string): Promise<KeyboardEvent> {
   await settle();
   return event;
 }
+
+/**
+ * Open an `ActionMenu` from the keyboard.
+ * @param trigger - The menu's button.
+ */
+export async function openActions(trigger: HTMLElement): Promise<void> {
+  trigger.focus();
+  await press('Enter');
+}
+
+/**
+ * Open an `ActionMenu` and choose one of its actions.
+ * @param trigger - The menu's button.
+ * @param testId - The action's test id.
+ */
+export async function chooseAction(trigger: HTMLElement, testId: string): Promise<void> {
+  await openActions(trigger);
+  const item = document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+  if (!item) throw new Error(`The menu has no action ${testId}`);
+  item.click();
+  await settle();
+}

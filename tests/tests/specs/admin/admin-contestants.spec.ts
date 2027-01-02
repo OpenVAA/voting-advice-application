@@ -4,6 +4,7 @@ import {
   accessTokenOf,
   commandPost,
   contestantAppEntityAddress,
+  contestantListAddress,
   contestantPageAddress,
   createAdminContestantPage,
   createAdminContestantsList,
@@ -212,7 +213,7 @@ test.describe('the contestant list', () => {
     adminContestantsList: list
   }) => {
     const title = messageOf(MESSAGES, 'lists.candidate.title');
-    const listPath = `${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}/candidate`;
+    const listPath = contestantListAddress();
     await signInToAdminApp(page, personas.admin);
 
     // From the Admin home.
@@ -235,9 +236,7 @@ test.describe('the contestant list', () => {
     await expect(list.fieldCell(alpha, 'confirmed')).toHaveText(messageOf(MESSAGES, 'confirmed.no'));
     await expect(list.nameLink(alpha)).toHaveAttribute(
       'href',
-      new RegExp(
-        `${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}/candidate/${await entityIdOf(CANDIDATE_A.externalId)}$`
-      )
+      new RegExp(`${contestantPageAddress('candidate', await entityIdOf(CANDIDATE_A.externalId))}$`)
     );
 
     await expect(await list.cell(fullNameOf(CANDIDATE_B), ELECTION_NAMES.municipal)).toHaveText('2 nominations');
@@ -300,11 +299,6 @@ test.describe('the contestant list', () => {
 
     await page.reload();
     await list.expectLoaded();
-    await list.expectUrl({ entityType: 'organization' });
-    await expect(list.row(ORGANIZATION.name)).toBeVisible();
-
-    // The address without a type in its path sends to the list its search names.
-    await page.goto(`${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}?entityType=organization`);
     await list.expectUrl({ entityType: 'organization' });
     await expect(list.row(ORGANIZATION.name)).toBeVisible();
   });
@@ -438,7 +432,7 @@ test.describe('the contestant list', () => {
   declareLightAndDarkScans(
     {
       name: 'admin-contestants-list-candidates',
-      routeId: 'AdminAppContestants',
+      routeId: 'AdminAppContestantList',
       contentTestId: LIST_TEST_IDS.table,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
@@ -455,7 +449,7 @@ test.describe('the contestant list', () => {
   declareLightAndDarkScans(
     {
       name: 'admin-contestants-list-parties',
-      routeId: 'AdminAppContestants',
+      routeId: 'AdminAppContestantList',
       contentTestId: LIST_TEST_IDS.table,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
@@ -472,7 +466,7 @@ test.describe('the contestant list', () => {
   declareLightAndDarkScans(
     {
       name: 'admin-contestants-list-no-result',
-      routeId: 'AdminAppContestants',
+      routeId: 'AdminAppContestantList',
       contentTestId: LIST_TEST_IDS.noResult,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);

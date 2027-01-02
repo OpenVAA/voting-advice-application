@@ -5,7 +5,7 @@
 import { expect } from '@playwright/test';
 import { openFilters, openMenu, pickOption } from './adminKit.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
-import { TIMEOUTS } from '../../helpers';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { GROUP_ENTRY_PREFIX, LIST_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
 import { localePath } from '../../utils/localePath';
@@ -68,9 +68,10 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
   }
 
   return {
-    /** Open the list at its address, with an optional search part such as `?status=draft`. What the address then shows is the caller's to assert. */
+    /** Open the list at its address, with an optional search part such as `?status=draft`, and wait until the page has hydrated. What the address then shows is the caller's to assert. */
     async goto(query = ''): Promise<void> {
       await page.goto(`${listPath}${query}`, { waitUntil: 'domcontentloaded' });
+      await waitForNavigationFocusReset(page);
     },
 
     /** Wait until the list shows its total line, which it does whenever it has read the project's questions. */

@@ -147,19 +147,26 @@
         "resetSend": "Link fir d’Passwuert zréckzesetze geschéckt",
         "mailSend": "Massemail geschéckt"
       },
-      "actor": "vun {actor}",
-      "actorThroughProgram": "vun {actor}, iwwer {program}",
-      "changedFields": "Geännert: {fields}",
+      "actorThroughProgram": "{actor}, iwwer {program}",
+      "columns": {
+        "action": "Aktioun",
+        "fields": "Geännert Felder",
+        "when": "Zäitpunkt",
+        "actor": "Vun"
+      },
       "fields": {
         "image": "Bild"
       },
-      "unknownActor": "vun engem Administrateur",
-      "unknownActorThroughProgram": "vun engem Administrateur, iwwer {program}"
+      "unknownActor": "En Administrateur"
     },
     "intro": "Fannt e Kandidat oder eng Partei, kuckt de Status vun hirem Kont a hëlleft hinnen, sech anzeloggen.",
     "invitation": {
-      "created": "Erstallt den {date}",
-      "expires": "Leeft den {date} of",
+      "columns": {
+        "kind": "Typ",
+        "state": "Zoustand",
+        "created": "Erstallt",
+        "expires": "Leeft of"
+      },
       "kinds": {
         "code": "Registréierungscode",
         "email": "E-Mail-Invitatioun"
@@ -203,6 +210,7 @@
       "actions": {
         "confirm": "Nominatioun confirméieren",
         "confirmAll": "All Nominatiounen confirméieren",
+        "editSymbol": "Nummer änneren",
         "saveSymbol": "Nummer späicheren",
         "unconfirm": "Confirmatioun vun der Nominatioun ewechhuelen"
       },

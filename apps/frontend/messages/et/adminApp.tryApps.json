@@ -4,7 +4,7 @@
     "ingress": "Vaata valijarakendust ja kandidaadirakendust nii, nagu kasutajad neid näevad, enne nende avamist. Testkandidaate ja -erakondi näidatakse valijarakenduses ainult siis, kui see ei ole kõigile avatud, ja neid ei loeta kandidaatideks.",
     "voter": {
       "title": "Valijarakendus",
-      "text": "Kui rakendus on suletud, näed seda administraatorina. Eelvaate nupp annab sellest teada.",
+      "text": "Kui rakendus on suletud, näed seda administraatorina. Eelvaaterežiimi nupp annab sellest teada.",
       "open": "Ava valijarakendus",
       "noAddress": "Projektil ei ole veel aadressi."
     },
@@ -87,6 +87,7 @@
     "generated": {
       "partyName": "Testerakond {letter}",
       "partyShortName": "T{letter}",
+      "lastNames": "Näide|Näidis|Testija|Katse|Demo|Piloot|Mustand|Mudel|Muster|Harjutus",
       "info": "Testtekst",
       "answer": "See on testvastus."
     },
@@ -107,18 +108,8 @@
       "copied": "Link kopeeriti.",
       "copyFailed": "Kopeerimine ei õnnestunud. Vali link ja kopeeri see.",
       "listEmpty": "Linke ei ole.",
-      "info": [
-        {
-          "declarations": ["input opened", "input until"],
-          "selectors": ["opened"],
-          "match": {
-            "opened=1": "Avatud 1 kord. Töötab kuni {until}.",
-            "opened=*": "Avatud {opened} korda. Töötab kuni {until}."
-          }
-        }
-      ],
+      "opened": "Avamiste arv",
       "withdraw": "Tühista",
-      "withdrawLabel": "Tühista link {name}",
       "outcome": {
         "withdrawn": "Link tühistati. See ei tööta enam.",
         "limit": "Projektil võib olla kuni {max} linki. Uue loomiseks tühista üks.",

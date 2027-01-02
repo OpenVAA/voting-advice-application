@@ -28,7 +28,7 @@
       "hide_credit": "Ditt paket innehåller inte möjligheten att dölja raden om OpenVAA. Den visas alltid.",
       "identity_provider": "Ditt paket innehåller inte inloggning med bank eller någon annan identitetstjänst. Ingen kan registrera sig så, även om det är valt här.",
       "llm": "Ditt paket innehåller inte språkmodellsfunktionerna.",
-      "previews": "Din plan omfattar inte testkandidater och testpartier eller förhandsgranskningslänkar."
+      "try_apps": "Din plan omfattar inte testkandidater och testpartier eller förhandsgranskningslänkar."
     },
     "search": {
       "label": "Sök"

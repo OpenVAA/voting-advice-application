@@ -9,9 +9,9 @@ A table of the Admin App: a caption, a column header per column and a row per it
 - The header of a column that can be sorted or filtered by is a button that opens a `ColumnMenu`. A sorted column's header carries `aria-sort`.
 - With `columnsKey`, the header row ends with a `ColumnPicker`, and the user's choice of columns is kept under that key for the browser session.
 - With `actions`, each row ends with an `ActionMenu` named by `rowName`.
-- With a selection, each row's first cell is a native checkbox named by the selection's `label`, and the header's first cell a checkbox that selects or clears every row on the page. It is indeterminate while only some of them are selected. A click with Shift extends the selection from the last row clicked. Ids of rows on other pages stay as they are. The caller holds the selection and gets each new set through `onChange`.
-- A row the selection's `isSelectable` refuses has an empty first cell and no checkbox. The header's checkbox counts, selects and clears only the selectable rows on the page, and is disabled when there are none.
-- With `groups`, the rows are listed in a `<tbody>` of their group, below its heading, which folds them, selects them together and has its own actions.
+- With a selection, each row's first cell is a native checkbox named by the selection's `label`, and the header's first cell a checkbox that selects or clears every row in view on the page, which leaves out the rows of a folded group. It is indeterminate while only some of them are selected. A click with Shift extends the selection from the last row clicked. Ids of rows on other pages stay as they are. The caller holds the selection and gets each new set through `onChange`.
+- A row the selection's `isSelectable` refuses has an empty first cell and no checkbox. The header's checkbox counts, selects and clears only the selectable rows in view, and is disabled when there are none.
+- With `groups`, the rows are listed in a `<tbody>` of their group, below its heading, which folds them, selects them together, folded or not, and has its own actions.
 - With `drag`, a row or a group is moved by its handle, and a line shows where it would land, only where it may be dropped. A drag is for the pointer alone, so `actions` must offer the same moves.
 - With a pagination, a `Pagination` is rendered below the table, also when there are no rows.
 - With no rows, no empty group to show and an `empty` snippet, the table keeps its columns and shows the snippet in one row.
@@ -169,10 +169,30 @@ A table of the Admin App: a caption, a column header per column and a row per it
   const BAND_CLASS = 'bg-base-200 h-48 align-middle font-bold';
 
   ////////////////////////////////////////////////////////////////////
+  // Rows in view
+  ////////////////////////////////////////////////////////////////////
+
+  const folded = new SvelteSet<string>();
+  type Entry = TableEntry & { row?: TRow; heading?: AdminTableGroup; rows?: Array<TRow> };
+
+  const entries = $derived.by((): Array<Entry> => {
+    if (!groups) return rows.map((row) => ({ key: rowId(row), row }));
+    return groups.items.flatMap((heading) => {
+      const own = rows.filter((row) => groups.of(row) === heading.id);
+      if (!own.length && !groups.showEmpty) return [];
+      return [
+        { key: GROUP_PREFIX + heading.id, group: heading.id, size: own.length, heading, rows: own },
+        ...(folded.has(heading.id) ? [] : own.map((row) => ({ key: rowId(row), row })))
+      ];
+    });
+  });
+
+  ////////////////////////////////////////////////////////////////////
   // Selection
   ////////////////////////////////////////////////////////////////////
 
-  const selectableIds = $derived(selection ? rows.filter(isSelectable).map(rowId) : []);
+  /** The ids of the selectable rows in view, in the order they are shown. */
+  const selectableIds = $derived(entries.flatMap(({ row }) => (row && isSelectable(row) ? [rowId(row)] : [])));
   let lastClicked: string | undefined;
 
   function isSelectable(row: TRow): boolean {
@@ -197,31 +217,18 @@ A table of the Admin App: a caption, a column header per column and a row per it
   }
 
   function handleRowClick(event: MouseEvent & { currentTarget: HTMLInputElement }, id: string): void {
-    const listed = entries.map(({ key }) => key).filter((key) => selectableIds.includes(key));
-    const from = event.shiftKey && lastClicked !== undefined ? listed.indexOf(lastClicked) : -1;
-    const to = listed.indexOf(id);
-    select(from < 0 ? [id] : listed.slice(Math.min(from, to), Math.max(from, to) + 1), event.currentTarget.checked);
+    const from = event.shiftKey && lastClicked !== undefined ? selectableIds.indexOf(lastClicked) : -1;
+    const to = selectableIds.indexOf(id);
+    select(
+      from < 0 ? [id] : selectableIds.slice(Math.min(from, to), Math.max(from, to) + 1),
+      event.currentTarget.checked
+    );
     lastClicked = id;
   }
 
   ////////////////////////////////////////////////////////////////////
   // Groups and dragging
   ////////////////////////////////////////////////////////////////////
-
-  const folded = new SvelteSet<string>();
-  type Entry = TableEntry & { row?: TRow; heading?: AdminTableGroup; rows?: Array<TRow> };
-
-  const entries = $derived.by((): Array<Entry> => {
-    if (!groups) return rows.map((row) => ({ key: rowId(row), row }));
-    return groups.items.flatMap((heading) => {
-      const own = rows.filter((row) => groups.of(row) === heading.id);
-      if (!own.length && !groups.showEmpty) return [];
-      return [
-        { key: GROUP_PREFIX + heading.id, group: heading.id, size: own.length, heading, rows: own },
-        ...(folded.has(heading.id) ? [] : own.map((row) => ({ key: rowId(row), row })))
-      ];
-    });
-  });
 
   /** The bodies of the table: one of each group shown, or a single one without a heading. Each entry has its `index` among all the entries. */
   const sections = $derived.by(() => {

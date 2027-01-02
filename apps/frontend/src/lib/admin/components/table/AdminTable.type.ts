@@ -155,7 +155,7 @@ export type AdminTableSelection<TRow> = {
    */
   label: (row: TRow) => string;
   /**
-   * The accessible name of the header's checkbox, which selects every row on the page.
+   * The accessible name of the header's checkbox, which selects every row in view on the page.
    */
   selectAllLabel: string;
   /**

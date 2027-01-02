@@ -260,10 +260,10 @@
       "elections": "Val",
       "constituencies": "Valkretsar",
       "entityTypes": "Besvaras av",
-      "scopeHint": "Utan filter gäller den alla.",
+      "scopeHint": "Utan begränsning gäller den alla.",
       "externalId": "Externt id",
       "externalIdHint": "Används vid import och export. Det kan inte ändras.",
-      "noFilter": "Inget filter",
+      "noLimit": "Ingen begränsning",
       "onlyOption": "Det enda alternativet."
     },
     "errors": {
@@ -441,9 +441,9 @@
       "scope": {
         "categoryLimits": "Kategorin gäller: {scope}.",
         "categoryAll": "Kategorin gäller överallt.",
-        "hint": "Utan filter gäller den överallt där kategorin gäller.",
-        "outside": "En del av det markerade ligger utanför kategorins omfattning, så frågan visas inte där: {values}.",
-        "narrows": "En fråga kan bara snäva in kategorins filter, så övriga erbjuds inte."
+        "hint": "Utan begränsning gäller den överallt där kategorin gäller.",
+        "outside": "En del av det valda ligger utanför kategorins begränsningar, så frågan visas inte där: {values}.",
+        "narrows": "En fråga kan bara snäva in kategorins begränsningar, så övriga erbjuds inte."
       },
       "create": "Lägg till fråga",
       "save": "Spara fråga",
@@ -537,7 +537,7 @@
         "atLeast": "Använd {min} eller mer.",
         "atMost": "Använd {max} eller mindre.",
         "minAboveMax": "Den mindre gränsen får inte vara större än den större.",
-        "unknownScope": "Något av det markerade finns inte längre. Ladda om sidan.",
+        "unknownScope": "Något av det valda finns inte längre. Ladda om sidan.",
         "rangeEmpty": "Lägsta och högsta värde måste skilja sig åt.",
         "rankingIdsNotText": "En rangordningsfråga kan inte behålla dessa alternativ: ta bort alternativ {positions} och lägg till dem igen.",
         "scaleFlat": "Ge alternativen minst två olika värden.",
@@ -658,6 +658,16 @@
           "match": {
             "count=1": "1 fråga flyttad till {category}.",
             "count=*": "{count} frågor flyttade till {category}."
+          }
+        }
+      ],
+      "noScope": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fråga gäller nu ingen: dess egna och kategorins begränsningar har inget gemensamt.",
+            "count=*": "{count} frågor gäller nu ingen: deras egna och kategorins begränsningar har inget gemensamt."
           }
         }
       ],

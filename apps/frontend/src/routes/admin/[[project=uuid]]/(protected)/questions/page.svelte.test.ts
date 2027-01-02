@@ -482,7 +482,7 @@ describe('the menu of a question', () => {
 
   it('deletes it once its external id is typed, after naming its answers', async () => {
     render();
-    runCommand.mockResolvedValueOnce({ ...SUCCESS, data: { type: 'done', notice: 'questionDeleted', id: 'q1' } });
+    runCommand.mockResolvedValueOnce({ ...SUCCESS, data: { type: 'done', notice: 'questionsDeleted' } });
     await choose('q1', 'delete');
     const dialog = openDialog()!;
     expect(dialog.textContent).toContain(`${Q}.delete.questionAnswers{"total":3,"candidates":1,"parties":2}`);
@@ -490,7 +490,7 @@ describe('the menu of a question', () => {
     typePhrase(dialog, 'ext-q1');
     reloadWith({ questions: QUESTIONS.slice(1) });
     await click('admin-questions-delete-confirm');
-    expect(runCommand.mock.calls).toEqual([['deleteQuestion', { id: 'q1' }]]);
+    expect(runCommand.mock.calls).toEqual([['deleteQuestions', { ids: ['q1'] }]]);
     expect(openDialog()).toBeUndefined();
     expect(statusText()).toBe(`${Q}.delete.questionDone{"question":"Question q1"}`);
     expect(document.activeElement).toBe(menuOf('ca'));
@@ -625,6 +625,18 @@ describe('moving questions to a category', () => {
     expect(context.track.mock.calls).toEqual([
       ['adminQuestions_changed', { kind: 'question', action: 'move', count: 2 }]
     ]);
+  });
+
+  it('says how many of them apply to no one in the new category', async () => {
+    const categories = [CATEGORIES[0], { ...CATEGORIES[1], election_ids: [EL_2] }];
+    const questions = QUESTIONS.map((row) => (row.id === 'q3' ? { ...row, election_ids: [EL_1] } : row));
+    render({ categories, questions });
+    await tickRows('q2', 'q3');
+    await click('admin-questions-bulk-move');
+    runCommand.mockResolvedValueOnce({ ...SUCCESS, data: { type: 'reordered' } });
+    reloadWith({ categories, questions: questions.map((row) => ({ ...row, category_id: 'ca' })) });
+    await click('admin-questions-move-category');
+    expect(statusText()).toBe(`${Q}.move.done{"count":2,"category":"Category ca"} ${Q}.move.noScope{"count":1}`);
   });
 
   it('leaves out the category the questions are all in', async () => {
@@ -764,13 +776,10 @@ describe('the actions on several questions', () => {
     const dialog = openDialog()!;
     expect(dialog.textContent).toContain(`${Q}.bulk.deleteAnswers{"total":3}`);
     typePhrase(dialog, '2');
-    runCommand.mockResolvedValue({ ...SUCCESS, data: { type: 'done', notice: 'questionDeleted', id: 'q1' } });
+    runCommand.mockResolvedValue({ ...SUCCESS, data: { type: 'done', notice: 'questionsDeleted' } });
     reloadWith({ questions: [QUESTIONS[1]] });
     await click('admin-questions-delete-confirm');
-    expect(runCommand.mock.calls).toEqual([
-      ['deleteQuestion', { id: 'q1' }],
-      ['deleteQuestion', { id: 'q3' }]
-    ]);
+    expect(runCommand.mock.calls).toEqual([['deleteQuestions', { ids: ['q1', 'q3'] }]]);
     expect(statusText()).toBe(`${Q}.bulk.deleted{"count":2}`);
     expect(context.track.mock.calls).toEqual([
       ['adminQuestions_changed', { kind: 'question', action: 'delete', count: 2 }]

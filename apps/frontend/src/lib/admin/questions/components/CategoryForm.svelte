@@ -5,7 +5,7 @@
 A question category as an admin creates or edits it, saved by the Commands `createQuestionCategory` and `saveQuestionCategory`.
 
 - **Names:** the name, short name and description, one input per project locale, the default locale first. The name is required in the default locale. Saving keeps every stored locale the form does not show: the Command merges what was submitted over what is stored.
-- **Type and scope:** the category type, Opinion or Information, Opinion for a new category; the elections it applies to, shown only when the project has more than one; the constituencies, shown only when the project has any; and who answers its questions. Nothing checked in a group means all of them. On a stored category, its external id is shown read-only.
+- **Type and scope:** the category type, Opinion or Information, Opinion for a new category; the elections it applies to, shown only when the project has more than one; the constituencies, shown only when the project has any; and who answers its questions. A limit with nothing chosen means all of them. On a stored category, its external id is shown read-only.
 - **Parts:** the two are tabs; one is shown at a time, both are sent, and a tab whose part has something to fix is marked.
 - It is an `EditorForm`, which gives it the save row, the error summary, the conflict and the question asked before unsaved changes are left. The form is checked on the server.
 - A save of a published category that would leave it, or a published question in it, lacking what its publish required is refused, naming what is missing.

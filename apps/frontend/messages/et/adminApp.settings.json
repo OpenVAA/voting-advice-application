@@ -418,6 +418,8 @@
       "cardQuestion": "Kaart näitab vastust küsimusele, mida enam ei ole. Eemalda see.",
       "constituencyGroup": "Siin valitud valimisringkondade rühma enam ei ole. Vali teine või jäta valimata.",
       "noRegistration": "Kandidaadirakendus on avatud, kuid keegi ei saa registreeruda: ühtegi registreerimisviisi ei ole lubatud.",
+      "servedCandidates": "Kandidaadid kasutavad kandidaadirakendust, kuid ühelgi valimisel neid üles ei seata. Vali uuesti, kes seda kasutab.",
+      "servedOrganizations": "Erakonnad kasutavad kandidaadirakendust, kuid ühelgi valimisel neid üles ei seata. Vali uuesti, kes seda kasutab.",
       "surveyNowhere": "Küsitlusel on link, kuid seda ei näidata kuskil. Vali, kus valijatelt küsitakse.",
       "surveyPopupOff": "Hüpikaken on ülal valitud, kuid 0 sekundi korral ei näidata seda kunagi.",
       "trackingOff": "Sellel ei ole mõju, kuni rakenduste kasutust üldse ei loendata.",

@@ -147,19 +147,26 @@
         "resetSend": "Salasanan vaihtolinkki lähetetty",
         "mailSend": "Joukkoviesti lähetetty"
       },
-      "actor": "tekijä {actor}",
-      "actorThroughProgram": "tekijä {actor}, ohjelman {program} kautta",
-      "changedFields": "Muutettu: {fields}",
+      "actorThroughProgram": "{actor}, ohjelman {program} kautta",
+      "columns": {
+        "action": "Toiminto",
+        "fields": "Muutetut kentät",
+        "when": "Aika",
+        "actor": "Tekijä"
+      },
       "fields": {
         "image": "Kuva"
       },
-      "unknownActor": "tekijä ylläpitäjä",
-      "unknownActorThroughProgram": "tekijä ylläpitäjä, ohjelman {program} kautta"
+      "unknownActor": "Ylläpitäjä"
     },
     "intro": "Etsi ehdokas tai puolue, katso heidän tilinsä tila ja auta heitä kirjautumaan.",
     "invitation": {
-      "created": "Luotu {date}",
-      "expires": "Vanhenee {date}",
+      "columns": {
+        "kind": "Laji",
+        "state": "Tila",
+        "created": "Luotu",
+        "expires": "Vanhenee"
+      },
       "kinds": {
         "code": "Rekisteröintikoodi",
         "email": "Sähköpostikutsu"
@@ -203,6 +210,7 @@
       "actions": {
         "confirm": "Vahvista ehdokkuus",
         "confirmAll": "Vahvista kaikki ehdokkuudet",
+        "editSymbol": "Muuta numeroa",
         "saveSymbol": "Tallenna numero",
         "unconfirm": "Poista ehdokkuuden vahvistus"
       },

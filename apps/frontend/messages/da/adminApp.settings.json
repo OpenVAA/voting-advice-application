@@ -418,6 +418,8 @@
       "cardQuestion": "Kortet viser svaret på et spørgsmål, der ikke længere findes. Fjern det.",
       "constituencyGroup": "Den valgte valgkredsgruppe findes ikke længere. Vælg en anden eller ingen.",
       "noRegistration": "Kandidatappen er åben, men ingen kan registrere sig: ingen registreringsmåde er tilladt.",
+      "servedCandidates": "Kandidater bruger kandidatappen, men intet valg opstiller dem. Vælg igen, hvem der bruger den.",
+      "servedOrganizations": "Partier bruger kandidatappen, men intet valg opstiller dem. Vælg igen, hvem der bruger den.",
       "surveyNowhere": "Undersøgelsen har et link, men vises ingen steder. Vælg, hvor vælgerne bliver spurgt.",
       "surveyPopupOff": "Pop op-vinduet er valgt ovenfor, men med 0 sekunder vises det aldrig.",
       "trackingOff": "Dette har ingen virkning, så længe brugen af apperne slet ikke tælles.",

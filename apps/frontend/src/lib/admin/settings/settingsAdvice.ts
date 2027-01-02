@@ -1,7 +1,7 @@
 import { FEW_NOMINATIONS_ENTITY_TYPES } from '@openvaa/app-shared';
 import { keyOf } from './settingsFields';
 import { questionOf, servedTypesOf } from './settingsForm';
-import type { ResultsSection } from '@openvaa/app-shared';
+import type { ResultsSection, ServedEntityType } from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
 import type { SettingField, SettingsGroup } from './settingsFields';
 import type { CardContentsValue, RegistrationValue, SettingValues } from './settingsForm';
@@ -16,6 +16,8 @@ export type SettingsFacts = {
   opinionQuestions: number;
   /** Whether voters can find entities of each type in the results. */
   nominated: Record<ResultsSection, boolean>;
+  /** The entity types that some election nominates by its nomination shape; every one while there is no election. */
+  nominable: ReadonlyArray<ServedEntityType>;
   /** The project's constituency groups, elections and questions, by id. */
   constituencyGroups: Readonly<Record<string, unknown>>;
   elections: Readonly<Record<string, unknown>>;
@@ -71,6 +73,8 @@ export function settingWarnings(values: SettingValues, facts: SettingsFacts): Ar
   const modes = servedTypesOf(registration).flatMap((type) => registration![type]!.registrationModes);
   if (values['access.contestantApp'] === true && modes.length === 0)
     warn('contestantApp.servedEntityTypes', 'adminApp.settings.warnings.noRegistration');
+  for (const type of notNominable(registration, values['access.contestantApp'] === true, facts.nominable))
+    warn('contestantApp.servedEntityTypes', SERVED_WITHOUT_ELECTION[type]);
 
   const placements = (values['survey.showIn'] ?? []) as Array<string>;
   if (values['survey.linkTemplate'] && placements.length === 0)
@@ -82,6 +86,28 @@ export function settingWarnings(values: SettingValues, facts: SettingsFacts): Ar
     warn('analytics.trackEvents', 'adminApp.settings.warnings.trackingOff');
   return warnings;
 }
+
+/**
+ * The entity types that use the Contestant App although no election nominates them. In a closed app, one that cannot register is left out.
+ * @param registration - Who uses the Contestant App.
+ * @param open - Whether the Contestant App is open.
+ * @param nominable - See {@link SettingsFacts}.
+ */
+export function notNominable(
+  registration: RegistrationValue | null,
+  open: boolean,
+  nominable: SettingsFacts['nominable']
+): Array<ServedEntityType> {
+  return servedTypesOf(registration).filter(
+    (type) => !nominable.includes(type) && (open || registration![type]!.registrationModes.length > 0)
+  );
+}
+
+/** What is said of an entity type that uses the Contestant App although no election nominates it. */
+const SERVED_WITHOUT_ELECTION: Readonly<Record<ServedEntityType, TranslationKey>> = {
+  candidate: 'adminApp.settings.warnings.servedCandidates',
+  organization: 'adminApp.settings.warnings.servedOrganizations'
+};
 
 /** What is said of a results section whose entities the project has none of. */
 const EMPTY_SECTION: Readonly<Record<ResultsSection, TranslationKey>> = {

@@ -4,7 +4,7 @@
     "ingress": "Katso vaalikonetta ja ehdokassovellusta käyttäjien silmin ennen niiden avaamista. Testiehdokkaat ja -puolueet näkyvät vaalikoneessa vain, kun se ei ole auki kaikille, eikä niitä lasketa ehdokkaiksi.",
     "voter": {
       "title": "Vaalikone",
-      "text": "Kun sovellus on suljettu, näet sen ylläpitäjänä. Esikatselu-painike kertoo siitä.",
+      "text": "Kun sovellus on suljettu, näet sen ylläpitäjänä. Esikatselutila-painike kertoo siitä.",
       "open": "Avaa vaalikone",
       "noAddress": "Projektilla ei ole vielä osoitetta."
     },
@@ -87,6 +87,7 @@
     "generated": {
       "partyName": "Testipuolue {letter}",
       "partyShortName": "T{letter}",
+      "lastNames": "Esimerkki|Malli|Testaaja|Kokeilu|Demo|Pilotti|Luonnos|Näyte|Koekäyttäjä|Harjoitus",
       "info": "Testiteksti",
       "answer": "Tämä on testivastaus."
     },
@@ -107,18 +108,8 @@
       "copied": "Linkki kopioitiin.",
       "copyFailed": "Kopiointi ei onnistunut. Valitse linkki ja kopioi se.",
       "listEmpty": "Linkkejä ei ole.",
-      "info": [
-        {
-          "declarations": ["input opened", "input until"],
-          "selectors": ["opened"],
-          "match": {
-            "opened=1": "Avattu 1 kerran. Toimii {until} asti.",
-            "opened=*": "Avattu {opened} kertaa. Toimii {until} asti."
-          }
-        }
-      ],
+      "opened": "Avauskerrat",
       "withdraw": "Poista käytöstä",
-      "withdrawLabel": "Poista käytöstä linkki {name}",
       "outcome": {
         "withdrawn": "Linkki poistettiin käytöstä. Se ei enää toimi.",
         "limit": "Projektissa voi olla enintään {max} linkkiä. Poista yksi käytöstä, niin voit luoda uuden.",

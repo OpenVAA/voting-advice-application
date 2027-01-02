@@ -2,7 +2,7 @@
 
 # Fold section
 
-A bordered section whose heading is a button that shows or folds its contents. The caller holds the state, so that it can open and fold several together.
+A bordered section around an `Expander` whose heading is a button that shows or folds its contents. The caller holds the state, so that it can open and fold several together.
 
 ### Properties
 
@@ -19,7 +19,7 @@ A bordered section whose heading is a button that shows or folds its contents. T
 
 ### Accessibility
 
-- The WAI-ARIA disclosure pattern: a native button inside an `h2`, with `aria-expanded`, and `aria-controls` while the contents are rendered. The section is named by the button.
+- The disclosure is the shared `Expander`, whose button is inside an `h2`. The section is named by the button.
 
 ### Usage
 
@@ -31,41 +31,45 @@ A bordered section whose heading is a button that shows or folds its contents. T
 -->
 
 <script lang="ts">
-  import { Icon } from '#lib/components/icon/index.ts';
+  import { Expander } from '#lib/components/expander/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { FoldSectionProps } from './FoldSection.type';
 
-  let { title, summary, open, onToggle, headingId, lead, marks, children, testId, ...restProps }: FoldSectionProps =
-    $props();
-
-  const contentId = $props.id();
+  let {
+    title: name,
+    summary,
+    open,
+    onToggle,
+    headingId,
+    lead,
+    marks,
+    children,
+    testId,
+    ...restProps
+  }: FoldSectionProps = $props();
 </script>
 
 <section
   aria-labelledby={headingId}
   data-testid={testId}
   {...concatClass(restProps, 'border-base-300 rounded-lg border')}>
-  <h2>
-    <button
-      type="button"
-      id={headingId}
-      class="min-h-touch gap-md p-md focus-visible:outline-base-content flex w-full cursor-pointer items-center rounded-[inherit] text-start focus-visible:outline-2 focus-visible:outline-offset-2"
-      aria-expanded={open}
-      aria-controls={open ? contentId : undefined}
-      onclick={() => onToggle(!open)}
-      data-testid={testId && `${testId}-toggle`}>
-      {@render lead?.()}
-      <span class="flex min-w-0 grow flex-col break-words">
-        <span class="text-lg font-bold">{title}</span>
-        {#if summary && !open}<span class="small-info font-normal">{summary}</span>{/if}
+  <Expander
+    bind:expanded={() => open, onToggle}
+    headingLevel={2}
+    buttonProps={{ id: headingId, 'data-testid': testId && `${testId}-toggle` }}
+    iconColor="current"
+    titleClass="p-md flex items-center text-start text-inherit"
+    contentClass="p-md pt-0">
+    {#snippet title()}
+      <span class="gap-md flex min-w-0 grow items-center">
+        {@render lead?.()}
+        <span class="flex min-w-0 grow flex-col break-words">
+          <span class="text-lg font-bold">{name}</span>
+          {#if summary && !open}<span class="small-info font-normal">{summary}</span>{/if}
+        </span>
+        {@render marks?.()}
       </span>
-      {@render marks?.()}
-      <Icon name={open ? 'collapse' : 'expand'} aria-hidden="true" />
-    </button>
-  </h2>
-  {#if open}
-    <div id={contentId} class="p-md pt-0">
-      {@render children()}
-    </div>
-  {/if}
+    {/snippet}
+    {@render children()}
+  </Expander>
 </section>

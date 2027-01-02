@@ -28,7 +28,7 @@
       "hide_credit": "Votre offre ne permet pas de masquer la ligne sur OpenVAA. Elle est toujours affichée.",
       "identity_provider": "Votre offre ne comprend pas la connexion avec une banque ou un autre fournisseur d’identité. Personne ne peut s’inscrire ainsi, même si cette option est choisie ici.",
       "llm": "Votre offre ne comprend pas les fonctions de modèle de langage.",
-      "previews": "Votre offre ne comprend ni les candidats et partis de test ni les liens d’aperçu."
+      "try_apps": "Votre offre ne comprend ni les candidats et partis de test ni les liens d’aperçu."
     },
     "search": {
       "label": "Recherche"

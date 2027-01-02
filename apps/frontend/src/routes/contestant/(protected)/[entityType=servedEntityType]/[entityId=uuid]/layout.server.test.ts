@@ -37,7 +37,7 @@ vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider }));
 vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({ ...(await importOriginal<object>()), getLocale }));
 
 const APP_ROOT = '/contestant';
-const ADMIN_CONTESTANT_LIST = '/admin/contestants';
+const ADMIN_CONTESTANT_LIST = '/admin/contestants/candidate';
 
 /** The generated event type names this route's own id and locals; the erased signature below is the surface the load touches. */
 type FakeEvent = {
@@ -468,7 +468,7 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.server.t
 
     expect(redirected).toMatchObject({
       status: 307,
-      location: `https://admin.zone.example/admin/${project}/contestants`
+      location: `https://admin.zone.example/admin/${project}/contestants/candidate`
     });
   });
 

@@ -280,6 +280,15 @@ export function initialAnswers(stored: StoredSetup, { pool }: SetupOptions): Set
   };
 }
 
+/** The elections, each with the level of the one with the same number in `from`, when there is one. */
+function withLevelsOf(
+  elections: ReadonlyArray<SetupElection>,
+  from: ReadonlyArray<SetupElection>
+): Array<SetupElection> {
+  const levels = new Map(from.map(({ number, level }) => [number, level]));
+  return elections.map((election) => ({ ...election, level: levels.get(election.number) ?? election.level }));
+}
+
 /**
  * The answers a step sends: its own from the draft, and those of the other steps as they are stored.
  * @param step - The step that is saved.
@@ -291,26 +300,17 @@ export function stepAnswers(step: SetupStep, stored: SetupAnswers, draft: SetupA
     case 'languages':
       return { ...stored, locales: draft.locales, defaultLocale: draft.defaultLocale };
     case 'elections': {
-      const levels = new Map(stored.elections.map(({ number, level }) => [number, level]));
-      const elections = draft.elections.map((election) => ({
-        ...election,
-        level: levels.get(election.number) ?? election.level
-      }));
+      const elections = withLevelsOf(draft.elections, stored.elections);
       const offered = stored.arrangement && offeredArrangements(elections.length).includes(stored.arrangement);
       return { ...stored, elections, arrangement: offered ? stored.arrangement : null };
     }
-    case 'constituencies': {
-      const levels = new Map(draft.elections.map(({ number, level }) => [number, level]));
+    case 'constituencies':
       return {
         ...stored,
         arrangement: draft.arrangement,
         groupNames: draft.groupNames,
-        elections: stored.elections.map((election) => ({
-          ...election,
-          level: levels.get(election.number) ?? election.level
-        }))
+        elections: withLevelsOf(stored.elections, draft.elections)
       };
-    }
   }
 }
 
@@ -324,25 +324,14 @@ export function adoptStep(step: SetupStep, stored: SetupAnswers, draft: SetupAns
   switch (step) {
     case 'languages':
       return { ...draft, locales: stored.locales, defaultLocale: stored.defaultLocale };
-    case 'elections': {
-      const levels = new Map(draft.elections.map(({ number, level }) => [number, level]));
-      return {
-        ...draft,
-        elections: stored.elections.map((election) => ({
-          ...election,
-          level: levels.get(election.number) ?? election.level
-        }))
-      };
-    }
+    case 'elections':
+      return { ...draft, elections: withLevelsOf(stored.elections, draft.elections) };
     case 'constituencies':
       return {
         ...draft,
         arrangement: stored.arrangement,
         groupNames: { ...draft.groupNames, ...stored.groupNames },
-        elections: draft.elections.map((election) => ({
-          ...election,
-          level: stored.elections.find(({ number }) => number === election.number)?.level ?? election.level
-        }))
+        elections: withLevelsOf(draft.elections, stored.elections)
       };
   }
 }

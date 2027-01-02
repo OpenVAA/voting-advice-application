@@ -38,6 +38,7 @@ function source(extra: Partial<TestSource> = {}): TestSource {
     texts: {
       organizationName: (letter) => ({ en: `Test Party ${letter}` }),
       organizationShortName: (letter) => ({ en: `Test ${letter}` }),
+      lastNames: ['Example', 'Sample'],
       info: { en: 'Made for trying the apps.' },
       answer: { en: 'A test answer.' }
     },
@@ -57,6 +58,11 @@ describe('manyTestContestants', () => {
     expect(new Set(candidates.map(({ organization_key }) => organization_key))).toEqual(
       new Set(organizations.map(({ key }) => key))
     );
+  });
+
+  it("takes the candidates' last names from the texts", () => {
+    const { candidates } = manyTestContestants(source(), { organizations: 1, listSize: 5, room: 300 });
+    expect(new Set(candidates.map(({ last_name }) => last_name))).toEqual(new Set(['Example', 'Sample']));
   });
 
   it('names new parties after those the project holds', () => {

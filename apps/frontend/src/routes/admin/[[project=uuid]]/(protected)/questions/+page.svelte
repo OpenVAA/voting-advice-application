@@ -43,7 +43,7 @@ The project's questions in one table, below the headings of their categories, wi
     STATUS_ICONS,
     STATUS_KEYS
   } from '#lib/admin/questions/labels.ts';
-  import { buildQuestionList, effectiveScope } from '#lib/admin/questions/listModel.ts';
+  import { buildQuestionList, contradictedBy, effectiveScope } from '#lib/admin/questions/listModel.ts';
   import {
     QUESTION_LIST_CATEGORY_TYPES,
     QUESTION_LIST_QUERY,
@@ -454,12 +454,6 @@ The project's questions in one table, below the headings of their categories, wi
     await reportDone(text);
   }
 
-  async function handleDeleteFailed(text: string): Promise<void> {
-    await reload();
-    selection.clear();
-    status = { text, error: true };
-  }
-
   ////////////////////////////////////////////////////////////////////
   // The order
   ////////////////////////////////////////////////////////////////////
@@ -580,14 +574,18 @@ The project's questions in one table, below the headings of their categories, wi
     );
   }
 
-  /** Move questions to the end of a category. */
+  /** Move questions to the end of a category, and say how many of them apply to no one there. */
   function moveTo(ids: ReadonlyArray<string>, categoryId: string): void {
     const count = ids.length;
     saveOrder(
       moveQuestions(arrangement, ids, categoryId),
       () => {
         selection.clear();
-        status = { text: t('adminApp.questions.move.done', { count, category: categoryName(categoryId) }) };
+        const category = categoryById.get(categoryId);
+        const moved = ids.flatMap((id) => questionById.get(id) ?? []);
+        const noScope = category ? contradictedBy(moved, category).length : 0;
+        const text = t('adminApp.questions.move.done', { count, category: categoryName(categoryId) });
+        status = { text: noScope ? `${text} ${t('adminApp.questions.move.noScope', { count: noScope })}` : text };
         focusQuestion(ids[0], categoryId);
       },
       { kind: 'question', count }
@@ -946,7 +944,6 @@ The project's questions in one table, below the headings of their categories, wi
 <DeleteQuestionsDialog
   bind:this={deleteDialog}
   onDone={handleDeleted}
-  onFailed={handleDeleteFailed}
   onClose={({ id, category }) => focusQuestion(id, category.id)} />
 
 <!-- bind: keep — moveConfirm is a $state single ref; opened when the database asks for the move to be confirmed -->

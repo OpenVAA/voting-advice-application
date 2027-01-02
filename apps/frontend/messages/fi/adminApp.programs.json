@@ -8,9 +8,9 @@
       "failed": "Ohjelmia ei voitu lukea. Yritä myöhemmin uudelleen.",
       "intro": "Nämä ohjelmat saavat toimia puolestasi, kukin sille valitsemissasi projekteissa. Jos haluat muuttaa, mitä ohjelma saa tehdä, poista se ja yhdistä se uudelleen.",
       "noAccess": "Ei pääse mihinkään projektiin. Jos haluat käyttää ohjelmaa taas, poista se ja yhdistä se uudelleen.",
-      "remove": "Poista {name}",
+      "program": "Ohjelma",
+      "remove": "Poista",
       "removeConfirm": "Poistetaanko {name} yhdistetyistä ohjelmistasi?",
-      "removeConfirmLabel": "Poista",
       "removeFailed": "Ohjelmaa ei voitu poistaa. Yritä uudelleen.",
       "removed": "Ohjelma poistettiin. Se ei enää pääse projekteihisi.",
       "title": "Yhdistetyt ohjelmat"

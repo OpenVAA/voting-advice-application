@@ -1,6 +1,6 @@
 {
   "preview": {
-    "button": "Forhåndsvisning",
+    "button": "Forhåndsvisningstilstand",
     "title": {
       "maintenance": "Under vedligeholdelse",
       "voter": "Ikke åben for vælgere",
@@ -16,6 +16,6 @@
     },
     "leave": "Tilbage til administrationsappen",
     "moveSide": "Flyt til den anden side",
-    "moveHint": "Du kan trække knappen Forhåndsvisning eller flytte den med piletasterne."
+    "moveHint": "Du kan trække knappen Forhåndsvisningstilstand eller flytte den med piletasterne."
   }
 }

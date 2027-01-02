@@ -211,6 +211,20 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.entityId'
     }
   ],
+  adminPreviewLink_withdrawn: [
+    {
+      why: "the link's id",
+      input: withAttributes('adminPreviewLink_withdrawn', { id: SAMPLE_ID }),
+      path: 'attributes.id'
+    }
+  ],
+  adminTestContestants_removed: [
+    {
+      why: 'a count',
+      input: withAttributes('adminTestContestants_removed', { removed: 2 }),
+      path: 'attributes.removed'
+    }
+  ],
   adminMailing_started: [
     {
       why: 'a kind outside message and announcement',
@@ -352,6 +366,18 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.arrangement'
     },
     { why: 'a name', input: withAttributes('adminProject_setUp', { name: 'Vote' }), path: 'attributes.name' }
+  ],
+  adminProject_stepMarked: [
+    {
+      why: 'a step that is not marked by hand',
+      input: withAttributes('adminProject_stepMarked', { step: 'open' }),
+      path: 'attributes.step'
+    },
+    {
+      why: 'no state',
+      input: withoutAttribute('adminProject_stepMarked', 'done'),
+      path: 'attributes.done'
+    }
   ],
   adminProgram_answered: [
     {
@@ -1293,8 +1319,13 @@ describe('SENSITIVE_EVENTS', () => {
     }
   );
 
-  it.each(['adminPreviewLink_made', 'adminTestContestants_added'] as const)(
-    'does not hold %s, which carries a number of days or two counts and no link, name or id',
+  it.each([
+    'adminPreviewLink_made',
+    'adminPreviewLink_withdrawn',
+    'adminTestContestants_added',
+    'adminTestContestants_removed'
+  ] as const)(
+    'does not hold %s, which carries a number of days, two counts or nothing, and no link, name or id',
     (name) => {
       expect(isSensitiveEvent(name)).toBe(false);
     }

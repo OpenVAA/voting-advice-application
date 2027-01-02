@@ -7,6 +7,8 @@ import { MAX_TEST_CONTESTANTS } from '#lib/admin/testContestants/testContestants
 import { addManyTestContestants, addOneTestContestant, removeTestContestants } from './testContestants';
 
 vi.mock('#lib/i18n/wrapper.ts', () => ({
+  catalogMessageIn: (key: string, _params: Record<string, unknown>, locale: string) =>
+    `${locale}:${key.split('.').pop()}1|${locale}:${key.split('.').pop()}2`,
   catalogMessageInEach: (key: string, params: Record<string, unknown>, locales: ReadonlyArray<string>) =>
     Object.fromEntries(locales.map((locale) => [locale, `${locale}:${key.split('.').pop()}${params.letter ?? ''}`]))
 }));
@@ -54,13 +56,17 @@ describe('addManyTestContestants', () => {
       candidates: 4
     });
     const [sent] = writer.addTestContestants.mock.calls[0] as unknown as [
-      { organizations: Array<Record<string, unknown>>; candidates: Array<{ answers?: Record<string, unknown> }> }
+      {
+        organizations: Array<Record<string, unknown>>;
+        candidates: Array<{ last_name: string; answers?: Record<string, unknown> }>;
+      }
     ];
     expect(sent.organizations.map(({ name }) => name)).toEqual([
       { en: 'en:partyNameA', fi: 'fi:partyNameA' },
       { en: 'en:partyNameB', fi: 'fi:partyNameB' }
     ]);
     expect(sent.candidates).toHaveLength(4);
+    expect(sent.candidates.every(({ last_name }) => /^en:lastNames[12]$/.test(last_name))).toBe(true);
     expect(Object.keys(sent.candidates[0].answers ?? {})).toEqual(['q1']);
   });
 

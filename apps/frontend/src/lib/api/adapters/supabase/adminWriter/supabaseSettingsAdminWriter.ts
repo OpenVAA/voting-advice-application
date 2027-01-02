@@ -1,6 +1,5 @@
 import { fetchAllRows } from '@openvaa/app-shared';
 import { z } from 'zod';
-import { isMarkedStep } from '#lib/admin/setup/gettingStarted.ts';
 import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
 import { SupabaseImportAdminWriter } from './supabaseImportAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
@@ -24,7 +23,8 @@ const ProjectSettingsSchema = z.object({
   open_for_voters: z.boolean(),
   locales: z.array(z.string()).nullable(),
   default_locale: z.string(),
-  status: z.enum(['active', 'suspended', 'archived'])
+  status: z.enum(['active', 'suspended', 'archived']),
+  getting_started_done: z.array(z.string())
 });
 
 const NomineeSchema = z.object({ confirmed: z.boolean() }).nullable();
@@ -60,7 +60,7 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter imple
   async getProjectSettings(): Promise<{ type: 'success'; project: ProjectSettings } | { type: 'failure' }> {
     const { data, error } = await this.supabase
       .from('projects')
-      .select('name, open_for_voters, locales, default_locale, status')
+      .select('name, open_for_voters, locales, default_locale, status, getting_started_done')
       .eq('id', this.projectId)
       .maybeSingle();
     if (error) {
@@ -158,23 +158,7 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter imple
     return saveOutcome('admin_save_settings', error, ['contestantLimit']);
   }
 
-  async getMarkedSteps(): Promise<{ type: 'success'; steps: Array<MarkedStep> } | { type: 'failure' }> {
-    const { data, error } = await this.supabase
-      .from('projects')
-      .select('getting_started_done')
-      .eq('id', this.projectId)
-      .maybeSingle();
-    if (error) {
-      reportRpcFailure('projects.select', error.code);
-      return { type: 'failure' };
-    }
-    const parsed = z.object({ getting_started_done: z.array(z.string()) }).safeParse(data);
-    return parsed.success
-      ? { type: 'success', steps: parsed.data.getting_started_done.filter(isMarkedStep) }
-      : reportAnswerFailure('projects.select', parsed.error);
-  }
-
-  async markStep(step: MarkedStep, done: boolean): Promise<{ type: 'saved' } | AdminRefusal> {
+  async markGettingStartedStep(step: MarkedStep, done: boolean): Promise<{ type: 'saved' } | AdminRefusal> {
     const { error } = await this.supabase.rpc('mark_getting_started_step', {
       p_project_id: this.projectId,
       p_step: step,

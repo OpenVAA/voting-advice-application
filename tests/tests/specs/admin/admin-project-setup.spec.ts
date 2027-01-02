@@ -340,7 +340,7 @@ test('entities are added by hand, and candidates with nominations and invitation
       email
     ])
   ]);
-  await openAdminPage(page, 'AdminAppContestants');
+  await openAdminPage(page, 'AdminAppContestantList', { entityType: 'candidate' });
   const importer = createContestantsImport(page);
   await importer.open();
   await importer.choose(sheet);
@@ -484,7 +484,7 @@ test('settings are saved over the change of another admin, which is kept, and a 
 
 test('a mass mail reaches the invited candidates once', async ({ page }, testInfo) => {
   await signInToAdminApp(page, persona);
-  await openAdminPage(page, 'AdminAppContestants');
+  await openAdminPage(page, 'AdminAppContestantList', { entityType: 'candidate' });
   const list = createAdminContestantsList(page);
   await list.selectAll(CANDIDATES.length);
   await list.writeMail();
@@ -523,7 +523,7 @@ test('a mass mail reaches the invited candidates once', async ({ page }, testInf
 
 test('an announcement of the invitations reaches the same people once', async ({ page }, testInfo) => {
   await signInToAdminApp(page, persona);
-  await openAdminPage(page, 'AdminAppContestants');
+  await openAdminPage(page, 'AdminAppContestantList', { entityType: 'candidate' });
   const list = createAdminContestantsList(page);
   await list.selectAll(CANDIDATES.length);
   await list.announce(CANDIDATES.length);
@@ -666,11 +666,11 @@ test('the dialogs of a file export and import are checked', async ({ page }, tes
   await reachAndCheck(
     page,
     {
-      routeId: 'AdminAppContestants',
+      routeId: 'AdminAppContestantList',
       name: 'admin-contestants-export',
       contentTestId: EXPORT_TEST_IDS.options,
       reach: async (reached) => {
-        await openAdminPage(reached, 'AdminAppContestants');
+        await openAdminPage(reached, 'AdminAppContestantList', { entityType: 'candidate' });
         await createAdminExportDialog(reached, {
           open: 'admin-contestants-export',
           dialog: 'admin-contestants-export-dialog'
@@ -715,13 +715,13 @@ test('the dialogs of a file export and import are checked', async ({ page }, tes
   await reachAndCheck(
     page,
     {
-      routeId: 'AdminAppContestants',
+      routeId: 'AdminAppContestantList',
       name: 'admin-contestants-import-codes',
       contentTestId: IMPORT_TEST_IDS.codes,
       // An open invitation gets no second code, so each theme imports a candidate of its own.
       reach: async (reached) => {
         const key = `elsa-${randomUUID().slice(0, 8)}`;
-        await openAdminPage(reached, 'AdminAppContestants');
+        await openAdminPage(reached, 'AdminAppContestantList', { entityType: 'candidate' });
         const importer = createContestantsImport(reached);
         await importer.open();
         await importer.choose(
@@ -745,7 +745,7 @@ test('codes are made for the candidates not yet invited by email, and the file t
   browser
 }) => {
   await signInToAdminApp(page, persona);
-  await openAdminPage(page, 'AdminAppContestants');
+  await openAdminPage(page, 'AdminAppContestantList', { entityType: 'candidate' });
   const candidates = await svc.rowsOf('candidates');
   await createAdminContestantsList(page).selectAll(candidates.length);
   const file = await createAdminContestantsList(page).makeCodes({ existing: 'replace' });

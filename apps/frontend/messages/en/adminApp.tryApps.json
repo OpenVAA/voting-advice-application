@@ -4,7 +4,7 @@
     "ingress": "See the Voter App and the Contestant App as their users will, before they are open. Test candidates and parties are shown in the Voter App only while it is not open to everybody, and they are not counted as contestants.",
     "voter": {
       "title": "Voter App",
-      "text": "While the app is closed, you see it as an administrator. A Preview button tells you so.",
+      "text": "While the app is closed, you see it as an administrator. A Preview mode button tells you so.",
       "open": "Open the Voter App",
       "noAddress": "The project has no address yet."
     },
@@ -87,6 +87,7 @@
     "generated": {
       "partyName": "Test Party {letter}",
       "partyShortName": "T{letter}",
+      "lastNames": "Example|Sample|Tester|Trial|Demo|Pilot|Draft|Model|Pattern|Mock",
       "info": "Test text",
       "answer": "This is a test answer."
     },
@@ -107,18 +108,8 @@
       "copied": "The link was copied.",
       "copyFailed": "Copying did not work. Select the link and copy it.",
       "listEmpty": "There are no links.",
-      "info": [
-        {
-          "declarations": ["input opened", "input until"],
-          "selectors": ["opened"],
-          "match": {
-            "opened=1": "Opened 1 time. Works until {until}.",
-            "opened=*": "Opened {opened} times. Works until {until}."
-          }
-        }
-      ],
+      "opened": "Times opened",
       "withdraw": "Withdraw",
-      "withdrawLabel": "Withdraw the link {name}",
       "outcome": {
         "withdrawn": "The link was withdrawn. It no longer works.",
         "limit": "A project holds at most {max} links. Withdraw one to make a new one.",

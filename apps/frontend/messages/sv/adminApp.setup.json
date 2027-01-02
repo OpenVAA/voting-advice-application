@@ -24,7 +24,10 @@
       "constituencies": {
         "title": "Ordna valkretsarna"
       },
-      "districts": {
+      "registration": {
+        "title": "Vilka som svarar på frågorna"
+      },
+      "constituencyList": {
         "title": "Lägg till valkretsarna",
         "text": "Lägg till dem en i taget eller importera en fil. Välj för varje mindre valkrets den större som den ligger i."
       },
@@ -38,7 +41,8 @@
       },
       "answers": {
         "title": "Samla in svaren",
-        "text": "Välj i inställningarna vilka som svarar och öppna kandidatappen. Bjud sedan in kandidaterna."
+        "text": "Välj i steget ”Vilka som svarar på frågorna” vilka som använder kandidatappen och hur de loggar in, och kontrollera där att den är öppen. Bjud sedan in kandidaterna.",
+        "showRegistration": "Visa det steget"
       },
       "look": {
         "title": "Kontrollera texterna och utseendet",
@@ -80,17 +84,30 @@
         "smaller": "Vad de mindre valkretsarna kallas"
       },
       "singleHint": "Till exempel landets, kommunens eller organisationens namn.",
-      "namesHint": "Ett ord för alla, till exempel Kommuner. Själva valkretsarna lägger du till i nästa steg.",
+      "namesHint": "Ett ord för alla, till exempel Kommuner. Själva valkretsarna lägger du till i ett senare steg.",
       "level": "Valkretsar i {election}",
       "levels": {
         "larger": "De större",
         "smaller": "De mindre"
       }
     },
+    "registration": {
+      "hint": "De svarar själva i kandidatappen. Välj ingen om ni själva matar in svaren: då är kandidatappen stängd.",
+      "noBankId": "Inloggning med bank-id erbjuds inte, eftersom det inte har tagits i bruk i den här installationen.",
+      "nobody": "Ingen: kandidatappen är stängd",
+      "appClosed": "Kandidatappen är stängd, och den öppnas inte när du sparar detta. Öppna den i inställningarna när du vill ha svaren.",
+      "check": "Kontrollera detta",
+      "notNominated": {
+        "candidate": "Kandidater använder kandidatappen, men inget val nominerar dem längre. Spara det här steget igen för att utelämna dem.",
+        "organization": "Partier använder kandidatappen, men inget val nominerar dem längre. Spara det här steget igen för att utelämna dem."
+      }
+    },
     "errors": {
       "locales": "Välj minst ett språk.",
       "elections": "Lägg till minst ett val.",
       "arrangement": "Välj hur valkretsarna är indelade.",
+      "registration": "Välj vilka som svarar, eller ingen.",
+      "modes": "Välj minst ett sätt att registrera sig.",
       "failed": "Steget kunde inte sparas helt. Försök igen: inget läggs till två gånger."
     },
     "closed": "Projektet har redan innehåll och kan inte längre skapas här. Ändra det på sidorna för val, valkretsar och inställningar.",

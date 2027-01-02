@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupQuestionsByCategory } from './groupQuestions';
-import { buildQuestionList, effectiveScope, effectiveStatus } from './listModel';
+import { buildQuestionList, contradictedBy, effectiveScope, effectiveStatus } from './listModel';
 import { arrangementOf } from './reorderModel';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { QuestionListQuery } from './listQuery';
@@ -227,5 +227,23 @@ describe('effectiveScope', () => {
     expect(scope(null, [E2])).toEqual([E2]);
     expect(scope([E1, E2], [E2])).toEqual([E2]);
     expect(scope([E1], [E2])).toEqual([]);
+  });
+});
+
+describe('contradictedBy', () => {
+  it('is the questions that share nothing with the category in some dimension', () => {
+    const questions = [
+      question(1, 1),
+      question(2, 1, { election_ids: [E1] }),
+      question(3, 1, { election_ids: [E1, E2], constituency_ids: [K1] }),
+      question(4, 1, { election_ids: [E2], entity_type: ['candidate'] })
+    ];
+    function contradicted(overrides: Partial<AdminQuestionCategoryRow>): Array<string> {
+      return contradictedBy(questions, category(2, overrides)).map(({ id }) => id);
+    }
+    expect(contradicted({})).toEqual([]);
+    expect(contradicted({ election_ids: [E2] })).toEqual([qId(2)]);
+    expect(contradicted({ constituency_ids: [K2] })).toEqual([qId(3)]);
+    expect(contradicted({ election_ids: [E2], entity_type: ['organization'] })).toEqual([qId(2), qId(4)]);
   });
 });

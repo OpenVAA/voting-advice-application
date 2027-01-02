@@ -87,7 +87,7 @@ EXECUTE ON FUNCTION public.set_project_features (uuid, text[]) TO authenticated;
 --------------------------------------------------------------------------------
 -- mark_getting_started_step: mark a step of getting started as done, or take the mark away
 --
--- Adds the step's name to the project's `getting_started_done`, or removes it. The list holds the steps marked as done, by hand (`look`, `try`) or by the setup (`languages`). A mark of a step already marked and an unmark of one that is not change nothing. The name is one the application chooses, a lowercase keyword of at most 32 characters; the database keeps no list of them.
+-- Adds the step's name to the project's `getting_started_done`, or removes it. The list holds the steps marked as done, by hand (`look`, `try`) or by saving the step (`languages`, `registration`). A mark of a step already marked and an unmark of one that is not change nothing. The name is one the application chooses, a lowercase keyword of at most 32 characters; the database keeps no list of them.
 --
 -- The caller must hold `project.edit_app_settings` on the project, which its admins and editors do; any other caller is refused with 42501. A NULL argument and a malformed name are refused with 22023, and a 33rd name with 23514.
 --

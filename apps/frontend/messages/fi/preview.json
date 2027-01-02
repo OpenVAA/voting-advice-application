@@ -1,6 +1,6 @@
 {
   "preview": {
-    "button": "Esikatselu",
+    "button": "Esikatselutila",
     "title": {
       "maintenance": "Huoltokatko",
       "voter": "Ei avoinna äänestäjille",
@@ -16,6 +16,6 @@
     },
     "leave": "Takaisin hallintasovellukseen",
     "moveSide": "Siirrä toiselle puolelle",
-    "moveHint": "Voit vetää Esikatselu-painiketta tai siirtää sitä nuolinäppäimillä."
+    "moveHint": "Voit vetää Esikatselutila-painiketta tai siirtää sitä nuolinäppäimillä."
   }
 }

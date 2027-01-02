@@ -202,6 +202,8 @@ FROM
 --
 -- Arguments: the project; the entity type, `candidate` or `organization` (any other raises 22023); a free-text query; the filters, an object of the optional members below, a malformed or unknown one raising 22023; the identifier mask spec (private.mask_identity_value); and the locale that orders organizations by name.
 --
+-- A test contestant (536-test-contestants.sql) is never found, so the list, its search for ids and a mailing's group hold real contestants alone.
+--
 -- The filters, all of which a listed row passes:
 -- - `account_state`: `identity-provider`, `email`, `invited` or `none`.
 -- - `last_sign_in`: `never` when no editor account has signed in, an entity with no account among them; `last-7-days`, `over-7-days` or `over-30-days` for the time since the latest sign-in of any.
@@ -289,6 +291,7 @@ BEGIN
     FROM public.candidates c
     WHERE p_entity_type = 'candidate'
       AND c.project_id = p_project_id
+      AND NOT c.is_test
     UNION ALL
     SELECT
       o.id,
@@ -304,6 +307,7 @@ BEGIN
     FROM public.organizations o
     WHERE p_entity_type = 'organization'
       AND o.project_id = p_project_id
+      AND NOT o.is_test
   ), acct AS (
     SELECT
       g.target_id AS entity_id,
@@ -475,7 +479,7 @@ FROM
 -- - `rows`: the page, in the order private.admin_contestant_matches gives. Each row has `id`, `first_name`, `last_name`, `name`, `short_name` (names as stored, localized ones as jsonb by locale), `image` (the stored image, read for the page's rows alone), `confirmed`, `external_id`, `updated_at`, `account_state`, `account_count`, `accounts` (every editor account in grant order, each `{ "user_id", "email", "masked_identifier" }`, a placeholder address as null) and `nominations` (each `{ "election_id", "election_symbol", "parent_name", "constituency_name", "confirmed" }`, only the filtered election's when `election_id` is set).
 -- - `elections`: every election of the project, `{ "id", "name", "sort_order" }`.
 -- - `constituencies`: every constituency of the project, `{ "id", "name", "election_ids" }`, the elections whose constituency groups hold it.
--- - `organizations`: when candidates are listed, the organizations of the project that are nominated anywhere, by name, `{ "id", "name" }`.
+-- - `organizations`: when candidates are listed, the organizations of the project that are nominated anywhere, test ones left out, by name, `{ "id", "name" }`.
 --
 -- It writes nothing.
 --------------------------------------------------------------------------------
@@ -561,6 +565,7 @@ BEGIN
       FROM public.organizations o
       WHERE p_entity_type = 'candidate'
         AND o.project_id = p_project_id
+        AND NOT o.is_test
         AND EXISTS (SELECT 1 FROM public.nominations n WHERE n.organization_id = o.id AND n.project_id = p_project_id)
     ), '[]'::jsonb)
   ) INTO v_result;

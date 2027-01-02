@@ -86,7 +86,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  setClientErrorForwardPolicy(() => false);
+  setClientErrorForwardPolicy(
+    () => false,
+    () => 'public'
+  );
   reporter.uninstall();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -270,17 +273,27 @@ describe('reporting never raises an error of its own', () => {
 describe('the forward policy', () => {
   it('marks each report with the registered policy, read when the report is built', () => {
     let allowed = true;
-    setClientErrorForwardPolicy(() => allowed);
+    setClientErrorForwardPolicy(
+      () => allowed,
+      () => 'preview'
+    );
     raiseError(new TypeError('first'));
     allowed = false;
     raiseError(new TypeError('second'));
     expect(sentBodies().map((body) => body.forward)).toEqual([true, false]);
+    expect(
+      sentBodies().map((body) => body.usage),
+      'only a report that may be forwarded says the usage'
+    ).toEqual(['preview', undefined]);
   });
 
   it('still sends the report, not to be forwarded, when the policy throws', () => {
-    setClientErrorForwardPolicy(() => {
-      throw new Error('policy unavailable');
-    });
+    setClientErrorForwardPolicy(
+      () => {
+        throw new Error('policy unavailable');
+      },
+      () => 'public'
+    );
     expect(() => raiseError(new TypeError('c'))).not.toThrow();
     expect(sentBodies().map((body) => body.forward)).toEqual([false]);
   });

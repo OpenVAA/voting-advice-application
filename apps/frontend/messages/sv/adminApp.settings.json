@@ -418,6 +418,8 @@
       "cardQuestion": "Kortet visar svaret på en fråga som inte längre finns. Ta bort den.",
       "constituencyGroup": "Den valda valkretsgruppen finns inte längre. Välj en annan eller ingen.",
       "noRegistration": "Kandidatappen är öppen, men ingen kan registrera sig: inget sätt att registrera sig är tillåtet.",
+      "servedCandidates": "Kandidater använder kandidatappen, men inget val nominerar dem. Välj på nytt vilka som använder den.",
+      "servedOrganizations": "Partier använder kandidatappen, men inget val nominerar dem. Välj på nytt vilka som använder den.",
       "surveyNowhere": "Enkäten har en länk men visas ingenstans. Välj var väljarna tillfrågas.",
       "surveyPopupOff": "Popup-fönstret är valt ovan, men med 0 sekunder visas det aldrig.",
       "trackingOff": "Detta har ingen effekt så länge användningen av apparna inte räknas alls.",

@@ -4,6 +4,8 @@
 --
 -- A link's address sets a visitor up at most 100 times (open_preview_link). That bounds no reading: a visitor so set up reads until the link runs out, and a request that carries the secret is admitted whether or not it was counted.
 --
+-- A project's editors make, list and withdraw links as its administrators do (`project.edit_entities`), on purpose, although only administrators open the project to voters (`project.edit_project_settings`, admin_save_project_settings): a link shows the closed project to whoever is given its address, for a limited time, and opens it to nobody else.
+--
 -- Only the hash of a secret is stored. The secret is answered once, when the link is made.
 --
 -- Provides:
@@ -129,7 +131,7 @@ authenticated;
 --------------------------------------------------------------------------------
 -- admin_create_preview_link: make a link to the project's closed apps
 --
--- Needs `project.edit_entities` (42501) and the plan feature `previews` (OV109). `p_days` is 1, 7 or 30 (22023). A project holds at most 10 links that have not run out (OV031); those that have are deleted first.
+-- Needs `project.edit_entities` (42501) and the plan feature `try_apps` (OV109). `p_days` is 1, 7 or 30 (22023). A project holds at most 10 links that have not run out (OV031); those that have are deleted first.
 --
 -- Answers `{"id", "secret", "expires_at"}`. The secret is answered here alone.
 --------------------------------------------------------------------------------
@@ -142,7 +144,7 @@ DECLARE
 BEGIN
   PERFORM private.require_project_permission('admin_create_preview_link', p_project_id, 'project.edit_entities');
 
-  IF NOT private.feature_allowed(p_project_id, 'previews') THEN
+  IF NOT private.feature_allowed(p_project_id, 'try_apps') THEN
     RAISE EXCEPTION 'admin_create_preview_link: the project''s plan does not include preview links'
       USING ERRCODE = 'OV109';
   END IF;

@@ -6,7 +6,7 @@
 
 import { expect } from '@playwright/test';
 import { openAdminPage } from './adminCollection.fixture';
-import { pickOption } from './adminKit.fixture';
+import { openMenu, pickOption } from './adminKit.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { messageOf } from '../../utils/messages';
 import type { Page } from '@playwright/test';
@@ -19,6 +19,7 @@ export const NOMINATION_TEST_IDS = Object.freeze({
   constituency: 'admin-nomination-constituency',
   confirmed: 'admin-nomination-confirmed',
   save: 'admin-nomination-save',
+  rowActions: 'admin-contestant-nomination-actions',
   edit: 'admin-nomination-edit',
   remove: 'admin-nomination-remove',
   removeDialog: 'admin-nomination-remove-dialog',
@@ -49,6 +50,12 @@ async function chooseElection(page: Page, election: string): Promise<void> {
 export function createAdminNominationDialog(page: Page) {
   const dialog = page.getByTestId(NOMINATION_TEST_IDS.dialog);
 
+  /** Choose an action in the menu of the first nomination. */
+  async function chooseOfFirst(action: string): Promise<void> {
+    await openMenu(page.getByTestId(NOMINATION_TEST_IDS.rowActions).first());
+    await page.getByTestId(action).click();
+  }
+
   return {
     /** Open the dialog for a new nomination and choose its election. */
     async open(election: string): Promise<void> {
@@ -71,7 +78,7 @@ export function createAdminNominationDialog(page: Page) {
 
     /** Take the confirmation off the first nomination, and wait until the page says that it was saved. */
     async unconfirmFirst(): Promise<void> {
-      await page.getByTestId(NOMINATION_TEST_IDS.edit).first().click();
+      await chooseOfFirst(NOMINATION_TEST_IDS.edit);
       await page.getByTestId(NOMINATION_TEST_IDS.confirmed).uncheck();
       await page.getByTestId(NOMINATION_TEST_IDS.save).click();
       await expect(page.getByTestId(NOMINATION_TEST_IDS.status)).not.toBeEmpty({ timeout: TIMEOUTS.slowPage });
@@ -80,7 +87,7 @@ export function createAdminNominationDialog(page: Page) {
 
     /** Remove the first nomination, through the dialog that asks first, and wait until the page says so. */
     async removeFirst(): Promise<void> {
-      await page.getByTestId(NOMINATION_TEST_IDS.remove).first().click();
+      await chooseOfFirst(NOMINATION_TEST_IDS.remove);
       const name = messageOf('adminApp.nominations', 'remove');
       await page.getByTestId(NOMINATION_TEST_IDS.removeDialog).getByRole('button', { name, exact: true }).click();
       await expect(page.getByTestId(NOMINATION_TEST_IDS.status)).toContainText(

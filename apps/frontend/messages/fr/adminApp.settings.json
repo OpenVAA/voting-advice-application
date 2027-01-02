@@ -418,6 +418,8 @@
       "cardQuestion": "La carte affiche la réponse à une question qui n’existe plus. Retirez-la.",
       "constituencyGroup": "Le groupe de circonscriptions choisi n’existe plus. Choisissez-en un autre ou aucun.",
       "noRegistration": "L’application des candidats est ouverte, mais personne ne peut s’inscrire : aucun mode d’inscription n’est autorisé.",
+      "servedCandidates": "Les candidats utilisent l’application des candidats, mais aucune élection ne prévoit leur candidature. Choisissez à nouveau qui l’utilise.",
+      "servedOrganizations": "Les partis utilisent l’application des candidats, mais aucune élection ne prévoit leur candidature. Choisissez à nouveau qui l’utilise.",
       "surveyNowhere": "L’enquête a un lien mais n’est affichée nulle part. Choisissez où solliciter les électeurs.",
       "surveyPopupOff": "La fenêtre est choisie ci-dessus, mais avec 0 seconde elle n’est jamais affichée.",
       "trackingOff": "Sans effet tant que l’utilisation des applications n’est pas mesurée.",

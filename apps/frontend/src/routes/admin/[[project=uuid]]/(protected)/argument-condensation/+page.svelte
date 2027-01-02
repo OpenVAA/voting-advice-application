@@ -205,7 +205,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
             {#if shownReason === NOTICE_OFF}
               <a
                 class="link"
-                href={getRoute.current({ route: 'AdminAppSettingsGroup', group: 'privacy' })}
+                href={getRoute.current({ route: 'AdminAppSettings', group: 'privacy' })}
                 data-testid="admin-argument-condensation-privacy-settings">
                 {t('adminApp.settings.groups.privacy.title')}
               </a>

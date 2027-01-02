@@ -70,6 +70,42 @@ describe('constituencyTree', () => {
     expect(apart.rows.filter(({ band }) => band === 'towns').every(({ parentId }) => parentId === null)).toBe(true);
   });
 
+  it('draws a group inside another whose larger ones do not all have a smaller one yet, however few those are', () => {
+    const filling = constituencyTree({
+      ...SOURCE,
+      groups: SOURCE.groups.map((group) => (group.id === 'towns' ? { ...group, constituencyIds: ['a'] } : group))
+    });
+    expect(filling.bands[0]).toMatchObject({ id: 'regions', counts: [2, 1] });
+    expect(filling.rows.filter(({ band }) => band === 'regions').map(({ id }) => id)).toEqual(['north', 'a', 'south']);
+  });
+
+  it('draws a group that shares a constituency with a larger one inside it, and lists the shared one once', () => {
+    const shared = constituencyTree({
+      ...SOURCE,
+      groups: [
+        { id: 'regions', name: 'Regions', constituencyIds: ['north', 'nation'] },
+        { id: 'towns', name: 'Towns', constituencyIds: ['a', 'c', 'nation'] }
+      ]
+    });
+    expect(shared.bands[0]).toMatchObject({ groups: [{ id: 'regions' }, { id: 'towns' }], counts: [2, 2] });
+    expect(shared.rows.filter(({ band }) => band === 'regions').map(({ id }) => id)).toEqual([
+      'north',
+      'a',
+      'c',
+      'nation'
+    ]);
+  });
+
+  it('draws two groups of the same constituencies as one level, and never loses a group drawn inside another', () => {
+    const same = constituencyTree({
+      ...SOURCE,
+      groups: ['first', 'second', 'third'].map((id) => ({ id, name: id, constituencyIds: ['nation'] }))
+    });
+    const named = same.bands.flatMap(({ groups }) => groups.map(({ id }) => id));
+    expect(named.sort()).toEqual(['first', 'second', 'third']);
+    expect(same.bands.filter(({ id }) => id !== UNGROUPED_BAND).every(({ counts }) => counts.length === 1)).toBe(true);
+  });
+
   it('searches names and short names, and shows the larger one of a smaller one found', () => {
     expect(searchTree(rows, ' name c ').map(({ id }) => id)).toEqual(['north', 'c']);
     expect(searchTree(rows, 'SOUTH').map(({ id }) => id)).toEqual(['south']);

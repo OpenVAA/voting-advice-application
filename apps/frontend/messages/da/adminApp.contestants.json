@@ -147,19 +147,26 @@
         "resetSend": "Link til nulstilling af adgangskode sendt",
         "mailSend": "Masseudsendelse sendt"
       },
-      "actor": "af {actor}",
-      "actorThroughProgram": "af {actor} via {program}",
-      "changedFields": "Ændret: {fields}",
+      "actorThroughProgram": "{actor} via {program}",
+      "columns": {
+        "action": "Handling",
+        "fields": "Ændrede felter",
+        "when": "Tidspunkt",
+        "actor": "Af"
+      },
       "fields": {
         "image": "Billede"
       },
-      "unknownActor": "af en administrator",
-      "unknownActorThroughProgram": "af en administrator via {program}"
+      "unknownActor": "En administrator"
     },
     "intro": "Find en kandidat eller et parti, se deres kontos status, og hjælp dem med at logge ind.",
     "invitation": {
-      "created": "Oprettet {date}",
-      "expires": "Udløber {date}",
+      "columns": {
+        "kind": "Type",
+        "state": "Status",
+        "created": "Oprettet",
+        "expires": "Udløber"
+      },
       "kinds": {
         "code": "Registreringskode",
         "email": "E-mailinvitation"
@@ -203,6 +210,7 @@
       "actions": {
         "confirm": "Bekræft opstilling",
         "confirmAll": "Bekræft alle opstillinger",
+        "editSymbol": "Skift nummer",
         "saveSymbol": "Gem nummer",
         "unconfirm": "Fjern opstillingens bekræftelse"
       },

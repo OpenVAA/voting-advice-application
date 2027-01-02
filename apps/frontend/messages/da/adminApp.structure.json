@@ -181,9 +181,7 @@
         "done": "Valgkredse flyttet til {parent}: {count}.",
         "changed": "En anden ændrede en valgkreds i mellemtiden. Listen viser nu den aktuelle tilstand: foretag flytningen igen.",
         "cycle": "En valgkreds kan ikke ligge inden for sig selv eller inden for en, der ligger inden for den.",
-        "nominations": "Gemte nomineringer strider mod flytningen, så den blev ikke foretaget.",
-        "failed": "Flytningen kunne ikke foretages. Prøv igen.",
-        "partly": "Flyttet før det: {moved}."
+        "failed": "Flytningen kunne ikke foretages. Prøv igen."
       },
       "selection": {
         "label": "Handlinger for de valgte valgkredse",

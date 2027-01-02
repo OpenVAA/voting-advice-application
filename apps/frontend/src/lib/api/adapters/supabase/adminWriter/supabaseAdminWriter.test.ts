@@ -2425,6 +2425,25 @@ describe('SupabaseAdminWriter', () => {
         await expect(writer.deleteQuestion(QUESTION_ID)).resolves.toEqual({ type: 'failure' });
       });
 
+      it('deleteQuestions deletes all in one statement, one that is gone already included', async () => {
+        mockSupabase._mockResponses.questions = { data: [{ id: QUESTION_ID }], error: null };
+        await expect(writer.deleteQuestions([QUESTION_ID, CATEGORY_ID])).resolves.toEqual({ type: 'deleted' });
+        const chains = chainsOf('questions');
+        expect(chains).toHaveLength(1);
+        expect(chains[0].delete).toHaveBeenCalled();
+        expect(chains[0].eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+        expect(chains[0].in).toHaveBeenCalledWith('id', [QUESTION_ID, CATEGORY_ID]);
+      });
+
+      it('deleteQuestions answers not-found, forbidden and failure', async () => {
+        mockSupabase._mockResponses.questions = { data: [], error: null };
+        await expect(writer.deleteQuestions([QUESTION_ID])).resolves.toEqual({ type: 'not-found' });
+        mockSupabase._mockResponses.questions = { data: null, error: { code: '42501', message: 'x' } };
+        await expect(writer.deleteQuestions([QUESTION_ID])).resolves.toEqual({ type: 'forbidden' });
+        mockSupabase._mockResponses.questions = { data: null, error: { code: 'XX000', message: 'x' } };
+        await expect(writer.deleteQuestions([QUESTION_ID])).resolves.toEqual({ type: 'failure' });
+      });
+
       it('deleteQuestionCategory answers deleted, and inUse for 23503', async () => {
         mockSupabase._mockResponses.question_categories = { data: [{ id: CATEGORY_ID }], error: null };
         await expect(writer.deleteQuestionCategory(CATEGORY_ID)).resolves.toEqual({ type: 'deleted' });

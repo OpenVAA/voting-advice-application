@@ -24,7 +24,10 @@
       "constituencies": {
         "title": "Korralda valimisringkonnad"
       },
-      "districts": {
+      "registration": {
+        "title": "Kes vastavad küsimustele"
+      },
+      "constituencyList": {
         "title": "Lisa valimisringkonnad",
         "text": "Lisa need ükshaaval või impordi failist. Vali iga väiksema jaoks suurem, mille sisse see jääb."
       },
@@ -38,7 +41,8 @@
       },
       "answers": {
         "title": "Kogu vastused",
-        "text": "Vali seadetes, kes vastavad, ja ava kandidaadirakendus. Seejärel kutsu kandidaadid."
+        "text": "Vali sammus „Kes vastavad küsimustele“, kes kandidaadirakendust kasutavad ja kuidas nad sisse logivad, ning kontrolli seal, et see on avatud. Seejärel kutsu kandidaadid.",
+        "showRegistration": "Näita seda sammu"
       },
       "look": {
         "title": "Kontrolli tekste ja välimust",
@@ -80,17 +84,30 @@
         "smaller": "Kuidas väiksemaid valimisringkondi nimetatakse"
       },
       "singleHint": "Näiteks riigi, omavalitsuse või organisatsiooni nimi.",
-      "namesHint": "Üks sõna nende kõigi kohta, näiteks Omavalitsused. Valimisringkonnad ise lisad järgmises sammus.",
+      "namesHint": "Üks sõna nende kõigi kohta, näiteks Omavalitsused. Valimisringkonnad ise lisad hilisemas sammus.",
       "level": "Valimisringkonnad: {election}",
       "levels": {
         "larger": "Suuremad",
         "smaller": "Väiksemad"
       }
     },
+    "registration": {
+      "hint": "Nad vastavad ise kandidaadirakenduses. Ära vali kedagi, kui sisestate vastused ise: siis on kandidaadirakendus suletud.",
+      "noBankId": "Pangatunnustega sisselogimist ei pakuta, sest seda ei ole selles paigalduses kasutusele võetud.",
+      "nobody": "Mitte keegi: kandidaadirakendus on suletud",
+      "appClosed": "Kandidaadirakendus on suletud ja selle sammu salvestamine seda ei ava. Ava see seadetes, kui soovid vastuseid.",
+      "check": "Kontrolli seda",
+      "notNominated": {
+        "candidate": "Kandidaadid kasutavad kandidaadirakendust, kuid ühelgi valimisel neid enam üles ei seata. Nende väljajätmiseks salvesta see samm uuesti.",
+        "organization": "Erakonnad kasutavad kandidaadirakendust, kuid ühelgi valimisel neid enam üles ei seata. Nende väljajätmiseks salvesta see samm uuesti."
+      }
+    },
     "errors": {
       "locales": "Vali vähemalt üks keel.",
       "elections": "Lisa vähemalt ühed valimised.",
       "arrangement": "Vali, kuidas valimisringkonnad on korraldatud.",
+      "registration": "Vali, kes vastavad, või mitte keegi.",
+      "modes": "Vali vähemalt üks registreerimisviis.",
       "failed": "Sammu ei saanud lõpuni salvestada. Proovi uuesti: midagi ei lisata kaks korda."
     },
     "closed": "Projektis on juba sisu, seega ei saa seda siin enam seadistada. Muuda seda valimiste, valimisringkondade ja seadete lehtedel.",

@@ -2,15 +2,19 @@
 # Try the Apps Page
 
 The way into the Voter App and the Contestant App before they are open, with the project's test candidates and parties: many added at once for the Voter App, one at a time for the Contestant App, each opened there as itself, and all removed together; and the preview links, which show the closed Voter App to somebody with no account.
+
+The test candidates and parties are loaded at once, and searched, filtered, sorted and paged on the page; the view lives in the URL, and changing it does not run the load again.
 -->
 
 <script lang="ts">
   import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
   import { tick } from 'svelte';
+  import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { PlanNotice } from '#lib/admin/components/planNotice/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { TEST_CONTESTANT_LIST_QUERY, testContestantListPage } from '#lib/admin/testContestants/testContestantList.ts';
   import {
     MAX_TEST_CONTESTANTS,
     MAX_TEST_LIST_SIZE,
@@ -25,10 +29,16 @@ The way into the Voter App and the Contestant App before they are open, with the
   import { translate } from '#lib/i18n/index.ts';
   import { MAX_PREVIEW_LINK_NAME, MAX_PREVIEW_LINKS, PREVIEW_LINK_DAYS } from '#lib/preview/preview.ts';
   import { refreshAll } from '$app/navigation';
+  import { page } from '$app/state';
   import type { PlanFeature, ServedEntityType } from '@openvaa/app-shared';
+  import type { ActionItem } from '#lib/admin/components/actionMenu/index.ts';
+  import type { FilterField } from '#lib/admin/components/filterBar/index.ts';
+  import type { PageAction } from '#lib/admin/components/page/index.ts';
   import type { StatusBannerTone } from '#lib/admin/components/statusBanner/index.ts';
+  import type { AdminColumn } from '#lib/admin/components/table/index.ts';
+  import type { TestContestantListQuery, TestContestantRow } from '#lib/admin/testContestants/testContestantList.ts';
   import type { TestLevel } from '#lib/admin/testContestants/testContestants.ts';
-  import type { PreviewLinkDays } from '#lib/api/base/adminWriter/contestants.type.ts';
+  import type { PreviewLink, PreviewLinkDays } from '#lib/api/base/adminWriter/contestants.type.ts';
   import type { CommandResult } from '#lib/commands/command.type.ts';
 
   const { data } = $props();
@@ -52,10 +62,11 @@ The way into the Voter App and the Contestant App before they are open, with the
 
   /** Whether the project's plan leaves out what this page adds and makes. */
   const previewsWithheld = $derived(
-    data.withheldFeatures?.some((feature: PlanFeature) => feature === 'previews') === true
+    data.withheldFeatures?.some((feature: PlanFeature) => feature === 'try_apps') === true
   );
 
-  const tests = $derived([
+  /** Every test candidate and party, the parties first. */
+  const tests: Array<TestContestantRow> = $derived([
     ...(data.testContestants?.organizations ?? [])
       .map(({ id, name }) => ({ id, name: translate(name, admin.locale), type: 'organization' as const }))
       .sort((a, b) => a.name.localeCompare(b.name, admin.locale)),
@@ -65,6 +76,78 @@ The way into the Voter App and the Contestant App before they are open, with the
       type: 'candidate' as const
     }))
   ]);
+
+  const query = $derived(TEST_CONTESTANT_LIST_QUERY.parse(new URLSearchParams(page.url.search)));
+  const list = $derived(testContestantListPage(tests, query, admin.locale));
+
+  const filterFields: Array<FilterField> = $derived([
+    { type: 'search', name: 'q', value: query.q },
+    {
+      type: 'select',
+      name: 'type',
+      label: t('adminApp.contestants.invitation.columns.kind'),
+      value: query.type,
+      options: SERVED_ENTITY_TYPES.map((value) => ({ value, label: t(`adminApp.tryApps.list.${value}`) }))
+    }
+  ]);
+  const testColumns: Array<AdminColumn<TestContestantRow>> = $derived([
+    {
+      id: 'name',
+      header: t('adminApp.contestants.columns.name'),
+      rowHeader: true,
+      sortable: true,
+      cell: testNameCell,
+      cellClass: 'wrap-anywhere'
+    },
+    { id: 'type', header: t('adminApp.contestants.invitation.columns.kind'), filter: 'type', cell: typeCell }
+  ]);
+  const linkColumns: Array<AdminColumn<PreviewLink>> = $derived([
+    {
+      id: 'name',
+      header: t('adminApp.contestants.columns.name'),
+      rowHeader: true,
+      cell: linkNameCell,
+      cellClass: 'wrap-anywhere'
+    },
+    { id: 'opened', header: t('adminApp.tryApps.links.opened'), numeric: true, cell: openedCell },
+    { id: 'expires', header: t('adminApp.contestants.invitation.columns.expires'), cell: expiresCell }
+  ]);
+  const secondaryActions: Array<PageAction> | undefined = $derived(
+    tests.length > 0
+      ? [
+          {
+            label: t('adminApp.tryApps.remove.button'),
+            icon: 'trash',
+            danger: true,
+            showLabel: true,
+            onSelect: () => {
+              if (!pending) removeDialog?.openModal();
+            },
+            testId: 'admin-try-remove'
+          }
+        ]
+      : undefined
+  );
+
+  /** The address of the list of test candidates and parties for a query. */
+  function listAddress(query: TestContestantListQuery): string {
+    return TEST_CONTESTANT_LIST_QUERY.href(page.url.pathname, query);
+  }
+
+  function testActions({ id, type }: TestContestantRow): Array<ActionItem> {
+    if (data.contestantAppOrigin === null) return [];
+    const href = getRoute.current({ route: 'ContestantAppEntityHome', entityType: type, entityId: id });
+    return [
+      {
+        label: t('adminApp.tryApps.list.open'),
+        icon: 'next',
+        href: `${data.contestantAppOrigin}${href}`,
+        // Another document: the Contestant App may be on the project's own host.
+        reload: true,
+        testId: 'admin-try-open-contestant'
+      }
+    ];
+  }
 
   /** The message of a reply that changed nothing. */
   function refusalOf({ data }: { type: string; data?: { type?: string } }): string {
@@ -152,11 +235,14 @@ The way into the Voter App and the Contestant App before they are open, with the
     showRefusal(
       await run(
         () => commands.removePreviewLink({ id }),
-        () => t('adminApp.tryApps.links.outcome.withdrawn')
+        () => {
+          track('adminPreviewLink_withdrawn');
+          return t('adminApp.tryApps.links.outcome.withdrawn');
+        }
       )
     );
     if (data.links?.some((link) => link.id === id)) return;
-    // The row went with the button that had focus.
+    // The row went with its menu, which had focus.
     await tick();
     document.getElementById('admin-try-links')?.focus();
   }
@@ -164,17 +250,40 @@ The way into the Voter App and the Contestant App before they are open, with the
   function removeAll(): Promise<string | undefined> {
     return run(
       () => commands.removeTestContestants({}),
-      ({ removed }) => t('adminApp.tryApps.outcome.removed', { count: removed })
+      ({ removed }) => {
+        track('adminTestContestants_removed');
+        return t('adminApp.tryApps.outcome.removed', { count: removed });
+      }
     );
   }
 </script>
 
-<AdminPage title={t('adminApp.tryApps.title')}>
+{#snippet testNameCell({ id, name, type }: TestContestantRow)}
+  <a class="link" href={getRoute.current({ route: 'AdminAppContestant', entityType: type, entityId: id })}>{name}</a>
+{/snippet}
+
+{#snippet typeCell({ type }: TestContestantRow)}
+  {t(`adminApp.tryApps.list.${type}`)}
+{/snippet}
+
+{#snippet linkNameCell({ name }: PreviewLink)}
+  {name}
+{/snippet}
+
+{#snippet openedCell({ opened }: PreviewLink)}
+  {opened}
+{/snippet}
+
+{#snippet expiresCell({ expiresAt }: PreviewLink)}
+  {formatDateTime(expiresAt, admin.locale)}
+{/snippet}
+
+<AdminPage title={t('adminApp.tryApps.title')} {secondaryActions}>
   {#snippet ingress()}
     <p>{t('adminApp.tryApps.ingress')}</p>
   {/snippet}
 
-  <PlanNotice features={['previews']} />
+  <PlanNotice features={['try_apps']} />
 
   <StatusBanner
     mode="live"
@@ -330,73 +439,54 @@ The way into the Voter App and the Contestant App before they are open, with the
           data-testid="admin-try-link-copy" />
       </div>
     {/if}
-    {#if !data.links?.length}
-      <p class="small-info">{t('adminApp.tryApps.links.listEmpty')}</p>
-    {:else}
-      <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
-      <ul class="divide-base-300 m-0 flex list-none flex-col divide-y p-0" role="list">
-        {#each data.links as { id, name, opened, expiresAt } (id)}
-          <li class="gap-md py-sm flex flex-wrap items-center justify-between" data-testid="admin-try-link">
-            <span>
-              <span class="font-bold">{name}</span>
-              <span class="small-info block"
-                >{t('adminApp.tryApps.links.info', { opened, until: formatDateTime(expiresAt, admin.locale) })}</span>
-            </span>
-            <Button
-              type="button"
-              class="w-auto"
-              color="warning"
-              text={t('adminApp.tryApps.links.withdraw')}
-              aria-label={t('adminApp.tryApps.links.withdrawLabel', { name })}
-              onclick={() => withdrawLink(id)}
-              data-testid="admin-try-link-withdraw" />
-          </li>
-        {/each}
-      </ul>
-    {/if}
+    <CollectionList
+      testIdPrefix="admin-try-links"
+      rows={data.links ?? undefined}
+      loadError={data.links ? undefined : t('adminApp.collections.list.loadFailed')}
+      rowId={({ id }) => id}
+      rowName={({ name }) => name}
+      columns={linkColumns}
+      caption={t('adminApp.tryApps.links.title')}
+      regionLabel={t('adminApp.tryApps.links.title')}
+      actions={({ id }) => [
+        {
+          label: t('adminApp.tryApps.links.withdraw'),
+          icon: 'trash',
+          danger: true,
+          onSelect: () => withdrawLink(id),
+          testId: 'admin-try-link-withdraw'
+        }
+      ]}
+      emptyText={t('adminApp.tryApps.links.listEmpty')}
+      noResultsText={t('adminApp.collections.list.noResults')} />
   </section>
 
   <section class="gap-md flex flex-col" aria-labelledby="admin-try-list" data-testid="admin-try-list">
     <h2 id="admin-try-list" tabindex="-1" class="text-lg font-bold">{t('adminApp.tryApps.list.title')}</h2>
-    {#if tests.length === 0}
-      <p class="small-info">{t('adminApp.tryApps.list.empty')}</p>
-    {:else}
-      <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
-      <ul class="divide-base-300 m-0 flex list-none flex-col divide-y p-0" role="list">
-        {#each tests as { id, name, type } (id)}
-          <li class="gap-md py-sm flex flex-wrap items-center justify-between" data-testid="admin-try-test">
-            <span>
-              <a class="link" href={getRoute.current({ route: 'AdminAppContestant', entityType: type, entityId: id })}
-                >{name}</a>
-              <span class="small-info">{t(`adminApp.tryApps.list.${type}`)}</span>
-            </span>
-            {#if data.contestantAppOrigin !== null}
-              <!-- Another document: the Contestant App may be on the project's own host. -->
-              <Button
-                class="w-auto"
-                href="{data.contestantAppOrigin}{getRoute.current({
-                  route: 'ContestantAppEntityHome',
-                  entityType: type,
-                  entityId: id
-                })}"
-                data-sveltekit-reload
-                text={t('adminApp.tryApps.list.open')}
-                icon="next"
-                iconPos="end"
-                data-testid="admin-try-open-contestant" />
-            {/if}
-          </li>
-        {/each}
-      </ul>
-      <Button
-        type="button"
-        class="w-auto self-start"
-        color="warning"
-        icon="trash"
-        text={t('adminApp.tryApps.remove.button')}
-        onclick={() => !pending && removeDialog?.openModal()}
-        data-testid="admin-try-remove" />
-    {/if}
+    <CollectionList
+      testIdPrefix="admin-try-tests"
+      filters={{
+        fields: filterFields,
+        kept: Object.fromEntries(TEST_CONTESTANT_LIST_QUERY.toParams({ sort: query.sort })),
+        href: (params) => listAddress(TEST_CONTESTANT_LIST_QUERY.parse(params))
+      }}
+      rows={data.testContestants ? list.rows : undefined}
+      total={list.total}
+      totalText={t('adminApp.collections.list.total', { count: list.total, total: list.total })}
+      loadError={data.testContestants ? undefined : t('adminApp.collections.list.loadFailed')}
+      rowId={({ id }) => id}
+      rowName={({ name }) => name}
+      columns={testColumns}
+      caption={t('adminApp.tryApps.list.title')}
+      regionLabel={t('adminApp.tryApps.list.title')}
+      sort={{
+        current: query.sort,
+        href: (sort) => listAddress({ ...query, page: 1, sort: sort as TestContestantListQuery['sort'] })
+      }}
+      actions={testActions}
+      pagination={{ page: query.page, pageCount: list.pageCount, href: (page) => listAddress({ ...query, page }) }}
+      emptyText={t('adminApp.tryApps.list.empty')}
+      noResultsText={t('adminApp.collections.list.noResults')} />
   </section>
 </AdminPage>
 

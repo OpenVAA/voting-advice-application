@@ -94,6 +94,12 @@ export const QUESTION_COMMANDS = {
     effect: 'delete',
     programUse: { tool: false, reason: NOT_PREVIEWED }
   },
+  deleteQuestions: {
+    description: 'Delete several questions and every answer to them, all at once.',
+    payload: z.strictObject({ ids: z.array(IdSchema).min(1) }),
+    effect: 'delete',
+    programUse: { tool: false, reason: NOT_PREVIEWED }
+  },
   createQuestionCategory: {
     description: 'Add a question category as a draft.',
     payload: z.strictObject({ category: QuestionCategorySchema }),

@@ -238,6 +238,7 @@ export const PAGE_TEST_IDS = Object.freeze({
   invitation: 'admin-contestant-invitation',
   invitationEmail: 'admin-contestant-invitation-email',
   invitationState: 'admin-contestant-invitation-state',
+  invitationActions: 'admin-contestant-invitation-actions',
   replaceInvitationInput: 'admin-contestant-replace-invitation-input',
   replaceInvitation: 'admin-contestant-replace-invitation',
   createInvitationInput: 'admin-contestant-create-invitation-input',

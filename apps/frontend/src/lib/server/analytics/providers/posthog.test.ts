@@ -67,6 +67,7 @@ const EVENTS: ReadonlyArray<AnalyticsEvent> = [
     name: 'pageview',
     time: Date.UTC(2026, 9, 19, 10, 0, 0, 0),
     app: 'voter',
+    usage: 'public',
     ...STAMP,
     attributes: { params: { entityTab: 'candidates' }, duration: 4_200 }
   },
@@ -74,6 +75,7 @@ const EVENTS: ReadonlyArray<AnalyticsEvent> = [
     name: 'answer',
     time: Date.UTC(2026, 9, 19, 10, 0, 1, 500),
     app: 'voter',
+    usage: 'public',
     ...STAMP,
     visitId: VISIT_ID,
     attributes: { questionId: '3b241101-e2bb-4255-8caf-4136c566a962', value: ATTRIBUTE_MARKER }
@@ -82,6 +84,7 @@ const EVENTS: ReadonlyArray<AnalyticsEvent> = [
     name: 'answer_delete',
     time: Date.UTC(2026, 9, 19, 10, 0, 2, 0),
     app: 'contestant',
+    usage: 'public',
     ...STAMP,
     attributes: { questionId: '3b241101-e2bb-4255-8caf-4136c566a962' }
   }
@@ -91,7 +94,8 @@ const EVENTS: ReadonlyArray<AnalyticsEvent> = [
 const FORGED_ENVELOPE = {
   'openvaa.project': 'zz9plural-forged-project',
   'openvaa.host': 'zz9plural-forged-host',
-  'openvaa.app': 'zz9plural-forged-app'
+  'openvaa.app': 'zz9plural-forged-app',
+  'openvaa.usage': 'zz9plural-forged-usage'
 };
 
 /** An event whose attributes hold the forged envelope values. */
@@ -237,6 +241,7 @@ describe('toPostHogBatchItem', () => {
         questionId: '3b241101-e2bb-4255-8caf-4136c566a962',
         value: ATTRIBUTE_MARKER,
         'openvaa.app': 'voter',
+        'openvaa.usage': 'public',
         'openvaa.project': STAMP.project,
         'openvaa.host': STAMP.host,
         distinct_id: VISIT_ID,
@@ -301,10 +306,11 @@ describe('toPostHogBatchItem', () => {
     expect(item.properties).toMatchObject({ 'openvaa.project': STAMP.project, 'openvaa.host': STAMP.host });
   });
 
-  it('writes the envelope app, project and host whatever the attributes hold under those names', () => {
+  it('writes the envelope app, usage, project and host whatever the attributes hold under those names', () => {
     const item = toPostHogBatchItem(FORGED_EVENT, () => 'x');
     expect(item.properties).toMatchObject({
       'openvaa.app': FORGED_EVENT.app,
+      'openvaa.usage': FORGED_EVENT.usage,
       'openvaa.project': FORGED_EVENT.project,
       'openvaa.host': FORGED_EVENT.host
     });
@@ -323,12 +329,20 @@ describe('toPostHogBatchItem', () => {
       time: 1_792_400_000_000,
       msg: 'Client error',
       err: { type: 'TypeError', message: 'x is not a function', stack: 'load /_app/x.js:2:3' },
-      attributes: { kind: 'error', app: 'voter', routeId: '/(voters)/elections', build: 'b1', clientBuild: 'b1' }
+      attributes: {
+        kind: 'error',
+        app: 'voter',
+        routeId: '/(voters)/elections',
+        usage: 'preview',
+        build: 'b1',
+        clientBuild: 'b1'
+      }
     };
     const event = toExceptionEvent(record, STAMP);
     expect(event).toBeDefined();
     const item = toPostHogBatchItem(event!, () => 'fresh-id');
     expect(item.event).toBe('$exception');
+    expect(item.properties['openvaa.usage']).toBe('preview');
     expect(item.distinct_id).toBe('fresh-id');
     expect(item.properties).not.toHaveProperty('$session_id');
     expect(item.properties.$process_person_profile).toBe(false);

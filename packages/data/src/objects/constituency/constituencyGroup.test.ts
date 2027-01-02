@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { Constituency } from '../../internal';
+import { Constituency, isGroupImpliedBy } from '../../internal';
 import { getTestData, getTestDataRoot } from '../../testUtils';
 import type { Id } from '../../internal';
 
@@ -63,5 +63,32 @@ describe('ConstituencyGroup.impliedBy and getImpliedConstituency', () => {
   test('Should self with getImpliedConstituency', () => {
     const self = parentGroup.constituencies[0];
     expect(parentGroup.getImpliedConstituency(self)).toBe(self);
+  });
+});
+
+describe('isGroupImpliedBy', () => {
+  const PARENTS: Record<Id, Id> = { a: 'north', b: 'south', c: 'north' };
+  const regions = ['north', 'south'];
+
+  function implied(own: Array<Id>, other: Array<Id>, options?: { allowEmpty?: boolean }): boolean {
+    return isGroupImpliedBy(own, other, (id) => PARENTS[id], options);
+  }
+
+  test('Should imply the parents of a group and a constituency that is in both', () => {
+    expect(implied(regions, ['a', 'b', 'c'])).toBe(true);
+    expect(implied([...regions, 'city'], ['a', 'b', 'city'])).toBe(true);
+    expect(implied(['a', 'b'], regions)).toBe(false);
+  });
+
+  test('Should imply a group with a constituency that has none in the other only with allowEmpty', () => {
+    expect(implied(regions, ['a', 'c'])).toBe(false);
+    expect(implied(regions, ['a', 'c'], { allowEmpty: true })).toBe(true);
+    expect(implied(regions, ['a'])).toBe(false);
+    expect(implied(regions, ['a'], { allowEmpty: true })).toBe(true);
+  });
+
+  test('Should not imply a group from one with a constituency outside it, with allowEmpty too', () => {
+    expect(implied(regions, ['a', 'b', 'elsewhere'])).toBe(false);
+    expect(implied(regions, ['a', 'b', 'elsewhere'], { allowEmpty: true })).toBe(false);
   });
 });

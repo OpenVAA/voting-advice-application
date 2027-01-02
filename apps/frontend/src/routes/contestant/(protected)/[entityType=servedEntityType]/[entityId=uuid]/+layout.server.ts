@@ -62,7 +62,12 @@ export async function load({ depends, fetch, locals, params, parent }) {
   if (read.failed) return { entityReadFailed: true as const };
   const userData = read.value;
   if (!userData) {
-    if (actAs) redirectToAdminApp(307, actAs.adminApp, { route: 'AdminAppContestants', locale: lang });
+    if (actAs)
+      redirectToAdminApp(307, actAs.adminApp, {
+        route: 'AdminAppContestantList',
+        entityType: 'candidate',
+        locale: lang
+      });
     // The app root sends a user with one entity to that entity, so a redirect there would loop.
     if (entities?.length === 1) {
       log.error("The user's only listed entity was not found or its nominations were refused");

@@ -8,7 +8,7 @@ import {
   MAX_TEST_CONTESTANTS,
   oneTestContestant
 } from '#lib/admin/testContestants/testContestants.ts';
-import { catalogMessageInEach } from '#lib/i18n/wrapper.ts';
+import { catalogMessageIn, catalogMessageInEach } from '#lib/i18n/wrapper.ts';
 import { adminRpcFailure, internalError } from './actionFailures';
 import { constituenciesByElection } from './structureRows';
 import type { ServedEntityType } from '@openvaa/app-shared';
@@ -25,7 +25,7 @@ type Writer = Reader & Pick<AdminWriter, 'addTestContestants'>;
 /**
  * Add test parties, each nominated in every contest, with candidates of each in each constituency, as far as there is room.
  * @param writer - The admin's writer.
- * @param locales - The languages of the project, in which the stored texts are written.
+ * @param locales - The languages of the project, its default first, in which the stored texts are written.
  * @param options - How many parties, and how many candidates of each in one constituency.
  * @returns `{ type: 'added', organizations, candidates }`, 422 `test-contestant-limit` when there is no room, 409 `feature-not-allowed`, 409 `no-contests` when the project has no constituency of an election, 403 or 500.
  */
@@ -50,7 +50,7 @@ export async function addManyTestContestants(
 /**
  * Add one test candidate or party, filled in as far as the level says. A candidate stands under the first test party the project holds, if any.
  * @param writer - The admin's writer.
- * @param locales - The languages of the project.
+ * @param locales - The languages of the project, its default first.
  * @param options - The entity type and the level.
  * @returns As {@link addManyTestContestants}, without `no-contests`.
  */
@@ -132,6 +132,7 @@ async function readSource(
         organizationName: (letter) => catalogMessageInEach('adminApp.tryApps.generated.partyName', { letter }, locales),
         organizationShortName: (letter) =>
           catalogMessageInEach('adminApp.tryApps.generated.partyShortName', { letter }, locales),
+        lastNames: catalogMessageIn('adminApp.tryApps.generated.lastNames', {}, locales[0]).split('|'),
         info: catalogMessageInEach('adminApp.tryApps.generated.info', {}, locales),
         answer: catalogMessageInEach('adminApp.tryApps.generated.answer', {}, locales)
       },

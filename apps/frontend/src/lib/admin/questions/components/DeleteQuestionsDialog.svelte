@@ -13,13 +13,12 @@ Open it with `open(rows)`.
 ### Callbacks
 
 - `onDone`: called with what was done.
-- `onFailed`: called when some of several questions could not be deleted.
 - `onClose`: called with the first of the questions once the dialog has closed, to place the focus.
 
 ### Usage
 
 ```tsx
-<DeleteQuestionsDialog bind:this={dialog} onDone={handleDone} onFailed={handleFailed} />
+<DeleteQuestionsDialog bind:this={dialog} onDone={handleDone} />
 ```
 -->
 
@@ -35,7 +34,7 @@ Open it with `open(rows)`.
   import type { QuestionListRow } from '../listModel.ts';
   import type { DeleteQuestionsDialogProps } from './DeleteQuestionsDialog.type';
 
-  let { onDone, onFailed, onClose }: DeleteQuestionsDialogProps = $props();
+  let { onDone, onClose }: DeleteQuestionsDialogProps = $props();
 
   // `t`, `commands` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
@@ -80,13 +79,10 @@ Open it with `open(rows)`.
     const doneText = single
       ? t('adminApp.questions.delete.questionDone', { question: name })
       : t('adminApp.questions.bulk.deleted', { count: asked.length });
-    let failed = 0;
-    for (const { id } of asked) if ((await commands.deleteQuestion({ id })).type !== 'success') failed++;
-    const count = asked.length - failed;
-    if (count) track('adminQuestions_changed', { kind: 'question', action: 'delete', count });
-    if (!failed) return onDone(doneText);
-    if (failed === asked.length) return t('adminApp.questions.errors.writeFailed');
-    return onFailed(t('adminApp.questions.bulk.failed', { count: failed }));
+    const result = await commands.deleteQuestions({ ids: asked.map(({ id }) => id) });
+    if (result.type !== 'success') return t('adminApp.questions.errors.writeFailed');
+    track('adminQuestions_changed', { kind: 'question', action: 'delete', count: asked.length });
+    return onDone(doneText);
   }
 
   async function unpublishInstead(): Promise<void> {

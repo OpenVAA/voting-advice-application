@@ -260,10 +260,10 @@
       "elections": "Elections",
       "constituencies": "Constituencies",
       "entityTypes": "Answered by",
-      "scopeHint": "With no filter it applies to all of them.",
+      "scopeHint": "With no limit it applies to all of them.",
       "externalId": "External id",
       "externalIdHint": "Used by imports and exports. It cannot be changed.",
-      "noFilter": "No filter",
+      "noLimit": "No limit",
       "onlyOption": "The only option."
     },
     "errors": {
@@ -441,9 +441,9 @@
       "scope": {
         "categoryLimits": "The category applies to: {scope}.",
         "categoryAll": "The category applies everywhere.",
-        "hint": "With no filter it applies wherever the category does.",
-        "outside": "Some of what is checked lies outside the category's scope, so the question is not shown there: {values}.",
-        "narrows": "A question can only narrow its category's filters, so the rest is not offered."
+        "hint": "With no limit it applies wherever the category does.",
+        "outside": "Some of what is chosen lies outside the category's limits, so the question is not shown there: {values}.",
+        "narrows": "A question can only narrow its category's limits, so the rest is not offered."
       },
       "create": "Add question",
       "save": "Save question",
@@ -537,7 +537,7 @@
         "atLeast": "Use {min} or more.",
         "atMost": "Use {max} or less.",
         "minAboveMax": "The smaller limit must not be above the larger.",
-        "unknownScope": "One of the checked items no longer exists. Reload the page.",
+        "unknownScope": "One of the chosen items no longer exists. Reload the page.",
         "rangeEmpty": "The lowest and highest value must differ.",
         "rankingIdsNotText": "A preference order question cannot keep these choices: remove choices {positions} and add them again.",
         "scaleFlat": "Give the choices at least two different values.",
@@ -658,6 +658,16 @@
           "match": {
             "count=1": "1 question moved to {category}.",
             "count=*": "{count} questions moved to {category}."
+          }
+        }
+      ],
+      "noScope": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question now applies to no one: its limits and the category's have nothing in common.",
+            "count=*": "{count} questions now apply to no one: their limits and the category's have nothing in common."
           }
         }
       ],

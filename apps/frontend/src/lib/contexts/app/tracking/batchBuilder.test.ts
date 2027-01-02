@@ -52,6 +52,7 @@ describe('buildBatch', () => {
   it('builds a body the batch parser accepts whole, with the pageview first', () => {
     const body = buildBatch({
       view: VIEW,
+      usage: 'public',
       pageview: PAGEVIEW,
       events: [buffered('answer'), buffered('menu_open')],
       visitId: SAMPLE_VISIT_ID,
@@ -78,6 +79,7 @@ describe('buildBatch', () => {
   ] as const)('never puts an id on the pageview (consent mode %s, visit-id mode %s)', (consentMode, visitIdMode) => {
     const body = buildBatch({
       view: VIEW,
+      usage: 'public',
       pageview: PAGEVIEW,
       events: [buffered('menu_open')],
       visitId: SAMPLE_VISIT_ID,
@@ -95,6 +97,7 @@ describe('buildBatch', () => {
     it('goes on every event in gated mode with visit-id mode memory', () => {
       const body = buildBatch({
         view: VIEW,
+        usage: 'public',
         events: EVENTS,
         visitId: SAMPLE_VISIT_ID,
         projection: projection(),
@@ -107,6 +110,7 @@ describe('buildBatch', () => {
     it('goes only on non-sensitive events in free mode with visit-id mode memory', () => {
       const body = buildBatch({
         view: VIEW,
+        usage: 'public',
         events: EVENTS,
         visitId: SAMPLE_VISIT_ID,
         projection: projection('free', 'memory'),
@@ -120,6 +124,7 @@ describe('buildBatch', () => {
     it.each(['gated', 'free'] as const)('goes on no event in visit-id mode none (consent mode %s)', (consentMode) => {
       const body = buildBatch({
         view: VIEW,
+        usage: 'public',
         events: EVENTS,
         visitId: SAMPLE_VISIT_ID,
         projection: projection(consentMode, 'none'),
@@ -130,7 +135,7 @@ describe('buildBatch', () => {
     });
 
     it('goes on no event when no visit id is given', () => {
-      const body = buildBatch({ view: VIEW, events: EVENTS, projection: projection(), now: NOW });
+      const body = buildBatch({ view: VIEW, usage: 'public', events: EVENTS, projection: projection(), now: NOW });
       expect(rawEvents(body)).toHaveLength(2);
       expect(rawEvents(body).every((e) => !Object.hasOwn(e, 'visitId'))).toBe(true);
     });
@@ -143,6 +148,7 @@ describe('buildBatch', () => {
     it('go on an envelope holding an event other than the pageview', () => {
       const body = buildBatch({
         view: VIEW,
+        usage: 'public',
         pageview: PAGEVIEW,
         events: [buffered('menu_open')],
         testCondition: CONDITION,
@@ -159,6 +165,7 @@ describe('buildBatch', () => {
     it('stay off a lone pageview', () => {
       const body = buildBatch({
         view: VIEW,
+        usage: 'public',
         pageview: PAGEVIEW,
         events: [],
         testCondition: CONDITION,
@@ -175,6 +182,7 @@ describe('buildBatch', () => {
     it('stay off a pageview whose events all fail the vocabulary', () => {
       const body = buildBatch({
         view: VIEW,
+        usage: 'public',
         pageview: PAGEVIEW,
         events: [{ name: 'answer', attributes: { questionId: 'q', value: { free: 'text' } }, at: NOW }],
         testCondition: CONDITION,
@@ -199,6 +207,7 @@ describe('buildBatch', () => {
       }));
       const body = buildBatch({
         view: VIEW,
+        usage: 'public',
         pageview: PAGEVIEW,
         events,
         visitId: SAMPLE_VISIT_ID,
@@ -226,6 +235,7 @@ describe('buildBatch', () => {
     it.each([undefined, ''])('stay off when given as %j', (value) => {
       const body = buildBatch({
         view: VIEW,
+        usage: 'public',
         events: [buffered('menu_open')],
         testCondition: value,
         trackingId: value,
@@ -242,6 +252,7 @@ describe('buildBatch', () => {
   it('sets ago to now minus the buffered time, never below zero', () => {
     const body = buildBatch({
       view: VIEW,
+      usage: 'public',
       events: [buffered('menu_open', NOW - 2_500), buffered('filters_reset', NOW + 40)],
       projection: projection(),
       now: NOW
@@ -253,6 +264,7 @@ describe('buildBatch', () => {
     const invalid: BufferedEvent = { name: 'menu_open', attributes: { label: 'free text' }, at: NOW };
     const body = buildBatch({
       view: VIEW,
+      usage: 'public',
       pageview: PAGEVIEW,
       events: [buffered('answer'), invalid, buffered('filters_reset')],
       visitId: SAMPLE_VISIT_ID,
@@ -267,7 +279,14 @@ describe('buildBatch', () => {
 
   it('holds at most the event cap, the pageview included', () => {
     const events = Array.from({ length: MAX_BATCH_EVENTS + 10 }, () => buffered('menu_open'));
-    const body = buildBatch({ view: VIEW, pageview: PAGEVIEW, events, projection: projection(), now: NOW });
+    const body = buildBatch({
+      view: VIEW,
+      usage: 'public',
+      pageview: PAGEVIEW,
+      events,
+      projection: projection(),
+      now: NOW
+    });
     const parsed = parse(body);
     expect(parsed.events).toHaveLength(MAX_BATCH_EVENTS);
     expect(parsed.events[0].name).toBe('pageview');
@@ -283,6 +302,7 @@ describe('buildBatch', () => {
     }));
     const body = buildBatch({
       view: VIEW,
+      usage: 'public',
       pageview: PAGEVIEW,
       events,
       visitId: SAMPLE_VISIT_ID,
@@ -322,7 +342,7 @@ describe('buildBatch', () => {
       attributes: { src: `https://example.org/${'€'.repeat(150)}` },
       at: NOW
     }));
-    const body = buildBatch({ view: VIEW, events, projection: projection('gated', 'none'), now: NOW });
+    const body = buildBatch({ view: VIEW, usage: 'public', events, projection: projection('gated', 'none'), now: NOW });
     expect(body).toBeTypeOf('string');
     expect(new TextEncoder().encode(body).length).toBeLessThanOrEqual(MAX_BATCH_BYTES);
     // In characters, all forty events would fit.
@@ -332,10 +352,11 @@ describe('buildBatch', () => {
   });
 
   it('returns undefined when there is no pageview and no valid event', () => {
-    expect(buildBatch({ view: VIEW, events: [], projection: projection(), now: NOW })).toBeUndefined();
+    expect(buildBatch({ view: VIEW, usage: 'public', events: [], projection: projection(), now: NOW })).toBeUndefined();
     expect(
       buildBatch({
         view: VIEW,
+        usage: 'public',
         events: [{ name: 'menu_open', attributes: { extra: 1 }, at: NOW }],
         projection: projection(),
         now: NOW
@@ -345,7 +366,7 @@ describe('buildBatch', () => {
 
   it('sends a lone pageview', () => {
     const parsed = parse(
-      buildBatch({ view: VIEW, pageview: PAGEVIEW, events: [], projection: projection(), now: NOW })
+      buildBatch({ view: VIEW, usage: 'public', pageview: PAGEVIEW, events: [], projection: projection(), now: NOW })
     );
     expect(parsed.events.map((e) => e.name)).toEqual(['pageview']);
   });

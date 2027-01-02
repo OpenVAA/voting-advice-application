@@ -40,6 +40,7 @@ const writer = {
   createQuestion: vi.fn(),
   setQuestionDraft: vi.fn(),
   deleteQuestion: vi.fn(),
+  deleteQuestions: vi.fn(),
   createQuestionCategory: vi.fn(),
   saveQuestionCategory: vi.fn(),
   setQuestionCategoryDraft: vi.fn(),
@@ -102,6 +103,7 @@ describe('every Command on questions', () => {
     ['a publish of something that is no uuid', 'setQuestionDraft', { id: 'q1', draft: false }],
     ['a draft flag that is no boolean', 'setQuestionCategoryDraft', { id: CATEGORY_ID, draft: 'true' }],
     ['a delete of something that is no uuid', 'deleteQuestion', { id: 'q1' }],
+    ['a delete of no questions', 'deleteQuestions', { ids: [] }],
     ['a delete of no category', 'deleteQuestionCategory', {}],
     ['an empty order', 'reorderQuestions', { order: [] }],
     [
@@ -235,6 +237,21 @@ describe('deleting', () => {
     ]) {
       call.mockResolvedValueOnce({ type });
       expect(await run(name, { id: QUESTION_ID })).toMatchObject({ type: 'failure', status });
+    }
+  });
+
+  it('deletes several questions in one write, or tells why not', async () => {
+    const ids = [QUESTION_ID, OTHER_QUESTION_ID];
+    writer.deleteQuestions.mockResolvedValueOnce({ type: 'deleted' });
+    expect(await run('deleteQuestions', { ids })).toMatchObject({ data: { type: 'done', notice: 'questionsDeleted' } });
+    expect(writer.deleteQuestions.mock.calls).toEqual([[ids]]);
+    for (const [type, status] of [
+      ['not-found', 404],
+      ['forbidden', 403],
+      ['failure', 500]
+    ]) {
+      writer.deleteQuestions.mockResolvedValueOnce({ type });
+      expect(await run('deleteQuestions', { ids })).toMatchObject({ type: 'failure', status });
     }
   });
 

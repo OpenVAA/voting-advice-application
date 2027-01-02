@@ -181,9 +181,7 @@
         "done": "Ringkonda {parent} teisaldatud ringkondi: {count}.",
         "changed": "Keegi teine muutis vahepeal ringkonda. Loend näitab nüüd praegust seisu: tee teisaldus uuesti.",
         "cycle": "Ringkond ei saa asuda iseenda ega enda sees asuva ringkonna sees.",
-        "nominations": "Salvestatud kandidaatide esitamised on teisaldusega vastuolus, seega seda ei tehtud.",
-        "failed": "Teisaldust ei saanud teha. Proovi uuesti.",
-        "partly": "Enne seda teisaldatud: {moved}."
+        "failed": "Teisaldust ei saanud teha. Proovi uuesti."
       },
       "selection": {
         "label": "Valitud ringkondade toimingud",

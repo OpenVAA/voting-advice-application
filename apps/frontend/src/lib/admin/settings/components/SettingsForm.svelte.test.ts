@@ -82,6 +82,7 @@ async function render(
         facts: {
           opinionQuestions: 6,
           nominated: { candidate: true, organization: true, alliance: true },
+          nominable: ['candidate', 'organization'],
           constituencyGroups: { 'group-1': { en: 'North' } },
           elections: { 'election-1': { en: 'Council' } },
           questions: { 'question-1': { en: 'Age' } }

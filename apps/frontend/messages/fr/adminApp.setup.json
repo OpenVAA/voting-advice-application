@@ -24,7 +24,10 @@
       "constituencies": {
         "title": "Organiser les circonscriptions"
       },
-      "districts": {
+      "registration": {
+        "title": "Qui répond aux questions"
+      },
+      "constituencyList": {
         "title": "Ajouter les circonscriptions",
         "text": "Ajoutez-les une à une ou importez un fichier. Pour chaque petite circonscription, choisissez la grande dans laquelle elle se trouve."
       },
@@ -38,7 +41,8 @@
       },
       "answers": {
         "title": "Recueillir les réponses",
-        "text": "Choisissez dans les paramètres qui répond et ouvrez l’application des candidats. Invitez ensuite les candidats."
+        "text": "Choisissez à l’étape « Qui répond aux questions » qui utilise l’application des candidats et comment ils se connectent, et vérifiez-y qu’elle est ouverte. Invitez ensuite les candidats.",
+        "showRegistration": "Afficher cette étape"
       },
       "look": {
         "title": "Vérifier les textes et l’apparence",
@@ -80,17 +84,30 @@
         "smaller": "Comment s’appellent les petites circonscriptions"
       },
       "singleHint": "Par exemple le nom du pays, de la commune ou de l’organisation.",
-      "namesHint": "Un mot pour toutes, par exemple Communes. Vous ajoutez les circonscriptions elles-mêmes à l’étape suivante.",
+      "namesHint": "Un mot pour toutes, par exemple Communes. Vous ajoutez les circonscriptions elles-mêmes à une étape ultérieure.",
       "level": "Circonscriptions de {election}",
       "levels": {
         "larger": "Les grandes",
         "smaller": "Les petites"
       }
     },
+    "registration": {
+      "hint": "Ils répondent eux-mêmes dans l’application des candidats. Ne choisissez personne si vous saisissez les réponses vous-mêmes : l’application des candidats est alors fermée.",
+      "noBankId": "L’identification bancaire n’est pas proposée, car elle n’a pas été mise en service dans cette installation.",
+      "nobody": "Personne : l’application des candidats est fermée",
+      "appClosed": "L’application des candidats est fermée, et enregistrer ceci ne l’ouvre pas. Ouvrez-la dans les paramètres quand vous voulez recueillir les réponses.",
+      "check": "À vérifier",
+      "notNominated": {
+        "candidate": "Les candidats utilisent l’application des candidats, mais plus aucune élection ne prévoit leur candidature. Enregistrez à nouveau cette étape pour les retirer.",
+        "organization": "Les partis utilisent l’application des candidats, mais plus aucune élection ne prévoit leur candidature. Enregistrez à nouveau cette étape pour les retirer."
+      }
+    },
     "errors": {
       "locales": "Choisissez au moins une langue.",
       "elections": "Ajoutez au moins une élection.",
       "arrangement": "Choisissez comment les circonscriptions sont organisées.",
+      "registration": "Choisissez qui répond, ou personne.",
+      "modes": "Choisissez au moins un mode d’inscription.",
       "failed": "L’étape n’a pas pu être enregistrée entièrement. Réessayez : rien n’est ajouté deux fois."
     },
     "closed": "Le projet a déjà du contenu et ne peut plus être mis en place ici. Modifiez-le sur les pages des élections, des circonscriptions et des paramètres.",

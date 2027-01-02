@@ -4,6 +4,7 @@
 import { ENTITY_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { chooseAction, mockLayout } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
@@ -58,6 +59,7 @@ const STORED = {
 let restoreDialogs: () => void;
 let component: ReturnType<typeof mount> | undefined;
 beforeAll(() => {
+  mockLayout();
   restoreDialogs = polyfillDialogs();
 });
 afterAll(() => restoreDialogs());
@@ -93,6 +95,11 @@ async function press(testId: string): Promise<void> {
   await vi.waitFor(() => flushSync());
 }
 
+/** Choose an action in the menu of the first nomination. */
+function choose(testId: string): Promise<void> {
+  return chooseAction(byTestId('admin-contestant-nomination-actions')!, testId);
+}
+
 /** Press the confirm button of the remove dialog. */
 function confirmRemove(): void {
   const buttons = [...byTestId('admin-nomination-remove-dialog')!.querySelectorAll('button')];
@@ -118,7 +125,7 @@ describe("an alliance's nominations", () => {
 
   it('saves a stored one over its version, reads the page again and says so', async () => {
     render([STORED]);
-    await press('admin-nomination-edit');
+    await choose('admin-nomination-edit');
     mocks.runCommand.mockResolvedValueOnce({ type: 'failure', data: { reason: 'shape' } });
     await press('admin-nomination-save');
     await vi.waitFor(() => expect(document.body.textContent).toContain('adminApp.nominations.refusals.shape'));
@@ -141,7 +148,7 @@ describe("an alliance's nominations", () => {
     'says before and after a save by a caller who may not confirm that it takes the confirmation away, with %i parents added',
     async (parentsCreated, message) => {
       render([{ ...STORED, confirmed: true }], true, CHOICES, false);
-      await press('admin-nomination-edit');
+      await choose('admin-nomination-edit');
       expect(byTestId('admin-nomination-unconfirms')!.textContent).toBe('adminApp.nominations.editUnconfirms');
       mocks.runCommand.mockResolvedValueOnce({ type: 'success', data: { type: 'saved', parentsCreated } });
       await press('admin-nomination-save');
@@ -154,7 +161,7 @@ describe("an alliance's nominations", () => {
     ['a caller who may confirm', { ...STORED, confirmed: true }, true]
   ])('says nothing of a lost confirmation for %s', async (_, nomination, mayConfirm) => {
     render([nomination], true, CHOICES, mayConfirm);
-    await press('admin-nomination-edit');
+    await choose('admin-nomination-edit');
     expect(byTestId('admin-nomination-unconfirms')).toBeNull();
   });
 
@@ -201,7 +208,7 @@ describe("an alliance's nominations", () => {
 
   it('removes one, and not while others are listed under it', async () => {
     render([STORED]);
-    await press('admin-nomination-remove');
+    await choose('admin-nomination-remove');
     expect(byTestId('admin-nomination-listed')).toBeNull();
     expect(byTestId('admin-nomination-remove-dialog')!.textContent).toContain('"contestant":"Trees"');
     mocks.runCommand.mockResolvedValueOnce({ type: 'success', data: { type: 'deleted' } });
@@ -216,7 +223,7 @@ describe("an alliance's nominations", () => {
     document.body.replaceChildren();
     mocks.refreshAll.mockClear();
     render([{ ...STORED, listed_under: 2 }]);
-    await press('admin-nomination-remove');
+    await choose('admin-nomination-remove');
     expect(byTestId('admin-nomination-listed')!.textContent).toContain('"count":2');
     mocks.runCommand.mockResolvedValueOnce({ type: 'failure', data: { reason: 'listed' } });
     confirmRemove();
@@ -234,7 +241,7 @@ describe("an alliance's nominations", () => {
 
   it('are for a round that is asked for only in an election with several', async () => {
     render([STORED]);
-    await press('admin-nomination-edit');
+    await choose('admin-nomination-edit');
     expect(byTestId('admin-nomination-round')).toBeNull();
     unmount(component!);
     document.body.replaceChildren();
@@ -244,7 +251,7 @@ describe("an alliance's nominations", () => {
       elections: [{ ...election, round: 2, multipleRounds: true }]
     });
     expect(byTestId('admin-nomination-row-round')!.textContent).toBe('2');
-    await press('admin-nomination-edit');
+    await choose('admin-nomination-edit');
     const round = byTestId<HTMLInputElement>('admin-nomination-round')!;
     expect(round.value).toBe('2');
     round.value = '0';

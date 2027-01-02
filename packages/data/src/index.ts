@@ -128,6 +128,7 @@ export {
   isEntity,
   isEntityType,
   isFilterNoneApplicable,
+  isGroupImpliedBy,
   isImage,
   isMultipleChoiceCategoricalQuestion,
   isNominableInShape,

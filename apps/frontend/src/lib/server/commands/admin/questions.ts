@@ -64,6 +64,13 @@ export const questionCommands = {
     return deleteRefusal(outcome, 'deleteQuestion');
   },
 
+  /** The answers go with the questions, as with {@link questionCommands.deleteQuestion}. */
+  deleteQuestions: async ({ writer }, { ids }) => {
+    const outcome = await writer.deleteQuestions(ids);
+    if (outcome.type === 'deleted') return { type: 'done', notice: 'questionsDeleted' } as const;
+    return deleteRefusal(outcome, 'deleteQuestions');
+  },
+
   createQuestionCategory: async ({ writer, locales }, { category }) => {
     const scope = await scopeOf(writer);
     if (!scope) return internalError(LOG_PREFIX, 'createQuestionCategory.scopeChoices');

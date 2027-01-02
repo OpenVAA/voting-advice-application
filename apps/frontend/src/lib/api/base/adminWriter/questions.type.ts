@@ -132,6 +132,12 @@ export interface QuestionAdminWriter {
    */
   deleteQuestion(id: string): Promise<DeleteOutcome>;
   /**
+   * Delete questions of the project in one statement: all of them, or none. The answers to them go with them.
+   * @param ids - The questions. One that is gone already counts as deleted.
+   * @returns `deleted`, `not-found` when none of them is visible, `forbidden`, or a failure.
+   */
+  deleteQuestions(ids: ReadonlyArray<string>): Promise<DeleteOutcome>;
+  /**
    * Delete a question category of the project. A category that still holds questions is refused by the database.
    * @param id - The category.
    * @returns `deleted`, `inUse` while questions belong to it, `not-found` when no such category is visible, `forbidden`, or a failure.

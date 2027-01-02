@@ -49,7 +49,7 @@ import { kitSaveRow, openFilters, openMenu, showPagePart } from './adminKit.fixt
 import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { createNominationsPanel } from './adminNominationsPanel.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
-import { TIMEOUTS } from '../../helpers';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import {
   accountFieldTestId,
   ADMIN_CONTESTANTS_ADDRESS_PREFIX,
@@ -478,9 +478,10 @@ export function createAdminContestantsList(page: Page) {
   const rows = page.getByTestId(LIST_TEST_IDS.row);
 
   return {
-    /** Open the list at the address with these search parameters. What the address then shows is the caller's to assert. */
+    /** Open the list at the address with these search parameters, and wait until the page has hydrated. What the address then shows is the caller's to assert. */
     async open(params: Record<string, string> = {}): Promise<void> {
       await page.goto(contestantListAddress(params), { waitUntil: 'domcontentloaded' });
+      await waitForNavigationFocusReset(page);
     },
 
     /** Wait until the list shows its total, which it does whenever it has read a page. */
@@ -611,16 +612,18 @@ export function createAdminContestantsList(page: Page) {
     /**
      * Wait until the address is a list's and its search parameters match: a string or pattern for a parameter that must hold one, `null` for one that must be absent. `entityType` names the list the path must be of, the candidates' for `null`; without it either list will do. Parameters not named are not read.
      */
-    async expectUrl({ entityType, ...params }: Record<string, string | RegExp | null>): Promise<void> {
-      const base = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+    async expectUrl({
+      entityType,
+      ...params
+    }: { entityType?: string | null } & Record<string, string | RegExp | null | undefined>): Promise<void> {
       const types = entityType === undefined ? ['candidate', 'organization'] : [entityType ?? 'candidate'];
       await expect(page).toHaveURL(
         (url) =>
-          types.some((type) => url.pathname === `${base}/${type}`) &&
+          types.some((type) => url.pathname === contestantListAddress({ entityType: type })) &&
           url.searchParams.get('entityType') === null &&
           Object.entries(params).every(([key, expected]) => {
             const actual = url.searchParams.get(key);
-            if (expected === null) return actual === null;
+            if (expected === null || expected === undefined) return actual === null;
             return typeof expected === 'string' ? actual === expected : actual !== null && expected.test(actual);
           }),
         { timeout: TIMEOUTS.slowPage }
@@ -649,7 +652,7 @@ const FILTER_TEST_IDS: Record<ContestantListFilter, string> = {
  */
 export function contestantListAddress({ entityType = 'candidate', ...params }: Record<string, string> = {}): string {
   const search = new URLSearchParams(params).toString();
-  const path = `${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}/${entityType}`;
+  const path = buildRoute({ route: 'AdminAppContestantList', locale: 'en', params: { entityType } });
   return search ? `${path}?${search}` : path;
 }
 
@@ -673,9 +676,10 @@ export function createAdminContestantPage(page: Page) {
       await showPagePart(page, 'admin-contestant', part);
     },
 
-    /** Open a contestant's page by its address and wait until its details are shown. */
+    /** Open a contestant's page by its address and wait until it has hydrated and its details are shown. */
     async open(type: 'candidate' | 'organization', id: string): Promise<void> {
       await page.goto(contestantPageAddress(type, id), { waitUntil: 'domcontentloaded' });
+      await waitForNavigationFocusReset(page);
       await this.expectLoaded();
     },
 
@@ -866,12 +870,13 @@ export function createAdminContestantPage(page: Page) {
       await page.getByTestId(PAGE_TEST_IDS.createInvitation).click();
     },
 
-    /** Reissue an invitation, to a changed address when one is given, confirming in the prompt that replaces the button. */
+    /** Reissue an invitation, to a changed address when one is given, confirming in the dialog opened from its row's menu. */
     async replaceInvitation(invitation: Locator, email?: string): Promise<void> {
       await this.showPart('accounts');
-      if (email !== undefined) await invitation.getByTestId(PAGE_TEST_IDS.replaceInvitationInput).fill(email);
-      await invitation.getByTestId(PAGE_TEST_IDS.replaceInvitation).click();
-      await invitation.getByTestId(`${PAGE_TEST_IDS.replaceInvitation}-confirm`).click();
+      await openMenu(invitation.getByTestId(PAGE_TEST_IDS.invitationActions));
+      await page.getByTestId(PAGE_TEST_IDS.replaceInvitation).click();
+      if (email !== undefined) await page.getByTestId(PAGE_TEST_IDS.replaceInvitationInput).fill(email);
+      await page.getByTestId(`${PAGE_TEST_IDS.replaceInvitation}-confirm`).click();
     },
 
     /** Every history entry the page shows, newest first. */
@@ -903,7 +908,7 @@ export type AdminContestantPageFixture = ReturnType<typeof createAdminContestant
  * @param id - The entity's id.
  */
 export function contestantPageAddress(type: 'candidate' | 'organization', id: string): string {
-  return `${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}/${type}/${id}`;
+  return buildRoute({ route: 'AdminAppContestant', locale: 'en', params: { entityType: type, entityId: id } });
 }
 
 /**

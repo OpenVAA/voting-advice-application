@@ -24,7 +24,10 @@
       "constituencies": {
         "title": "D’Walbezierker uerdnen"
       },
-      "districts": {
+      "registration": {
+        "title": "Wien d’Froe beäntwert"
+      },
+      "constituencyList": {
         "title": "D’Walbezierker derbäisetzen",
         "text": "Setzt se eenzel derbäi oder importéiert e Fichier. Wielt fir all méi klengen dee méi groussen, an deem e läit."
       },
@@ -38,7 +41,8 @@
       },
       "answers": {
         "title": "D’Äntwerte sammelen",
-        "text": "Wielt an den Astellungen, wien äntwert, a maacht d’Kandidaten-App op. Invitéiert duerno d’Kandidaten."
+        "text": "Wielt am Schrëtt „Wien d’Froe beäntwert“, wien d’Kandidaten-App benotzt a wéi se sech umellen, a kuckt do no, datt se op ass. Invitéiert duerno d’Kandidaten.",
+        "showRegistration": "Dëse Schrëtt weisen"
       },
       "look": {
         "title": "D’Texter an d’Ausgesi kontrolléieren",
@@ -80,17 +84,30 @@
         "smaller": "Wéi déi méi kleng Walbezierker heeschen"
       },
       "singleHint": "Zum Beispill den Numm vum Land, vun der Gemeng oder vun der Organisatioun.",
-      "namesHint": "Ee Wuert fir se all, zum Beispill Gemengen. D’Walbezierker selwer setzt Dir am nächste Schrëtt derbäi.",
+      "namesHint": "Ee Wuert fir se all, zum Beispill Gemengen. D’Walbezierker selwer setzt Dir an engem spéidere Schrëtt derbäi.",
       "level": "Walbezierker vun {election}",
       "levels": {
         "larger": "Déi méi grouss",
         "smaller": "Déi méi kleng"
       }
     },
+    "registration": {
+      "hint": "Si äntwere selwer an der Kandidaten-App. Wielt keen, wann Dir d’Äntwerte selwer agitt: d’Kandidaten-App ass dann zou.",
+      "noBankId": "D’Umeldung mat Bank-ID gëtt net ugebueden, well se an dëser Installatioun net a Betrib ass.",
+      "nobody": "Keen: d’Kandidaten-App ass zou",
+      "appClosed": "D’Kandidaten-App ass zou, an dat hei ze späicheren mécht se net op. Maacht se an den Astellungen op, wann Dir d’Äntwerte wëllt.",
+      "check": "Kuckt dat no",
+      "notNominated": {
+        "candidate": "D’Kandidate benotzen d’Kandidaten-App, mee keng Wal nominéiert se méi. Späichert dëse Schrëtt nach eng Kéier, fir se ewechzeloossen.",
+        "organization": "D’Parteie benotzen d’Kandidaten-App, mee keng Wal nominéiert se méi. Späichert dëse Schrëtt nach eng Kéier, fir se ewechzeloossen."
+      }
+    },
     "errors": {
       "locales": "Wielt op d’mannst eng Sprooch.",
       "elections": "Setzt op d’mannst eng Wal derbäi.",
       "arrangement": "Wielt, wéi d’Walbezierker opgedeelt sinn.",
+      "registration": "Wielt, wien äntwert, oder keen.",
+      "modes": "Wielt op d’mannst eng Aart vun Aschreiwung.",
       "failed": "De Schrëtt konnt net komplett gespäichert ginn. Probéiert nach eng Kéier: näischt gëtt zweemol derbäigesat."
     },
     "closed": "De Projet huet schonn Inhalt a kann hei net méi opgeriicht ginn. Ännert en op de Säite vun de Walen, de Walbezierker an den Astellungen.",

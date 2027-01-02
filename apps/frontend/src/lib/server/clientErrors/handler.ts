@@ -116,7 +116,7 @@ export async function handleClientError(
  * @param projectId - The request's project, when it has one.
  */
 function reportRecord(
-  { kind, routeId, build: clientBuild, status, error }: ScrubbedReport,
+  { kind, routeId, build: clientBuild, status, error, usage }: ScrubbedReport,
   build: string,
   time: number,
   projectId: string | undefined
@@ -134,6 +134,7 @@ function reportRecord(
       app: routeId === null ? null : (appOfRoute(routeId) ?? null),
       routeId,
       ...(status === undefined ? {} : { status }),
+      ...(usage === undefined ? {} : { usage }),
       build,
       clientBuild,
       ...projectAttribute(projectId)

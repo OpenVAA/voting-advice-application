@@ -17,14 +17,13 @@ const ROWS: Record<string, Array<Record<string, unknown>>> = {
   elections: [{ id: 'e', name: { en: 'General' }, constituency_group_ids: ['regions'] }]
 };
 
-function writerOf({ failing, outcomes = [] }: { failing?: string; outcomes?: Array<string> } = {}) {
-  const queue = [...outcomes];
+function writerOf({ failing, outcome = 'success' }: { failing?: string; outcome?: string } = {}) {
   return {
     listCollectionRows: vi.fn(async (collection: string) =>
       collection === failing ? { type: 'failure' } : { type: 'success', rows: ROWS[collection] }
     ),
-    saveCollectionRow: vi.fn(async () => ({ type: queue.shift() ?? 'saved' }))
-  } as unknown as Parameters<typeof loadConstituencyTree>[0];
+    moveConstituencies: vi.fn(async () => ({ type: outcome }))
+  } as unknown as Parameters<typeof loadConstituencyTree>[0] & Parameters<typeof moveConstituencies>[0];
 }
 
 describe('loadConstituencyTree', () => {
@@ -61,26 +60,24 @@ describe('moveConstituencies', () => {
     { id: 'b', expectedVersion: 'v2' }
   ];
 
-  it('moves each row while it holds the version it was read with', async () => {
+  it('moves the rows in one write, each with the version it was read with', async () => {
     const writer = writerOf();
     expect(await moveConstituencies(writer, rows, 'north')).toEqual({ type: 'moved', moved: 2 });
-    expect(writer.saveCollectionRow).toHaveBeenNthCalledWith(2, 'constituencies', 'b', { parent_id: 'north' }, 'v2');
+    expect(writer.moveConstituencies).toHaveBeenCalledExactlyOnceWith(rows, 'north');
   });
 
   it.each([
     ['changed', 409],
     ['cycle', 422],
-    ['nominations', 422]
-  ])('stops at a refusal and counts what was moved before it: %s', async (reason, status) => {
-    const writer = writerOf({ outcomes: ['saved', reason] });
-    expect(await moveConstituencies(writer, rows, 'north')).toMatchObject({
-      status,
-      data: { type: 'moveRefused', reason, moved: 1 }
-    });
+    ['invalid', 422]
+  ])('answers a refusal of the whole move: %s', async (reason, status) => {
+    const result = await moveConstituencies(writerOf({ outcome: reason }), rows, 'north');
+    expect(result).toMatchObject({ status });
+    expect(result).toHaveProperty('data', { type: 'moveRefused', reason });
   });
 
   it('answers 403 when the database forbids it', async () => {
-    expect(await moveConstituencies(writerOf({ outcomes: ['forbidden'] }), rows, 'north')).toMatchObject({
+    expect(await moveConstituencies(writerOf({ outcome: 'forbidden' }), rows, 'north')).toMatchObject({
       status: 403
     });
   });

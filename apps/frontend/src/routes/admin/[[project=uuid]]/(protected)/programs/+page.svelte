@@ -6,7 +6,7 @@
 - Beside the buttons, says that an answer is being sent, that it could not be sent, or that it was sent. An answer that was sent takes the buttons away and the focus to the page's heading, since a program that is an installed app opens and leaves this page in place.
 - A user whose access is to the whole deployment, or to no project's content, is told why no program can be allowed, and can only refuse.
 - With a request that is gone or could not be read, says so.
-- Without one, lists the programs the user allows, each with its projects and whether it may change them, the projects that have connected programs switched off named apart, or that it must be connected again because it was allowed without a second factor, and a button that asks first and then removes it. The focus the removal takes away goes to the page's heading, above its outcome.
+- Without one, lists the programs the user allows in an `AdminTable`, each with its projects and whether it may change them, the projects that have connected programs switched off named apart, or that it must be connected again because it was allowed without a second factor. The menu of a program removes it, in a dialog that asks first. The focus the removal takes away goes to the page's heading, above its outcome.
 - Sends `adminProgram_answered` with the `action`: `allow`, with the `access` chosen, or `deny` as the answer is sent, `remove` once a removal has landed.
 - The program's name is text of its own choosing, so the page says so, and it wraps anywhere.
 - The answer to a request leaves the site for the program's own address.
@@ -16,17 +16,21 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
+  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { CheckboxGroup } from '#lib/admin/components/formField/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { joinWords } from '#lib/admin/utils/joinWords.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { refreshAll } from '$app/navigation';
+  import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { PageData } from './$types';
+
+  type AllowedProgram = NonNullable<PageData['programs']>[number];
 
   let { data }: { data: PageData } = $props();
 
@@ -51,6 +55,20 @@
   /** The outcome of the last removal, a new object for each. */
   let removal = $state.raw<{ done: boolean }>();
   let pending = $state(false);
+  /** The program whose removal was asked for last. */
+  let removing = $state.raw<AllowedProgram>();
+  let removeDialog = $state<ConfirmDialog>();
+
+  const columns: Array<AdminColumn<AllowedProgram>> = $derived([
+    {
+      id: 'program',
+      header: t('adminApp.programs.list.program'),
+      cell: programCell,
+      rowHeader: true,
+      cellClass: 'min-w-[8rem] wrap-anywhere'
+    },
+    { id: 'access', header: t('adminApp.programs.request.mode'), cell: accessCell, cellClass: 'wrap-anywhere' }
+  ]);
 
   /** The id of a project's checkbox. */
   function projectFieldId(projectId: string): string {
@@ -97,7 +115,7 @@
     );
   }
 
-  /** Remove a program. Its confirmation and row go away, so the focus moves to the heading unless the user has moved it. */
+  /** Remove a program. Its row goes away, so the focus moves to the heading unless the user has moved it. */
   async function remove(id: string): Promise<void> {
     const { type } = await commands.removeProgram({ id });
     removal = { done: type === 'success' };
@@ -116,6 +134,28 @@
 
 {#snippet intro()}
   <p>{t('adminApp.programs.list.intro')}</p>
+{/snippet}
+
+{#snippet programCell({ name }: AllowedProgram)}{name}{/snippet}
+
+{#snippet accessCell({ access }: AllowedProgram)}
+  {@const reached = access?.projects.filter(({ programs_on: on }) => on) ?? []}
+  {@const switchedOff = access?.projects.filter(({ programs_on: on }) => !on) ?? []}
+  {#if access?.mustAllowAgain && access.projects.length}
+    <p>{t('adminApp.programs.list.mustAllowAgain')}</p>
+  {:else if reached.length}
+    <p>
+      {t(access?.canChange ? 'adminApp.programs.list.canChange' : 'adminApp.programs.list.canRead', {
+        projects: namesOf(reached)
+      })}
+    </p>
+  {/if}
+  {#if switchedOff.length}
+    <p>{t('adminApp.programs.request.closed', { projects: namesOf(switchedOff) })}</p>
+  {/if}
+  {#if !access?.projects.length}
+    <p>{t('adminApp.programs.list.noAccess')}</p>
+  {/if}
 {/snippet}
 
 {#if request?.type === 'request'}
@@ -211,43 +251,43 @@
       data-testid="programs-status" />
     {#if !data.programs}
       <StatusBanner mode="alert" tone="error" message={t('adminApp.programs.list.failed')} />
-    {:else if data.programs.length === 0}
-      <EmptyState message={t('adminApp.programs.list.empty')} />
     {:else}
-      <ul class="gap-md flex w-full flex-col" data-testid="programs-list">
-        {#each data.programs as program (program.id)}
-          {@const reached = program.access?.projects.filter(({ programs_on: on }) => on) ?? []}
-          {@const switchedOff = program.access?.projects.filter(({ programs_on: on }) => !on) ?? []}
-          <li class="gap-md flex flex-wrap items-center justify-between wrap-anywhere">
-            <div>
-              <p class="font-bold">{program.name}</p>
-              {#if program.access?.mustAllowAgain && program.access.projects.length}
-                <p class="text-sm">{t('adminApp.programs.list.mustAllowAgain')}</p>
-              {:else if reached.length}
-                <p class="text-sm">
-                  {t(
-                    program.access?.canChange ? 'adminApp.programs.list.canChange' : 'adminApp.programs.list.canRead',
-                    { projects: namesOf(reached) }
-                  )}
-                </p>
-              {/if}
-              {#if switchedOff.length}
-                <p class="text-sm">{t('adminApp.programs.request.closed', { projects: namesOf(switchedOff) })}</p>
-              {/if}
-              {#if !program.access?.projects.length}
-                <p class="text-sm">{t('adminApp.programs.list.noAccess')}</p>
-              {/if}
-            </div>
-            <ButtonWithConfirmation
-              color="warning"
-              text={t('adminApp.programs.list.remove', { name: program.name })}
-              modalTitle={t('adminApp.programs.list.removeConfirm', { name: program.name })}
-              confirmLabel={t('adminApp.programs.list.removeConfirmLabel')}
-              onConfirm={() => void remove(program.id)}
-              data-testid="programs-remove" />
-          </li>
-        {/each}
-      </ul>
+      <AdminTable
+        rows={data.programs}
+        rowId={({ id }) => id}
+        rowName={({ name }) => name}
+        {columns}
+        caption={t('adminApp.programs.list.title')}
+        regionLabel={t('adminApp.programs.list.title')}
+        tableTestId="programs-list"
+        rowTestId="programs-row"
+        actions={(program) => [
+          {
+            label: t('adminApp.programs.list.remove'),
+            icon: 'trash',
+            danger: true,
+            onSelect: () => {
+              removing = program;
+              removeDialog?.openModal();
+            },
+            testId: 'programs-remove'
+          }
+        ]}>
+        {#snippet empty()}
+          <EmptyState message={t('adminApp.programs.list.empty')} data-testid="programs-empty" />
+        {/snippet}
+      </AdminTable>
     {/if}
+    <!-- bind: keep — removeDialog is a $state single ref; opened by a row's action -->
+    <ConfirmDialog
+      bind:this={removeDialog}
+      destructive
+      title={t('adminApp.programs.list.removeConfirm', { name: removing?.name ?? '' })}
+      confirmLabel={t('adminApp.programs.list.remove')}
+      onConfirm={() => {
+        if (removing) void remove(removing.id);
+      }}
+      confirmTestId="programs-remove-confirm"
+      data-testid="programs-remove-prompt" />
   </AdminPage>
 {/if}

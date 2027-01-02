@@ -130,7 +130,7 @@ it('names a band of several groups as the language joins a list', () => {
 
 it('sends the number moved of a move that lands, and nothing for a refused one', async () => {
   render();
-  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 409, data: { reason: 'changed', moved: 0 } });
+  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 409, data: { reason: 'changed' } });
   expect(await moveTown()).toBe('adminApp.structure.tree.move.changed');
   expect(mocks.track).not.toHaveBeenCalled();
   mocks.runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { moved: 1 } });

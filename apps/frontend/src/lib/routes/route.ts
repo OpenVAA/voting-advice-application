@@ -200,10 +200,8 @@ export const ROUTE = {
   AdminAppTryApps: `${ADMIN_PROT}/try`,
   /** The steps from an empty project to an open one, with the setup's questions. */
   AdminAppGettingStarted: `${ADMIN_PROT}/getting-started`,
-  /** The settings of the project and its apps, by group. */
+  /** The settings of the project and its apps, by group. The search param `group` names one to open. */
   AdminAppSettings: `${ADMIN_PROT}/settings`,
-  /** One group of settings, named by its id. */
-  AdminAppSettingsGroup: `${ADMIN_PROT}/settings/[group]`,
   /** The mass mails: the list, newest first. */
   AdminAppMailings: `${ADMIN_PROT}/mailings`,
   /** One mass mail: its texts, preview and sending. */
@@ -217,8 +215,6 @@ export const ROUTE = {
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,
-  /** Redirects to the list its `tab` names, the candidates' without one. */
-  AdminAppContestants: `${ADMIN_PROT}/contestants`,
   /** The candidates or the parties: their account states and nominations, searched and filtered by the address bar's query. */
   AdminAppContestantList: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]`,
   /** One contestant's page: the entity's fields, its accounts, invitations and history, and the actions an administrator takes on them. */
@@ -259,8 +255,6 @@ export const ROUTE = {
   AdminAppElectionNew: `${ADMIN_PROT}/elections/new`,
   /** One election. */
   AdminAppElection: `${ADMIN_PROT}/elections/[id=uuid]`,
-  /** The constituency groups: the list, searched, sorted and paged by the address bar's query, and the export and import of the electoral structure. */
-  AdminAppConstituencyGroups: `${ADMIN_PROT}/constituency-groups`,
   /** A new constituency group. */
   AdminAppConstituencyGroupNew: `${ADMIN_PROT}/constituency-groups/new`,
   /** One constituency group. */

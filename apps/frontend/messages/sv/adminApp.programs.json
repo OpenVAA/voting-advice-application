@@ -8,9 +8,9 @@
       "failed": "Programmen kunde inte läsas. Försök igen senare.",
       "intro": "Dessa program får agera för dig, vart och ett i de projekt som du har valt för det. Om du vill ändra vad ett program får göra tar du bort det och ansluter det igen.",
       "noAccess": "Når inget projekt. Ta bort programmet och anslut det igen om du vill använda det.",
-      "remove": "Ta bort {name}",
+      "program": "Program",
+      "remove": "Ta bort",
       "removeConfirm": "Vill du ta bort {name} från dina anslutna program?",
-      "removeConfirmLabel": "Ta bort",
       "removeFailed": "Programmet kunde inte tas bort. Försök igen.",
       "removed": "Programmet togs bort. Det har inte längre åtkomst till dina projekt.",
       "title": "Anslutna program"

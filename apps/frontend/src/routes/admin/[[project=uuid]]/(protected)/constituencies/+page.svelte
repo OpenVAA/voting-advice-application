@@ -44,8 +44,7 @@ The constituencies of the project as one table, by constituency group. Where the
   const QUERY = defineListQuery({ q: searchKey() });
   const REFUSAL_KEYS: Readonly<Record<string, TranslationKey>> = {
     changed: 'adminApp.structure.tree.move.changed',
-    cycle: 'adminApp.structure.tree.move.cycle',
-    nominations: 'adminApp.structure.tree.move.nominations'
+    cycle: 'adminApp.structure.tree.move.cycle'
   };
 
   let status = $state<{ message: string; tone: 'success' | 'error' }>({ message: '', tone: 'success' });
@@ -155,11 +154,7 @@ The constituencies of the project as one table, by constituency group. Where the
     }
     const reply = result.type === 'failure' ? result.data : undefined;
     const refusal = reply && 'reason' in reply ? REFUSAL_KEYS[reply.reason] : undefined;
-    const moved = reply && 'moved' in reply && reply.moved > 0 ? reply.moved : 0;
-    return [
-      t(refusal ?? 'adminApp.structure.tree.move.failed'),
-      ...(moved ? [t('adminApp.structure.tree.move.partly', { moved })] : [])
-    ].join(' ');
+    return t(refusal ?? 'adminApp.structure.tree.move.failed');
   }
 </script>
 

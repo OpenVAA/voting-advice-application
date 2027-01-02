@@ -73,7 +73,7 @@ The mails to many contestants, the newest first: drafts, those being sent and th
   {/snippet}
   {#snippet actions()}
     <Button
-      href={getRoute.current('AdminAppContestants')}
+      href={getRoute.current({ route: 'AdminAppContestantList', entityType: 'candidate' })}
       variant="main"
       icon="add"
       class="w-auto"

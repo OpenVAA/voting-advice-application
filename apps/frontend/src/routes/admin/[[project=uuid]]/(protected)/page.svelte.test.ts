@@ -15,7 +15,10 @@ vi.mock('$app/state', () => ({ page: fake }));
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
-    getRoute: { current: (route: string | { route: string }) => `/${typeof route === 'string' ? route : route.route}` }
+    getRoute: {
+      current: (to: string | { route: string; group?: string }) =>
+        typeof to === 'string' ? `/${to}` : `/${to.route}${to.group ? `?group=${to.group}` : ''}`
+    }
   })
 }));
 
@@ -44,10 +47,10 @@ afterEach(() => {
  */
 function linksWith(data: Record<string, unknown>): Array<string | null> {
   fake.data = data;
-  const { setupPending = false, projectAccess = null, voterAppHref = null } = data;
+  const { projectAccess = null, voterAppHref = null } = data;
   component = mount(Page, {
     target: document.body,
-    props: { data: { setupPending, projectAccess, voterAppHref } as PageData }
+    props: { data: { projectAccess, voterAppHref } as PageData }
   });
   flushSync();
   return [...document.querySelectorAll('a')].map((a) => a.getAttribute('href'));
@@ -117,7 +120,7 @@ describe('the Admin App home page', () => {
     const badge = document.querySelector('[data-testid="admin-home-access"]')!;
     expect(badge.tagName).toBe(tag);
     expect(badge.textContent).toContain('adminApp.common.access.contestants');
-    expect(links.includes('/AdminAppSettingsGroup')).toBe(tag === 'A');
+    expect(links.includes('/AdminAppSettings?group=access')).toBe(tag === 'A');
   });
 
   it('shows no access when it could not be read', () => {

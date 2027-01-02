@@ -260,10 +260,10 @@
       "elections": "Valg",
       "constituencies": "Valgkredse",
       "entityTypes": "Besvares af",
-      "scopeHint": "Uden filter gælder den for dem alle.",
+      "scopeHint": "Uden begrænsning gælder den for dem alle.",
       "externalId": "Eksternt id",
       "externalIdHint": "Bruges ved import og eksport. Det kan ikke ændres.",
-      "noFilter": "Intet filter",
+      "noLimit": "Ingen begrænsning",
       "onlyOption": "Den eneste mulighed."
     },
     "errors": {
@@ -441,9 +441,9 @@
       "scope": {
         "categoryLimits": "Kategorien gælder for: {scope}.",
         "categoryAll": "Kategorien gælder overalt.",
-        "hint": "Uden filter gælder det overalt, hvor kategorien gælder.",
-        "outside": "Noget af det markerede ligger uden for kategoriens omfang, så spørgsmålet vises ikke der: {values}.",
-        "narrows": "Et spørgsmål kan kun indsnævre kategoriens filtre, så resten tilbydes ikke."
+        "hint": "Uden begrænsning gælder det overalt, hvor kategorien gælder.",
+        "outside": "Noget af det valgte ligger uden for kategoriens begrænsninger, så spørgsmålet vises ikke der: {values}.",
+        "narrows": "Et spørgsmål kan kun indsnævre kategoriens begrænsninger, så resten tilbydes ikke."
       },
       "create": "Tilføj spørgsmål",
       "save": "Gem spørgsmål",
@@ -537,7 +537,7 @@
         "atLeast": "Brug {min} eller mere.",
         "atMost": "Brug {max} eller mindre.",
         "minAboveMax": "Den mindste grænse må ikke være over den største.",
-        "unknownScope": "Et af de markerede elementer findes ikke længere. Genindlæs siden.",
+        "unknownScope": "Et af de valgte elementer findes ikke længere. Genindlæs siden.",
         "rangeEmpty": "Laveste og højeste værdi skal være forskellige.",
         "rankingIdsNotText": "Et spørgsmål med prioriteret rækkefølge kan ikke beholde disse valgmuligheder: fjern valgmulighed {positions} og tilføj dem igen.",
         "scaleFlat": "Giv valgmulighederne mindst to forskellige værdier.",
@@ -658,6 +658,16 @@
           "match": {
             "count=1": "1 spørgsmål flyttet til {category}.",
             "count=*": "{count} spørgsmål flyttet til {category}."
+          }
+        }
+      ],
+      "noScope": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 spørgsmål gælder nu for ingen: dets egne og kategoriens begrænsninger har intet til fælles.",
+            "count=*": "{count} spørgsmål gælder nu for ingen: deres egne og kategoriens begrænsninger har intet til fælles."
           }
         }
       ],

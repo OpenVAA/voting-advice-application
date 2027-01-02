@@ -4,6 +4,7 @@
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { chooseAction, mockLayout, openActions, press } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { ContestantAccountDetail, ContestantInvitationDetail, NominationPanelElement } from '@openvaa/app-shared';
@@ -52,6 +53,7 @@ let restoreDialogs: () => void;
 let teardown: Array<() => void> = [];
 
 beforeAll(() => {
+  mockLayout();
   restoreDialogs = polyfillDialogs();
 });
 
@@ -145,23 +147,50 @@ function render(): { target: HTMLElement; props: { data: ReturnType<typeof pageD
   return { target, props };
 }
 
-/** What finds the form of each write that a test makes. */
-const FORMS = {
-  saveFields: '[data-testid="admin-contestant-fields-form"]',
-  replaceInvitation: '[data-testid="admin-contestant-invitation"] form',
-  createCode: 'form:has([data-testid="admin-contestant-create-code"])',
-  sendSignInLink: 'form:has([data-testid="admin-contestant-invitation-send-link"])',
-  sendResetLink: 'form:has([data-testid="admin-contestant-send-reset"])',
-  changeEmail: 'form:has([data-testid="admin-contestant-change-address-input"])',
-  reveal: 'form:has([data-testid="admin-contestant-reveal"])',
-  saveSymbol: '[data-testid="admin-contestant-nomination-symbol"]'
+/** The writes made from the menu of a row: the menu, the action and, where the action opens a dialog, the button that sends it. */
+const ROW_WRITES = {
+  replaceInvitation: {
+    menu: 'admin-contestant-invitation-actions',
+    action: 'admin-contestant-replace-invitation',
+    confirm: 'admin-contestant-replace-invitation-confirm'
+  },
+  sendSignInLink: {
+    menu: 'admin-contestant-invitation-actions',
+    action: 'admin-contestant-invitation-send-link',
+    confirm: undefined
+  },
+  saveSymbol: {
+    menu: 'admin-contestant-nomination-actions',
+    action: 'admin-contestant-nomination-symbol-open',
+    confirm: 'admin-contestant-nomination-symbol-save'
+  }
 };
 
-/** Submit the form of a write whose Command answers `result`, running `reload` as the data reload. */
-async function answer(write: keyof typeof FORMS, result: unknown, reload: () => void = () => undefined): Promise<void> {
+/** What finds the form of each other write that a test makes. */
+const FORMS = {
+  saveFields: '[data-testid="admin-contestant-fields-form"]',
+  createCode: 'form:has([data-testid="admin-contestant-create-code"])',
+  sendResetLink: 'form:has([data-testid="admin-contestant-send-reset"])',
+  changeEmail: 'form:has([data-testid="admin-contestant-change-address-input"])',
+  reveal: 'form:has([data-testid="admin-contestant-reveal"])'
+};
+
+/** Make a write whose Command answers `result`, running `reload` as the data reload. */
+async function answer(
+  write: keyof typeof FORMS | keyof typeof ROW_WRITES,
+  result: unknown,
+  reload: () => void = () => undefined
+): Promise<void> {
   runCommand.mockResolvedValueOnce(result);
   refreshAll.mockImplementationOnce(async () => reload());
-  document.querySelector(FORMS[write])!.dispatchEvent(new SubmitEvent('submit', { cancelable: true, bubbles: true }));
+  if (write in ROW_WRITES) {
+    const { menu, action, confirm } = ROW_WRITES[write as keyof typeof ROW_WRITES];
+    await chooseAction(byTestId(document.body, menu)!, action);
+    if (confirm) byTestId(document.body, confirm)!.click();
+  } else {
+    const form = document.querySelector(FORMS[write as keyof typeof FORMS])!;
+    form.dispatchEvent(new SubmitEvent('submit', { cancelable: true, bubbles: true }));
+  }
   for (let i = 0; i < 10; i++) await tick();
   flushSync();
 }
@@ -371,23 +400,32 @@ describe('the links into the Contestant App', () => {
     }
   });
 
-  it('come with buttons that send or copy a link, disabled for the same reason when the project has no address', () => {
+  it('come with controls that send or copy a link, disabled for the same reason when the project has no address', async () => {
     const buttons = [
       'admin-contestant-send-reset',
       'admin-contestant-copy-reset',
       'admin-contestant-send-link',
-      'admin-contestant-copy-link',
-      'admin-contestant-invitation-send-link',
-      'admin-contestant-invitation-copy-link'
+      'admin-contestant-copy-link'
     ];
+    const actions = ['admin-contestant-invitation-send-link', 'admin-contestant-invitation-copy-link'];
+    const menu = 'admin-contestant-invitation-actions';
     const { target, props } = render();
     const data = dataWithMails();
     props.data = data;
     flushSync();
     for (const id of buttons) expect(byTestId(target, id)!.getAttribute('aria-disabled'), id).toBeNull();
+    await openActions(byTestId(target, menu)!);
+    for (const id of actions) expect(byTestId(document.body, id)!.getAttribute('aria-disabled'), id).toBeNull();
+    await press('Escape');
 
     props.data = { ...data, contestantAppOrigin: null };
     flushSync();
+    await openActions(byTestId(target, menu)!);
+    for (const id of actions) {
+      const action = byTestId(document.body, id)!;
+      expect(action.getAttribute('aria-disabled'), id).toBe('true');
+      expect(action.textContent, id).toContain('adminApp.contestants.page.noContestantAppHost');
+    }
     for (const id of buttons) {
       const button = byTestId(target, id)!;
       expect(button.getAttribute('aria-disabled'), id).toBe('true');

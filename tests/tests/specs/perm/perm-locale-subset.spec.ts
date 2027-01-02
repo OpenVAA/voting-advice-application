@@ -32,7 +32,7 @@ import { createContestantProfilePage } from '../../fixtures/contestant/contestan
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { createMultilingualTextField } from '../../fixtures/shared/multilingualTextFieldFixture.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
-import { SIGN_IN_TO_TARGET_TIMEOUT, TIMEOUTS } from '../../helpers';
+import { SIGN_IN_TO_TARGET_TIMEOUT, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { runTeardownAsserted } from '../../setup/shared/assertTeardown';
 import { setupFromTemplate } from '../../setup/shared/setupFromTemplate';
 import { LIST_TEST_IDS } from '../../utils/adminQuestionsData';
@@ -390,6 +390,7 @@ test.describe('a project that offers a subset of the locales', () => {
     await page.goto(`/en${buildRoute({ route: 'AdminAppQuestions', locale: 'en' })}`, {
       waitUntil: 'domcontentloaded'
     });
+    await waitForNavigationFocusReset(page);
     await list.expectLoaded();
     const row = list.row(fiEnQuestionId);
     await expect(list.rowsNamed(FI_EN_NAME_EN)).toHaveCount(1);

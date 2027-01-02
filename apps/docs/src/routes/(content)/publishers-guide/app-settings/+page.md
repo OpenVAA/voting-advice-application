@@ -254,8 +254,8 @@ Settings related to election and constituency selection. Apart from `fewNominati
 
 Settings related to access to the applications.
 
-- `contestantApp`: If `true`, the Contestant App (the app candidates and parties use, named after `servedEntityTypes`; see below) can be accessed. Default: `true`.
-- `underMaintenance`: If `true`, an under maintenance page is shown in place of every page of the Voter App and the Contestant App. The Admin App stays open, so that maintenance can be ended there, and so does the page that the links in the apps' emails open, through which administrators sign in. A signed-in administrator or editor of the project still sees both apps, with a Preview button over them that says nobody else does. Default: `false`.
+- `contestantApp`: If `true`, the Contestant App (the app candidates and parties use, named after `servedEntityTypes`; see below) can be accessed. While it is `false`, a signed-in administrator or editor of the project still sees it, with a **Preview mode** button over it. Default: `true`.
+- `underMaintenance`: If `true`, an under maintenance page is shown in place of every page of the Voter App and the Contestant App. The Admin App stays open, so that maintenance can be ended there, and so does the page that the links in the apps' emails open, through which administrators sign in. A signed-in administrator or editor of the project still sees both apps, with a **Preview mode** button over them that says nobody else does. Default: `false`.
 - `contestantEditing`: What candidates and parties may still edit in the Contestant App. Administrators and project editors can always edit everything. Default: `open`.
   - `open`: Candidates and parties edit their answers, profile and nominations.
   - `nominationsLocked`: They can no longer add, change or remove their own nominations, and still edit their answers and profile.

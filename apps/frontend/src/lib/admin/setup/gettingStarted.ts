@@ -1,12 +1,14 @@
 import { SETUP_STEPS } from './projectSetup';
-import type { SetupStep } from './projectSetup';
+import type { SetupOptions, SetupStep } from './projectSetup';
+import type { RegistrationOffer } from './registration';
 
 /**
- * The steps from an empty project to an open one, in the order they are taken. The first three are the setup's, answered on the list itself while the project has no content of its own. The others are done on the Admin App's pages, and the list follows what the project holds.
+ * The steps from an empty project to an open one, in the order they are taken. The first three are the setup's, answered on the list itself while the project has no content of its own. Who answers the questions is answered there at any time. The others are done on the Admin App's pages, and the list follows what the project holds.
  */
 export const GETTING_STARTED_STEPS = [
   ...SETUP_STEPS,
-  'districts',
+  'registration',
+  'constituencyList',
   'questions',
   'contestants',
   'answers',
@@ -24,11 +26,14 @@ export const HAND_MARKED_STEPS = ['look', 'try'] as const satisfies ReadonlyArra
 /** One of {@link HAND_MARKED_STEPS}. */
 export type HandMarkedStep = (typeof HAND_MARKED_STEPS)[number];
 
-/** The setup's steps that the setup marks when it saves them, because what it stores does not tell that they were answered: a project that offers every language stores no list. */
-export const SETUP_MARKED_STEPS = ['languages'] as const satisfies ReadonlyArray<SetupStep>;
+/** The steps answered on the list that are marked when they are saved, because what they store does not tell that they were answered: a project that offers every language stores no list, and every project's settings say who uses the Contestant App. */
+export const SAVE_MARKED_STEPS = ['languages', 'registration'] as const satisfies ReadonlyArray<GettingStartedStep>;
 
-/** A step whose mark is stored: one marked by hand, or one marked by the setup. */
-export type MarkedStep = HandMarkedStep | (typeof SETUP_MARKED_STEPS)[number];
+/** A step whose mark is stored: one marked by hand, or one marked when it is saved. */
+export type MarkedStep = HandMarkedStep | (typeof SAVE_MARKED_STEPS)[number];
+
+/** What the answers given on the list are read against: those of the setup, and the ways of registering this deployment has. */
+export type GettingStartedOptions = SetupOptions & Pick<RegistrationOffer, 'modes'>;
 
 /** What the project holds, as far as the steps are told from it. */
 export type StepFacts = Record<Exclude<GettingStartedStep, HandMarkedStep>, boolean> & {
@@ -48,7 +53,7 @@ export type StepState = {
  * @param marked - The names of the steps marked as done. Only the marks made by hand are read from it.
  */
 export function gettingStartedSteps(facts: StepFacts, marked: ReadonlyArray<string>): Array<StepState> {
-  return GETTING_STARTED_STEPS.filter((step) => step !== 'districts' || !facts.singleArea).map((step) => ({
+  return GETTING_STARTED_STEPS.filter((step) => step !== 'constituencyList' || !facts.singleArea).map((step) => ({
     step,
     done: isHandMarked(step) ? marked.includes(step) : facts[step]
   }));
@@ -61,11 +66,6 @@ export function gettingStartedSteps(facts: StepFacts, marked: ReadonlyArray<stri
  */
 export function stepBefore(step: SetupStep, settled: Record<SetupStep, boolean>): SetupStep | undefined {
   return SETUP_STEPS.slice(0, SETUP_STEPS.indexOf(step)).find((earlier) => !settled[earlier]);
-}
-
-/** Whether a stored name is a step whose mark is stored. */
-export function isMarkedStep(name: string): name is MarkedStep {
-  return ([...HAND_MARKED_STEPS, ...SETUP_MARKED_STEPS] as ReadonlyArray<string>).includes(name);
 }
 
 /** Whether a step is one of the setup's. */

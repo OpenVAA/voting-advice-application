@@ -1,6 +1,6 @@
 {
   "preview": {
-    "button": "Eelvaade",
+    "button": "Eelvaaterežiim",
     "title": {
       "maintenance": "Hooldustööd",
       "voter": "Ei ole valijatele avatud",
@@ -16,6 +16,6 @@
     },
     "leave": "Tagasi haldusrakendusse",
     "moveSide": "Liiguta teisele poole",
-    "moveHint": "Eelvaate nuppu saab lohistada või nooleklahvidega liigutada."
+    "moveHint": "Eelvaaterežiimi nuppu saab lohistada või nooleklahvidega liigutada."
   }
 }

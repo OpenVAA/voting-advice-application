@@ -147,19 +147,26 @@
         "resetSend": "Parooli lähtestamise link saadetud",
         "mailSend": "Massikiri saadetud"
       },
-      "actor": "tegija {actor}",
-      "actorThroughProgram": "tegija {actor}, programmi {program} kaudu",
-      "changedFields": "Muudetud: {fields}",
+      "actorThroughProgram": "{actor}, programmi {program} kaudu",
+      "columns": {
+        "action": "Tegevus",
+        "fields": "Muudetud väljad",
+        "when": "Aeg",
+        "actor": "Tegija"
+      },
       "fields": {
         "image": "Pilt"
       },
-      "unknownActor": "tegija administraator",
-      "unknownActorThroughProgram": "tegija administraator, programmi {program} kaudu"
+      "unknownActor": "Administraator"
     },
     "intro": "Leia kandidaat või erakond, vaata nende konto olekut ja aita neil sisse logida.",
     "invitation": {
-      "created": "Loodud {date}",
-      "expires": "Aegub {date}",
+      "columns": {
+        "kind": "Liik",
+        "state": "Olek",
+        "created": "Loodud",
+        "expires": "Aegub"
+      },
       "kinds": {
         "code": "Registreerimiskood",
         "email": "E-posti kutse"
@@ -203,6 +210,7 @@
       "actions": {
         "confirm": "Kinnita kandideerimine",
         "confirmAll": "Kinnita kõik kandideerimised",
+        "editSymbol": "Muuda numbrit",
         "saveSymbol": "Salvesta number",
         "unconfirm": "Eemalda kandideerimise kinnitus"
       },

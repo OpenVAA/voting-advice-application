@@ -35,9 +35,9 @@ export type PlanLimit = (typeof PLAN_LIMITS)[number];
  * - `identity_provider`: registering and signing in with an identity provider.
  * - `llm`: the features that use a language model.
  * - `connected_programs`: programs outside the app, connected by the project's administrators.
- * - `previews`: test candidates and parties, and links that open the closed apps to people without an account.
+ * - `try_apps`: test candidates and parties, and links that open the closed apps to people without an account.
  */
-export const PLAN_FEATURES = ['branding', 'hide_credit', 'identity_provider', 'previews', ...FEATURE_KEYWORDS] as const;
+export const PLAN_FEATURES = ['branding', 'hide_credit', 'identity_provider', 'try_apps', ...FEATURE_KEYWORDS] as const;
 
 /** One of {@link PLAN_FEATURES}. */
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
@@ -68,7 +68,7 @@ export const PLAN_FEATURE_VALUES: Readonly<Record<PlanFeature, ReadonlyArray<Pla
       item: REGISTRATION_MODE.IdentityProvider
     }
   ],
-  previews: [],
+  try_apps: [],
   llm: [],
   connected_programs: []
 };

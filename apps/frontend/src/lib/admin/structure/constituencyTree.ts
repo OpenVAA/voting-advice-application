@@ -1,7 +1,8 @@
 /**
- * The constituencies of a project as one list: by constituency group, and where the constituencies of one group lie inside those of another, the two groups as one band with the smaller ones under the larger.
+ * The constituencies of a project as one list: by constituency group, and where one group implies another, as when its constituencies lie inside the other's, the two groups as one band with the smaller ones under the larger.
  */
 
+import { isGroupImpliedBy } from '@openvaa/data';
 import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
 
 /** A constituency, a group or an election as the list reads it. */
@@ -54,15 +55,17 @@ export function constituencyTree({ constituencies, groups, elections }: TreeSour
 } {
   const byId = new Map(constituencies.map((constituency) => [constituency.id, constituency]));
   const members = new Map(groups.map((group) => [group.id, new Set(group.constituencyIds)]));
-  // A group lies inside another when each of its constituencies has its larger one there.
+  // A group is drawn inside another that the voter's choice in it implies. A larger constituency may have no smaller one yet.
   const outerOf = new Map<string, string>();
   for (const inner of groups) {
-    if (inner.constituencyIds.length === 0) continue;
+    if (inner.constituencyIds.length === 0 || [...outerOf.values()].includes(inner.id)) continue;
     const outer = groups.find(
       (candidate) =>
         candidate.id !== inner.id &&
         !outerOf.has(candidate.id) &&
-        inner.constituencyIds.every((id) => members.get(candidate.id)!.has(byId.get(id)?.parentId ?? ''))
+        isGroupImpliedBy(candidate.constituencyIds, inner.constituencyIds, (id) => byId.get(id)?.parentId, {
+          allowEmpty: true
+        })
     );
     if (outer) outerOf.set(inner.id, outer.id);
   }
@@ -72,7 +75,10 @@ export function constituencyTree({ constituencies, groups, elections }: TreeSour
   for (const group of groups) {
     if (outerOf.has(group.id)) continue;
     const inner = groups.filter((candidate) => outerOf.get(candidate.id) === group.id);
-    const inside = new Set(inner.flatMap((candidate) => candidate.constituencyIds));
+    // A constituency of both groups is listed once, among the larger ones.
+    const inside = new Set(
+      inner.flatMap(({ constituencyIds }) => constituencyIds).filter((id) => !members.get(group.id)!.has(id))
+    );
     const listed = [group, ...inner];
     const own = constituencies.filter((constituency) => members.get(group.id)!.has(constituency.id));
     for (const constituency of own) {
@@ -87,7 +93,7 @@ export function constituencyTree({ constituencies, groups, elections }: TreeSour
       elections: elections
         .filter(({ groupIds }) => listed.some(({ id }) => groupIds.includes(id)))
         .map(({ name }) => name),
-      counts: inner.length > 0 ? [own.length, inside.size] : [own.length]
+      counts: inside.size > 0 ? [own.length, inside.size] : [own.length]
     });
   }
   const loose = constituencies.filter(({ id }) => !grouped.has(id));

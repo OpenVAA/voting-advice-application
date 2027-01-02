@@ -1,8 +1,8 @@
 -- Test contestants, preview links, the marks of getting started, the within-category rule and the deletion of one's own account: functions simplified, names changed, the opening of a link held to its project, one permission gate, test answers left out of a confirmation and the second factor asked before an administrator's account is deleted, one section each.
 --
--- WHAT IT CHANGES. private.nomination_test_mark reads the entity's mark through private.entity_is_test. public.project_open_to_public is renamed to public.project_open_without_preview and answers through public.project_open_for_voters; public.get_nominations and public.start_voter_session ask it under the new name. The column public.projects.marked_steps, its check constraint and public.mark_project_step are renamed to getting_started_done, projects_getting_started_done_check and public.mark_getting_started_step. public.open_preview_link takes the project and counts an opening only for a link of that project; it answers `expires_at` alone. public.mark_getting_started_step judges a step's name through private.feature_keywords_valid. private.previewing answers through public.previewed_project. The two test-contestant functions and the three admin preview-link functions ask their permissions through private.require_project_permission, so a refusal names the permission, and a project that does not exist is reported (P0002) to a caller with the permission at global scope. private.question_stored_answers also returns `is_test`, and the confirmation of a change to an answered question or to the type of its category counts the answers of real contestants alone. private.test_mark_guard and private.nomination_test_mark, with their triggers, are renamed to enforce_test_mark and set_nomination_test_mark, and the triggers within_category_question and within_category_questions_held to enforce_question_within_category and enforce_questions_within_category, whose functions compare through the new private.question_outside_category. public.previewed_project, private.previewing, private.admit_preview and the setting `openvaa.preview_project` are renamed to public.preview_link_project, private.preview_link_admits, private.admit_preview_link and `openvaa.preview_link_project`, and a working link is admitted without asking how many times it was opened. public.delete_own_account refuses (42501) a caller who holds a grant wider than one entity and whose session owes a second factor.
+-- WHAT IT CHANGES. private.nomination_test_mark reads the entity's mark through private.entity_is_test. public.project_open_to_public is renamed to public.project_open_without_preview and answers through public.project_open_for_voters; public.get_nominations and public.start_voter_session ask it under the new name. The column public.projects.marked_steps, its check constraint and public.mark_project_step are renamed to getting_started_done, projects_getting_started_done_check and public.mark_getting_started_step. public.open_preview_link takes the project and counts an opening only for a link of that project; it answers `expires_at` alone. public.mark_getting_started_step judges a step's name through private.feature_keywords_valid. private.previewing answers through public.previewed_project. The two test-contestant functions and the three admin preview-link functions ask their permissions through private.require_project_permission, so a refusal names the permission, and a project that does not exist is reported (P0002) to a caller with the permission at global scope. private.question_stored_answers also returns `is_test`, and the confirmation of a change to an answered question or to the type of its category counts the answers of real contestants alone. private.test_mark_guard and private.nomination_test_mark, with their triggers, are renamed to enforce_test_mark and set_nomination_test_mark, and the triggers within_category_question and within_category_questions_held to enforce_question_within_category and enforce_questions_within_category, whose functions compare through the new private.question_outside_category. public.previewed_project, private.previewing, private.admit_preview and the setting `openvaa.preview_project` are renamed to public.preview_link_project, private.preview_link_admits, private.admit_preview_link and `openvaa.preview_link_project`, and a working link is admitted without asking how many times it was opened. public.delete_own_account refuses (42501) a caller who holds a grant wider than one entity and whose session owes a second factor. private.admin_contestant_matches and public.admin_contestant_page leave test contestants out, and with them the search for ids and a mailing's group. The plan feature `previews` is renamed to `try_apps`, in the two functions that ask it and in every stored list of features. public.admin_move_constituencies is added: it puts constituencies under another one in one version-checked call, all of them or none.
 --
--- WHAT IT LEAVES. Every grant, every answer but those of open_preview_link and private.question_stored_answers, and, the refusals, the confirmation and the admission of a link named above aside, what each function admits and refuses.
+-- WHAT IT LEAVES. Every grant, every answer but those of open_preview_link, private.question_stored_answers and the two contestant-list functions, and, the refusals, the confirmation and the admission of a link named above aside, what each function admits and refuses.
 
 --------------------------------------------------------------------------------
 -- nomination_test_mark: the entity's mark is read through entity_is_test
@@ -250,7 +250,7 @@ BEGIN
   PERFORM private.require_project_permission('admin_add_test_contestants', p_project_id, 'project.edit_entities');
   PERFORM private.require_project_permission('admin_add_test_contestants', p_project_id, 'project.edit_nominations');
 
-  IF NOT private.feature_allowed(p_project_id, 'previews') THEN
+  IF NOT private.feature_allowed(p_project_id, 'try_apps') THEN
     RAISE EXCEPTION 'admin_add_test_contestants: the project''s plan does not include test contestants'
       USING ERRCODE = 'OV109';
   END IF;
@@ -415,7 +415,7 @@ DECLARE
 BEGIN
   PERFORM private.require_project_permission('admin_create_preview_link', p_project_id, 'project.edit_entities');
 
-  IF NOT private.feature_allowed(p_project_id, 'previews') THEN
+  IF NOT private.feature_allowed(p_project_id, 'try_apps') THEN
     RAISE EXCEPTION 'admin_create_preview_link: the project''s plan does not include preview links'
       USING ERRCODE = 'OV109';
   END IF;
@@ -874,3 +874,415 @@ BEGIN
   DELETE FROM auth.users u WHERE u.id = v_user;
 END;
 $$;
+
+--------------------------------------------------------------------------------
+-- The contestant list: test contestants are left out of the list, the search for ids and a mailing's group
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.admin_contestant_matches (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_query text,
+  p_filters jsonb,
+  p_mask jsonb,
+  p_locale text
+) RETURNS TABLE (
+  id uuid,
+  first_name text,
+  last_name text,
+  name jsonb,
+  short_name jsonb,
+  confirmed boolean,
+  external_id text,
+  updated_at timestamptz,
+  account_state text,
+  account_count bigint,
+  accounts jsonb,
+  nominations jsonb,
+  sort_a text,
+  sort_b text
+) LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_filters jsonb := CASE WHEN jsonb_typeof(p_filters) = 'object' THEN p_filters ELSE '{}'::jsonb END;
+  v_query text := NULLIF(lower(btrim(p_query)), '');
+  v_state text;
+  v_confirmed boolean;
+  v_last_sign_in text;
+  v_nominated boolean;
+  v_info_missing boolean;
+  v_unanswered text;
+  v_election uuid;
+  v_constituency uuid;
+  v_organization uuid;
+  v_default_locale text := public.project_default_locale(p_project_id);
+BEGIN
+  IF p_entity_type IS NULL OR p_entity_type NOT IN ('candidate', 'organization') THEN
+    RAISE EXCEPTION 'admin_contestant_page: only candidates and organizations are listed'
+      USING ERRCODE = '22023';
+  END IF;
+
+  PERFORM private.admin_contestant_filter_check(v_filters);
+  v_state := v_filters ->> 'account_state';
+  v_last_sign_in := v_filters ->> 'last_sign_in';
+  v_confirmed := (v_filters ->> 'confirmed')::boolean;
+  v_nominated := (v_filters ->> 'nominated')::boolean;
+  v_info_missing := (v_filters ->> 'required_info_missing')::boolean;
+  v_unanswered := v_filters ->> 'unanswered';
+  v_election := (v_filters ->> 'election_id')::uuid;
+  v_constituency := (v_filters ->> 'constituency_id')::uuid;
+  v_organization := (v_filters ->> 'organization_id')::uuid;
+
+  RETURN QUERY
+  WITH ent AS (
+    SELECT
+      c.id,
+      c.first_name,
+      c.last_name,
+      NULL::jsonb AS name,
+      c.short_name,
+      c.confirmed,
+      c.external_id,
+      c.updated_at,
+      c.last_name AS sort_a,
+      c.first_name AS sort_b
+    FROM public.candidates c
+    WHERE p_entity_type = 'candidate'
+      AND c.project_id = p_project_id
+      AND NOT c.is_test
+    UNION ALL
+    SELECT
+      o.id,
+      NULL::text,
+      NULL::text,
+      o.name,
+      o.short_name,
+      o.confirmed,
+      o.external_id,
+      o.updated_at,
+      public.get_localized(CASE WHEN jsonb_typeof(o.name) = 'object' THEN o.name END, p_locale, v_default_locale),
+      NULL::text
+    FROM public.organizations o
+    WHERE p_entity_type = 'organization'
+      AND o.project_id = p_project_id
+      AND NOT o.is_test
+  ), acct AS (
+    SELECT
+      g.target_id AS entity_id,
+      u.id AS user_id,
+      private.shown_email(u.email) AS email,
+      (COALESCE(u.raw_app_meta_data ? 'identity_provider', false) OR m.user_id IS NOT NULL) AS via_idp,
+      NULLIF(private.mask_identity_value(m.match_value, p_mask), '') AS masked_identifier,
+      u.last_sign_in_at,
+      row_number() OVER (PARTITION BY g.target_id ORDER BY g.created_at, u.id) AS ord
+    FROM public.grants g
+    JOIN auth.users u ON u.id = g.user_id
+    LEFT JOIN private.identity_match_values m ON m.user_id = u.id
+    WHERE g.scope = 'entity'
+      AND g.target_type = p_entity_type
+      AND g.role = 'editor'
+      AND g.target_id IN (SELECT ent.id FROM ent)
+  ), noms AS (
+    SELECT
+      COALESCE(n.candidate_id, n.organization_id) AS entity_id,
+      n.id AS nomination_id,
+      n.election_id,
+      n.election_symbol,
+      n.constituency_id,
+      n.confirmed,
+      COALESCE(po.name, pf.name, pa.name) AS parent_name,
+      co.name AS constituency_name,
+      el.sort_order AS election_sort,
+      (v_constituency IS NULL OR n.constituency_id = v_constituency)
+        AND (v_organization IS NULL OR COALESCE(p.organization_id, pf.organization_id) IS NOT DISTINCT FROM v_organization) AS in_scope
+    FROM public.nominations n
+    JOIN public.elections el ON el.id = n.election_id
+    JOIN public.constituencies co ON co.id = n.constituency_id
+    LEFT JOIN public.nominations p ON p.id = n.parent_nomination_id
+    LEFT JOIN public.organizations po ON po.id = p.organization_id
+    LEFT JOIN public.factions pf ON pf.id = p.faction_id
+    LEFT JOIN public.alliances pa ON pa.id = p.alliance_id
+    WHERE n.project_id = p_project_id
+      AND n.entity_type = p_entity_type
+      AND (v_election IS NULL OR n.election_id = v_election)
+  ), acct_agg AS (
+    SELECT
+      acct.entity_id,
+      count(*) AS account_count,
+      bool_or(acct.ord = 1 AND acct.via_idp) AS first_via_idp,
+      max(acct.last_sign_in_at) AS last_sign_in_at,
+      string_agg(concat_ws(E'\n', acct.email, acct.masked_identifier), E'\n') AS haystack,
+      jsonb_agg(
+        jsonb_build_object('user_id', acct.user_id, 'email', acct.email, 'masked_identifier', acct.masked_identifier)
+        ORDER BY acct.ord
+      ) AS accounts
+    FROM acct
+    GROUP BY acct.entity_id
+  ), noms_agg AS (
+    SELECT
+      noms.entity_id,
+      bool_or(noms.in_scope) AS in_scope,
+      string_agg(noms.election_symbol, E'\n') AS haystack,
+      jsonb_agg(
+        jsonb_build_object(
+          'election_id', noms.election_id,
+          'election_symbol', noms.election_symbol,
+          'parent_name', noms.parent_name,
+          'constituency_name', noms.constituency_name,
+          'confirmed', noms.confirmed
+        )
+        ORDER BY noms.election_sort NULLS LAST, noms.election_id, noms.nomination_id
+      ) AS nominations
+    FROM noms
+    GROUP BY noms.entity_id
+  ), invited AS (
+    SELECT DISTINCT i.target_id AS entity_id
+    FROM public.invitations i
+    WHERE i.project_id = p_project_id
+      AND i.scope = 'entity'
+      AND i.target_type = p_entity_type
+      AND i.role = 'editor'
+      AND i.claimed_at IS NULL
+  ), counts AS (
+    SELECT qc.*
+    FROM private.contestant_question_counts(p_project_id, p_entity_type) qc
+    WHERE v_info_missing IS NOT NULL
+      OR v_unanswered IS NOT NULL
+  ), rowstate AS (
+    SELECT
+      ent.*,
+      CASE
+        WHEN aa.first_via_idp THEN 'identity-provider'
+        WHEN aa.entity_id IS NOT NULL THEN 'email'
+        WHEN iv.entity_id IS NOT NULL THEN 'invited'
+        ELSE 'none'
+      END AS account_state,
+      COALESCE(aa.account_count, 0) AS account_count,
+      COALESCE(aa.accounts, '[]'::jsonb) AS accounts,
+      COALESCE(na.nominations, '[]'::jsonb) AS nominations,
+      na.entity_id IS NOT NULL AS nominated,
+      COALESCE(na.in_scope, false) AS in_scope,
+      aa.last_sign_in_at,
+      concat_ws(
+        E'\n',
+        ent.first_name || ' ' || ent.last_name,
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(ent.name) = 'object' THEN ent.name END) t),
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(ent.short_name) = 'object' THEN ent.short_name END) t),
+        aa.haystack,
+        ent.external_id,
+        na.haystack
+      ) AS haystack
+    FROM ent
+    LEFT JOIN acct_agg aa ON aa.entity_id = ent.id
+    LEFT JOIN noms_agg na ON na.entity_id = ent.id
+    LEFT JOIN invited iv ON iv.entity_id = ent.id
+  )
+  SELECT
+    rs.id, rs.first_name, rs.last_name, rs.name, rs.short_name, rs.confirmed, rs.external_id, rs.updated_at,
+    rs.account_state, rs.account_count, rs.accounts, rs.nominations, rs.sort_a, rs.sort_b
+  FROM rowstate rs
+  LEFT JOIN counts qc ON qc.entity_id = rs.id
+  WHERE (v_state IS NULL OR rs.account_state = v_state)
+    AND (v_confirmed IS NULL OR rs.confirmed = v_confirmed)
+    AND (v_nominated IS NULL OR rs.nominated = v_nominated)
+    AND (num_nonnulls(v_election, v_constituency, v_organization) = 0 OR rs.in_scope)
+    AND CASE v_last_sign_in
+      WHEN 'never' THEN rs.last_sign_in_at IS NULL
+      WHEN 'last-7-days' THEN rs.last_sign_in_at >= now() - interval '7 days'
+      WHEN 'over-7-days' THEN rs.last_sign_in_at < now() - interval '7 days'
+      WHEN 'over-30-days' THEN rs.last_sign_in_at < now() - interval '30 days'
+      ELSE true
+    END
+    AND (v_info_missing IS NULL
+         OR v_info_missing = (
+           COALESCE(qc.required_info_unanswered, 0) > 0
+           OR (NOT rs.confirmed AND CASE p_entity_type
+             WHEN 'candidate' THEN private.blank_trimmed(rs.first_name) = '' OR private.blank_trimmed(rs.last_name) = ''
+             ELSE COALESCE(private.blank_trimmed(rs.name ->> v_default_locale), '') = ''
+           END)
+         ))
+    AND CASE v_unanswered
+      WHEN 'any' THEN qc.opinion_unanswered > 0
+      WHEN 'all' THEN qc.opinion_asked > 0 AND qc.opinion_unanswered = qc.opinion_asked
+      ELSE true
+    END
+    AND (v_query IS NULL OR strpos(lower(rs.haystack), v_query) > 0);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_contestant_page (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_query text,
+  p_filters jsonb,
+  p_limit integer,
+  p_offset integer,
+  p_mask jsonb,
+  p_locale text
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_limit integer := least(greatest(COALESCE(p_limit, 50), 1), 50);
+  v_offset integer := greatest(COALESCE(p_offset, 0), 0);
+  v_default_locale text := public.project_default_locale(p_project_id);
+  v_result jsonb;
+BEGIN
+  WITH matched AS MATERIALIZED (
+    SELECT m.* FROM private.admin_contestant_matches(p_project_id, p_entity_type, p_query, p_filters, p_mask, p_locale) m
+  ), page AS (
+    SELECT matched.*
+    FROM matched
+    ORDER BY matched.sort_a, matched.sort_b, matched.id
+    LIMIT v_limit OFFSET v_offset
+  )
+  SELECT jsonb_build_object(
+    'total', (SELECT count(*) FROM matched),
+    'rows', COALESCE((
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'id', page.id,
+          'first_name', page.first_name,
+          'last_name', page.last_name,
+          'name', page.name,
+          'short_name', page.short_name,
+          'image', CASE p_entity_type
+            WHEN 'candidate' THEN (SELECT c.image FROM public.candidates c WHERE c.id = page.id)
+            ELSE (SELECT o.image FROM public.organizations o WHERE o.id = page.id)
+          END,
+          'confirmed', page.confirmed,
+          'external_id', page.external_id,
+          'updated_at', page.updated_at,
+          'account_state', page.account_state,
+          'account_count', page.account_count,
+          'accounts', page.accounts,
+          'nominations', page.nominations
+        )
+        ORDER BY page.sort_a, page.sort_b, page.id
+      )
+      FROM page
+    ), '[]'::jsonb),
+    'elections', COALESCE((
+      SELECT jsonb_agg(
+        jsonb_build_object('id', el.id, 'name', el.name, 'sort_order', el.sort_order)
+        ORDER BY el.sort_order NULLS LAST, el.id
+      )
+      FROM public.elections el
+      WHERE el.project_id = p_project_id
+    ), '[]'::jsonb),
+    'constituencies', COALESCE((
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'id', co.id,
+          'name', co.name,
+          'election_ids', COALESCE((
+            SELECT jsonb_agg(DISTINCT ecg.election_id)
+            FROM public.constituency_group_constituencies cgc
+            JOIN public.election_constituency_groups ecg ON ecg.constituency_group_id = cgc.constituency_group_id
+            WHERE cgc.constituency_id = co.id
+          ), '[]'::jsonb)
+        )
+        ORDER BY co.sort_order NULLS LAST, co.id
+      )
+      FROM public.constituencies co
+      WHERE co.project_id = p_project_id
+    ), '[]'::jsonb),
+    'organizations', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('id', o.id, 'name', o.name) ORDER BY public.get_localized(CASE WHEN jsonb_typeof(o.name) = 'object' THEN o.name END, p_locale, v_default_locale), o.id)
+      FROM public.organizations o
+      WHERE p_entity_type = 'candidate'
+        AND o.project_id = p_project_id
+        AND NOT o.is_test
+        AND EXISTS (SELECT 1 FROM public.nominations n WHERE n.organization_id = o.id AND n.project_id = p_project_id)
+    ), '[]'::jsonb)
+  ) INTO v_result;
+
+  RETURN v_result;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- The plan feature `previews` is named `try_apps`: the stored lists of features follow the two functions above
+--------------------------------------------------------------------------------
+UPDATE private.plans
+SET
+  features = array_replace(features, 'previews', 'try_apps')
+WHERE
+  'previews' = ANY (features);
+
+UPDATE private.project_entitlements
+SET
+  features = array_replace(features, 'previews', 'try_apps')
+WHERE
+  'previews' = ANY (features);
+
+UPDATE private.project_extras
+SET
+  features = array_replace(features, 'previews', 'try_apps')
+WHERE
+  'previews' = ANY (features);
+
+UPDATE private.account_limits
+SET
+  allowed_features = array_replace(allowed_features, 'previews', 'try_apps')
+WHERE
+  'previews' = ANY (allowed_features);
+
+--------------------------------------------------------------------------------
+-- admin_move_constituencies: put constituencies under another one, in one version-checked call, all of them or none
+--
+-- p_rows is `[{"id": "<uuid>", "updated_at": "<version>"}, …]`, each constituency once with the version it was read with. Each gets p_parent_id as its parent.
+--
+-- Refusals, each of which undoes the whole move: 42501 without `project.edit_structure`; 22023 when p_rows is not of the shape above or names a constituency twice; 23514 when p_parent_id names no constituency of the project; P0002 when a row does not; OV007 when one was written since it was read; OV014 when one would be its own ancestor.
+--
+-- Invoker rights, as admin_save_structure_row has.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_move_constituencies (p_project_id uuid, p_parent_id uuid, p_rows jsonb) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_moved integer;
+BEGIN
+  PERFORM private.require_structure_editing(p_project_id, 'constituencies');
+  IF p_rows IS NULL OR jsonb_typeof(p_rows) <> 'array' OR EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(p_rows) AS r(value)
+    WHERE jsonb_typeof(r.value) <> 'object'
+      OR jsonb_typeof(r.value -> 'id') IS DISTINCT FROM 'string'
+      OR jsonb_typeof(r.value -> 'updated_at') IS DISTINCT FROM 'string'
+      OR (r.value - 'id' - 'updated_at') <> '{}'::jsonb
+  ) THEN
+    RAISE EXCEPTION 'admin_move_constituencies: each element must be {"id", "updated_at"}' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_array_length(p_rows) <> (SELECT count(DISTINCT (r.value ->> 'id')::uuid) FROM jsonb_array_elements(p_rows) AS r(value)) THEN
+    RAISE EXCEPTION 'admin_move_constituencies: a constituency is named once' USING ERRCODE = '22023';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.constituencies c WHERE c.id = p_parent_id AND c.project_id = p_project_id) THEN
+    RAISE EXCEPTION 'admin_move_constituencies: the parent is no constituency of the project' USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- Naming the version makes enforce_row_version compare it and set_updated_at replace it.
+  UPDATE public.constituencies c
+  SET parent_id = p_parent_id,
+      updated_at = (r.value ->> 'updated_at')::timestamptz
+  FROM jsonb_array_elements(p_rows) AS r(value)
+  WHERE c.id = (r.value ->> 'id')::uuid AND c.project_id = p_project_id;
+  GET DIAGNOSTICS v_moved = ROW_COUNT;
+  IF v_moved <> jsonb_array_length(p_rows) THEN
+    RAISE EXCEPTION 'No such row in the project' USING ERRCODE = 'P0002';
+  END IF;
+
+  PERFORM private.settle_structure();
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_move_constituencies (uuid, uuid, jsonb)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_move_constituencies (uuid, uuid, jsonb) TO authenticated;

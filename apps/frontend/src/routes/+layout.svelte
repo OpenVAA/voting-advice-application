@@ -6,7 +6,7 @@
 - Provides the data used by both apps to the `dataRoot`, which are loaded by `+layout.ts`, and handles other global definitions.
 - Handles opening popups.
 - Shows an error message with a button that opens the support form when the app's data could not be read.
-- Starts a page view on every navigation, and flushes analytics on navigation, on the tab becoming hidden and on page hide.
+- Starts a page view on every navigation but one that changes only the search parameters of its page, and flushes analytics on navigation, on the tab becoming hidden and on page hide.
 - Settles the logout modal's count when a document loads or comes back from the back-forward cache, and after every navigation: on the value the server writes once it has signed the browser out, the Contestant App's drafts and both cookies of the count are removed; a fresh document of the tab that held the modal also removes a count still running, which a page of another tab and a restored page still counting leave.
 - Turns a client-side navigation from a page with no project into a project into a full load, in the language of the page, so that the contexts start with that project's locales.
 - Sends analytics only to the application's own relay; it mounts no third-party script.
@@ -14,7 +14,7 @@
 
 ### Settings
 
-- `access.underMaintenance`: If `true`, the Voter and Contestant Apps display a maintenance page instead of any content. The Admin App, the confirm page of mailed links and the administrator's sign-in page on the project's host stay open, and so do both apps for a visitor who previews the project, by a grant to administer or edit it or by a preview link, and who sees the Preview button over them.
+- `access.underMaintenance`: If `true`, the Voter and Contestant Apps display a maintenance page instead of any content. The Admin App, the confirm page of mailed links and the administrator's sign-in page on the project's host stay open, and so do both apps for a holder of a grant to administer or edit the project, and the Voter App for a visitor with a preview link, who see the Preview button over them.
 -->
 
 <script lang="ts">
@@ -41,7 +41,7 @@
   import { ProjectTheme } from '#lib/dynamic-components/projectTheme/index.ts';
   import { SupportModal } from '#lib/dynamic-components/support/index.ts';
   import { prefixedHref } from '#lib/i18n/routing.ts';
-  import { appPreviewReason } from '#lib/preview/preview.ts';
+  import { previewAdmits, previewedAppOf, previewOfPage } from '#lib/preview/preview.ts';
   import { isAdminRoute, isAdminSignInPage, isContestantRoute, ROUTE } from '#lib/routes/index.ts';
   import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
@@ -151,21 +151,16 @@
   //
   // `appSettings` is read through the existing `$derived` alias and is never destructured (CLAUDE.md's Context Destructuring Rule). The alias is safe for this member because `appSettings` is value-replacing — its reference is replaced on every re-merge — so the identity-stable `dataRoot` carve-out does not apply here.
   //
-  // The Admin App stays open, since it is where maintenance is ended, and so do the confirm page, through which its mailed links sign in, and the administrator's sign-in page on the project's host. A visitor who previews the project, by a grant or by a preview link, passes on every page.
+  // The Admin App stays open, since it is where maintenance is ended, and so do the confirm page, through which its mailed links sign in, and the administrator's sign-in page on the project's host. A visitor whose preview opens the page's app passes: by a grant on every page, by a preview link outside the Contestant App.
   const underMaintenance = $derived(
     !('error' in validity) &&
       !staysOpen &&
       !isAdminSignIn &&
-      !data.appPreview &&
+      !previewAdmits(data.appPreview, previewedAppOf(page.route.id)) &&
       appSettings.access?.underMaintenance === true
   );
   /** Why the public does not see the app this page belongs to, for a visitor who previews it. */
-  const previewOf = $derived.by(() => {
-    if (!data.appPreview || staysOpen || 'error' in validity) return undefined;
-    const app = isContestantRoute(page.route.id ?? '') ? 'contestant' : 'voter';
-    const reason = appPreviewReason(data.appPreview, app, appSettings);
-    return reason && ({ app, reason, preview: data.appPreview } as const);
-  });
+  const previewOf = $derived(previewOfPage(data.appPreview, page.route.id, appSettings));
 
   // Document title: application name ALWAYS, with the maintenance state appended as a suffix rather than replacing the name (a maintenance window should not make the tab stop identifying the application).
   //
@@ -234,6 +229,7 @@
   });
   onDestroy(() => submitAllEvents());
   // One hook applies the research parameters, starts the analytics view and then resets focus.
+  // A navigation that changes only the search parameters, as a search or a filter of an Admin list does, stays in the view it is in and starts none. The `onNavigate` flush still sends that view's pageview at the first such navigation, so its duration ends there.
   // The view's route id and parameters are read from `page`, which SvelteKit has already set to the new page when it calls this hook, and not from the navigation's `to`, so the first page of a document is counted whatever the enter navigation's `to` carries. A view started from a `to` with no route id would leave that page uncounted, and the events buffered on it would be dropped at its first flush.
   // The focus reset waits for a target that renders after the first frame (the voter question heading does, on a slow host) and is cancelled by the next navigation, so a stale wait never moves focus on a newer page. See `focusNavigationTarget`.
   let cancelPendingFocus: (() => void) | undefined;
@@ -241,7 +237,7 @@
   afterNavigate(({ from, to }) => {
     // The research parameters are applied after hydration, so the server render and the first client render agree; the `onNavigate` flush has already sent the previous page's events under the previous values.
     applyResearchParams(page.url);
-    startPageview(page.route.id, page.params); // start the analytics view
+    if (!isInPlaceNavigation(from, to)) startPageview(page.route.id, page.params); // start the analytics view
     settleLogoutDeadline(discardContestantDrafts, 'navigation');
     if (typeof document === 'undefined') return;
     cancelPendingFocus?.();
@@ -351,8 +347,8 @@
 {:else}
   {@render children?.()}
 
-  {#if previewOf}
-    <PreviewButton {...previewOf} />
+  {#if previewOf && data.appPreview}
+    <PreviewButton {...previewOf} preview={data.appPreview} />
   {/if}
 
   <!-- Feedback modal -->

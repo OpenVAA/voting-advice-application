@@ -72,7 +72,11 @@ export async function load(event) {
   if (projectGrants && entityType && entityId && isActAs(projectGrants, entityType, entityId))
     return await actAsData(entityType, entityId);
   if (projectGrants && isAdminOnly(projectGrants))
-    return redirectToAdminApp(303, adminAppHost(event), { route: 'AdminAppContestants', locale: lang });
+    return redirectToAdminApp(303, adminAppHost(event), {
+      route: 'AdminAppContestantList',
+      entityType: 'candidate',
+      locale: lang
+    });
 
   // Stage 3: the user-level data, which the gates are decided on with three facts of the request.
   const user = await readUser();

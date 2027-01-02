@@ -22,5 +22,6 @@ The form a constituency group is edited and deleted with.
   collection={CONSTITUENCY_GROUPS}
   {data}
   {form}
+  icon="constituency"
   listHref={getRoute.current('AdminAppConstituencies')}
   back={{ href: getRoute.current('AdminAppConstituencies'), label: t('adminApp.structure.constituencies.title') }} />

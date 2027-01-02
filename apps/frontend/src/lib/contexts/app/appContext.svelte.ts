@@ -7,7 +7,9 @@ import { createSupportWriter } from '#lib/api/supportWriter.ts';
 import { FeedbackPopup } from '#lib/dynamic-components/feedback/popup/index.ts';
 import { SurveyPopup } from '#lib/dynamic-components/survey/popup/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
+import { previewOfPage } from '#lib/preview/preview.ts';
 import { storedVoterData } from '#lib/privacy/index.ts';
+import { isAdminRoute } from '#lib/routes/index.ts';
 import { mergeInitialAppSettings } from '#lib/utils/settings.ts';
 import { browser } from '$app/env';
 import { page } from '$app/state';
@@ -24,7 +26,7 @@ import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { requirePageProjectId } from '../utils/pageProject';
 import { writableHandle } from '../utils/writableHandle.svelte';
 import type { DynamicSettings } from '@openvaa/app-shared';
-import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
+import type { AnalyticsProjection, AnalyticsUsage } from '#lib/analytics/modes.ts';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { FeedbackData } from '#lib/api/base/feedbackWriter.type.ts';
 import type { FileTicketInput, FileTicketOutcome } from '#lib/api/base/supportWriter.type.ts';
@@ -225,6 +227,7 @@ export class AppContextProvider implements AppContext {
       userPreferences: this.#userPreferences,
       projection: projectionHandle,
       locale: getLocale,
+      usage: () => usageOf(self.#appSettingsValue),
       routeId: () => page.route.id,
       actingAs: () => !!page.data?.actAs,
       testCondition: () => self.#activeCondition,
@@ -405,6 +408,16 @@ export class AppContextProvider implements AppContext {
  */
 function storedSettings(data: unknown): DynamicSettings | undefined {
   return data && !(data instanceof Error) ? (data as DynamicSettings) : undefined;
+}
+
+/**
+ * Whose use of the apps the current page's events record. An app the public can open too is used as the public uses it, whoever the visitor is.
+ * @param appSettings - The effective settings.
+ * @returns `admin` in the Admin App, `preview` in an app the public cannot open, otherwise `public`.
+ */
+function usageOf(appSettings: AppSettings): AnalyticsUsage {
+  if (isAdminRoute(page.route.id ?? '')) return 'admin';
+  return previewOfPage(page.data?.appPreview, page.route.id, appSettings) ? 'preview' : 'public';
 }
 
 export function getAppContext() {

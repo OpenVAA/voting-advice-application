@@ -4,7 +4,7 @@
     "ingress": "Voyez l’application des électeurs et celle des candidats comme leurs utilisateurs, avant leur ouverture. Les candidats et partis de test ne sont affichés dans l’application des électeurs que tant qu’elle n’est pas ouverte à tous, et ils ne sont pas comptés comme candidats.",
     "voter": {
       "title": "Application des électeurs",
-      "text": "Tant que l’application est fermée, vous la voyez en tant qu’administrateur. Un bouton Aperçu vous l’indique.",
+      "text": "Tant que l’application est fermée, vous la voyez en tant qu’administrateur. Un bouton Mode aperçu vous l’indique.",
       "open": "Ouvrir l’application des électeurs",
       "noAddress": "Le projet n’a pas encore d’adresse."
     },
@@ -87,6 +87,7 @@
     "generated": {
       "partyName": "Parti de test {letter}",
       "partyShortName": "PT{letter}",
+      "lastNames": "Exemple|Échantillon|Testeur|Essai|Démo|Pilote|Brouillon|Modèle|Motif|Fictif",
       "info": "Texte de test",
       "answer": "Ceci est une réponse de test."
     },
@@ -107,18 +108,8 @@
       "copied": "Le lien a été copié.",
       "copyFailed": "La copie n’a pas fonctionné. Sélectionnez le lien et copiez-le.",
       "listEmpty": "Il n’y a aucun lien.",
-      "info": [
-        {
-          "declarations": ["input opened", "input until"],
-          "selectors": ["opened"],
-          "match": {
-            "opened=1": "Ouvert 1 fois. Fonctionne jusqu’au {until}.",
-            "opened=*": "Ouvert {opened} fois. Fonctionne jusqu’au {until}."
-          }
-        }
-      ],
+      "opened": "Nombre d’ouvertures",
       "withdraw": "Retirer",
-      "withdrawLabel": "Retirer le lien {name}",
       "outcome": {
         "withdrawn": "Le lien a été retiré. Il ne fonctionne plus.",
         "limit": "Un projet compte au plus {max} liens. Retirez-en un pour en créer un nouveau.",

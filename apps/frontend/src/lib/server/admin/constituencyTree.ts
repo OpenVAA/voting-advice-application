@@ -2,7 +2,7 @@
  * The load of the Constituencies page, and the move of constituencies to another larger one.
  *
  * - `loadConstituencyTree`: the list, null for one the project does not admit, with `error` when a read failed; a 403 without the permission.
- * - `moveConstituencies`: `{ type: 'moved', moved }`, or `fail(409, { type: 'moveRefused', reason: 'changed', moved })`, `fail(422, { …, reason: 'cycle' | 'nominations' | 'invalid', moved })`, a 403 or a 500. `moved` counts those that were moved before one was refused.
+ * - `moveConstituencies`: `{ type: 'moved', moved }` with how many were moved, or, with none of them moved, `fail(409, { type: 'moveRefused', reason: 'changed' })`, `fail(422, { …, reason: 'cycle' | 'invalid' })`, a 403 or a 500.
  */
 
 import { fail } from '@sveltejs/kit';
@@ -14,12 +14,10 @@ import { mayRead } from './collectionPages';
 import { linkedIds } from './structureRows';
 import type { LocalizedString } from '@openvaa/app-shared';
 import type { TreeBand, TreeRow } from '#lib/admin/structure/constituencyTree.ts';
-import type { createAdminWriter } from '#lib/api/adminWriter.ts';
+import type { AdminWriter } from '#lib/api/base/adminWriter/adminWriter.type.ts';
 import type { PageAccess } from './collectionPages';
 
 const LOG_PREFIX = '[Admin App constituencies]';
-
-type TreeWriter = Pick<ReturnType<typeof createAdminWriter>, 'listCollectionRows' | 'saveCollectionRow'>;
 
 /** What the Constituencies page's load answers. */
 export type ConstituencyTreeData = { tree: { bands: Array<TreeBand>; rows: Array<TreeRow> } | null; error: boolean };
@@ -29,7 +27,10 @@ export type ConstituencyTreeData = { tree: { bands: Array<TreeBand>; rows: Array
  * @param writer - The admin's writer.
  * @param access - See {@link PageAccess}.
  */
-export async function loadConstituencyTree(writer: TreeWriter, access: PageAccess): Promise<ConstituencyTreeData> {
+export async function loadConstituencyTree(
+  writer: Pick<AdminWriter, 'listCollectionRows'>,
+  access: PageAccess
+): Promise<ConstituencyTreeData> {
   if (!mayRead(access, CONSTITUENCIES.permission)) return { tree: null, error: false };
   const [constituencies, groups, elections] = await Promise.all([
     writer.listCollectionRows('constituencies', ['name', 'short_name', 'parent_id']),
@@ -66,34 +67,28 @@ export async function loadConstituencyTree(writer: TreeWriter, access: PageAcces
 }
 
 /**
- * Move constituencies to lie inside another one, each while it still holds the version it was read with. The database refuses a cycle and a move that stored nominations contradict.
+ * Move constituencies to lie inside another one, each while it still holds the version it was read with. All are moved, or none is: the database refuses a move that holds a changed one or makes a cycle.
  * @param writer - The admin's writer.
  * @param rows - The constituencies, each with the version it was read with.
  * @param parent - The larger constituency.
  */
 export async function moveConstituencies(
-  writer: TreeWriter,
+  writer: Pick<AdminWriter, 'moveConstituencies'>,
   rows: ReadonlyArray<{ id: string; expectedVersion: string }>,
   parent: string
 ) {
-  let moved = 0;
-  for (const { id, expectedVersion } of rows) {
-    const outcome = await writer.saveCollectionRow('constituencies', id, { parent_id: parent }, expectedVersion);
-    switch (outcome.type) {
-      case 'saved':
-        moved++;
-        continue;
-      case 'forbidden':
-        return forbidden();
-      case 'changed':
-        return fail(409, { type: 'moveRefused' as const, reason: 'changed' as const, moved });
-      case 'cycle':
-      case 'nominations':
-      case 'invalid':
-        return fail(422, { type: 'moveRefused' as const, reason: outcome.type, moved });
-      default:
-        return internalError(LOG_PREFIX, 'moveConstituencies');
-    }
+  const outcome = await writer.moveConstituencies(rows, parent);
+  switch (outcome.type) {
+    case 'success':
+      return { type: 'moved' as const, moved: rows.length };
+    case 'forbidden':
+      return forbidden();
+    case 'changed':
+      return fail(409, { type: 'moveRefused' as const, reason: outcome.type });
+    case 'cycle':
+    case 'invalid':
+      return fail(422, { type: 'moveRefused' as const, reason: outcome.type });
+    default:
+      return internalError(LOG_PREFIX, 'moveConstituencies');
   }
-  return { type: 'moved' as const, moved };
 }

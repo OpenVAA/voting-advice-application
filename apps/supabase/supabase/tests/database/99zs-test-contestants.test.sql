@@ -704,7 +704,7 @@ SELECT
     ),
     'OV109',
     NULL,
-    'a plan without previews adds no test contestants'
+    'a plan without try_apps adds no test contestants'
   );
 
 SELECT

@@ -4,7 +4,7 @@
     "ingress": "Se vælgerappen og kandidatappen, som brugerne ser dem, før de åbnes. Testkandidater og testpartier vises kun i vælgerappen, mens den ikke er åben for alle, og de tælles ikke som kandidater.",
     "voter": {
       "title": "Vælgerappen",
-      "text": "Mens appen er lukket, ser du den som administrator. En forhåndsvisningsknap fortæller det.",
+      "text": "Mens appen er lukket, ser du den som administrator. Knappen Forhåndsvisningstilstand fortæller det.",
       "open": "Åbn vælgerappen",
       "noAddress": "Projektet har endnu ingen adresse."
     },
@@ -87,6 +87,7 @@
     "generated": {
       "partyName": "Testparti {letter}",
       "partyShortName": "T{letter}",
+      "lastNames": "Eksempel|Prøve|Tester|Forsøg|Demo|Pilot|Udkast|Model|Mønster|Øvelse",
       "info": "Testtekst",
       "answer": "Dette er et testsvar."
     },
@@ -107,18 +108,8 @@
       "copied": "Linket blev kopieret.",
       "copyFailed": "Kopieringen lykkedes ikke. Markér linket, og kopiér det.",
       "listEmpty": "Der er ingen links.",
-      "info": [
-        {
-          "declarations": ["input opened", "input until"],
-          "selectors": ["opened"],
-          "match": {
-            "opened=1": "Åbnet 1 gang. Virker indtil {until}.",
-            "opened=*": "Åbnet {opened} gange. Virker indtil {until}."
-          }
-        }
-      ],
+      "opened": "Antal åbninger",
       "withdraw": "Træk tilbage",
-      "withdrawLabel": "Træk linket {name} tilbage",
       "outcome": {
         "withdrawn": "Linket blev trukket tilbage. Det virker ikke længere.",
         "limit": "Et projekt har højst {max} links. Træk et tilbage for at oprette et nyt.",

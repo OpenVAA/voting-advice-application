@@ -147,19 +147,26 @@
         "resetSend": "Password reset link sent",
         "mailSend": "Mass mail sent"
       },
-      "actor": "by {actor}",
-      "actorThroughProgram": "by {actor}, through {program}",
-      "changedFields": "Changed: {fields}",
+      "actorThroughProgram": "{actor}, through {program}",
+      "columns": {
+        "action": "Action",
+        "fields": "Changed fields",
+        "when": "When",
+        "actor": "By"
+      },
       "fields": {
         "image": "Image"
       },
-      "unknownActor": "by an administrator",
-      "unknownActorThroughProgram": "by an administrator, through {program}"
+      "unknownActor": "An administrator"
     },
     "intro": "Find a candidate or a party, see the state of their account and help them sign in.",
     "invitation": {
-      "created": "Created {date}",
-      "expires": "Expires {date}",
+      "columns": {
+        "kind": "Kind",
+        "state": "State",
+        "created": "Created",
+        "expires": "Expires"
+      },
       "kinds": {
         "code": "Registration code",
         "email": "Email invitation"
@@ -203,6 +210,7 @@
       "actions": {
         "confirm": "Confirm nomination",
         "confirmAll": "Confirm all nominations",
+        "editSymbol": "Change number",
         "saveSymbol": "Save number",
         "unconfirm": "Remove nomination confirmation"
       },

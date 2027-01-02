@@ -24,7 +24,10 @@
       "constituencies": {
         "title": "Ordn valgkredsene"
       },
-      "districts": {
+      "registration": {
+        "title": "Hvem der svarer på spørgsmålene"
+      },
+      "constituencyList": {
         "title": "Tilføj valgkredsene",
         "text": "Tilføj dem én ad gangen, eller importér en fil. Vælg for hver mindre valgkreds den større, den ligger i."
       },
@@ -38,7 +41,8 @@
       },
       "answers": {
         "title": "Indsaml svarene",
-        "text": "Vælg i indstillingerne, hvem der svarer, og åbn kandidatappen. Invitér derefter kandidaterne."
+        "text": "Vælg i trinnet »Hvem der svarer på spørgsmålene«, hvem der bruger kandidatappen, og hvordan de logger ind, og tjek dér, at den er åben. Invitér derefter kandidaterne.",
+        "showRegistration": "Vis det trin"
       },
       "look": {
         "title": "Tjek teksterne og udseendet",
@@ -80,17 +84,30 @@
         "smaller": "Hvad de mindre valgkredse kaldes"
       },
       "singleHint": "For eksempel landets, kommunens eller organisationens navn.",
-      "namesHint": "Ét ord for dem alle, for eksempel Kommuner. Selve valgkredsene tilføjer du i næste trin.",
+      "namesHint": "Ét ord for dem alle, for eksempel Kommuner. Selve valgkredsene tilføjer du i et senere trin.",
       "level": "Valgkredse i {election}",
       "levels": {
         "larger": "De større",
         "smaller": "De mindre"
       }
     },
+    "registration": {
+      "hint": "De svarer selv i kandidatappen. Vælg ingen, hvis I selv indtaster svarene: så er kandidatappen lukket.",
+      "noBankId": "Login med bank-ID tilbydes ikke, fordi det ikke er taget i brug i denne installation.",
+      "nobody": "Ingen: kandidatappen er lukket",
+      "appClosed": "Kandidatappen er lukket, og den åbnes ikke, når du gemmer dette. Åbn den i indstillingerne, når du vil have svarene.",
+      "check": "Tjek dette",
+      "notNominated": {
+        "candidate": "Kandidater bruger kandidatappen, men intet valg opstiller dem længere. Gem dette trin igen for at udelade dem.",
+        "organization": "Partier bruger kandidatappen, men intet valg opstiller dem længere. Gem dette trin igen for at udelade dem."
+      }
+    },
     "errors": {
       "locales": "Vælg mindst ét sprog.",
       "elections": "Tilføj mindst ét valg.",
       "arrangement": "Vælg, hvordan valgkredsene er inddelt.",
+      "registration": "Vælg, hvem der svarer, eller ingen.",
+      "modes": "Vælg mindst én registreringsmåde.",
       "failed": "Trinnet kunne ikke gemmes helt. Prøv igen: intet tilføjes to gange."
     },
     "closed": "Projektet har allerede indhold og kan ikke længere opsættes her. Ret det på siderne for valg, valgkredse og indstillinger.",

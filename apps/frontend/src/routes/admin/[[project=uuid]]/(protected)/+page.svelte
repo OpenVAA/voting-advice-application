@@ -28,10 +28,7 @@ The Admin App's landing page: who the project's apps are open to, the way to the
 
   const access = $derived(data.projectAccess);
   /** Whether the setup's steps are not all saved, which keeps the other pages closed. */
-  const setupPending = $derived(data.setupPending);
-
-  /** The pages that are open before the project is set up: its settings hold the access, and the file sets everything up at once. */
-  const EARLY: ReadonlyArray<string> = ['AdminAppSettings', 'AdminAppProjectFile'];
+  const setupPending = $derived(page.data.setupPending);
   const maySetAccess = $derived(isPageOffered(page.data, 'AdminAppSettings'));
 </script>
 
@@ -54,7 +51,7 @@ The Admin App's landing page: who the project's apps are open to, the way to the
       {#if maySetAccess}
         <a
           class="{badgeClass} hover:underline"
-          href={getRoute.current({ route: 'AdminAppSettingsGroup', group: 'access' })}
+          href={getRoute.current({ route: 'AdminAppSettings', group: 'access' })}
           title={t('adminApp.common.access.hint')}
           data-testid="admin-home-access"
           data-access={access}>{@render accessBadge(access)}</a>
@@ -103,7 +100,7 @@ The Admin App's landing page: who the project's apps are open to, the way to the
                 href={getRoute.current(pageRoute(feature))}
                 text={t(feature.titleKey)}
                 icon={feature.icon}
-                disabled={setupPending && !EARLY.includes(feature.route)}
+                disabled={setupPending && !feature.beforeSetup}
                 disabledReasonId={setupPending ? 'admin-home-pending' : undefined} />
             </li>
           {/each}

@@ -21,7 +21,9 @@ afterEach(() => {
 function render(props: Partial<ExpanderProps>, host?: HTMLElement): HTMLElement {
   target = host ?? document.body.appendChild(document.createElement('div'));
   if (host) document.body.appendChild(host);
-  component = mount(Expander, { target, props: { title: 'Expander title', children, ...props } as ExpanderProps });
+  // The accessors of `props` are kept, so that a test can hold them in state.
+  const all = Object.defineProperties({ title: 'Expander title', children }, Object.getOwnPropertyDescriptors(props));
+  component = mount(Expander, { target, props: all as ExpanderProps });
   flushSync();
   return target;
 }
@@ -86,6 +88,52 @@ describe('Expander — disclosure pattern', () => {
     click(button);
     expect(onExpand).toHaveBeenCalledTimes(1);
     expect(onCollapse).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps its own state when defaultExpanded changes after the mount', () => {
+    const props = $state({ defaultExpanded: false });
+    const button = toggleOf(
+      render({
+        get defaultExpanded() {
+          return props.defaultExpanded;
+        }
+      })
+    );
+    props.defaultExpanded = true;
+    flushSync();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    click(button);
+    props.defaultExpanded = false;
+    flushSync();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('follows and writes a bound expanded', () => {
+    const state = $state({ expanded: true });
+    const button = toggleOf(
+      render({
+        get expanded() {
+          return state.expanded;
+        },
+        set expanded(next) {
+          state.expanded = next!;
+        }
+      })
+    );
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    click(button);
+    expect(state.expanded).toBe(false);
+    state.expanded = true;
+    flushSync();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('wraps the button in a heading of the level given, and in none without one', () => {
+    const button = toggleOf(render({ headingLevel: 3, buttonProps: { id: 'toggle' } }));
+    expect(button.parentElement!.tagName).toBe('H3');
+    expect(button.id).toBe('toggle');
+    unmount(component!);
+    expect(toggleOf(render({})).closest('h1, h2, h3, h4, h5, h6')).toBeNull();
   });
 
   it('does not submit a surrounding form', () => {

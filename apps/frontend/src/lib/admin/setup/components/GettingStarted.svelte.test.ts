@@ -1,5 +1,5 @@
 /**
- * The list of getting started, mounted against fake contexts: which step is open, how a done step and the next one are told, that a setup step waits for those before it, what a step without the setup shows, and the mark made by hand.
+ * The list of getting started, mounted against fake contexts: which step is open, how a done step and the next one are told, that a setup step waits for those before it, what a step without the setup shows, the mark made by hand, and that answers not saved are known to the Admin App's guard and outlive the reload a save of the languages makes.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -9,8 +9,8 @@ import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { GETTING_STARTED_STEPS, gettingStartedSteps } from '../gettingStarted';
 import { emptyElection } from '../projectSetup';
-import type { GettingStartedData } from '#lib/server/admin/projectSetup.ts';
-import type { StepFacts } from '../gettingStarted';
+import type { GettingStartedData, RegistrationStepData } from '#lib/server/admin/projectSetup.ts';
+import type { GettingStartedOptions, StepFacts } from '../gettingStarted';
 import type { SetupAnswers } from '../projectSetup';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -26,7 +26,10 @@ const context = {
   darkMode: false,
   track: vi.fn(),
   translate: (value: unknown) => (typeof value === 'string' ? value : ''),
-  getRoute: { current: (route: string | { route: string }) => `/${typeof route === 'string' ? route : route.route}` }
+  getRoute: {
+    current: (to: string | { route: string; group?: string }) =>
+      typeof to === 'string' ? `/${to}` : `/${to.route}${to.group ? `?group=${to.group}` : ''}`
+  }
 };
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({
@@ -34,21 +37,23 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
 }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => context }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
-const pageData = vi.hoisted((): { permissions?: Array<string> } => ({}));
+const pageData = vi.hoisted((): { permissions?: Array<string>; projectId: string } => ({ projectId: 'p1' }));
 vi.mock('$app/state', () => ({
   page: { url: new URL('http://localhost/admin/getting-started'), state: {}, data: pageData }
 }));
 vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn(), refreshAll }));
 
+const { hasUnsavedWork } = await import('#lib/admin/unsaved/index.ts');
 const { GettingStarted } = await import('./index');
 
-const OPTIONS = { pool: ['en', 'fi'] };
+const OPTIONS: GettingStartedOptions = { pool: ['en', 'fi'], modes: ['email', 'code'] };
 const NOTHING: StepFacts = {
   languages: false,
   elections: false,
   constituencies: false,
+  registration: false,
   singleArea: false,
-  districts: false,
+  constituencyList: false,
   questions: false,
   contestants: false,
   answers: false,
@@ -60,6 +65,15 @@ const ANSWERS: SetupAnswers = {
   elections: [emptyElection(1)],
   arrangement: null,
   groupNames: {}
+};
+
+/** Who answers the questions in a project that nominates candidates and parties, with nothing chosen. */
+const REGISTRATION: RegistrationStepData = {
+  answer: {},
+  saved: false,
+  types: ['candidate', 'organization'],
+  notNominated: [],
+  open: true
 };
 
 let restoreDialogs: () => void;
@@ -74,6 +88,8 @@ afterEach(() => {
   component = undefined;
   document.body.replaceChildren();
   delete pageData.permissions;
+  sessionStorage.clear();
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
@@ -87,15 +103,17 @@ function settingUp(languages: boolean): GettingStartedData {
   return {
     steps: gettingStartedSteps({ ...NOTHING, languages }, []),
     setup: { answers: ANSWERS, saved: { languages, elections: false, constituencies: false } },
+    registration: { ...REGISTRATION, types: [] },
     closed: false
   };
 }
 
 /** A project with content of its own, where the first three steps are done. */
-function filled(marks: Array<string> = []): GettingStartedData {
+function filled(marks: Array<string> = [], registration: Partial<RegistrationStepData> = {}): GettingStartedData {
   return {
     steps: gettingStartedSteps({ ...NOTHING, languages: true, elections: true, constituencies: true }, marks),
     setup: null,
+    registration: { ...REGISTRATION, ...registration },
     closed: true
   };
 }
@@ -110,6 +128,18 @@ function toggle(id: string): HTMLButtonElement {
 
 function byTestId(id: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+}
+
+function electionName(index: number): HTMLInputElement {
+  return byTestId(`admin-setup-election-${index}-name-en`) as HTMLInputElement;
+}
+
+function typeElectionName(index: number, name: string): void {
+  const input = electionName(index);
+  input.value = name;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  flushSync();
 }
 
 describe('GettingStarted', () => {
@@ -168,7 +198,7 @@ describe('GettingStarted', () => {
     flushSync();
     expect(byTestId('admin-setup-elections-form')).toBeNull();
     expect(step('elections').textContent).toContain('adminApp.setup.moved');
-    expect(step('districts').getAttribute('aria-current')).toBe('step');
+    expect(step('registration').getAttribute('aria-current')).toBe('step');
   });
 
   it('links a step to a settings group only for a user who may edit the group', () => {
@@ -182,10 +212,8 @@ describe('GettingStarted', () => {
     pageData.permissions = ['project.edit_app_settings'];
     render(filled());
     toggle('open').click();
-    toggle('answers').click();
     flushSync();
     expect(step('open').querySelector('a')).toBeNull();
-    expect(step('answers').querySelector('a[href="/AdminAppSettings?group=access"]')).not.toBeNull();
   });
 
   it('marks a step by hand through the Command, and reads the list again', async () => {
@@ -198,7 +226,18 @@ describe('GettingStarted', () => {
     mark.click();
     await tick();
     await vi.waitFor(() => expect(refreshAll).toHaveBeenCalled());
-    expect(runCommand).toHaveBeenCalledWith('markStep', { step: 'look', done: true });
+    expect(runCommand).toHaveBeenCalledWith('markGettingStartedStep', { step: 'look', done: true });
+    expect(context.track).toHaveBeenCalledWith('adminProject_stepMarked', { step: 'look', done: true });
+  });
+
+  it('sends no event for a mark that was not stored', async () => {
+    runCommand.mockResolvedValue({ type: 'failure', status: 403, data: { type: 'error', error: '' } });
+    render(filled());
+    toggle('look').click();
+    flushSync();
+    (byTestId('getting-started-step-look-mark') as HTMLInputElement).click();
+    await vi.waitFor(() => expect(refreshAll).toHaveBeenCalled());
+    expect(context.track).not.toHaveBeenCalled();
   });
 
   it('shows a step marked by hand as done, with its box checked', () => {
@@ -207,5 +246,157 @@ describe('GettingStarted', () => {
     toggle('look').click();
     flushSync();
     expect((byTestId('getting-started-step-look-mark') as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('moves focus to the heading of a step whose mark is removed while an earlier step is not done', async () => {
+    runCommand.mockResolvedValue({ type: 'success', data: { type: 'saved' } });
+    render(filled(['look']));
+    toggle('look').click();
+    flushSync();
+    const mark = byTestId('getting-started-step-look-mark') as HTMLInputElement;
+    mark.focus();
+    mark.click();
+    await vi.waitFor(() => expect(document.activeElement).toBe(toggle('look')));
+    expect(runCommand).toHaveBeenCalledWith('markGettingStartedStep', { step: 'look', done: false });
+    expect(toggle('look').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('keeps the unsaved elections while a save of the languages loads the page anew', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { assign, origin: 'http://localhost', href: 'http://localhost/admin/getting-started' });
+    runCommand.mockResolvedValue({
+      type: 'success',
+      data: { type: 'saved', routing: { locales: ['en'], defaultLocale: 'en' } }
+    });
+    render(settingUp(true));
+    expect(hasUnsavedWork()).toBe(false);
+    byTestId('admin-setup-election-add')!.click();
+    flushSync();
+    typeElectionName(1, 'Parish election');
+    expect(hasUnsavedWork()).toBe(true);
+
+    toggle('languages').click();
+    flushSync();
+    byTestId('admin-setup-languages-save')!.click();
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledOnce());
+    expect(hasUnsavedWork()).toBe(false);
+
+    unmount(component!);
+    document.body.replaceChildren();
+    render(settingUp(true));
+    expect(electionName(1).value).toBe('Parish election');
+    expect(hasUnsavedWork()).toBe(true);
+    expect(sessionStorage.length).toBe(0);
+
+    byTestId('admin-setup-election-add')!.click();
+    flushSync();
+    byTestId('admin-setup-election-1-remove')!.click();
+    flushSync();
+    expect(electionName(1).value).toBe('');
+  });
+});
+
+describe('who answers the questions', () => {
+  function box(id: string): HTMLInputElement {
+    return byTestId(`admin-setup-registration-${id}`) as HTMLInputElement;
+  }
+
+  function press(...ids: Array<string>): void {
+    for (const id of ids) {
+      box(id).click();
+      flushSync();
+    }
+  }
+
+  it('waits for the elections', () => {
+    render(settingUp(true));
+    toggle('registration').click();
+    flushSync();
+    expect(byTestId('admin-setup-registration-form')).toBeNull();
+    expect(byTestId('getting-started-step-registration-waits')!.textContent).toContain(
+      'adminApp.setup.steps.elections.title'
+    );
+  });
+
+  it('asks for an answer, then for a way to register, and saves both', async () => {
+    runCommand.mockResolvedValue({ type: 'success', data: { type: 'saved' } });
+    render(filled());
+    expect(step('registration').textContent).toContain('adminApp.setup.registration.noBankId');
+    press('save');
+    await vi.waitFor(() => expect(document.activeElement).toBe(box('candidate')));
+    expect(byTestId('admin-setup-registration-answer-error')).not.toBeNull();
+
+    press('organization');
+    expect(byTestId('admin-setup-registration-answer-error')).toBeNull();
+    expect(hasUnsavedWork()).toBe(true);
+    press('save');
+    await vi.waitFor(() => expect(document.activeElement).toBe(box('organization-email')));
+    await expectNoAxeViolations(document.body);
+    expect(runCommand).not.toHaveBeenCalled();
+
+    press('organization-code', 'save');
+    await vi.waitFor(() => expect(refreshAll).toHaveBeenCalled());
+    expect(runCommand).toHaveBeenCalledWith('saveRegistrationStep', {
+      answer: { organization: { registrationModes: ['code'] } }
+    });
+    expect(context.track).toHaveBeenCalledWith('adminSettings_saved', { group: 'access' });
+    await vi.waitFor(() => expect(hasUnsavedWork()).toBe(false));
+  });
+
+  it('takes nobody as an answer that excludes the others', async () => {
+    runCommand.mockResolvedValue({ type: 'success', data: { type: 'saved' } });
+    render(filled([], { answer: { candidate: { registrationModes: ['email'] } } }));
+    press('nobody');
+    expect(box('candidate').checked).toBe(false);
+    press('save');
+    await vi.waitFor(() => expect(runCommand).toHaveBeenCalledWith('saveRegistrationStep', { answer: null }));
+  });
+
+  it('says that the Contestant App stays closed, with the way to open it', () => {
+    render(filled([], { answer: null, saved: true, open: false }));
+    expect(byTestId('admin-setup-registration-app-closed')).toBeNull();
+    press('candidate');
+    expect(
+      byTestId('admin-setup-registration-app-closed')!.querySelector('a[href="/AdminAppSettings?group=access"]')
+    ).not.toBeNull();
+  });
+
+  it('says what the plan refused', async () => {
+    runCommand.mockResolvedValue({ type: 'failure', status: 422, data: { type: 'contestant-limit' } });
+    render(filled([], { answer: { candidate: { registrationModes: ['email'] } } }));
+    press('save');
+    await vi.waitFor(() =>
+      expect(byTestId('admin-setup-registration-refused')!.textContent).toContain(
+        'adminApp.settings.errors.contestantLimit'
+      )
+    );
+  });
+
+  it('names whom no election nominates any more, on the folded card too', () => {
+    const data = filled([], { saved: true, notNominated: ['candidate'] });
+    data.steps = data.steps.map((state) => (state.step === 'registration' ? { ...state, done: true } : state));
+    render(data);
+    expect(toggle('registration').getAttribute('aria-expanded')).toBe('false');
+    expect(toggle('registration').textContent).toContain('adminApp.setup.registration.check');
+    toggle('registration').click();
+    flushSync();
+    expect(byTestId('admin-setup-registration-not-nominated-candidate')).not.toBeNull();
+  });
+
+  it('is opened from the step that collects the answers', async () => {
+    const data = filled();
+    data.steps = data.steps.map((state) => (state.step === 'registration' ? { ...state, done: true } : state));
+    render(data);
+    toggle('answers').click();
+    flushSync();
+    byTestId('getting-started-show-registration')!.click();
+    await vi.waitFor(() => expect(document.activeElement).toBe(toggle('registration')));
+    expect(byTestId('admin-setup-registration-form')).not.toBeNull();
+  });
+
+  it('is left to others without the right to the settings of access', () => {
+    render({ ...filled(), registration: null });
+    expect(byTestId('admin-setup-registration-form')).toBeNull();
+    expect(step('registration').textContent).toContain('adminApp.setup.noRight');
   });
 });
