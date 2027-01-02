@@ -1,12 +1,12 @@
 <!--@component
 
-# All nominations layout
+# The data of all nominations
 
 Provides the data used by the nominations route.
 
 ### Settings
 
-- `entities.showAllNominations`: Affects whether this route is available (handled by `layout.ts`)
+- `entities.showAllNominations`: Affects whether this route is available (handled by `routes/(voters)/nominations/+layout.ts`)
 -->
 
 <script lang="ts">
@@ -18,7 +18,7 @@ Provides the data used by the nominations route.
   import { recolorForTheme } from '#lib/utils/color/ensureColors.ts';
   import type { Snippet } from 'svelte';
   import type { DPDataType } from '#lib/api/base/dataTypes.ts';
-  import type { LayoutData } from './$types';
+  import type { LayoutData } from '../../../routes/(voters)/nominations/$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
 

@@ -1,11 +1,10 @@
 <!--@component
 
-# Questions layout
+# Questions frame
 
 - Display an error if we can't load the questions.
 - Set top bar actions and initiate progess.
-- Owns question rendering for the `[questionId]` leaf: a
-  unified-layout-with-empty-leaf shape mirroring `results/[[electionTab]]/+layout.svelte`. The leaf `[questionId]/+page.svelte` is an empty stub. The intro (`questions/+page.svelte`) and category (`category/[categoryId]/+page.svelte`) siblings render via `{@render children()}`.
+- Draws the question itself when the view is `question` or `notFound`, so that a move from one question to the next keeps this component. Every other view of the questions, such as the intro and a category's intro, is drawn as its children.
 
 ## Params (on the `[questionId]` route)
 
@@ -29,9 +28,7 @@
   import { error } from '@sveltejs/kit';
   import { onMount, untrack } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { Hero } from '#lib/components/hero/index.ts';
-  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
   import {
     inputEpoch,
@@ -41,7 +38,6 @@
   } from '#lib/components/questions/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { AnswerSavingPage } from '#lib/dynamic-components/answerSaving/index.ts';
   import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
   import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
   import { QuestionInfo } from '#lib/dynamic-components/questionInfo/index.ts';
@@ -59,7 +55,7 @@
 
   // opinionQuestions + selectedQuestionBlocks are reactive context getters; access via voterCtx.X (live $state).
   const voterCtx = getVoterContext();
-  const { answers, getRoute, track, t } = voterCtx;
+  const { answers, track, t } = voterCtx;
   // appSettings/dataRoot are reactive accessors — read via voterCtx.X, never destructure.
   const appSettings = $derived(voterCtx.appSettings);
   // dataRoot is identity-stable (#version-bridge): read `voterCtx.dataRoot.<prop>` directly in the tracking scope, never via an intermediate `$derived` alias (stale on cold entry). See CLAUDE.md "Context Destructuring Rule" and the stable-reference alias anti-pattern.
@@ -95,7 +91,7 @@
   // Derive question and questionBlock synchronously so they are always up to date when event handlers read them (e.g., handleJump).
   // Using $derived instead of $state + $effect avoids a timing gap where the URL has changed but the state hasn't updated yet.
   //
-  // Sibling-route guard: on the intro (`questions/+page.svelte`) and category (`category/[categoryId]/+page.svelte`) routes `page.params.questionId` is `undefined`. EARLY-RETURN `undefined` there so the question UI does not render and no error path fires — the render branch gates on `question && questionBlock` truthiness and falls back to `{@render children?.()}`. The unknown-id `error(404)` is preserved for a real `[questionId]` route with a bad id.
+  // Sibling-view guard: on the intro and category views `page.params.questionId` is `undefined`. EARLY-RETURN `undefined` there so the question UI does not render and no error path fires — the render branch gates on `question && questionBlock` truthiness . The unknown-id `error(404)` is preserved for a real `[questionId]` route with a bad id.
   let question = $derived.by<AnyQuestionVariant | undefined>(() => {
     const questionId = parseParams(page).questionId;
     if (!questionId) return undefined;
@@ -259,103 +255,83 @@
   {/if}
 {/snippet}
 
-{#if asksToSaveAnswers}
-  <AnswerSavingPage />
-{:else if flow.resolution.view !== 'noQuestions'}
-  {#if question && questionBlock}
-    {@const { text } = question}
-    {@const customData = getCustomData(question)}
+{#if flow.resolution.view !== 'question' && flow.resolution.view !== 'notFound'}
+  {@render children?.()}
+{:else if question && questionBlock}
+  {@const { text } = question}
+  {@const customData = getCustomData(question)}
 
-    <MainContent
-      title={text}
-      note={voterCtx.resultsPreview ? resultsPreviewNote : undefined}
-      noteRole="none"
-      noteClass="w-full max-w-xl">
-      {#snippet hero()}
-        <figure role="presentation" data-testid="voter-questions-hero" style="view-transition-name: question-hero">
-          {#if customData?.hero}
-            <Hero content={customData?.hero} />
-          {/if}
-        </figure>
-      {/snippet}
-
-      {#snippet heading()}
-        <QuestionHeading
-          question={question!}
-          questionBlocks={voterCtx.selectedQuestionBlocks}
-          style="view-transition-name: question-heading"
-          data-testid="voter-questions-heading" />
-      {/snippet}
-
-      {#if !customData.video}
-        <QuestionInfo
-          {question}
-          showArguments={appSettings.questions.showArgumentsInBasicInfo}
-          data-testid="voter-questions-info-button" />
-      {/if}
-
-      {#snippet primaryActions()}
-        {#if voterCtx.questionWeights.enabled}
-          <QuestionWeightInput
-            options={voterCtx.questionWeights.options}
-            selected={voterCtx.questionWeights.getWeight(question!.id)}
-            onChange={(weight) => voterCtx.questionWeights.setWeight(question!.id, weight)}
-            data-testid="voter-questions-weight"
-            class="mb-md" />
-        {/if}
-        <!-- Mounts the input anew at a question-type boundary (Likert↔open-text↔slider), NOT per question id, and when the stored answer changes other than through the input. A same-type Q→Q run keeps the input mounted; layout-owned `disabled` $state + voterCtx.answers survive. -->
-        {#key `${question.type}-${inputKey.current}`}
-          <OpinionQuestionInput
-            question={question!}
-            answer={answers.answers[question!.id]}
-            bind:valid={opinionInputValid}
-            onChange={handleAnswer}
-            onConfirm={handleConfirm}
-            data-testid="voter-questions-input" />
-        {/key}
-
-        <QuestionActions
-          answered={answers.answers[question!.id]?.value != null && opinionInputValid}
-          {disabled}
-          nextLabel={flow.steps.next?.label === 'results' && opinionInputValid ? t('results.title.results') : undefined}
-          previousLabel={flow.steps.previous?.label === 'back' ? t('common.back') : undefined}
-          separateSkip={true}
-          data-testid="voter-questions-actions"
-          onPrevious={() => {
-            track('question_previous', { questionIndex: questionBlock?.index });
-            handleJump('previous');
-          }}
-          onDelete={handleDelete}
-          onNext={() => {
-            track('question_next', { questionIndex: questionBlock?.index });
-            handleJump();
-          }}
-          onSkip={() => {
-            track('question_skip', { questionIndex: questionBlock?.index });
-            handleJump();
-          }} />
-      {/snippet}
-    </MainContent>
-  {:else if parseParams(page).questionId}
-    <!-- A real [questionId] route whose `question`/`questionBlock` is still
-         resolving (or is being redirected away by the side-effect $effect).
-         Match the old leaf's <Loading> fallback rather than the empty leaf stub (which would flash a blank screen). Sibling routes (intro/category —
-         no `questionId`) render their own page via {@render children}. -->
-    <Loading class="mt-lg" />
-  {:else}
-    {@render children?.()}
-  {/if}
-{:else}
-  <MainContent title={t('error.noQuestions')}>
+  <MainContent
+    title={text}
+    note={voterCtx.resultsPreview ? resultsPreviewNote : undefined}
+    noteRole="none"
+    noteClass="w-full max-w-xl">
     {#snippet hero()}
-      <figure role="presentation">
-        <HeroEmoji emoji={t('dynamic.error.heroEmoji')} />
+      <figure role="presentation" data-testid="voter-questions-hero" style="view-transition-name: question-hero">
+        {#if customData?.hero}
+          <Hero content={customData?.hero} />
+        {/if}
       </figure>
     {/snippet}
 
+    {#snippet heading()}
+      <QuestionHeading
+        question={question!}
+        questionBlocks={voterCtx.selectedQuestionBlocks}
+        style="view-transition-name: question-heading"
+        data-testid="voter-questions-heading" />
+    {/snippet}
+
+    {#if !customData.video}
+      <QuestionInfo
+        {question}
+        showArguments={appSettings.questions.showArgumentsInBasicInfo}
+        data-testid="voter-questions-info-button" />
+    {/if}
+
     {#snippet primaryActions()}
-      <Button href={getRoute.current('Results')} text={t('results.title.browse')} variant="main" icon="next" />
-      <Button href={getRoute.current('Home')} text={t('common.returnHome')} />
+      {#if voterCtx.questionWeights.enabled}
+        <QuestionWeightInput
+          options={voterCtx.questionWeights.options}
+          selected={voterCtx.questionWeights.getWeight(question!.id)}
+          onChange={(weight) => voterCtx.questionWeights.setWeight(question!.id, weight)}
+          data-testid="voter-questions-weight"
+          class="mb-md" />
+      {/if}
+      <!-- Mounts the input anew at a question-type boundary (Likert↔open-text↔slider), NOT per question id, and when the stored answer changes other than through the input. A same-type Q→Q run keeps the input mounted; layout-owned `disabled` $state + voterCtx.answers survive. -->
+      {#key `${question.type}-${inputKey.current}`}
+        <OpinionQuestionInput
+          question={question!}
+          answer={answers.answers[question!.id]}
+          bind:valid={opinionInputValid}
+          onChange={handleAnswer}
+          onConfirm={handleConfirm}
+          data-testid="voter-questions-input" />
+      {/key}
+
+      <QuestionActions
+        answered={answers.answers[question!.id]?.value != null && opinionInputValid}
+        {disabled}
+        nextLabel={flow.steps.next?.label === 'results' && opinionInputValid ? t('results.title.results') : undefined}
+        previousLabel={flow.steps.previous?.label === 'back' ? t('common.back') : undefined}
+        separateSkip={true}
+        data-testid="voter-questions-actions"
+        onPrevious={() => {
+          track('question_previous', { questionIndex: questionBlock?.index });
+          handleJump('previous');
+        }}
+        onDelete={handleDelete}
+        onNext={() => {
+          track('question_next', { questionIndex: questionBlock?.index });
+          handleJump();
+        }}
+        onSkip={() => {
+          track('question_skip', { questionIndex: questionBlock?.index });
+          handleJump();
+        }} />
     {/snippet}
   </MainContent>
+{:else}
+  <!-- The question is still resolving, or the view controller is leading away from it. -->
+  <Loading class="mt-lg" />
 {/if}

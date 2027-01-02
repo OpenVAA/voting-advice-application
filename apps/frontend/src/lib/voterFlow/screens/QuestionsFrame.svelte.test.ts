@@ -149,13 +149,13 @@ const { withFlow } = await import('#lib/voterFlow/voterFlow.testUtils.svelte.ts'
 // The layout of the located views, which these cases do not mount, has let the visit in and read the data.
 Object.assign(withFlow(context).flow, { visit: 'admitted', data: 'ready' });
 
-const Layout = (await import('./+layout.svelte')).default;
+const Layout = (await import('./QuestionsFrame.svelte')).default;
 
 let teardown: (() => void) | undefined;
 
 function render(): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
-  const children = createRawSnippet(() => ({ render: () => '<p></p>' }));
+  const children = createRawSnippet(() => ({ render: () => '<p data-testid="in-place"></p>' }));
   const component = mount(Layout, { target, props: { children } });
   flushSync();
   teardown = () => {
@@ -191,14 +191,19 @@ describe('Back on the first question', () => {
 
 describe('The question whether to save the answers', () => {
   it.each([
-    ['takes the place of the question for a voter who has not chosen', 'beforeQuestions', undefined, true],
+    [
+      'gives the place of the question to the view shown for a voter who has not chosen',
+      'beforeQuestions',
+      undefined,
+      true
+    ],
     ['is not asked of a voter who has chosen', 'beforeQuestions', 'device', false],
     ['leaves the question in place when the popup asks', 'popup', undefined, false],
     ['is not asked when the project never asks', 'never', undefined, false]
   ] as const)('%s', (_case, prompt, choice, asks) => {
     Object.assign(box, { prompt, choice });
     const target = render();
-    expect(!!target.querySelector('[data-testid="voter-answer-saving-save"]')).toBe(asks);
+    expect(!!target.querySelector('[data-testid="in-place"]')).toBe(asks);
     expect(!!target.querySelector('[data-testid="question-previous"]')).toBe(!asks);
   });
 

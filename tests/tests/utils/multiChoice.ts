@@ -14,7 +14,7 @@
  *     `isMultiChoiceCountValid`, multiChoiceValidity.ts).
  *   - voter app → `question-delete` (enabled iff an answer is persisted, and an
  *     out-of-range multi-choice selection is NEVER persisted —
- *     (voters)/(located)/questions/+layout.svelte handleAnswer).
+ *     `QuestionsFrame` handleAnswer).
  *
  * ## Rigidity
  *

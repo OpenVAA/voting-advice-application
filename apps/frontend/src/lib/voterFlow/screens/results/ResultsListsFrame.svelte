@@ -1,18 +1,18 @@
 <!--@component
 
-# Results entity-tab layout
+# Results entity-tab frame
 
-The middle of the three results route levels. It owns the entity-type tab strip, the resolution of the ACTIVE entity type, and the tab-change handler. The election-tab layout above it owns the page chrome and the election picker; the innermost page below it owns the list and the drawer opener.
+The middle of the three results levels. It owns the entity-type tab strip, the resolution of the ACTIVE entity type, and the tab-change handler. The election-tab frame above it owns the page chrome and the election picker; the list below it owns the list and the drawer opener.
 
-## Why the param is optional, and why there is no `+page.svelte` beside this file
+## Why the param is optional, and why the list is one component
 
-`entityTab` is optional and matcher-gated (`etPl`), like the three params around it. Keeping it optional is what lets a bare `/results/{election}` URL — with no plural segment at all — render this layout and everything below it, with the active tab IMPLIED from the voter context rather than forced into the URL. An implied tab is never written into the URL: a force-filled plural makes the leaf's load guards and `buildListRoute` bounce navigation between the implied and the explicit shape, so `buildListRoute` never defaults it.
+`entityTab` is optional and matcher-gated (`etPl`), like the three params around it. Keeping it optional is what lets a bare `/results/{election}` URL — with no plural segment at all — render this frame and everything below it, with the active tab IMPLIED from the voter context rather than forced into the URL. An implied tab is never written into the URL: a force-filled plural makes the leaf's load guards and `buildListRoute` bounce navigation between the implied and the explicit shape, so `buildListRoute` never defaults it.
 
-There is deliberately NO `+page.svelte` at this level. The list lives on the single innermost page node, so every URL shape resolves to the SAME page component instance and a tab switch updates it rather than remounting it. A page file at this level would serve the implied shape and the explicit shape through different component instances in different route files, so the first switch away from the implied tab would remount the list (see spike 033).
+The list is the one screen of the `results` view in `#lib/voterFlow/screens.ts`, so every URL shape resolves to the SAME component instance and a tab switch updates it rather than remounting it. A second screen for the implied shape would remount the list on the first switch away from the implied tab (see spike 033).
 
 ## Chooser instead of children at this level
 
-When the active entity type cannot be resolved — no nominations for the active election — this layout renders the no-nominations warning INSTEAD of `{@render children()}`, which is the same shape the election-tab layout uses when no election can be implied.
+When the active entity type cannot be resolved — no nominations for the active election — this frame renders the no-nominations warning INSTEAD of `{@render children()}`, which is the same shape the election-tab frame uses when no election can be implied.
 -->
 
 <script lang="ts">

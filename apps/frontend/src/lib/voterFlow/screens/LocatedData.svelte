@@ -1,10 +1,14 @@
 <!--@component
 
-# Located section main layout
+# The data of the located views
 
-Provides the data used by the located – i.e. those requiring the elections and constituencies to be selected – parts of voter app to the `dataRoot`, which are loaded by `+layout.ts`.
+Provides the data of the views that need the elections and constituencies to be selected to the `dataRoot`. The data is loaded by `routes/(voters)/(located)/+layout.ts`. Draws no view: `VoterViewHost` mounts it beside the view for as long as the address asks for a located one.
 
-Asks the server to count the visit, which it does once for a browser. Whether the visit is let in and whether the data is read are facts of the view controller (`voterCtx.flow`), which says what is shown: the content, a page saying that the project has had all the visits it may have, a read error, or nothing yet.
+Asks the server to count the visit, which it does once for a browser. Whether the visit is let in and whether the data is read are facts of the view controller (`voterCtx.flow`), which says what is shown: the view, a page saying that the project has had all the visits it may have, a read error, or nothing yet.
+
+### Properties
+
+- `data`: The data of the located layout's load.
 
 Displays a warning if the selected constituency does not have nominations in all of the selected elections.
 
@@ -20,26 +24,19 @@ Displays a warning if the selected constituency does not have nominations in all
 
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { MainContent } from '#layouts/main/index.ts';
   import { isValidResult } from '#lib/api/utils/isValidResult.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
-  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
-  import { Loading } from '#lib/components/loading/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
-  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { recolorForTheme } from '#lib/utils/color/ensureColors.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { admitVoterSession } from '#lib/utils/voterSession.ts';
   import { browser } from '$app/env';
-  import type { Snippet } from 'svelte';
   import type { DPDataType } from '#lib/api/base/dataTypes.ts';
-  import type { LayoutData } from './$types';
+  import type { LayoutData } from '../../../routes/(voters)/(located)/$types';
 
-  let { data, children }: { data: LayoutData; children: Snippet } = $props();
+  let { data }: { data: LayoutData } = $props();
 
   // Keep context ref for reactive getter access (destructuring captures static values)
   const voterCtx = getVoterContext();
@@ -65,7 +62,7 @@ Displays a warning if the selected constituency does not have nominations in all
   const full = $derived(flow.located.view === 'full');
   // Suppress modal re-open for the same nomination state.
   //
-  // The `$effect` below tracks `data.questionData` / `data.nominationData`, which are STREAMED Promises returned by `+layout.ts`. Their identity changes on every load (including sub-route navigation within `(located)` — `/questions` → `/questions/__first__`, etc.), so the effect re-fires and `updateAsync` runs again with the same underlying election + constituency selection. Without this guard, `modalRef?.openModal()` would be called on every re-fire, instantly reopening the modal a user had just dismissed.
+  // The `$effect` below tracks `data.questionData` / `data.nominationData`, which are STREAMED Promises returned by the `(located)` load. Their identity changes on every load (including sub-route navigation within `(located)` — `/questions` → `/questions/__first__`, etc.), so the effect re-fires and `updateAsync` runs again with the same underlying election + constituency selection. Without this guard, `modalRef?.openModal()` would be called on every re-fire, instantly reopening the modal a user had just dismissed.
   //
   // The key combines the resolved nomination-status and the election+constituency ids that produced it; if any of those change (voter picked a different constituency, etc.) the modal correctly re-shows because the key no longer matches.
   let modalShownForKey = $state<string | null>(null);
@@ -165,27 +162,6 @@ Displays a warning if the selected constituency does not have nominations in all
     return 'none';
   }
 </script>
-
-{#if full}
-  <MainContent title={t('dynamic.voterAppFull.title')}>
-    {#snippet hero()}
-      <figure role="presentation">
-        <HeroEmoji emoji={t('dynamic.maintenance.heroEmoji')} />
-      </figure>
-    {/snippet}
-
-    <p class="text-center" lang={overrideLang('dynamic.voterAppFull.content')} data-testid="voter-app-full">
-      {t('dynamic.voterAppFull.content')}
-    </p>
-    <ContactSupport action="form" variant="normal" class="mt-lg" />
-  </MainContent>
-{:else if flow.located.view === 'loadError'}
-  <ErrorMessage class="bg-base-300" />
-{:else if flow.located.view !== 'results' || flow.located.pending}
-  <Loading />
-{:else}
-  {@render children?.()}
-{/if}
 
 {#if hasNominations !== 'all' && !full}
   <Modal

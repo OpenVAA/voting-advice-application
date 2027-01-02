@@ -102,7 +102,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 
 stubMatchMedia();
 
-const Page = (await import('./+page.svelte')).default;
+const Page = (await import('./ConstituenciesScreen.svelte')).default;
 
 const CONTINUE = '[data-testid="voter-constituencies-continue"]';
 const PICKER = 'input[role="combobox"]';

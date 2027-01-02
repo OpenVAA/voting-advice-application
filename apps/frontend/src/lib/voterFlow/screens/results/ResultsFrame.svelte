@@ -1,15 +1,15 @@
 <!--@component
 
-# Results election-tab layout
+# Results election-tab frame
 
-The outermost of the three results route levels. It owns the page chrome — the hero, the ingress and the whole-page empty state — plus the election picker or, when only one election has results to show, that election's name, then the info text of the election in view, the page-entry analytics event and both popup countdowns. The entity-tab layout below it owns the type tabs; the innermost page below that owns the list and the drawer opener.
+The outermost of the three results levels. It owns the page chrome — the hero, the ingress and the whole-page empty state — plus the election picker or, when only one election has results to show, that election's name, then the info text of the election in view, the page-entry analytics event and both popup countdowns. The entity-tab frame below it owns the type tabs; the list below that owns the list and the drawer opener.
 
 ## Architecture
 
 - URL is the single source of truth. The active election is `$derived` over `page.params.electionTab` (name-disjoint from the search-side `?electionId=…` AVAILABLE-array surface, which keeps its `voterContext.selectedElections` semantics — that array drives nomination + question filtering and is set by the voter at `/elections`). No local `$state` twins for URL-derivable state; no `$effect`-based sync.
 - This level is the one that SURVIVES every in-results navigation: a tab switch, a drawer open and a drawer close all change params below it, so the page-entry event and the popup countdowns belong here and nowhere lower. Only an election change or a fresh entry re-runs them.
 - `{@render children()}` is rendered INSIDE the `fullWidth` snippet, so the descendant-owned list stays inside `MainContent`'s full-width region. Rendering it outside that snippet would take the list out of its container.
-- Chooser instead of children: when no election can be implied, this layout renders the select-an-election prompt INSTEAD of its children. The entity-tab layout below applies the same rule to its own param.
+- Chooser instead of children: when no election can be implied, this frame renders the select-an-election prompt INSTEAD of its children. The entity-tab frame below applies the same rule to its own param.
 
 Content concerns:
 - While the voter has answers, a button below the ingress opens the answer editor. With `answerEditing.inResults` off, it clears the answers instead, after a question in a dialog. The page then shows the browse state, and focus moves to its heading.
@@ -72,9 +72,9 @@ Sibling tracking concerns:
   // Two name-disjoint election surfaces coexist on the URL:
   //   - ROUTE side: `page.params.electionTab` (singular) — the *selected* election whose results-page is being rendered. New.
   //   - SEARCH side: `?electionId=…` / `electionId[N]=…` (zero-or-more) — the AVAILABLE elections (voter scope set at `/elections`), surfaced via `voterContext.selectedElections`.
-  // The two share NO key name (electionTab vs electionId) — different identifiers throughout the codebase. The server-side guard at `[[electionTab]]/+layout.ts` validates that `params.electionTab` is a member of the AVAILABLE array.
+  // The two share NO key name (electionTab vs electionId) — different identifiers throughout the codebase. The server-side guard at `routes/(voters)/(located)/results/[[electionTab]]/+layout.ts` validates that `params.electionTab` is a member of the AVAILABLE array.
   //
-  // entityTab + entity + id are route params, gated by the etPl / etSg short-name matchers. They are read at the levels that own them (the entity-tab layout and the innermost page), not here.
+  // entityTab + entity + id are route params, gated by the etPl / etSg short-name matchers. They are read at the levels that own them (the entity-tab frame and the innermost page), not here.
   //
   // Without the route segment, `voterCtx.currentResultsElection` is the only selected election with nominations. The segment comes first, so that a segment naming no selected election still renders the children and the drawer.
 

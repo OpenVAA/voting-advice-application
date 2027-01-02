@@ -48,7 +48,11 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 }));
 
 // The components the layout renders or queues, none of which these cases look into. Each stand-in renders nothing.
-vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined, MaintenancePage: () => undefined }));
+vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined }));
+vi.mock('#lib/voterFlow/VoterViewHost.svelte', () => ({ default: () => undefined }));
+vi.mock('#lib/voterFlow/screens.ts', () => ({
+  SCREENS: new Proxy({}, { get: (_, view) => ({ bare: view === 'maintenance' }) })
+}));
 vi.mock('#lib/components/notification/index.ts', () => ({ Notification: () => undefined }));
 vi.mock('#lib/dynamic-components/clearAnswers/index.ts', () => ({ ClearAnswersModal: () => undefined }));
 vi.mock('#lib/dynamic-components/dataConsent/popup/index.ts', () => ({ DataConsentPopup: () => undefined }));

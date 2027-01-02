@@ -79,7 +79,7 @@ vi.mock('$app/state', () => ({
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
-const Layout = (await import('./+layout.svelte')).default;
+const Layout = (await import('./ResultsListsFrame.svelte')).default;
 
 const WARNING = '[data-testid="voter-results-few-nominations-warning"]';
 const CHILDREN = '[data-testid="results-children"]';

@@ -1,12 +1,11 @@
 /**
- * The located layout, mounted for real against a fake voter context: its content waits for the visit to be let in, and a project that takes no more visits shows its own page in place of the content, with one event and no missing-nominations modal.
+ * The host of the Voter App's views, mounted for real against a fake voter context at the address of a located view: the view waits for the visit to be let in, and a project that takes no more visits shows its own page in place of the view, with one event and no missing-nominations modal.
  */
 
 import { DataRoot } from '@openvaa/data';
-import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
+import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
-import type { ComponentProps } from 'svelte';
 
 const mocks = vi.hoisted(() => ({ admitVoterSession: vi.fn<() => Promise<boolean>>(), track: vi.fn() }));
 
@@ -35,7 +34,10 @@ vi.mock('$app/state', () => ({
   page: {
     route: { id: '/(voters)/(located)/questions' },
     params: {},
-    data: {},
+    data: {
+      questionData: Promise.resolve({ categories: [], questions: [] }),
+      nominationData: Promise.resolve({ entities: [], nominations: [] })
+    },
     url: new URL('http://localhost/questions')
   }
 }));
@@ -50,7 +52,18 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 const { withFlow } = await import('#lib/voterFlow/voterFlow.testUtils.svelte.ts');
 withFlow(context);
 
-const Layout = (await import('./+layout.svelte')).default;
+/** The screen of the asked view. */
+function Content(anchor: Node): void {
+  const content = document.createElement('p');
+  content.dataset.testid = 'content';
+  anchor.parentNode!.insertBefore(content, anchor);
+}
+vi.mock('./screens', async () => {
+  const full = { screen: (await import('./screens/FullScreen.svelte')).default };
+  return { SCREENS: new Proxy({}, { get: (_, view) => (view === 'full' ? full : { screen: Content }) }) };
+});
+
+const Host = (await import('./VoterViewHost.svelte')).default;
 
 const restoreDialogs = polyfillDialogs();
 let teardown: (() => void) | undefined;
@@ -62,21 +75,12 @@ afterEach(() => {
 });
 afterAll(() => restoreDialogs());
 
-/** Mount the layout, and answer its visit when the returned function is called. */
+/** Mount the host, and answer the visit when the returned function is called. */
 function render(): (admitted: boolean) => void {
   const { promise, resolve } = Promise.withResolvers<boolean>();
   mocks.admitVoterSession.mockReturnValue(promise);
   const target = document.body.appendChild(document.createElement('div'));
-  const component = mount(Layout, {
-    target,
-    props: {
-      data: {
-        questionData: Promise.resolve({ categories: [], questions: [] }),
-        nominationData: Promise.resolve({ entities: [], nominations: [] })
-      },
-      children: createRawSnippet(() => ({ render: () => '<p data-testid="content"></p>' }))
-    } as unknown as ComponentProps<typeof Layout>
-  });
+  const component = mount(Host, { target, props: {} });
   flushSync();
   teardown = () => {
     unmount(component);

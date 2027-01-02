@@ -24,7 +24,7 @@
 
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { Layout, MaintenancePage } from '#layouts/main/index.ts';
+  import { Layout } from '#layouts/main/index.ts';
   import { Notification } from '#lib/components/notification/index.ts';
   import { shouldShowVoterPrompt } from '#lib/contexts/app/tracking/sendPolicy.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -38,6 +38,8 @@
   import { VoterTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
   import { storedVoterData } from '#lib/privacy/index.ts';
   import { VOTER_LOCATED } from '#lib/routes/index.ts';
+  import { SCREENS } from '#lib/voterFlow/screens.ts';
+  import VoterViewHost from '#lib/voterFlow/VoterViewHost.svelte';
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
@@ -51,7 +53,7 @@
 
   // An address made earlier may name the selection: it is kept for the visit and taken out of the address.
   afterNavigate(() => void ctx.flow.keepNamedSelection());
-  const { appType, popupQueue, t } = ctx;
+  const { appType, popupQueue } = ctx;
   const appSettings = $derived(ctx.appSettings);
   appType.set('voter');
 
@@ -135,7 +137,7 @@
 
 <OpenGraphTags />
 
-{#if ctx.flow.resolution.view !== 'maintenance'}
+{#if !SCREENS[ctx.flow.resolution.view].bare}
   <Layout {menuId} drawers bind:isMenuOpen>
     {#snippet menu()}
       <VoterNav
@@ -148,13 +150,10 @@
       <VoterTopBarActions />
       <AnswerSavingPopup />
     {/snippet}
-    {@render children?.()}
+    <VoterViewHost {children} />
   </Layout>
 
   <ClearAnswersModal bind:this={clearAnswersModal} />
 {:else}
-  <MaintenancePage
-    reason="closed"
-    title={t('dynamic.voterAppNotAccessible.title')}
-    content={t('dynamic.voterAppNotAccessible.content')} />
+  <VoterViewHost {children} />
 {/if}

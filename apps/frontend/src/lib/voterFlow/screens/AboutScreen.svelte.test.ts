@@ -68,7 +68,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 
 stubMatchMedia();
 
-const AboutPage = (await import('./+page.svelte')).default;
+const AboutPage = (await import('./AboutScreen.svelte')).default;
 
 let teardown: Array<() => void> = [];
 

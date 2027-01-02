@@ -1,7 +1,7 @@
 /**
  * @file voterQuestionsPage fixture.
  *
- * Function-fixture for the voter questions (intro/listing) page (`apps/frontend/src/routes/(voters)/(located)/questions/+page.svelte`), carrying the canonical `goToPage(locale?)` + `expectPageVisible(visible?)`
+ * Function-fixture for the voter questions (intro/listing) page (`QuestionsIntroScreen`), carrying the canonical `goToPage(locale?)` + `expectPageVisible(visible?)`
  * paradigm. Locale-aware via `buildRoute({ route: 'Questions', locale })`.
  *
  * Load anchor: `testIds.voter.questions.heading` ('voter-questions-heading') — the questions-page heading anchor.

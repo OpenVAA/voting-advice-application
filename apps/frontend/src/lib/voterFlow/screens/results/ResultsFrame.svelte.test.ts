@@ -137,7 +137,7 @@ vi.mock('$app/navigation', () => ({ afterNavigate: () => undefined, beforeNaviga
 
 stubMatchMedia();
 
-const Layout = (await import('./+layout.svelte')).default;
+const Layout = (await import('./ResultsFrame.svelte')).default;
 
 let teardown: Array<() => void> = [];
 

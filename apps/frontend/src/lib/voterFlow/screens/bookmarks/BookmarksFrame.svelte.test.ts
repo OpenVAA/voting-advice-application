@@ -79,7 +79,7 @@ stubMatchMedia();
 polyfillDialogs();
 installResizeObserver();
 
-const { default: Layout } = await import('./+layout.svelte');
+const { default: Layout } = await import('./BookmarksFrame.svelte');
 
 let teardown: (() => void) | undefined;
 afterEach(() => {

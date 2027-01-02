@@ -13,8 +13,9 @@ function sources(directory: string): ReturnType<typeof sourcesUnder> {
   return existsSync(path.join(SRC, directory)) ? sourcesUnder(directory) : [];
 }
 
-const APP_ROUTES = ['routes/(voters)', 'routes/contestant'].flatMap(sources);
-const ROUTE_FILE = /\/\+(?:page|layout)(?:\.server)?\.(?:ts|svelte)$/;
+const APP_ROUTES = ['routes/(voters)', 'routes/contestant', 'lib/voterFlow/screens'].flatMap(sources);
+/** A route file, or a screen of the Voter App, which holds what its route files held. */
+const ROUTE_FILE = /\/\+(?:page|layout)(?:\.server)?\.(?:ts|svelte)$|^lib\/voterFlow\/screens\/.*(?<!\.test)\.svelte$/;
 
 /** A call of SvelteKit's `redirect`. */
 const REDIRECT = /(?<![\w$.])redirect\s*\(/;
@@ -32,13 +33,13 @@ const LOADS_THAT_REDIRECT = [
   'routes/contestant/register/code/sign-in/+page.server.ts'
 ];
 
-/** The pages and layouts that move the user with `goto` themselves. The Contestant App's login page leaves for the Voter App with it. */
+/** The pages, layouts and screens that move the user with `goto` themselves. The Contestant App's login page leaves for the Voter App with it. */
 const PAGES_THAT_MOVE = [
-  'routes/(voters)/(located)/results/[[electionTab]]/+layout.svelte',
-  'routes/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/+layout.svelte',
-  'routes/(voters)/(located)/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]/+page.svelte',
-  'routes/(voters)/constituencies/+page.svelte',
-  'routes/(voters)/elections/+page.svelte',
+  'lib/voterFlow/screens/ConstituenciesScreen.svelte',
+  'lib/voterFlow/screens/ElectionsScreen.svelte',
+  'lib/voterFlow/screens/results/ResultsFrame.svelte',
+  'lib/voterFlow/screens/results/ResultsList.svelte',
+  'lib/voterFlow/screens/results/ResultsListsFrame.svelte',
   'routes/contestant/login/+page.svelte'
 ];
 
@@ -54,7 +55,7 @@ describe('the routes of the Voter App and the Contestant App', () => {
   });
 
   it('move the user in no page or layout but the listed ones', () => {
-    expect(filesMatching(routeFiles, GOTO)).toEqual([...PAGES_THAT_MOVE].sort());
+    expect(filesMatching(routeFiles, GOTO).sort()).toEqual([...PAGES_THAT_MOVE].sort());
   });
 
   it('are found to redirect and to move however the call is written', () => {
