@@ -49,6 +49,10 @@ after each navigation to take `?testCondition=` and `?trackingId=` into the tab'
 const { t, getRoute } = getVoterContext();
 ```
 
+On the voter context also `flow`, `commands` and `port`, and on the contestant context `flow`: the
+objects are stable, while `flow`'s members (`resolution`, `facts`, `steps`, `resultsPlace`, `question`
+and the rest) are reactive and must be read as `flow.X`.
+
 ### 1b. Reactive accessors — MUST be read via direct property access
 
 Getters returning `$state`- or `$derived`-backed values that change over time. `appSettings`,
@@ -142,7 +146,7 @@ re-invoke the getter inside the tracking scope each time, preserving the reactiv
 ## 2. Canonical pattern
 
 Reproduced verbatim from
-`apps/frontend/src/routes/(voters)/(located)/results/[[electionTab]]/+layout.svelte:46-52`:
+`apps/frontend/src/lib/voterFlow/screens/results/ResultsFrame.svelte`:
 
 ```ts
 const voterCtx = getVoterContext();
@@ -211,14 +215,12 @@ first computes; cold entry exposes it because the data arrives after mount.)
 tracking scope (`$derived.by` thunk / template `{#if}` / `{#each}` / `{@const}` / `$effect`) so the
 consumer itself takes the `#version` dependency — **never bind** it to an intermediate read alias.
 Canonical analog, the derivation of `elections` in
-`apps/frontend/src/routes/(voters)/elections/+page.svelte`, which reads `voterCtx.dataRoot` inside the
-`$derived` expression itself, in both branches:
+`apps/frontend/src/lib/voterFlow/screens/ElectionsScreen.svelte`, which reads `voterCtx.dataRoot` inside the
+`$derived` expression itself:
 
 ```ts
 let elections = $derived(
-  constituencyFirst
-    ? voterCtx.dataRoot.getElectionsHeldIn(voterCtx.selectedConstituencies)
-    : voterCtx.dataRoot.elections
+  listedElections({ appSettings, dataRoot: voterCtx.dataRoot, constituencies: voterCtx.selectedConstituencies })
 );
 ```
 

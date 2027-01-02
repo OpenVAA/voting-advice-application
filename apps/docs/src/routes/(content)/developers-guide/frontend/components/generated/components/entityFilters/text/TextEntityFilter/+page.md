@@ -9,6 +9,7 @@ Render a text filter for entities.
 - `placeholder`: The placeholder text. Default: `t('entityFilters.text.placeholder')`
 - `status`: What the text has led to, such as that nothing matches, read to assistive technology once the typing pauses. Show the same text on the page. `undefined` reads nothing.
 - `variant`: The styling variant for the text field. Default: `'default'`
+- `onSet`: Called with how the user sets the filter, in place of setting it here.
 - Any valid attributes of a `<div>` element.
 
 ### Usage

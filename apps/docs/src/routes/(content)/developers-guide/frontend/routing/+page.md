@@ -10,8 +10,8 @@ No route has a locale segment. The locale prefix in a URL, such as `/fi/election
 
 | Directory                                                                | Contents                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `(voters)/`                                                              | The Voter App. The `(voters)` group adds no URL segment, so the Voter App's front page is `/`.                                                                                                                                                                                                                                                                                                                                                         |
-| `(voters)/(located)/`                                                    | The Voter App pages that need selected elections and constituencies: the questions and the results. Its `+layout.ts` redirects to the selection pages when the selection is missing and cannot be implied.                                                                                                                                                                                                                                             |
+| `(voters)/`                                                              | The Voter App. The `(voters)` group adds no URL segment, so the Voter App's front page is `/`. Its pages are empty: what an address shows is decided and drawn by the [view controller](/developers-guide/frontend/view-controllers).                                                                                                                                                                                                                  |
+| `(voters)/(located)/`                                                    | The Voter App pages that need selected elections and constituencies: the questions, the results and the saved candidates. While the selection is missing and cannot be implied, its step is shown in place of the asked page, at the same address.                                                                                                                                                                                                     |
 | `contestant/`                                                            | The Contestant App: login, registration, the identity provider's error screen, password reset, help and privacy.                                                                                                                                                                                                                                                                                                                                       |
 | `contestant/(protected)/`                                                | The Contestant App pages that need a signed-in session: the app root, and under `[entityType]/[entityId]/` the pages of one entity. See [Entity selection and the entity routes](/developers-guide/contestant-app/entity-selection).                                                                                                                                                                                                                   |
 | `admin/`                                                                 | The Admin App's login, start, forgot-password, email-sent and password-reset pages.                                                                                                                                                                                                                                                                                                                                                                    |
@@ -46,7 +46,9 @@ The `(protected)` group is defined once, as `PROTECTED_GROUP` in `#lib/routes/in
 A route uses route parameters and search parameters:
 
 - Route parameters are path segments, such as `questionId` in `/questions/[questionId]`, or `electionTab`, `entityTab`, `entity` and `id` in the results route. They are listed in `ROUTE_PARAMS`.
-- Search parameters are in the query string. `electionId` and `constituencyId` are `PERSISTENT_SEARCH_PARAMS`: the route builder carries them over from the current page. They are also `ARRAY_PARAMS`, which accept several values and a single value alike. They can be left out when they can be implied, for example when there is only one election or the `elections.disallowSelection` setting is `true`.
+- Search parameters are in the query string. `electionId` and `constituencyId` are `ARRAY_PARAMS`, which accept several values and a single value alike. The Voter App's own addresses do not carry them: the selection is kept in a cookie for the visit. A link may still name them. The selection is then taken from the link, and the address is cleaned.
+
+Parameters hold the ids of rows. The address shows their [short ids](/developers-guide/frontend/short-ids), which `buildRoute` writes and the `reroute` hook turns back.
 
 The results route's `entityTab` and `entity` segments use the param matchers `etPl` and `etSg`, declared in `src/params.ts`, which accept only the plural and singular entity type names.
 
@@ -54,18 +56,23 @@ The dispatcher's `extPage` segment uses the matcher `extPage`, which accepts a d
 
 ## Building routes
 
-Routes are built with [`buildRoute`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/routes/buildRoute.ts). It takes a route key or an options object with the key, the parameter values and an optional `locale`, and optionally the current page. It combines the route's default parameters, the persistent search parameters of the current page and the ones you pass, puts each in the path or the query string, and adds the locale prefix with the app's `localizeHref` from `#lib/i18n/routing.ts`, by the project's routing. You never need to tell it which parameters are route parameters and which are search parameters.
+Routes are built with [`buildRoute`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/routes/buildRoute.ts). It takes a route key or an options object with the key, the parameter values and an optional `locale`, and optionally the current page. It combines the route's default parameters, the current page's route parameters and the ones you pass, puts each in the path or the query string, and adds the locale prefix with the app's `localizeHref` from `#lib/i18n/routing.ts`, by the project's routing. You never need to tell it which parameters are route parameters and which are search parameters.
 
 In components, use the `getRoute` handle of the [`AppContext`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contexts/app/appContext.type.ts) instead. Its `current` property is a route builder bound to the current page, so the parameters already in effect need not be passed again:
 
 ```ts
 const appCtx = getAppContext();
 
-// The Results page, keeping the current electionId and constituencyId
+// The Results page, with the election the address names
 appCtx.getRoute.current('Results');
 
-// The Results page for two elections
-appCtx.getRoute.current({ route: 'Results', electionId: ['e1', 'e2'] });
+// A candidate's details in the results
+appCtx.getRoute.current({
+  route: 'ResultEntity',
+  entityTab: 'candidates',
+  entity: 'candidate',
+  id: candidate.id
+});
 
 // The current page in Finnish
 appCtx.getRoute.current({ locale: 'fi' });

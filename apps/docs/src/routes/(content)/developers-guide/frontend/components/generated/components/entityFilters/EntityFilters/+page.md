@@ -6,6 +6,7 @@ Show filters for entities. This component and the individual filter components o
 
 - `filterGroup`: The filters applied to the contents.
 - `targets`: The target entitiess of the filter objects. Note that these will only be used to get value options, not for actual filtering.
+- `onSet`: Called with the filter the user sets and how, in place of setting it here.
 - Any valid attributes of a `<div>` element.
 
 ### Usage

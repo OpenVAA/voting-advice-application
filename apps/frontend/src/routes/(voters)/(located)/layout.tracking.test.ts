@@ -34,7 +34,7 @@ describe('(located)/+layout.ts load dependency tracking', () => {
     '/results/el-1?electionId=el-1&constituencyId=co-1',
     // Full entity URL — the shape the drawer opens on.
     '/results/el-1/candidates/candidate/c-1?electionId=el-1&constituencyId=co-1',
-    // A URL carrying persistent search params beyond the selection pair.
+    // A URL carrying a search param beyond the selection pair.
     '/results/el-1/organizations?electionId=el-1&constituencyId=co-1&nominationId=n-1'
   ])('reads no property of the address tracked (%s)', async (path) => {
     const { url, trackedReads, untrack } = recordingUrl(`http://localhost${path}`);

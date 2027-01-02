@@ -60,6 +60,11 @@ everything remounted — intro redraw, scroll clamped to 0, list flicker.
 regex and the `next=` construction are byte-identical to the pre-fix form on
 purpose — that is the one security-relevant line the change touches.
 
+**The load as it is now** (v2.30) redirects to no selection page and builds no
+`next=`: a missing step of the selection is shown in place of the asked view.
+Every read of the address is in one `untrack` block, and a changed selection
+reruns the load on purpose, through `depends(SELECTION_DEPENDENCY)`.
+
 **The guard is a unit test, not an E2E test.**
 `routes/(voters)/(located)/layout.tracking.test.ts` drives the real `load` with
 a `Proxy`-wrapped `url` that records every property read and whether it happened

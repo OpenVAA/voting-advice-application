@@ -11,6 +11,7 @@ Compound component combining search + filter controls with an `EntityList` in a 
 - `itemsPerPage` / `itemsTolerance` / `scrollIntoView` / `currentId` / `currentAction`: forwarded to the
   nested `<EntityList>`.
 - `listId`: The id of the nested `<EntityList>`'s element.
+- `onSetFilter` / `onResetFilters` / `onSearch`: Called when the user sets a filter, resets them all or searches the list, in place of doing it here.
 - Any valid attributes of a `<div>` element.
 
 ### Tracking events

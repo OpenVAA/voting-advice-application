@@ -242,6 +242,18 @@ needs a derived member such as `taskState` adds it as a getter in `members`. Eve
 `apps/frontend/src/routes/contestant` uses it; the component tests under `apps/frontend/src/lib` still declare their
 own small mocks, and a new test uses the helper.
 
+## View controllers and Commands — where a view and an act belong
+
+- A page of the Voter App holds no markup. Its view is an entry of `SCREENS` in
+  `apps/frontend/src/lib/voterFlow/screens.ts`, its screen is in `voterFlow/screens/`, and a part of a
+  screen in `voterFlow/parts/`. A frame that several views share is listed in `within` and stays mounted.
+- A component asks `flow` what is open and where a button leads (`flow.steps`, `flow.menuItem`,
+  `flow.href`). It tests no condition of a view itself: that is the controller's `resolve`.
+- A component changes the voter's data through a method of the context or `voterCtx.commands`, and moves
+  the voter with `flow.go` or a Command, never with `goto`.
+- The rules and how to add a view or a Command: `apps/docs/src/routes/(content)/developers-guide/frontend/`,
+  pages `view-controllers` and `commands`.
+
 ## Shared components of the Admin App and the Contestant App
 
 Four components and one helper are shared between the Admin App's review screens and the Contestant

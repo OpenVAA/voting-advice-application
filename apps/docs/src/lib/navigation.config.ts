@@ -174,6 +174,18 @@ export const navigation: Navigation = [
             route: '/developers-guide/frontend/routing'
           },
           {
+            title: 'View controllers',
+            route: '/developers-guide/frontend/view-controllers'
+          },
+          {
+            title: 'Commands',
+            route: '/developers-guide/frontend/commands'
+          },
+          {
+            title: 'Short ids in addresses',
+            route: '/developers-guide/frontend/short-ids'
+          },
+          {
             title: 'Contexts',
             route: '/developers-guide/frontend/contexts'
           },

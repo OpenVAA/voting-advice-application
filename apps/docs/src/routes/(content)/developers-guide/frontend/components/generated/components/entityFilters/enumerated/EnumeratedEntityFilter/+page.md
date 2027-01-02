@@ -7,6 +7,7 @@ Render an enumerated filter for entities that displays a list of values to inclu
 - `filter`: The filter object
 - `label`: The name of the filter, read to assistive technology as the name of the group of options
 - `targets`: An array of target entities or rankings
+- `onSet`: Called with how the user sets the filter, in place of setting it here
 - Any valid attributes of a `<fieldset>` element
 
 ### Usage

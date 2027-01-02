@@ -63,7 +63,7 @@ export function buildRoute(options: RouteOptions, current?: BuildRouteCurrent): 
 }
 
 /**
- * The current page state `buildRoute` carries route params and persistent search params over from. `page` from `$app/state` satisfies it.
+ * The current page state `buildRoute` carries route params over from. `page` from `$app/state` satisfies it.
  */
 export interface BuildRouteCurrent {
   params?: Record<string, string>;
