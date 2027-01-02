@@ -19,6 +19,7 @@ import { signInToAdminApp } from '../../fixtures/admin/adminContestants.fixture'
 import { createAdminSettings } from '../../fixtures/admin/adminSettings.fixture';
 import { expectProjectThemeCount } from '../../utils/branding';
 import { buildRoute } from '../../utils/buildRoute';
+import { linkWithSelection } from '../../utils/keptSelection';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
@@ -153,8 +154,8 @@ test('visits are counted once per browser, and refused once a finished project h
 
   const context = await browser.newContext();
   const latecomer = await context.newPage();
-  // The voter's own address names what they chose, so nothing is left to choose.
-  await latecomer.goto(page.url());
+  // The link names what the first voter chose, so nothing is left to choose.
+  await latecomer.goto(await linkWithSelection(page));
   await expect(latecomer.getByTestId(voter.full)).toBeVisible();
   await context.close();
 

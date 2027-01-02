@@ -39,6 +39,7 @@ import { expect, test } from '@playwright/test';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
+import { linkWithSelection } from '../../utils/keptSelection';
 import { RUN_ADDRESS_TAG, runScopedAddress } from '../../utils/runAddressTag';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
@@ -200,10 +201,9 @@ test.describe('cold-entry-dataroot', () => {
     page,
     browser
   }) => {
-    // URL DISCOVERY ONLY, and deliberately on a page nothing is asserted against. The located routes keep their selection in the URL, so the cold target cannot be spelled until the seeded election and constituency ids are known, and the suite knows the seed by external_id rather than by database id.
+    // LINK DISCOVERY ONLY, and deliberately on a page nothing is asserted against: the cold target names the seeded elections and constituencies by their database ids, which the suite learns from the walk's own selection.
     await walkUntilQuestionsIntro(page);
-    const located = new URL(page.url());
-    const coldTarget = new URL(`/en/results${located.search}`, located.origin).toString();
+    const coldTarget = await linkWithSelection(page, '/en/results');
 
     // COLD: a full document load in a context with no cookies, no local storage and no prior mount — the walk above cannot mask anything here.
     const coldContext = await browser.newContext();

@@ -15,3 +15,16 @@ export async function keptSelection(page: Page): Promise<{ electionId: Array<str
     : {};
   return { electionId: [...e].sort(), constituencyId: [...c].sort() };
 }
+
+/**
+ * A link that names the visit's elections and constituencies, for opening an address in another browser, which keeps none of them.
+ *
+ * @param page - A page of the visit.
+ * @param pathname - The path to open. @default the page's own
+ */
+export async function linkWithSelection(page: Page, pathname = new URL(page.url()).pathname): Promise<string> {
+  const link = new URL(pathname, page.url());
+  for (const [key, ids] of Object.entries(await keptSelection(page)))
+    ids.forEach((id, i) => link.searchParams.append(`${key}[${i}]`, id));
+  return link.href;
+}
