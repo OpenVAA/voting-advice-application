@@ -120,7 +120,7 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      `public.effective_selection_bounds`, the data model's `getEffectiveSelectionBounds`, with the multiple-choice defaults: least `minSelections ?? 1`, at
      least 1, most `maxSelections ?? n`, each at most n). An answer already outside the old bounds, an
      empty or non-array selection, and every loosening are accepted. The most choices are also checked when an answer is written, see the next point.
-   - A new answer is held to its question's limits (migration `00090`): `validate_answers_jsonb` refuses with `OV025`,
+   - A new answer is held to its question's limits (migration `00098`): `validate_answers_jsonb` refuses with `OV025`,
      for every writer, a value outside `min`/`max` of a number, `maxlength` of a text in any language, `maxItems` of a list
      of texts or `maxSelections` of a multiple-choice question; `private.answer_outside_limit` names the limit. A
      ranking over its `maxSelections` is refused by `validate_answer_value` with the same code, which the trigger catches
@@ -814,7 +814,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        organization answer invalid (`validate_question_type_change`, for every writer; for
        multiple-choice bounds only an answer that fitted the old effective bounds counts), and `OV013`
        an order of the categories and questions built from a stale view: the set `admin_reorder_questions`
-       is given differs from the stored one, or the order its keys give is not the arrangement sent (enters `REFUSAL_CODES` as `questionSetChanged` with its
+       is given differs from the stored one with the moves of `p_moved` applied, or the order its keys give is not the arrangement sent (enters `REFUSAL_CODES` as `questionSetChanged` with its
        first frontend caller). `admin_import_questions` raises `OV007` itself
        (`<kind> <external_id> changed since the preview`) when a version entry differs from the stored
        row, names a row the project lacks, or is null for a row that exists, and passes `OV012` through
@@ -846,6 +846,15 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        project's terms of use (`private.enforce_terms_of_use_accepted`, `304-terms-of-use-acceptances.sql`), on the four entity
        tables, on nominations and in `request_entity_name_change`; `storage_path_can` answers false for the same caller.
        An organization with no name in the default locale still takes its names. `99zb-terms-before-saves.test.sql`.
+       `OV027` binds everyone: the values of a `singleChoiceOrdinal` question's choices that do not all rise or all fall
+       (`validate_question_choices`, `103-questions.sql`), checked on insert and when the type or the choices change, so a
+       question stored with another order stays editable. A choice without a value is passed over.
+       `99ze-question-moves-and-scales.test.sql`.
+       `OV028` binds every writer, imports included: a question whose list of elections, election rounds, constituencies
+       or entity types names something its category's list does not (`enforce_question_within_category` and
+       `enforce_category_holds_questions`, `103-questions.sql`), judged on insert and when the category or a list
+       changes, so a question stored outside its category stays editable until then.
+       `99zf-question-within-category.test.sql`.
      - **The project-domain refusals take a block of their own, `OV101` to `OV104`**, all raised by the
        triggers of `public.project_domains` (`306-project-domains.sql`) for every writer: `OV101` a
        subdomain host that is not one lower-case DNS label under the tenant zone, `OV102` a reserved
@@ -1899,7 +1908,7 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Validation triggers (nominations, entity immutability, entity type list, entity colour): `apps/supabase/supabase/schema/011-validation-functions.sql`
 - Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `mass-mail/`, `apps/supabase/supabase/functions/support-notify/`
 - Support tickets: `apps/supabase/supabase/schema/113-support-tickets.sql` (the table), `513-support-ticket-rpcs.sql` (filing, queue, resolve, delete, purge, the notification trigger and claim); pgTAP `98-support-tickets.test.sql`, `99-support-queue.test.sql`
-- Electoral structure: `apps/supabase/supabase/schema/514-structure-rpcs.sql` (the parent, link and shape rules, and the save, delete preview, delete and import RPCs); pgTAP `99d-admin-structure.test.sql`
+- Electoral structure: `apps/supabase/supabase/schema/514-structure-rpcs.sql` (the parent, link and shape rules, and the save, move, delete preview, delete and import RPCs); pgTAP `99d-admin-structure.test.sql`
 - Entities as an administrator writes them: `apps/supabase/supabase/schema/515-admin-entity-rpcs.sql` (save, delete preview and delete); pgTAP `99e-admin-entities.test.sql`
 - Nominations and invitations as an administrator sets them: `apps/supabase/supabase/schema/516-admin-nomination-rpcs.sql` (save and delete a nomination) and `523-admin-invitation-rpcs.sql` (codes in bulk, create with nomination and invitation, the invitation counts); pgTAP `99f-admin-nominations.test.sql`
 - Import of entities and of a whole project: `apps/supabase/supabase/schema/517-admin-entity-import-rpcs.sql` (who can be reached, the two imports); pgTAP `99g-admin-entity-import.test.sql`
@@ -2637,11 +2646,11 @@ three Edge Function directories are `account-access`, `identity-callback` and
 | pgTAP run | `Files=132, Tests=6132`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 117,728 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 
-**Updated 2026-12-27** (content rules): `00087_content_rules.sql` and `532-content-rules.sql` move four rules only the app checked into the database (`OV020` to `OV023`). pgTAP: 125 files, 5737 tests, PASS. No other count was re-measured.
+**Updated 2026-12-27** (content rules): `00095_content_rules.sql` and `532-content-rules.sql` move four rules only the app checked into the database (`OV020` to `OV023`). pgTAP: 125 files, 5737 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-27** (reading for programs): `00088_connected_program_reading.sql` adds the feature `connected_programs`, without which a program reaches nothing of a project, and `list_program_projects`. pgTAP: 125 files, 5745 tests, PASS. No other count was re-measured.
+**Updated 2026-12-27** (reading for programs): `00096_connected_program_reading.sql` adds the feature `connected_programs`, without which a program reaches nothing of a project, and `list_program_projects`. pgTAP: 125 files, 5745 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-27** (changes by programs): `00089_program_changes.sql` and `533-program-changes.sql` add `count_program_call`, `save_program_preview` and `apply_program_preview`; a connected program no longer calls `admin_import_project`, and changes no stored answer to an opinion question (`OV024`). pgTAP: 126 files, 5785 tests, PASS. No other count was re-measured.
+**Updated 2026-12-27** (changes by programs): `00097_program_changes.sql` and `533-program-changes.sql` add `count_program_call`, `save_program_preview` and `apply_program_preview`; a connected program no longer calls `admin_import_project`, and changes no stored answer to an opinion question (`OV024`). pgTAP: 126 files, 5785 tests, PASS. No other count was re-measured.
 
 **Updated 2026-12-28** (the writer's own checks moved): `532-content-rules.sql` also sets the author of an admin job (`set_job_author`), checks scopes (`require_known_scope`) and asks to confirm a new wording (`question_reworded`), and `admin_save_mailing` takes only locales the project offers.
 
@@ -2665,3 +2674,20 @@ three Edge Function directories are `account-access`, `identity-callback` and
 **Updated 2026-12-29** (the review fixes of the security stack): `00107`–`00110`. The retention periods are five `retention_*_days` columns of `private.deployment_settings` and the clean-up is `private.run_retention` in `534-retention.sql`, with one job `openvaa-run-retention`; a project whose `privacy.deleteContestantDataOn` is reached counts as one whose Contestant App is closed. No upload takes more than 20 MiB, an image question's own limit is `custom_data.maxUploadBytes`, and the storage trigger is `enforce_upload_limits`. `get_caller_second_factor` answers `required` too, `program_access.second_factor` is `allowed_with_second_factor`, and the key `allow_again` of the two program lists is `must_allow_again`. `get_public_app_settings` answers `privacy` at its top level. A text a language model wrote is kept in `private.question_ai_drafts` until `resolve_question_ai_drafts` approves it (`535-question-ai-drafts.sql`), and no writer stores an unapproved one in `questions.custom_data`; the program rule is `enforce_program_ai_drafts`. pgTAP: 147 files, 6595 tests, PASS. No other count of this file was rechecked.
 
 **Reviewed 2026-12-30** (merge of the security audit's Edge Function slice). The audit reported `DRIFT 1 commits, 18 files`, all under `apps/supabase/supabase/functions/`: a mailed link carries its token in the fragment (`_shared/signInLink.ts`), `voter-session` compares the server credential through `voter-session/credential.ts`, as this file already says, and `identity-callback` pins the key-management and signature algorithms of an ID token (`identity-callback/verifyConfig.ts`). No schema, migration, policy or count of this file moved with it.
+
+**Updated 2026-12-29** (questions moved between categories): `00113_question_moves_and_scales.sql` replaces `admin_reorder_questions(uuid, jsonb, jsonb)` with a function of a fourth argument, `p_moved` (`[{id, from}]`, default `[]`), so that one call moves questions to other categories and orders everything; adds `admin_save_questions(p_project_id, p_questions)`, which changes several questions of one project, each over its version, all or none; and adds the rule of `OV027`. pgTAP: 147 files, 6565 tests, PASS. No other count of this file was rechecked.
+
+**Updated 2027-01-02** (test candidates and parties): `00119_test_contestants.sql` adds `is_test` to `organizations`, `candidates` and `nominations`, and `536-test-contestants.sql` with `admin_add_test_contestants`, `admin_remove_test_contestants`, `private.entity_is_test` and the two triggers. No policy changed: the two visibility helpers of `301-auth-functions.sql` skip test nominations, so a test row is public nowhere, and `get_nominations` returns test nominations only while the project is not open to everybody. New refusals: `OV029` (a nomination under a parent of the other mark), `OV030` (more than 300 test rows). A new read of contestants meant for counts, limits, mail or the public must leave `is_test` rows out.
+
+**Updated 2027-01-02** (preview links): `00120_preview_links.sql` adds `537-preview-links.sql` (`private.preview_links`, `admin_create_preview_link`, `admin_list_preview_links`, `admin_remove_preview_link`, `open_preview_link`, `previewed_project`, `private.admit_preview`) and `private.previewing(uuid)`, `project_open_to_public(uuid)` in `301-auth-functions.sql`. `private.pre_request` now reads the request header `x-openvaa-preview` and, for a working link, sets `openvaa.preview_project` for the request; `project_open_for_voters` answers true for that project and the two visibility helpers admit its test nominations. A rule that means "open to everybody" (a count, a limit, a voter session, the texts that say so) asks `project_open_to_public`, never `project_open_for_voters`. `admin_add_test_contestants` and the links need the plan feature `previews` (`OV109`); new codes `OV031` (an eleventh link). Measured locally over 20,000 calls: the hook costs about 5 µs for a request with no header and about 20 µs with one; the preview term adds about 3 µs to `project_open_for_voters`. `00130` renames the preview names, `project_open_to_public` and the plan feature (to `try_apps`): see the next note.
+
+**Updated 2027-01-02** (the review fixes of `00122` to `00129`): `00121_admin_review_fixes.sql`.
+
+- **Names.** `project_open_without_preview(uuid)` (was `project_open_to_public`) answers through `project_open_for_voters`. `projects.getting_started_done`, `projects_getting_started_done_check` and `mark_getting_started_step` (were `marked_steps`, `mark_project_step`). `public.preview_link_project`, `private.preview_link_admits`, `private.admit_preview_link` and the setting `openvaa.preview_link_project` (were `previewed_project`, `private.previewing`, `private.admit_preview`, `openvaa.preview_project`): a bare "preview" in this database is a connected program's (`private.program_previews`). The plan feature is `try_apps` (was `previews`), in the stored lists of `private.plans`, `private.project_entitlements`, `private.project_extras` and `private.account_limits` too. Triggers `enforce_test_mark`, `set_nomination_test_mark`, `enforce_question_within_category` and `enforce_questions_within_category`.
+- **Preview links.** `open_preview_link(p_project_id uuid, p_secret text)` counts an opening only for a link of that project and answers `expires_at` alone. `public.preview_link_project()` is the only reader of the setting. The 100 openings bound how many visitors the link's address sets up, never how much one reads.
+- **Test contestants.** `private.set_nomination_test_mark` reads the entity's mark through `private.entity_is_test`. `private.admin_contestant_matches` and the party filter of `admin_contestant_page` leave `is_test` rows out, so the contestant list, `admin_contestant_ids` and a mailing's group hold real contestants alone. Exports of entities and copies and templates of a project leave them out. `private.question_stored_answers` returns `is_test`, and the content rules count real contestants' answers alone, so a question only test contestants answered is changed without `OV020`; the answer guard and `admin_question_answers_fit` read every row.
+- **Permissions.** The test-contestant and preview-link RPCs ask theirs through `private.require_project_permission`, so the 42501 message names the permission and a global holder is told of a missing project with P0002. `delete_own_account` refuses (42501) a holder of a grant wider than one entity whose session owes a second factor.
+- **Rules.** Questions and categories compare through `private.question_outside_category(questions, question_categories)`, where a fifth list would be added. `mark_getting_started_step` judges the step's name with `private.feature_keywords_valid`.
+- **Structure.** `admin_move_constituencies(p_project_id, p_parent_id, p_rows)` in `514-structure-rpcs.sql` puts several constituencies under another one, each over its version, all or none.
+
+pgTAP: `67-admin-contestant-reads` plans 128, `99d-admin-structure` 55, `99zr-delete-own-admin-account` 11, `99zs-test-contestants` 30 and `99zt-preview-links` 30; the full run is `Files=153, Tests=6734`, PASS.

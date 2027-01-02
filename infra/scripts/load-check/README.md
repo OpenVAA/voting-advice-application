@@ -56,7 +56,7 @@ cookie. The Supabase Auth limits would be load-tested instead of the stack, and 
 
 One iteration replays every request of the file in its order, and after each page request, and no asset request,
 posts one relay batch to `/api/usage`: `Content-Type: application/json`, `Sec-Fetch-Site: same-origin`, one valid `question_next` event, `{ questionIndex: 0 }`,
-whose visit id is stamped with the current time, under the journey's route id and locale. The requests to the Supabase host carry
+whose visit id is stamped with the current time, under the journey's route id and locale and the usage `public`. The requests to the Supabase host carry
 `apikey` and `Authorization: Bearer` with the publishable key, or a legacy anon JWT; no other request carries a credential. Response bodies are
 discarded.
 
