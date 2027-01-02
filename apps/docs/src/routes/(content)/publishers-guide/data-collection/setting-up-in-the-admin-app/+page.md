@@ -6,7 +6,7 @@ You need an account that administers the project. An editor of the project can d
 
 <figure>
 <img src="/images/guides/admin-home.png"
- alt="The Admin App's home page, links to the pages under the headings Contestant support, Contestants, Configuration, Content and Tools" class="w-full"/>
+ alt="The Admin App's home page, the button Getting started and cards of links under headings such as Contestant support, Contestants, Configuration and Content" class="w-full"/>
 <figcaption>The home page lists every page, by group. The same links are in the menu.</figcaption>
 </figure>
 
@@ -85,7 +85,7 @@ A new category or question is a draft that only you see. **Publish** it when its
 
 <figure>
 <img src="/images/guides/admin-questions.png"
- alt="The table of questions with one category of two questions, each with its type, answer counts and status and a menu of actions" class="w-full"/>
+ alt="The table of questions, with a category of two questions first, each with its type, answer counts and status and a menu of actions" class="w-full"/>
 <figcaption>The questions of a category, with how many have answered each and whether voters see it.</figcaption>
 </figure>
 
