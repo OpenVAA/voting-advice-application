@@ -10,7 +10,8 @@ export const infoClass = 'm-md small-info';
 /** The label above a field. */
 export const labelClass = 'font-bold text-secondary mx-md my-6';
 
-const surfaceClass =
+/** The surface and the edge of every control that is filled. */
+export const surfaceClass =
   'rounded-lg bg-[var(--inputBgColor)] vaa-control-edge disabled:bg-[var(--inputBgColor)] disabled:text-neutral';
 /** A single-line control. */
 export const fieldClass = `${surfaceClass} input input-sm input-ghost w-full max-w-none min-w-0 min-h-touch px-md text-start`;

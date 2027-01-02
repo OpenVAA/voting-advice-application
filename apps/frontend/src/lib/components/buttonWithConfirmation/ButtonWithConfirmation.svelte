@@ -18,7 +18,7 @@ Use it where the question should stay beside what it concerns and the rest of th
 Pressing the button replaces it with a warning that asks `modalTitle`, followed by Confirm and Cancel. Confirm has the button's `icon`, `iconPos` and `color`, and is described by the question.
 
 - Pressing the button moves focus to Confirm; Cancel closes the prompt and moves focus back to the button.
-- While the promise `onConfirm` returns is pending, Confirm shows its loading state and Cancel is disabled. The prompt then closes and focus is left to the caller, whose action may have removed the button.
+- While the promise `onConfirm` returns is pending, Confirm shows its loading state and Cancel is disabled. The prompt then closes. Focus moves back to the button when it is still rendered and the caller has put focus nowhere else.
 - With a `data-testid` on the button, the prompt, Confirm and Cancel carry it followed by `-prompt`, `-confirm` and `-cancel`.
 
 ### Reactivity
@@ -95,6 +95,9 @@ Reactivity is not supported for the properties: `variant`, `iconPos`.
     } finally {
       confirmPending = false;
       open = false;
+      // The caller's action may have moved focus itself, or removed the button.
+      await tick();
+      if (document.activeElement === document.body) await focusOn('trigger');
     }
   }
 </script>

@@ -33,6 +33,11 @@ export type ButtonProps = ButtonBaseElementProps &
      */
     disabled?: boolean | null;
     /**
+     * Where the tooltip of a `disabledReason` stands: centred over the button, or with its end at the button's end, for a button at the end of the page, where a centred one would widen the page.
+     * @default 'center'
+     */
+    tooltipAlign?: 'center' | 'end';
+    /**
      * Called when the button is pressed while it is disabled with a `disabledReasonId` or a `disabledReason`, e.g. to move focus to the field that needs attention.
      */
     onDisabledPress?: ((e: MouseEvent) => void) | null;

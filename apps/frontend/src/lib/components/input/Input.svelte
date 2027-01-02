@@ -55,6 +55,8 @@ Multilingual features are only available if the `locales` store contains more th
 - `multilingualInfo`: Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
 - `accept`: The file types the `image` kind's file dialog offers. @default `'image/jpeg, image/png, image/gif'`
 - `imageFit`: How the `image` kind's preview fits its square, `cover` or `contain`. @default `'cover'`
+- `imageTools`: The tools the `image` kind offers for its image: `crop` to turn and crop it, `crop-background` to take its background away too. @default `undefined`, none
+- `onImageEdited`: Called after `onChange` with what one of the image tools did to the image, unless every edit is taken back.
 - `imageInfo`: The sentence on the `image` kind's size limit in its info line. @default `t('components.input.imageInfo', { maxFilesize })`
 - `form`: The id of the form the `image` kind's file input belongs to; with `name`, the chosen file is posted as that form's field.
 - Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image`, whose hidden input takes `name` alone. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
@@ -62,6 +64,7 @@ Multilingual features are only available if the `locales` store contains more th
 ### Snippets
 
 - `imageAction`: A control for the `image` kind's row, rendered after the button that opens the file dialog, as that button's sibling.
+- `optionAction`: A control at the end of each selected row of a `select-multiple` input, before the row's own buttons, given the row's option.
 
 ### Functions
 
@@ -117,6 +120,7 @@ Multilingual features are only available if the `locales` store contains more th
   import { checkUrl } from '#lib/utils/links.ts';
   import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
   import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
+  import { dataUrlOf } from './imageEditor/imageEdits';
   import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
   import ImagePart from './parts/ImagePart.svelte';
   import MultilingualTextPart from './parts/MultilingualTextPart.svelte';
@@ -142,6 +146,7 @@ Multilingual features are only available if the `locales` store contains more th
   import type { HTMLAttributes } from 'svelte/elements';
   import type { TranslationsPayload } from '#lib/i18n/types.ts';
   import type { TranslationKey } from '#types/index.ts';
+  import type { ImageEdits } from './imageEditor/imageEdits';
   import type { InputProps } from './Input.type';
 
   // `validate` belongs to the `url` and `email` arms only, `hideLabel` to the single-line text arms, `joinedSide` to the `password` arm, and `warnUnmetConstraint` and `rangeLabels` to the `ranking` arm; widened here so that they can be destructured from every arm.
@@ -172,6 +177,9 @@ Multilingual features are only available if the `locales` store contains more th
     disabled,
     maxFilesize = 20 * 1024 * 1024,
     imageAction,
+    imageTools,
+    onImageEdited,
+    optionAction,
     accept,
     imageFit,
     form,
@@ -454,22 +462,11 @@ Multilingual features are only available if the `locales` store contains more th
       if (!file || !file.type.startsWith('image/')) return handleError('components.input.error.invalidFile');
       if (maxFilesize && file.size > maxFilesize)
         return handleError('components.input.error.oversizeFile', { maxFilesize: maxFilesizeInMB });
-      const reader = new FileReader();
-      const success = await new Promise<boolean>((resolve) => {
-        isLoading = true;
-        reader.onload = () => {
-          value = reader.result
-            ? ({
-                url: `${new URL(reader.result.toString())}`,
-                file
-              } as ImageWithFile)
-            : undefined;
-          isLoading = false;
-          resolve(true);
-        };
-        reader.readAsDataURL(file);
-      }).catch(() => false);
-      if (!success) return handleError('components.input.error.fileLoadingError');
+      isLoading = true;
+      const url = await dataUrlOf(file).catch(() => undefined);
+      isLoading = false;
+      if (!url) return handleError('components.input.error.fileLoadingError');
+      value = { url, file } as ImageWithFile;
     } else if (type === 'url' && validate) {
       // Only update the value if it's an empty string or a valid URL
       const currentValue = currentTarget.value.replaceAll(/\s+/g, '');
@@ -510,6 +507,17 @@ Multilingual features are only available if the `locales` store contains more th
     }
     error = undefined;
     onChange?.(value);
+  }
+
+  /** Take in the image as one of the `image` kind's tools drew it, as a chosen file is. */
+  function handleEdited(image: ImageWithFile, edits?: ImageEdits): void {
+    if (image.file && maxFilesize && image.file.size > maxFilesize)
+      return handleError('components.input.error.oversizeFile', { maxFilesize: maxFilesizeInMB });
+    // The assertion is the one the file dialog's branch makes: `value` is the union across every kind.
+    value = image as typeof value;
+    error = undefined;
+    onChange?.(value);
+    if (edits) onImageEdited?.(edits);
   }
 
   /**
@@ -820,6 +828,7 @@ Multilingual features are only available if the `locales` store contains more th
       {selection}
       {limitText}
       {restProps}
+      {optionAction}
       {onShadedBg} />
 
     <!-- 5. Ranking. The group takes neither `aria-required` nor `aria-invalid`: the badge and the error description carry them. -->
@@ -854,6 +863,9 @@ Multilingual features are only available if the `locales` store contains more th
       {describedBy}
       invalid={!!error}
       action={imageAction}
+      tools={imageTools}
+      onEdited={handleEdited}
+      onEditFailed={() => handleError('components.input.imageEditor.failed')}
       {accept}
       fit={imageFit}
       name={restProps.name ?? undefined}

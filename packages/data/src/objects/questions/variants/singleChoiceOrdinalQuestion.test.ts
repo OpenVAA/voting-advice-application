@@ -56,5 +56,29 @@ test('Should throw if value range is invalid', () => {
 
 test('ordinalScaleIssues refuses a scale whose values are all the same', () => {
   expect(ordinalScaleIssues([2, 2, 2])).toEqual([{ code: 'zeroRange' }]);
-  expect(ordinalScaleIssues([1, 2, 2])).toEqual([]);
+});
+
+test('ordinalScaleIssues accepts values that rise or fall, evenly or not, and refuses any other order', () => {
+  for (const values of [
+    [1, 2, 5],
+    [2, 0.5, -3],
+    [1, 2]
+  ])
+    expect(ordinalScaleIssues(values)).toEqual([]);
+  for (const values of [
+    [1, 2, 2],
+    [1, 3, 2]
+  ])
+    expect(ordinalScaleIssues(values)).toEqual([{ code: 'notMonotonic' }]);
+});
+
+test('loads a question whose stored values are in no order', () => {
+  const root = getTestDataRoot();
+  const { data } = root.questions!.find((q) => q instanceof SingleChoiceOrdinalQuestion)!;
+  const choices = [1, 3, 2].map((normalizableValue, index) => ({
+    id: `${index}`,
+    label: `${index}`,
+    normalizableValue
+  }));
+  expect(() => new SingleChoiceOrdinalQuestion({ data: { ...data, choices } as typeof data, root })).not.toThrow();
 });

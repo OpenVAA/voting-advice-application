@@ -11,6 +11,8 @@ import {
 import * as fields from './core/fields';
 import { defineInterchangeCollection, defineInterchangeFormat } from './core/format';
 import { getCustomDataBounds } from '../customDataBounds';
+import type { OrdinalScaleIssue } from '@openvaa/data';
+import type { InterchangeErrorCode } from './core/errors';
 import type { InterchangeChoice } from './core/fields';
 import type { InterchangeDocument, InterchangeItem, InterchangeItemIssue } from './core/format';
 
@@ -121,6 +123,12 @@ export type InterchangeCategory = InterchangeItem<typeof QUESTION_CATEGORY_COLLE
 /** A question of a document. */
 export type InterchangeQuestion = InterchangeItem<typeof QUESTION_COLLECTION>;
 
+/** The interchange code each scale issue of `@openvaa/data` is reported by. */
+const ORDINAL_SCALE_CODES: Record<OrdinalScaleIssue['code'], InterchangeErrorCode> = {
+  zeroRange: 'zero_value_range',
+  notMonotonic: 'scale_not_monotonic'
+};
+
 /**
  * The per-type preflight of one question. Choices are required on the choice types and refused on the others; there are at least two, their ids are unique and non-blank, and an ordinal choice has a `normalizableValue`, as `validate_question_choices` requires. The value rules of `@openvaa/data` follow: an ordinal question's values, and a number question's `min` and `max` in `custom_data`, must not form an empty range (`zero_value_range`), and the `minSelections` / `maxSelections` bounds in `custom_data` of a multiple-choice or ranking question must pass `selectionBoundsIssues`.
  */
@@ -158,8 +166,9 @@ function choiceIssues(question: {
       issues.push({ code: 'missing_normalizable_value', path: ['choices', index, 'normalizableValue'] });
     else values.push(normalizableValue);
   });
-  if (choices.length >= 2 && values.length === choices.length && ordinalScaleIssues(values).length)
-    issues.push({ code: 'zero_value_range', path: ['choices'] });
+  if (choices.length >= 2 && values.length === choices.length)
+    for (const { code } of ordinalScaleIssues(values))
+      issues.push({ code: ORDINAL_SCALE_CODES[code], path: ['choices'] });
 
   if (type === QUESTION_TYPE.PreferenceOrder || type === QUESTION_TYPE.MultipleChoiceCategorical)
     issues.push(...selectionBoundIssues(type, question.custom_data, choices.length));

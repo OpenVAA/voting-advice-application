@@ -3,6 +3,7 @@ import type { Id } from '@openvaa/core';
 import type { AnyChoice, Image } from '@openvaa/data';
 import type { Snippet } from 'svelte';
 import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
+import type { ImageEdits, ImageTools } from './imageEditor/imageEdits';
 
 export type InputProps =
   | ({
@@ -227,6 +228,18 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    * A control for the `image` kind's row, rendered after the button that opens the file dialog, as that button's sibling. The caller decides when it is shown. @default undefined
    */
   imageAction?: TValue extends Image ? Snippet : never;
+  /**
+   * The tools the `image` kind offers for its image: a button that turns it a quarter to the left at a press, and one that opens a dialog where it is cropped and, with `crop-background`, freed of its background colour, which suits a logo. An edited image is reported by `onChange` as a chosen file is. Without it, there are none. @default undefined
+   */
+  imageTools?: TValue extends Image ? ImageTools : never;
+  /**
+   * Called after `onChange` when an image edited with one of the `image` kind's tools is taken in, with what was done to it. Not called when every edit is taken back. @default undefined
+   */
+  onImageEdited?: TValue extends Image ? (edits: ImageEdits) => void : never;
+  /**
+   * A control at the end of each selected row of a `select-multiple` input, before the row's own buttons, given the row's option. @default undefined
+   */
+  optionAction?: TValue extends Array<unknown> ? Snippet<[option: AnyChoice]> : never;
   /**
    * The file types the `image` kind's file dialog offers, as the `accept` attribute of its file input. @default 'image/jpeg, image/png, image/gif'
    */

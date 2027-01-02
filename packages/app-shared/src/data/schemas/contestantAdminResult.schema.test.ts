@@ -38,6 +38,7 @@ const LIST_PAGE = {
       last_name: 'Aalto',
       name: null,
       short_name: null,
+      image: null,
       confirmed: true,
       external_id: 'candidate-1',
       updated_at: '2026-12-01T10:00:00.123456+00:00',

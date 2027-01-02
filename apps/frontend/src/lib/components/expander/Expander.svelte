@@ -17,6 +17,9 @@
 - `titleClass`: Variable with which to configure the expanders title if no variants are in use.
 - `contentClass`: Variable with which to configure the expanders content if no variants are in use.
 - `defaultExpanded`: Variable used to define if the expander is expanded or not by default.
+- `expanded`: Whether the expander is expanded. Bindable, for a caller that holds the state. Default: `defaultExpanded`
+- `headingLevel`: The level of the heading, from 2 to 6, that the toggle button is wrapped in. Without it, the button is in no heading.
+- `buttonProps`: Attributes of the toggle button, such as its `id`.
 - `variant`: Variable used to define a variant for the expander.
 - Any valid attributes of a `<div>` element, applied to the wrapper.
 
@@ -32,6 +35,7 @@ You should not try to use a variant and customize at the same time.
 - The expander follows the WAI-ARIA disclosure pattern: the toggle is a native button of type `button`, named by the title, so it never submits a surrounding form.
 - `aria-expanded` on the button reflects the state. While expanded, `aria-controls` names the content element; while collapsed the content is not rendered and the button names no controlled element.
 - Enter and Space operate the button natively.
+- With `headingLevel`, the button is the only content of a heading, so the expander is listed among the page's headings.
 
 ### Usage
 
@@ -60,6 +64,9 @@ You should not try to use a variant and customize at the same time.
     titleClass: customTitleClass = '',
     contentClass: customContentClass = '',
     defaultExpanded = false,
+    expanded = $bindable(),
+    headingLevel,
+    buttonProps,
     onExpand = undefined,
     onCollapse = undefined,
     children,
@@ -72,13 +79,16 @@ You should not try to use a variant and customize at the same time.
   // Handle expansion/collapse
   ////////////////////////////////////////////////////////////////////
 
-  // svelte-warning: accepted — `defaultExpanded` only seeds the state at mount; the expander owns its state from then on.
+  // svelte-warning: accepted — `defaultExpanded` only seeds the state at mount; a later change of it must not fold or open the expander.
   // svelte-ignore state_referenced_locally
-  let expanded = $state(defaultExpanded);
+  let ownExpanded = $state(defaultExpanded);
+  const isExpanded = $derived(expanded ?? ownExpanded);
 
   function toggleExpanded() {
-    expanded = !expanded;
-    if (expanded) {
+    const next = !isExpanded;
+    ownExpanded = next;
+    expanded = next;
+    if (next) {
       onExpand?.();
     } else {
       onCollapse?.();
@@ -135,11 +145,12 @@ You should not try to use a variant and customize at the same time.
   const iconClass = $derived(effectiveIconPos === 'text' ? 'inline-block whitespace-nowrap' : '');
 </script>
 
-<div {...concatClass(restProps, wrapperClasses)}>
+{#snippet toggle()}
   <button
+    {...buttonProps}
     type="button"
-    aria-expanded={expanded}
-    aria-controls={expanded ? contentId : undefined}
+    aria-expanded={isExpanded}
+    aria-controls={isExpanded ? contentId : undefined}
     onclick={toggleExpanded}
     class={titleClasses}>
     {#if typeof title === 'string'}
@@ -150,13 +161,21 @@ You should not try to use a variant and customize at the same time.
     <span
       class={cn(
         'ml-md transition-transform duration-200 ease-linear',
-        expanded ? 'rotate-270' : 'rotate-90',
+        isExpanded ? 'rotate-270' : 'rotate-90',
         iconClass
       )}>
       <Icon name="next" size="sm" color={iconColor} />
     </span>
   </button>
-  {#if expanded}
+{/snippet}
+
+<div {...concatClass(restProps, wrapperClasses)}>
+  {#if headingLevel}
+    <svelte:element this={`h${headingLevel}`} class="rounded-[inherit]">{@render toggle()}</svelte:element>
+  {:else}
+    {@render toggle()}
+  {/if}
+  {#if isExpanded}
     <div id={contentId} class={contentClasses}>
       {@render children?.()}
     </div>

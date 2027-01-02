@@ -14,6 +14,7 @@ describe('withheldFeatures', () => {
     expect(withheldFeatures(['llm', 'branding', 'later_feature'])).toEqual([
       'hide_credit',
       'identity_provider',
+      'try_apps',
       'connected_programs'
     ]);
     expect(withheldFeatures(null)).toEqual([]);
