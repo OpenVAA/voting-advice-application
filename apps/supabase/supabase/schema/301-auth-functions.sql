@@ -10,7 +10,10 @@
 -- - private.election_project_id(uuid) - resolves an election id to its project
 -- - private.constituency_group_project_id(uuid) - resolves a constituency-group id to its project
 -- - private.is_child_nominee(entity_type, uuid, entity_type, uuid) - whether an entity is nominated under a nomination of the parent
+-- - preview_link_project() - the project the request's preview link opens, if any
 -- - project_open_for_voters(uuid) - the project-level term of public visibility
+-- - private.preview_link_admits(uuid) - whether the request carries a working preview link of the project
+-- - project_open_without_preview(uuid) - project_open_for_voters without the preview
 -- - project_default_locale(uuid) - the project's default locale, readable by anon
 -- - private.entity_has_confirmed_nomination(entity_type, uuid, uuid) - the entity-level term of public visibility
 -- - private.nomination_entities_confirmed(uuid) - whether the entity a nomination links is anon-readable
@@ -400,6 +403,35 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- preview_link_project: which project does the request's preview link open?
+--
+-- NULL for a request without a working link. It alone reads the transaction's setting `openvaa.preview_link_project`, which private.admit_preview_link (537-preview-links.sql) writes.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.preview_link_project () RETURNS uuid LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT NULLIF(current_setting('openvaa.preview_link_project', true), '')::uuid;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.preview_link_project ()
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION public.preview_link_project () TO anon,
+authenticated;
+
+--------------------------------------------------------------------------------
+-- preview_link_admits: does the request carry a working preview link of this project?
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.preview_link_admits (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(public.preview_link_project() = p_project_id, false);
+$$;
+
+--------------------------------------------------------------------------------
 -- project_open_for_voters: is this project open to the anonymous reader?
 --
 -- The project-level term of public visibility, carried by every `TO anon` SELECT policy in 302-rls.sql. public.projects has RLS enabled and no anon policy, so an inline `EXISTS (SELECT 1 FROM public.projects ...)` in an anon policy returns no rows for any caller; SECURITY DEFINER is what lets the policy read the flag.
@@ -409,13 +441,15 @@ $$;
 -- Denies once the time its plan gives the voter app has run out, unless an election is so near that nothing closes it (114-entitlements.sql).
 --
 -- Denies when the project does not exist: COALESCE over a primary-key probe returns false, never NULL.
+--
+-- A request that carries a valid preview link of the project (private.preview_link_admits) reads it as if `open_for_voters` were set. The status and the plan's time still close it. A rule meant for everybody, with or without a link, asks project_open_without_preview instead.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.project_open_for_voters (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT COALESCE(
     (
-      SELECT p.open_for_voters
+      SELECT (p.open_for_voters OR private.preview_link_admits(p.id))
         AND p.status = 'active'
         AND NOT EXISTS (
           SELECT 1 FROM private.project_entitlements e
@@ -429,6 +463,21 @@ SET
     false
   );
 $$;
+
+--------------------------------------------------------------------------------
+-- project_open_without_preview: is this project open to a reader without a preview link?
+--
+-- As project_open_for_voters, without the preview: that function's answer, and the project's own `open_for_voters`. What is counted or shown for the public alone asks this one.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_open_without_preview (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT public.project_open_for_voters(p_project_id) AND COALESCE((SELECT p.open_for_voters FROM public.projects p WHERE p.id = p_project_id), false);
+$$;
+
+GRANT
+EXECUTE ON FUNCTION public.project_open_without_preview (uuid) TO anon,
+authenticated;
 
 -- The frontend adapter calls this function over PostgREST, as anon and as authenticated, to tell a closed project from an open project with no settings row, so the grant is declared here rather than inherited from default privileges. 30-closed-project.test.sql asserts both rights.
 GRANT
@@ -462,6 +511,8 @@ authenticated;
 --
 -- The project argument is required because public.nominations carries its own project_id and no constraint forces it to agree with the entity's; 07-rpc-security.test.sql section 9 creates such a row. Without it, an entity in an open project would be published by a nomination in a closed one.
 --
+-- A test nomination counts only for a request that carries a preview link of the project: every nomination of a test contestant is a test one, so a test contestant is public nowhere.
+--
 -- p_entity_type is an argument rather than four near-identical predicates, and it is matched against the generated entity_type column as well as the four FK columns. `confirmed` is NOT NULL, so it is read bare.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.entity_has_confirmed_nomination (
@@ -483,6 +534,7 @@ SET
         OR n.alliance_id = p_entity_id
       )
       AND n.confirmed
+      AND (NOT n.is_test OR private.preview_link_admits(n.project_id))
   );
 $$;
 
@@ -499,7 +551,7 @@ $$;
 --
 -- It does not require the linked entity to belong to the nomination's own project. No constraint declares that, and 07-rpc-security.test.sql section 9 uses a project-A nomination naming project B's candidate as a negative control.
 --
--- Denies when the nomination does not exist, and when no FK is set at all.
+-- Denies when the nomination does not exist, when it is a test one, and when no FK is set at all.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.nomination_entities_confirmed (p_nomination_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -543,6 +595,7 @@ SET
       END
       FROM public.nominations n
       WHERE n.id = p_nomination_id
+        AND (NOT n.is_test OR private.preview_link_admits(n.project_id))
     ),
     false
   );

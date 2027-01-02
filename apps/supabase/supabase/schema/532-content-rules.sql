@@ -283,7 +283,7 @@ $$;
 --
 -- The scope is asked first (require_known_scope), then completeness. Publishing needs everything publish_lacks asks for; a published row may keep a lack it already has, so content that was published incomplete can still be corrected, but may gain none. Publishing a category makes its published questions public, so each of them must be complete too: the reason `{"code": "questionsNotReady", "questionIds"}`. SQLSTATE OV021, with the reasons as DETAIL.
 --
--- Then a change of what stored answers mean, or of the wording they were given to, must be confirmed: of an answered question itself, or of the type of a category that holds one. A scope that loses an election or a constituency because that is deleted is no such change: public.admin_delete_structure_row says so with `openvaa.scope_follows_delete`.
+-- Then a change of what stored answers mean, or of the wording they were given to, must be confirmed: of an answered question itself, or of the type of a category that holds one. A test contestant's answer does not count: a question answered by test contestants alone is not an answered one. A scope that loses an election or a constituency because that is deleted is no such change: public.admin_delete_structure_row says so with `openvaa.scope_follows_delete`.
 --
 -- SECURITY DEFINER, so an answer counts whether or not the writer may read it.
 --------------------------------------------------------------------------------
@@ -312,7 +312,7 @@ BEGIN
   IF TG_OP = 'UPDATE' AND current_setting('openvaa.scope_follows_delete', true) IS DISTINCT FROM 'true' THEN
     v_changes_meaning := private.question_meaning_changed(OLD, NEW);
     IF (v_changes_meaning OR private.question_reworded(OLD, NEW))
-       AND EXISTS (SELECT 1 FROM private.question_stored_answers(OLD.project_id, OLD.id)) THEN
+       AND EXISTS (SELECT 1 FROM private.question_stored_answers(OLD.project_id, OLD.id) a WHERE NOT a.is_test) THEN
       PERFORM private.require_answer_change_confirmed(v_changes_meaning);
     END IF;
   END IF;
@@ -354,7 +354,7 @@ BEGIN
     SELECT 1
     FROM public.questions q
     CROSS JOIN LATERAL private.question_stored_answers(q.project_id, q.id) a
-    WHERE q.category_id = NEW.id
+    WHERE q.category_id = NEW.id AND NOT a.is_test
   ) THEN
     PERFORM private.require_answer_change_confirmed(true);
   END IF;

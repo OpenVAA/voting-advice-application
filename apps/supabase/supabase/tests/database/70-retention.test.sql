@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Retention and account deletion
 --
--- delete_own_account removes a contestant's sign-in account with its grants and leaves the entity; it refuses an anonymous caller and an administrator. private.run_retention removes feedback, closed invitations, unused accounts, audit rows and mailings only past a period that is set, and public.run_retention is the service role's alone. A project's own deletion date removes its contestants' data from that day, not before, closes its Contestant App, and leaves an invitation to administer it and an account that is invited elsewhere.
+-- delete_own_account removes a contestant's sign-in account with its grants and leaves the entity; it refuses an anonymous caller and the last administrator of an account (99zr-delete-own-admin-account.test.sql has the other cases). private.run_retention removes feedback, closed invitations, unused accounts, audit rows and mailings only past a period that is set, and public.run_retention is the service role's alone. A project's own deletion date removes its contestants' data from that day, not before, closes its Contestant App, and leaves an invitation to administer it and an account that is invited elsewhere.
 --
 -- Schema under test: 534-retention.sql, with the periods of 109-deployment-settings.sql.
 -- =====================================================================
@@ -34,16 +34,16 @@ SELECT
 SELECT
   set_test_user (
     'authenticated',
-    test_user_id ('admin_a'),
-    test_user_grants ('admin_a')
+    test_user_id ('account_admin_a'),
+    test_user_grants ('account_admin_a')
   );
 
 SELECT
   throws_ok (
     $$SELECT public.delete_own_account()$$,
     '42501',
-    'delete_own_account: an administrator''s account is not deleted by its holder',
-    'an administrator is refused'
+    'delete_own_account: the last administrator''s account is not deleted',
+    'the only administrator of an account is refused'
   );
 
 SELECT

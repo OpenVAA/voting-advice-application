@@ -25,7 +25,9 @@ CREATE TABLE public.organizations (
   -- `StoredAnswers` from @openvaa/app-shared: `{ "<question id>": { value, info? } }`, validated per changed key by validate_answers_jsonb (105-answers.sql).
   answers jsonb DEFAULT '{}'::jsonb,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
-  external_id text
+  external_id text,
+  -- Whether the row is an invented contestant for trying the apps: never public, and set only by admin_add_test_contestants (536-test-contestants.sql).
+  is_test boolean NOT NULL DEFAULT false
 );
 
 CREATE TRIGGER set_updated_at
@@ -85,7 +87,9 @@ CREATE TABLE public.candidates (
   -- `StoredAnswers` from @openvaa/app-shared: `{ "<question id>": { value, info? } }`, validated per changed key by validate_answers_jsonb (105-answers.sql).
   answers jsonb DEFAULT '{}'::jsonb,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
-  external_id text
+  external_id text,
+  -- Whether the row is an invented contestant for trying the apps: never public, and set only by admin_add_test_contestants (536-test-contestants.sql).
+  is_test boolean NOT NULL DEFAULT false
 );
 
 CREATE TRIGGER set_updated_at

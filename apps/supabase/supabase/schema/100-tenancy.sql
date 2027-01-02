@@ -91,7 +91,7 @@ CREATE TABLE public.projects (
   name text NOT NULL,
   -- The locale code a localized string falls back to when it has no entry for the requested locale.
   default_locale text NOT NULL DEFAULT 'en',
-  -- Whether voters can read the project: an anonymous reader sees a row only when this is true, its nomination is confirmed, and so are the entity it nominates and every nomination above it with its entity. Defaults to false so a new project is not public. seed.sql sets it to true on the local stack's project, and SupabaseAdminClient.ensureProject on the project it ensures. A deployment's project row, this column included, is written by the bootstrap script `infra/scripts/bootstrap.sql`.
+  -- Whether voters can read the project: an anonymous reader sees a row only when this is true, its nomination is confirmed, and so are the entity it nominates and every nomination above it with its entity. A test contestant's row (`is_test`) is seen only by a request whose preview link opens the project. Defaults to false so a new project is not public. seed.sql sets it to true on the local stack's project, and SupabaseAdminClient.ensureProject on the project it ensures. A deployment's project row, this column included, is written by the bootstrap script `infra/scripts/bootstrap.sql`.
   open_for_voters boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -101,12 +101,18 @@ CREATE TABLE public.projects (
   locales text[],
   -- The project's enabled feature keywords. NULL follows the deployment's `default_features`. Its only writer for an API role is public.set_project_features: it is outside both the UPDATE and the INSERT column grant, so a new project starts with NULL.
   features text[],
+  -- The steps of getting started that are marked as done rather than read off the project's rows: those an administrator marks by hand and those the setup marks when it saves them, each a name the application chooses. Its only writer for an API role is public.mark_getting_started_step: it is outside both the UPDATE and the INSERT column grant.
+  getting_started_done text[] NOT NULL DEFAULT '{}',
   CONSTRAINT projects_locales_check CHECK (
     private.project_locales_valid (locales, default_locale)
   ),
   CONSTRAINT projects_features_check CHECK (
     features IS NULL
     OR private.feature_keywords_valid (features)
+  ),
+  CONSTRAINT projects_getting_started_done_check CHECK (
+    cardinality(getting_started_done) <= 32
+    AND private.feature_keywords_valid (getting_started_done)
   )
 );
 

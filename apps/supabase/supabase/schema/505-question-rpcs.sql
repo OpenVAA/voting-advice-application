@@ -3,7 +3,8 @@
 -- Functions:
 -- - get_questions() - return question categories and their questions in one round trip
 -- - admin_question_answer_counts() - each question's number of candidate and organization answers, for a caller who edits the project's questions
--- - admin_reorder_questions() - store a new arrangement of the project's categories and questions in one call, writing only the order keys of the rows that move, for a caller who edits the project's questions
+-- - admin_reorder_questions() - store a new arrangement of the project's categories and questions in one call, writing only the rows that move, for a caller who edits the project's questions
+-- - admin_save_questions() - change several questions in one version-checked call, all of them or none, for a caller who edits the project's questions
 -- - admin_question_answers_fit() - whether the stored answers of each submitted question fit its submitted type, choices and settings, read-only, for a caller who edits the project's questions
 -- - admin_import_questions() - write an import of the project's categories and questions through bulk_import in one version-checked call, for a caller who edits the project's questions
 --
@@ -92,7 +93,7 @@ authenticated;
 --------------------------------------------------------------------------------
 -- admin_question_answer_counts: each question's number of candidate and organization answers, for a caller who edits the project's questions
 --
--- One row for every question of p_project_id, drafts included, with the number of candidates and the number of organizations holding an answer entry for the question. A count is the number of entities whose `answers` hold the question's key, whatever its value, an empty array included: the entries a question delete removes and a question edit re-validates. A question nobody answered has 0 and 0.
+-- One row for every question of p_project_id, drafts included, with the number of candidates and the number of organizations holding an answer entry for the question, test contestants left out. A count is the number of such entities whose `answers` hold the question's key, whatever its value, an empty array included: the entries whose change of meaning or wording a question edit asks to be confirmed (532-content-rules.sql). A question delete removes, and a question edit re-validates, the test contestants' entries as well. A question no real contestant answered has 0 and 0.
 --
 -- Returns no row -- never raises -- to a caller without `project.edit_questions` on p_project_id. The permission is asked once per call.
 --
@@ -109,11 +110,13 @@ SET
     SELECT k AS question_key, true AS is_candidate
     FROM public.candidates c, jsonb_object_keys(c.answers) AS k
     WHERE c.project_id = p_project_id
+      AND NOT c.is_test
       AND jsonb_typeof(c.answers) = 'object'
     UNION ALL
     SELECT k AS question_key, false AS is_candidate
     FROM public.organizations o, jsonb_object_keys(o.answers) AS k
     WHERE o.project_id = p_project_id
+      AND NOT o.is_test
       AND jsonb_typeof(o.answers) = 'object'
   )
   SELECT
@@ -137,9 +140,11 @@ GRANT
 EXECUTE ON FUNCTION public.admin_question_answer_counts (uuid) TO authenticated;
 
 --------------------------------------------------------------------------------
--- admin_reorder_questions: store a new arrangement of the project's categories and questions in one call, writing only the order keys of the rows that move, for a caller who edits the project's questions
+-- admin_reorder_questions: store a new arrangement of the project's categories and questions in one call, writing only the rows that move, for a caller who edits the project's questions
 --
--- p_order is `[{"category_id": "<uuid>", "question_ids": ["<uuid>", …]}, …]`: every category of p_project_id once, in the new order, and inside each every question of that category once, in the new order. Drafts are rows like any other and are listed too.
+-- p_order is `[{"category_id": "<uuid>", "question_ids": ["<uuid>", …]}, …]`: every category of p_project_id once, in the new order, and inside each every question the category is to hold once, in the new order. Drafts are rows like any other and are listed too.
+--
+-- p_moved is `[{"id": "<uuid>", "from": "<uuid>"}, …]`: each question that p_order lists under another category than its stored one, with that stored category. A question that changes category is never inferred from p_order, so an arrangement built before somebody else moved a question does not move it back.
 --
 -- p_order_keys is `{"categories": [{"id": "<uuid>", "sort_order": <number>}, …], "questions": [{"id": "<uuid>", "sort_order": <number>}, …]}`: the new order key (`sort_order`) of each row that moves, and of no other row. Both lists are present, either may be empty. A category's order key orders it among the project's categories; a question's order key orders it within its category only. The caller computes the order keys; this function compares and writes them, and does no key arithmetic.
 --
@@ -147,20 +152,24 @@ EXECUTE ON FUNCTION public.admin_question_answer_counts (uuid) TO authenticated;
 -- - 42501 when the caller does not hold `project.edit_questions` on p_project_id.
 -- - 22023 when p_order is not of the shape above: NULL, not an array, an element that is not an object, a `category_id` that is not a string, a `question_ids` that is not an array of strings, or an id that is not a uuid.
 -- - 22023 when p_order_keys is not of the shape above: NULL, not an object, a list missing or not an array, an element that is not an object, an `id` that is not a uuid string, a `sort_order` that is not a JSON number or is out of `double precision` range, an id named twice in one list, or an id p_order does not name in that role (a category order key for a category of p_order, a question order key for a question of p_order).
--- - OV013 (`question set changed`) when the set in p_order differs from the stored one: a category or question missing, extra, named twice, of another project, or listed under a category other than its stored one.
--- - OV013 (`question set changed`) when the order that results from the order keys is not p_order: each row's order key is its new one when p_order_keys names it and its stored one otherwise, the categories are ranked by order key with nulls last and then by id, the questions likewise within each category, and every rank must equal the row's position in p_order. A concurrent reorder between the caller's read and this call, or order keys computed from a stale read, land here.
+-- - 22023 when p_moved is not of the shape above, or names a question twice.
+-- - OV013 (`question set changed`) when the set in p_order differs from the stored one: a category or question missing, extra, named twice, of another project, listed under a category other than its stored one without p_moved saying so, or said by p_moved to come from a category it is not in.
+-- - OV013 (`question set changed`) when the order that results from the order keys is not p_order: each row's order key is its new one when p_order_keys names it and its stored one otherwise, the categories are ranked by order key with nulls last and then by id, the questions likewise within the category p_order gives them, and every rank must equal the row's position in p_order. A concurrent reorder between the caller's read and this call, or order keys computed from a stale read, land here.
 -- In both OV013 cases the arrangement or its order keys were built from a stale view; the caller reads again. The function guards the order keys a call sends, not the arrangement it asks for: a caller that reads the order keys again and sends the same arrangement with them, as the Admin App's writer does, overrides a concurrent reorder of the same rows (last writer wins), and only a change to the set of rows stays a refusal.
 --
 -- The project's categories and then its questions are locked, in id order, before the comparisons, so a concurrent writer cannot change the set or the order keys between the comparisons and the writes.
 --
--- Only rows whose order key changes are written, so an unmoved row keeps its version. The writes never name `updated_at`, so the version guard (enforce_row_version) does not apply, and a moved row gets a new version from its trigger: an edit page open on a moved row then meets OV007 on save and reads again, and one open on an unmoved row does not.
+-- - OV020 when a question with stored answers moves to a category of another type, unless the request confirms it (532-content-rules.sql). This one is raised by the write, which it undoes with every other.
 --
--- Invoker rights: the row-level security UPDATE policies, which admit `project.edit_questions`, gate every write as well as the explicit check. Row-level security skips a hidden row's UPDATE without an error, so each UPDATE's row count is compared with the number of rows whose order key changes, and a shortfall is refused whole with 42501 rather than left as a partial order. EXECUTE is authenticated only.
+-- Only rows whose order key or category changes are written, so an unmoved row keeps its version. The writes never name `updated_at`, so the version guard (enforce_row_version) does not apply, and a moved row gets a new version from its trigger: an edit page open on a moved row then meets OV007 on save and reads again, and one open on an unmoved row does not.
+--
+-- Invoker rights: the row-level security UPDATE policies, which admit `project.edit_questions`, gate every write as well as the explicit check. Row-level security skips a hidden row's UPDATE without an error, so each UPDATE's row count is compared with the number of rows that change, and a shortfall is refused whole with 42501 rather than left as a partial order. EXECUTE is authenticated only.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_reorder_questions (
   p_project_id uuid,
   p_order jsonb,
-  p_order_keys jsonb
+  p_order_keys jsonb,
+  p_moved jsonb DEFAULT '[]'
 ) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
 SET
   search_path = '' AS $$
@@ -172,6 +181,8 @@ DECLARE
   v_category_order_keys double precision[];
   v_question_order_key_ids uuid[];
   v_question_order_keys double precision[];
+  v_moved_ids uuid[];
+  v_moved_from uuid[];
   v_expected integer;
   v_rows integer;
 BEGIN
@@ -258,6 +269,28 @@ BEGIN
     RAISE EXCEPTION 'admin_reorder_questions: each key must name a row of the order once, in its own list' USING ERRCODE = '22023';
   END IF;
 
+  IF p_moved IS NULL OR jsonb_typeof(p_moved) <> 'array' OR EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(p_moved) AS m(value)
+    WHERE jsonb_typeof(m.value) <> 'object'
+      OR jsonb_typeof(m.value -> 'id') IS DISTINCT FROM 'string'
+      OR jsonb_typeof(m.value -> 'from') IS DISTINCT FROM 'string'
+  ) THEN
+    RAISE EXCEPTION 'admin_reorder_questions: the moved questions must be [{"id", "from"}, ...]' USING ERRCODE = '22023';
+  END IF;
+  BEGIN
+    SELECT
+      COALESCE(array_agg((m.value ->> 'id')::uuid ORDER BY m.position), ARRAY[]::uuid[]),
+      COALESCE(array_agg((m.value ->> 'from')::uuid ORDER BY m.position), ARRAY[]::uuid[])
+    INTO v_moved_ids, v_moved_from
+    FROM jsonb_array_elements(p_moved) WITH ORDINALITY AS m(value, position);
+  EXCEPTION WHEN invalid_text_representation THEN
+    RAISE EXCEPTION 'admin_reorder_questions: every moved id must be a uuid' USING ERRCODE = '22023';
+  END;
+  IF cardinality(v_moved_ids) <> (SELECT count(DISTINCT x) FROM unnest(v_moved_ids) AS x) THEN
+    RAISE EXCEPTION 'admin_reorder_questions: a moved question is named once' USING ERRCODE = '22023';
+  END IF;
+
   PERFORM 1 FROM public.question_categories WHERE project_id = p_project_id ORDER BY id FOR UPDATE;
   PERFORM 1 FROM public.questions WHERE project_id = p_project_id ORDER BY id FOR UPDATE;
 
@@ -266,7 +299,12 @@ BEGIN
      OR (SELECT array_agg(qc.id ORDER BY qc.id) FROM public.question_categories qc WHERE qc.project_id = p_project_id)
         IS DISTINCT FROM (SELECT array_agg(x ORDER BY x) FROM unnest(v_category_ids) AS x)
      OR (SELECT ROW(array_agg(q.id ORDER BY q.id), array_agg(q.category_id ORDER BY q.id)) FROM public.questions q WHERE q.project_id = p_project_id)
-        IS DISTINCT FROM (SELECT ROW(array_agg(n.id ORDER BY n.id), array_agg(n.category_id ORDER BY n.id)) FROM unnest(v_question_ids, v_question_categories) AS n(id, category_id)) THEN
+        IS DISTINCT FROM (
+          SELECT ROW(array_agg(n.id ORDER BY n.id), array_agg(COALESCE(m.category_id, n.category_id) ORDER BY n.id))
+          FROM unnest(v_question_ids, v_question_categories) AS n(id, category_id)
+          LEFT JOIN unnest(v_moved_ids, v_moved_from) AS m(id, category_id) ON m.id = n.id
+        )
+     OR EXISTS (SELECT 1 FROM unnest(v_moved_ids) AS x WHERE x <> ALL (v_question_ids)) THEN
     RAISE EXCEPTION 'question set changed' USING ERRCODE = 'OV013';
   END IF;
 
@@ -287,8 +325,9 @@ BEGIN
      )
      OR EXISTS (
        WITH effective AS (
-         SELECT q.id, q.category_id, COALESCE(k.sort_order, q.sort_order) AS sort_order
+         SELECT q.id, n.category_id, COALESCE(k.sort_order, q.sort_order) AS sort_order
          FROM public.questions q
+         JOIN unnest(v_question_ids, v_question_categories) AS n(id, category_id) ON n.id = q.id
          LEFT JOIN unnest(v_question_order_key_ids, v_question_order_keys) AS k(id, sort_order) ON k.id = q.id
          WHERE q.project_id = p_project_id
        ), ranked AS (
@@ -325,16 +364,18 @@ BEGIN
 
   SELECT count(*) INTO v_expected
   FROM public.questions q
-  JOIN unnest(v_question_order_key_ids, v_question_order_keys) AS k(id, sort_order) ON k.id = q.id
+  JOIN unnest(v_question_ids, v_question_categories) AS n(id, category_id) ON n.id = q.id
+  LEFT JOIN unnest(v_question_order_key_ids, v_question_order_keys) AS k(id, sort_order) ON k.id = q.id
   WHERE q.project_id = p_project_id
-    AND q.sort_order IS DISTINCT FROM k.sort_order;
+    AND (q.category_id <> n.category_id OR q.sort_order IS DISTINCT FROM COALESCE(k.sort_order, q.sort_order));
 
   UPDATE public.questions q
-  SET sort_order = k.sort_order
-  FROM unnest(v_question_order_key_ids, v_question_order_keys) AS k(id, sort_order)
-  WHERE q.id = k.id
+  SET category_id = n.category_id, sort_order = COALESCE(k.sort_order, q.sort_order)
+  FROM unnest(v_question_ids, v_question_categories) AS n(id, category_id)
+  LEFT JOIN unnest(v_question_order_key_ids, v_question_order_keys) AS k(id, sort_order) ON k.id = n.id
+  WHERE q.id = n.id
     AND q.project_id = p_project_id
-    AND q.sort_order IS DISTINCT FROM k.sort_order;
+    AND (q.category_id <> n.category_id OR q.sort_order IS DISTINCT FROM COALESCE(k.sort_order, q.sort_order));
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> v_expected THEN
     RAISE EXCEPTION 'admin_reorder_questions: not allowed' USING ERRCODE = '42501';
@@ -343,13 +384,100 @@ END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION public.admin_reorder_questions (uuid, jsonb, jsonb)
+EXECUTE ON FUNCTION public.admin_reorder_questions (uuid, jsonb, jsonb, jsonb)
 FROM
   PUBLIC,
   anon;
 
 GRANT
-EXECUTE ON FUNCTION public.admin_reorder_questions (uuid, jsonb, jsonb) TO authenticated;
+EXECUTE ON FUNCTION public.admin_reorder_questions (uuid, jsonb, jsonb, jsonb) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- admin_save_questions: change several questions in one version-checked call, all of them or none, for a caller who edits the project's questions
+--
+-- p_questions is `[{"id": "<uuid>", "updated_at": "<version>", …}, …]`, each question once: beside its id and the version it was read with, the columns to set, named as they are stored. A column left out keeps its value. The columns are those an editor sets: name, short_name, info, type, category_id, choices, custom_data, allow_open, required, election_ids, constituency_ids, entity_type and sort_order.
+--
+-- Refusals, each of which undoes every change of the call:
+-- - 42501 when the caller does not hold `project.edit_questions` on p_project_id, or a question is not one the caller may change.
+-- - 22023 when p_questions is not of the shape above, names a question twice, or names another column.
+-- - OV007 when a question has changed since it was read (enforce_row_version).
+-- - Whatever the triggers of public.questions refuse for one question: OV012, OV020, OV021, OV027 and the checks of its values.
+--
+-- Answers the new version of each question by its id. Invoker rights: row-level security gates every write as well as the explicit check. EXECUTE is authenticated only.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_save_questions (p_project_id uuid, p_questions jsonb) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+SET
+  search_path = '' AS $$
+DECLARE
+  c_columns constant text[] := ARRAY['name', 'short_name', 'info', 'type', 'category_id', 'choices', 'custom_data', 'allow_open', 'required', 'election_ids', 'constituency_ids', 'entity_type', 'sort_order'];
+  v_change jsonb;
+  v_stored public.questions;
+  v_next public.questions;
+  v_version timestamptz;
+  v_versions jsonb := '{}'::jsonb;
+BEGIN
+  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_questions'), false) THEN
+    RAISE EXCEPTION 'admin_save_questions: not allowed' USING ERRCODE = '42501';
+  END IF;
+  IF p_questions IS NULL OR jsonb_typeof(p_questions) <> 'array' OR EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(p_questions) AS q(value)
+    WHERE jsonb_typeof(q.value) <> 'object'
+      OR jsonb_typeof(q.value -> 'id') IS DISTINCT FROM 'string'
+      OR jsonb_typeof(q.value -> 'updated_at') IS DISTINCT FROM 'string'
+      OR (q.value - 'id' - 'updated_at' - c_columns) <> '{}'::jsonb
+  ) THEN
+    RAISE EXCEPTION 'admin_save_questions: each element must be {"id", "updated_at"} with columns of a question' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_array_length(p_questions) <> (SELECT count(DISTINCT lower(q.value ->> 'id')) FROM jsonb_array_elements(p_questions) AS q(value)) THEN
+    RAISE EXCEPTION 'admin_save_questions: a question is named once' USING ERRCODE = '22023';
+  END IF;
+
+  FOR v_change IN SELECT q.value FROM jsonb_array_elements(p_questions) AS q(value) ORDER BY q.value ->> 'id'
+  LOOP
+    SELECT q.* INTO v_stored
+    FROM public.questions q
+    WHERE q.id = (v_change ->> 'id')::uuid AND q.project_id = p_project_id
+    FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'admin_save_questions: not allowed' USING ERRCODE = '42501';
+    END IF;
+
+    v_next := jsonb_populate_record(v_stored, v_change - 'id' - 'updated_at');
+    UPDATE public.questions q
+    SET name = v_next.name,
+        short_name = v_next.short_name,
+        info = v_next.info,
+        type = v_next.type,
+        category_id = v_next.category_id,
+        choices = v_next.choices,
+        custom_data = v_next.custom_data,
+        allow_open = v_next.allow_open,
+        required = v_next.required,
+        election_ids = v_next.election_ids,
+        constituency_ids = v_next.constituency_ids,
+        entity_type = v_next.entity_type,
+        sort_order = v_next.sort_order,
+        updated_at = (v_change ->> 'updated_at')::timestamptz
+    WHERE q.id = v_stored.id AND q.project_id = p_project_id
+    RETURNING q.updated_at INTO v_version;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'admin_save_questions: not allowed' USING ERRCODE = '42501';
+    END IF;
+    v_versions := v_versions || jsonb_build_object(v_stored.id::text, v_version);
+  END LOOP;
+  RETURN v_versions;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_save_questions (uuid, jsonb)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_save_questions (uuid, jsonb) TO authenticated;
 
 --------------------------------------------------------------------------------
 -- admin_question_answers_fit: whether the stored answers of each submitted question fit its submitted type, choices and settings, for a caller who edits the project's questions

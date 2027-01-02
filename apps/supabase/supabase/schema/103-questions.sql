@@ -2,6 +2,7 @@
 --
 -- Includes two validation triggers: choice-type questions must have a valid choices array, and the entity type filter of a question and of a category must be null or an array of entity types.
 -- Includes two guards on both tables: a question names a category of its own project (validate_question_category_project), and an update that names `updated_at` must name the stored one (enforce_row_version).
+-- Includes the rule that a question applies within its category (private.list_outside, private.question_outside_category, enforce_question_within_category, enforce_category_holds_questions).
 CREATE TABLE public.question_categories (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   project_id uuid NOT NULL REFERENCES public.projects (id) ON DELETE CASCADE,
@@ -168,6 +169,9 @@ EXECUTE FUNCTION public.validate_entity_type_list ();
 -- For every one of them also:
 --   - the choice ids must be unique, compared as JSON values the way an answer is matched to a choice (is_valid_choice_id), so the numbers 1 and 1.0 are one id; checked on insert and when the choices change, and for preferenceOrder on every write, so an edit that leaves the choices of another type untouched is not refused for them
 --
+-- For singleChoiceOrdinal also:
+--   - the values the choices are matched by ("normalizableValue") rise or fall from each choice to the next, so that the order shown is the order of the scale; a choice without one is passed over. Checked on insert, when the type changes and when the choices change, so a question stored with another order stays editable until its choices are edited
+--
 -- For preferenceOrder also:
 --   - each choice id must be a string that private.blank_trimmed does not trim to empty, so an id that is empty or holds only blanks of any kind is refused
 --   - custom_data "minSelections" and "maxSelections" must each be absent, null or a whole number from 1 to the number of choices, and minSelections must not exceed maxSelections
@@ -236,6 +240,23 @@ BEGIN
     RAISE EXCEPTION 'Question choice ids must be unique';
   END IF;
 
+  IF NEW.type = 'singleChoiceOrdinal'
+     AND (TG_OP = 'INSERT' OR OLD.type IS DISTINCT FROM NEW.type OR OLD.choices IS DISTINCT FROM NEW.choices)
+     AND (
+       SELECT count(DISTINCT s.step) > 1 OR bool_or(s.step = 0)
+       FROM (
+         SELECT sign(v.value - lag(v.value) OVER (ORDER BY v.position)) AS step
+         FROM (
+           SELECT CASE WHEN jsonb_typeof(c.choice -> 'normalizableValue') = 'number' THEN (c.choice ->> 'normalizableValue')::numeric END AS value, c.position
+           FROM jsonb_array_elements(NEW.choices) WITH ORDINALITY AS c (choice, position)
+         ) AS v
+         WHERE v.value IS NOT NULL
+       ) AS s
+     ) THEN
+    RAISE EXCEPTION 'The values of an ordinal question''s choices must rise or fall from each choice to the next'
+      USING ERRCODE = 'OV027';
+  END IF;
+
   IF NEW.type = 'preferenceOrder'
      OR (NEW.type = 'multipleChoiceCategorical'
          AND (TG_OP = 'INSERT'
@@ -291,3 +312,111 @@ EXECUTE FUNCTION public.validate_question_category_project ();
 CREATE TRIGGER enforce_row_version
 BEFORE UPDATE OF updated_at ON public.questions FOR EACH ROW
 EXECUTE FUNCTION public.enforce_row_version ();
+
+--------------------------------------------------------------------------------
+-- A question applies within its category
+--
+-- A category's and a question's lists of elections, election rounds, constituencies and entity types each narrow where the question applies, and a question's list narrows its category's. private.list_outside says whether a list names something its outer list does not; a null or empty list names everything and is never outside, and nothing is outside a null or empty outer list. private.question_outside_category asks it of the four pairs of lists, and both triggers judge by its answer.
+--
+-- enforce_question_within_category refuses (OV028) a question whose list names something its category's does not. It is judged on insert and when the category or one of the four lists changes, so a question stored otherwise stays editable until then. Both functions are SECURITY DEFINER, so the rule holds whatever rows the writer may read.
+--
+-- enforce_category_holds_questions refuses (OV028) a change of a category's lists that would leave one of its questions naming something outside them. It looks only at the questions that were inside the lists before the change.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.list_outside (p_inner jsonb, p_outer jsonb) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    jsonb_typeof(p_inner) = 'array' AND jsonb_array_length(p_inner) > 0
+    AND jsonb_typeof(p_outer) = 'array' AND jsonb_array_length(p_outer) > 0
+    AND NOT (p_inner <@ p_outer),
+    false
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION private.question_outside_category (
+  p_question public.questions,
+  p_category public.question_categories
+) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT private.list_outside(p_question.election_ids, p_category.election_ids)
+    OR private.list_outside(p_question.election_rounds, p_category.election_rounds)
+    OR private.list_outside(p_question.constituency_ids, p_category.constituency_ids)
+    OR private.list_outside(p_question.entity_type, p_category.entity_type);
+$$;
+
+CREATE OR REPLACE FUNCTION public.enforce_question_within_category () RETURNS TRIGGER SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_category public.question_categories%ROWTYPE;
+BEGIN
+  IF TG_OP = 'UPDATE'
+     AND NEW.category_id = OLD.category_id
+     AND NEW.election_ids IS NOT DISTINCT FROM OLD.election_ids
+     AND NEW.election_rounds IS NOT DISTINCT FROM OLD.election_rounds
+     AND NEW.constituency_ids IS NOT DISTINCT FROM OLD.constituency_ids
+     AND NEW.entity_type IS NOT DISTINCT FROM OLD.entity_type THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT * INTO v_category FROM public.question_categories WHERE id = NEW.category_id;
+
+  IF private.question_outside_category(NEW, v_category) THEN
+    RAISE EXCEPTION 'A question applies only where its category does'
+      USING ERRCODE = 'OV028';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Not an RPC: a trigger fires whatever EXECUTE its function carries.
+REVOKE
+EXECUTE ON FUNCTION public.enforce_question_within_category ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+-- After the row triggers that judge each list by itself; its name sorts after `enforce_content_rule` (532-content-rules.sql), so that a list that is not one, or names what the project lacks, is refused as that.
+CREATE TRIGGER enforce_question_within_category
+AFTER INSERT OR UPDATE OF category_id,
+election_ids,
+election_rounds,
+constituency_ids,
+entity_type ON public.questions FOR EACH ROW
+EXECUTE FUNCTION public.enforce_question_within_category ();
+
+CREATE OR REPLACE FUNCTION public.enforce_category_holds_questions () RETURNS TRIGGER SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.questions q
+    WHERE q.category_id = NEW.id
+      AND NOT private.question_outside_category(q, OLD)
+      AND private.question_outside_category(q, NEW)
+  ) THEN
+    RAISE EXCEPTION 'A question of the category applies outside the category''s new lists'
+      USING ERRCODE = 'OV028';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Not an RPC: a trigger fires whatever EXECUTE its function carries.
+REVOKE
+EXECUTE ON FUNCTION public.enforce_category_holds_questions ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+-- After the same triggers, by its name as above.
+CREATE TRIGGER enforce_questions_within_category
+AFTER UPDATE OF election_ids,
+election_rounds,
+constituency_ids,
+entity_type ON public.question_categories FOR EACH ROW
+EXECUTE FUNCTION public.enforce_category_holds_questions ();

@@ -488,6 +488,42 @@
     {
       "file": "00121_second_factor_removal_across_projects.sql",
       "sha256": "accb8f98c33d360fa44328a52195861f0406f7a45dc3eae0c563356236ac21dd"
+    },
+    {
+      "file": "00122_question_moves_and_scales.sql",
+      "sha256": "2272227c40a96747db490a8a86f4c4d92d2b4dcbd2d4475b67a196b655b3d731"
+    },
+    {
+      "file": "00123_contestant_list_images.sql",
+      "sha256": "868c54e9689d3dfa9d94d1cd0d7259bf5c0849eb4f8a42740dad4532001c4f40"
+    },
+    {
+      "file": "00124_question_within_category.sql",
+      "sha256": "d53e2a3d332e554d71df04f9401dd9ba03b5b16cbe47cb64516e68cdd3dca55a"
+    },
+    {
+      "file": "00125_save_settings_together.sql",
+      "sha256": "a4d49c23b843708605199fc97aeebe8df1819e862821c05e4a4d57defa13c5a0"
+    },
+    {
+      "file": "00126_project_step_marks.sql",
+      "sha256": "031cdb9bb94d60e4e11e9fbeef39e2dda71f8acca4e762df20d485bff41cc273"
+    },
+    {
+      "file": "00127_delete_own_admin_account.sql",
+      "sha256": "23a1e9f696f6b2243f9d25893e74c5a9d4f4341473c8cf029a82995619ae5649"
+    },
+    {
+      "file": "00128_test_contestants.sql",
+      "sha256": "b955fde58c2ad1c22a6e8b8c0e91c57df77a4667f0ac238e85cbd64e4d51a98e"
+    },
+    {
+      "file": "00129_preview_links.sql",
+      "sha256": "825bb2c4a40734f12618f63989bc5bd3c6d06f82f5c851f17d22f5088e9d9dde"
+    },
+    {
+      "file": "00130_admin_review_fixes.sql",
+      "sha256": "de3b6eff038c431de7a83920d1a985674aa13cec335576c9da989193f97a9388"
     }
   ]
 }

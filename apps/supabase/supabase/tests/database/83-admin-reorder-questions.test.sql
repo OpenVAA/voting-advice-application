@@ -12,7 +12,7 @@
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role, test_sqlstate_as, test_backdate_version)
 -- - 103-questions.sql (question_categories, questions, their double precision sort_order, enforce_row_version, the category foreign key)
 -- - 105-answers.sql (cascade_question_delete_to_answers)
--- - 505-question-rpcs.sql (get_questions, admin_reorder_questions(uuid, jsonb, jsonb))
+-- - 505-question-rpcs.sql (get_questions, admin_reorder_questions(uuid, jsonb, jsonb, jsonb))
 BEGIN;
 
 SET
@@ -207,7 +207,7 @@ $fn$;
 -- admin_reorder_questions on project A as the named user: its SQLSTATE, or 'missing' while the function does not exist.
 CREATE FUNCTION pg_temp.reorder_as (p_user text, p_order jsonb, p_order_keys jsonb) RETURNS text LANGUAGE plpgsql AS $fn$
 BEGIN
-  IF to_regprocedure('public.admin_reorder_questions(uuid,jsonb,jsonb)') IS NULL THEN
+  IF to_regprocedure('public.admin_reorder_questions(uuid,jsonb,jsonb,jsonb)') IS NULL THEN
     RETURN 'missing';
   END IF;
   RETURN test_sqlstate_as(
@@ -372,17 +372,17 @@ SELECT
   is (
     CASE
       WHEN to_regprocedure(
-        'public.admin_reorder_questions(uuid,jsonb,jsonb)'
+        'public.admin_reorder_questions(uuid,jsonb,jsonb,jsonb)'
       ) IS NULL THEN NULL
       ELSE ARRAY[
         has_function_privilege(
           'anon',
-          'public.admin_reorder_questions(uuid,jsonb,jsonb)',
+          'public.admin_reorder_questions(uuid,jsonb,jsonb,jsonb)',
           'EXECUTE'
         ),
         has_function_privilege(
           'authenticated',
-          'public.admin_reorder_questions(uuid,jsonb,jsonb)',
+          'public.admin_reorder_questions(uuid,jsonb,jsonb,jsonb)',
           'EXECUTE'
         )
       ]

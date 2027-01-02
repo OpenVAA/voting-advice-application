@@ -8,6 +8,7 @@
 -- - private.require_structure_editing() - refuse a caller who may not edit the structure, or another collection
 -- - private.write_content_row() - create or save one row of a content table, over the version it was read with
 -- - admin_save_structure_row() - create or save one row with its links, over the version it was read with
+-- - admin_move_constituencies() - put constituencies under another one, all or none
 -- - admin_structure_deletion() - what deleting a row takes with it, and what stands in its way
 -- - admin_delete_structure_row() - delete a row, if it still takes with it what the caller was shown
 -- - private.import_versions_checked() - refuse an import whose rows are not the ones it was planned on
@@ -342,6 +343,54 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
+-- admin_move_constituencies: put constituencies under another one, in one version-checked call, all of them or none
+--
+-- p_rows is `[{"id": "<uuid>", "updated_at": "<version>"}, …]`, each constituency once with the version it was read with. Each gets p_parent_id as its parent.
+--
+-- Refusals, each of which undoes the whole move: 42501 without `project.edit_structure`; 22023 when p_rows is not of the shape above or names a constituency twice; 23514 when p_parent_id names no constituency of the project; P0002 when a row does not; OV007 when one was written since it was read; OV014 when one would be its own ancestor.
+--
+-- Invoker rights, as admin_save_structure_row has.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_move_constituencies (p_project_id uuid, p_parent_id uuid, p_rows jsonb) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_moved integer;
+BEGIN
+  PERFORM private.require_structure_editing(p_project_id, 'constituencies');
+  IF p_rows IS NULL OR jsonb_typeof(p_rows) <> 'array' OR EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(p_rows) AS r(value)
+    WHERE jsonb_typeof(r.value) <> 'object'
+      OR jsonb_typeof(r.value -> 'id') IS DISTINCT FROM 'string'
+      OR jsonb_typeof(r.value -> 'updated_at') IS DISTINCT FROM 'string'
+      OR (r.value - 'id' - 'updated_at') <> '{}'::jsonb
+  ) THEN
+    RAISE EXCEPTION 'admin_move_constituencies: each element must be {"id", "updated_at"}' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_array_length(p_rows) <> (SELECT count(DISTINCT (r.value ->> 'id')::uuid) FROM jsonb_array_elements(p_rows) AS r(value)) THEN
+    RAISE EXCEPTION 'admin_move_constituencies: a constituency is named once' USING ERRCODE = '22023';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.constituencies c WHERE c.id = p_parent_id AND c.project_id = p_project_id) THEN
+    RAISE EXCEPTION 'admin_move_constituencies: the parent is no constituency of the project' USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- Naming the version makes enforce_row_version compare it and set_updated_at replace it.
+  UPDATE public.constituencies c
+  SET parent_id = p_parent_id,
+      updated_at = (r.value ->> 'updated_at')::timestamptz
+  FROM jsonb_array_elements(p_rows) AS r(value)
+  WHERE c.id = (r.value ->> 'id')::uuid AND c.project_id = p_project_id;
+  GET DIAGNOSTICS v_moved = ROW_COUNT;
+  IF v_moved <> jsonb_array_length(p_rows) THEN
+    RAISE EXCEPTION 'No such row in the project' USING ERRCODE = 'P0002';
+  END IF;
+
+  PERFORM private.settle_structure();
+END;
+$$;
+
+--------------------------------------------------------------------------------
 -- admin_structure_deletion: what deleting an election, a constituency group or a constituency does
 --
 -- Returns the counts, each 0 where it does not apply:
@@ -666,6 +715,7 @@ private.require_structure_editing (uuid, text),
 private.write_content_row (uuid, text, uuid, jsonb, timestamptz, text[]),
 private.import_versions_checked (uuid, jsonb, jsonb, jsonb),
 public.admin_save_structure_row (uuid, text, uuid, jsonb, timestamptz),
+public.admin_move_constituencies (uuid, uuid, jsonb),
 public.admin_structure_deletion (uuid, text, uuid),
 public.admin_delete_structure_row (uuid, text, uuid, jsonb),
 public.admin_import_structure (uuid, jsonb, jsonb)
@@ -679,6 +729,7 @@ private.require_structure_editing (uuid, text),
 private.write_content_row (uuid, text, uuid, jsonb, timestamptz, text[]),
 private.import_versions_checked (uuid, jsonb, jsonb, jsonb),
 public.admin_save_structure_row (uuid, text, uuid, jsonb, timestamptz),
+public.admin_move_constituencies (uuid, uuid, jsonb),
 public.admin_structure_deletion (uuid, text, uuid),
 public.admin_delete_structure_row (uuid, text, uuid, jsonb),
 public.admin_import_structure (uuid, jsonb, jsonb) TO authenticated;

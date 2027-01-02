@@ -4,6 +4,7 @@
 -- - private.jsonb_with_member() - a JSON object with one member set or removed at a path
 -- - admin_save_app_settings() - set and remove members of the project's stored app settings
 -- - admin_save_project_settings() - save the project's name, locales and openness to voters
+-- - admin_save_settings() - both saves together, all or none
 --
 -- Both saves name the values they were made against, so two admins who change different settings both keep their change and two who change the same one do not overwrite each other. The trigger enforce_app_settings_shape (312-app-settings-shape.sql) holds the shape of the stored settings, and the caller checks the rules beyond it.
 --
@@ -169,3 +170,39 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.admin_save_project_settings (uuid, jsonb, jsonb) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- admin_save_settings: save app settings and the project's own settings together
+--
+-- The four arguments are those of admin_save_project_settings and admin_save_app_settings, whose checks and refusals apply. A NULL pair of changes is left out. Either both saves are made or neither.
+--
+-- Invoker rights, as the two saves have.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_save_settings (
+  p_project_id uuid,
+  p_app_expected jsonb,
+  p_app_changes jsonb,
+  p_project_expected jsonb,
+  p_project_changes jsonb
+) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF p_project_changes IS NOT NULL THEN
+    PERFORM public.admin_save_project_settings(p_project_id, p_project_expected, p_project_changes);
+  END IF;
+  IF p_app_changes IS NOT NULL THEN
+    PERFORM public.admin_save_app_settings(p_project_id, p_app_expected, p_app_changes);
+  END IF;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_save_settings (uuid, jsonb, jsonb, jsonb, jsonb)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_save_settings (uuid, jsonb, jsonb, jsonb, jsonb) TO authenticated;
