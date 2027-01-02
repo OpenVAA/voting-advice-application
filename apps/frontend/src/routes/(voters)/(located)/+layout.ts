@@ -6,22 +6,17 @@
  * TODO: Validate that the constituencies provided are applicable to the elections
  */
 
-import { error, redirect } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute, selectionDataOf } from '#lib/routes/index.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import { intentOfRoute, routeOfIntent } from '#lib/voterFlow/address.ts';
-import { leadToCorrectedResults, neededStep } from '#lib/voterFlow/follow.ts';
+import { leadToCorrectedResults, neededStep, readAgainWithOnlyChoice } from '#lib/voterFlow/follow.ts';
 import { chosenSelection, selectionOf } from '#lib/voterFlow/readFacts.ts';
 import { readConstituenciesStep, readElectionsStep } from '#lib/voterFlow/readStep.ts';
-import {
-  addressCarrying,
-  keptSelectionOfLoad,
-  SELECTION_DEPENDENCY,
-  selectionInForce
-} from '#lib/voterFlow/selectionCookie.ts';
+import { keptSelectionOfLoad, SELECTION_DEPENDENCY, selectionInForce } from '#lib/voterFlow/selectionCookie.ts';
 import type { ReadSelection } from '#lib/voterFlow/readFacts.ts';
 
 export async function load({ data, depends, fetch, params, parent, route, untrack, url }) {
@@ -63,8 +58,8 @@ export async function load({ data, depends, fetch, params, parent, route, untrac
       };
       if (step === 'constituencies') return { step, ...(await readConstituenciesStep(input)) };
       const { leaveWith, data: stepData } = await readElectionsStep(input);
-      // The elections on offer may leave only one to choose, which the data root alone does not tell. It is kept as the voter's, and the same address is read again.
-      if (leaveWith.electionId.length) redirect(307, addressCarrying(address, leaveWith));
+      // The elections on offer may leave only one to choose, which the data root alone does not tell.
+      readAgainWithOnlyChoice(address, leaveWith);
       return { step, ...stepData };
     }
   }

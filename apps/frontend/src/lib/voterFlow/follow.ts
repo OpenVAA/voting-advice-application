@@ -1,9 +1,11 @@
 import { redirect } from '@sveltejs/kit';
 import { placeResults, resolve } from './controller';
 import { OPEN_SETTINGS, stepOf } from './readFacts';
+import { addressCarrying } from './selectionCookie';
 import { VIEW_ROUTES } from './views';
 import type { Route, SelectionOutcome } from '#lib/routes/index.ts';
 import type { VoterFacts, VoterSettings } from './facts';
+import type { ChosenSelection } from './selectionCookie';
 import type { AskableView, Intent, SelectionView } from './views';
 
 /**
@@ -18,6 +20,14 @@ import type { AskableView, Intent, SelectionView } from './views';
 export function neededStep(selection: NonNullable<VoterFacts['selection']>): SelectionView | undefined {
   const { view, unmet } = resolve({ settings: OPEN_SETTINGS, selection }, { view: 'results' });
   return unmet === 'electionsSettled' || unmet === 'constituenciesSettled' ? (view as SelectionView) : undefined;
+}
+
+/**
+ * For the load of the views that need the selection: reads the same address again with the elections that the offer left as the only choice, which are then kept as the voter's.
+ * @param choice - What the offer implies beyond the voter's own choice; nothing happens when it names no election.
+ */
+export function readAgainWithOnlyChoice(url: Parameters<typeof addressCarrying>[0], choice: ChosenSelection): void {
+  if (choice.electionId.length) redirect(307, addressCarrying(url, choice));
 }
 
 /**

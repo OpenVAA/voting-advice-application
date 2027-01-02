@@ -32,11 +32,7 @@ const LOADS_THAT_REDIRECT = [
 ];
 
 /** The pages, layouts and screens that move the user with `goto` themselves. The Contestant App's login page leaves for the Voter App with it. */
-const PAGES_THAT_MOVE = [
-  'lib/voterFlow/screens/ConstituenciesScreen.svelte',
-  'lib/voterFlow/screens/ElectionsScreen.svelte',
-  'routes/contestant/login/+page.svelte'
-];
+const PAGES_THAT_MOVE = ['routes/contestant/login/+page.svelte'];
 
 describe('the routes of the Voter App and the Contestant App', () => {
   const routeFiles = APP_ROUTES.filter(({ file }) => ROUTE_FILE.test(file));
