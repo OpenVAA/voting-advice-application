@@ -309,7 +309,11 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
       appField('access.contestantApp', 'boolean', { hint: 'adminApp.settings.fields.access.contestantAppHint' }),
       appField('access.contestantEditing', 'choice', { options: wordsOf(CONTESTANT_EDITING_VALUES, 'editing') }),
       appField('access.contestantSecondFactor', 'choice', {
-        options: wordsOf(CONTESTANT_SECOND_FACTOR_VALUES, 'secondFactor'),
+        // `optional` is not offered: the Contestant App has no screen where a user without a factor sets one up by choice.
+        options: wordsOf(
+          CONTESTANT_SECOND_FACTOR_VALUES.filter((value) => value !== 'optional'),
+          'secondFactor'
+        ),
         hint: 'adminApp.settings.fields.access.contestantSecondFactorHint'
       }),
       appField('contestantApp.servedEntityTypes', 'registration', {

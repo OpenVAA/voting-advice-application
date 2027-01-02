@@ -439,7 +439,7 @@ export type DynamicSettings = {
      */
     contestantEditing?: ContestantEditing;
     /**
-     * Whether an entity's own users give a second factor, a code from an authenticator app, when they sign in: `off`, a password is enough; `optional`, an account that has set a factor up is asked for it; `required`, every account is asked, and sets one up first. Project editors and admins are bound by the deployment's rule for administrators instead. The database enforces it, and holds the project to the deployment's own value when that is stricter.
+     * Whether an entity's own users give a second factor, a code from an authenticator app, when they sign in: `off`, a password is enough; `optional`, an account that already has a factor is asked for it, which the Admin App does not offer while the Contestant App has no screen for setting one up by choice; `required`, every account is asked, and sets one up first. Project editors and admins are bound by the deployment's rule for administrators instead. The database enforces it, and holds the project to the deployment's own value when that is stricter.
      * @default 'off'
      */
     contestantSecondFactor?: ContestantSecondFactor;

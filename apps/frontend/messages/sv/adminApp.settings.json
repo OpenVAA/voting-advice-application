@@ -312,7 +312,6 @@
       "deployment": "Som installationen bestämmer",
       "secondFactor": {
         "off": "Efterfrågas inte",
-        "optional": "Efterfrågas hos dem som har aktiverat den",
         "required": "Krävs av alla"
       },
       "editing": {

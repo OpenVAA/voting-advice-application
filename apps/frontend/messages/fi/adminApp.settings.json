@@ -312,7 +312,6 @@
       "deployment": "Asennuksen mukaan",
       "secondFactor": {
         "off": "Ei kysytä",
-        "optional": "Kysytään niiltä, jotka ovat ottaneet sen käyttöön",
         "required": "Vaaditaan kaikilta"
       },
       "editing": {

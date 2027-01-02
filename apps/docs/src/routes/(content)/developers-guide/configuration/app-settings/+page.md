@@ -163,7 +163,7 @@ The Voter App applies both keys when it builds its lists, in [`nominationAndQues
 
 ### Contestant editing
 
-`access.contestantEditing` says what an entity's own users may still edit. It and `access.contestantSecondFactor` are the two app settings the database itself enforces. `access.contestantSecondFactor` says whether an entity's own users give a second factor, a code from an authenticator app, at sign-in: `'off'`, a password is enough; `'optional'`, an account that has set a factor up is asked for it; `'required'`, every account is asked. The deployment may hold every project to a stricter value; see [The second factor](/developers-guide/backend/authentication#the-second-factor).
+`access.contestantEditing` says what an entity's own users may still edit. It and `access.contestantSecondFactor` are the two app settings the database itself enforces. `access.contestantSecondFactor` says whether an entity's own users give a second factor, a code from an authenticator app, at sign-in: `'off'`, a password is enough; `'optional'`, an account that already has a factor is asked for it; `'required'`, every account is asked. The Admin App does not offer `'optional'`, because the Contestant App has no screen for setting a factor up by choice. The deployment may hold every project to a stricter value; see [The second factor](/developers-guide/backend/authentication#the-second-factor).
 
 `access.contestantEditing` takes one of three values:
 

@@ -312,7 +312,6 @@
       "deployment": "Nagu paigaldus määrab",
       "secondFactor": {
         "off": "Ei küsita",
-        "optional": "Küsitakse neilt, kes on selle seadistanud",
         "required": "Nõutakse kõigilt"
       },
       "editing": {

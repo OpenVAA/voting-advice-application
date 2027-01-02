@@ -2105,7 +2105,6 @@ export type TranslationKey =
   | 'adminApp.settings.options.registration.identity_provider'
   | 'adminApp.settings.options.score'
   | 'adminApp.settings.options.secondFactor.off'
-  | 'adminApp.settings.options.secondFactor.optional'
   | 'adminApp.settings.options.secondFactor.required'
   | 'adminApp.settings.options.startMode.autoplay'
   | 'adminApp.settings.options.startMode.click'

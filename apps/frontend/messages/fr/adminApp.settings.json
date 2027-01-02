@@ -312,7 +312,6 @@
       "deployment": "Selon l’installation",
       "secondFactor": {
         "off": "Non demandée",
-        "optional": "Demandée à ceux qui l’ont configurée",
         "required": "Exigée de tous"
       },
       "editing": {

@@ -312,7 +312,6 @@
       "deployment": "As the deployment decides",
       "secondFactor": {
         "off": "Not asked",
-        "optional": "Asked of those who have set it up",
         "required": "Required of everyone"
       },
       "editing": {

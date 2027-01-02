@@ -312,7 +312,6 @@
       "deployment": "Wéi d’Installatioun et festleet",
       "secondFactor": {
         "off": "Net gefrot",
-        "optional": "Gefrot bei deenen, déi se ageriicht hunn",
         "required": "Vu jidderengem verlaangt"
       },
       "editing": {

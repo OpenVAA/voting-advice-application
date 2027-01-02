@@ -312,7 +312,6 @@
       "deployment": "Som installationen bestemmer",
       "secondFactor": {
         "off": "Spørges ikke",
-        "optional": "Spørges hos dem, der har slået det til",
         "required": "Kræves af alle"
       },
       "editing": {
