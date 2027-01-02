@@ -476,6 +476,10 @@
     {
       "file": "00118_user_has_second_factor.sql",
       "sha256": "17badcadac339dcc30c1d53236265b134e18f9b90d10cee5911700154cf86375"
+    },
+    {
+      "file": "00119_account_deletion_second_factor.sql",
+      "sha256": "92ebba002efe757766334b2e229ab8339e84ca5e3c5ccb694cb14decbf5b73a2"
     }
   ]
 }

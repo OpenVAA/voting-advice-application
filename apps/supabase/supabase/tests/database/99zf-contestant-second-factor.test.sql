@@ -12,7 +12,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (31);
+  plan (33);
 
 SELECT
   create_test_data ();
@@ -379,6 +379,27 @@ SELECT
     $$SELECT r FROM unnest(ARRAY['anon', 'authenticated', 'service_role']) r
       WHERE has_function_privilege(r, 'private.user_has_second_factor(uuid)', 'EXECUTE')$$,
     'no API role asks whether an account has a second factor'
+  );
+
+-- The deletion of the account
+SELECT
+  pg_temp.as_candidate ('aal1');
+
+SELECT
+  throws_ok (
+    $$SELECT public.delete_own_account()$$,
+    '42501',
+    'delete_own_account: the session owes a second factor',
+    'under required, a contestant with one factor does not delete their account'
+  );
+
+SELECT
+  pg_temp.as_candidate ('aal2');
+
+SELECT
+  lives_ok (
+    $$SELECT public.delete_own_account()$$,
+    'a contestant who gave the second factor deletes their account'
   );
 
 SELECT
