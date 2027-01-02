@@ -2,6 +2,7 @@ import { removeDuplicates } from '@openvaa/data';
 import qs from 'qs';
 import { localizeHref } from '#lib/i18n/routing.ts';
 import { resolve } from '$app/paths';
+import { withShortIds } from './addressIds';
 import { filterPersistent } from './filterPersistent';
 import { isRouteParam } from './params';
 import { parseParams } from './parseParams';
@@ -13,6 +14,8 @@ import type { Route } from './route';
  * Builds a route using the current route params and those passed to it. Some `Route`s have default parameters that can be omitted.
  *
  * `electionTab` is a route param and goes to the path; `electionId` and `constituencyId` are search params and go to the search, only when the caller passes them. See `params.ts`.
+ *
+ * An address of the Voter App holds the short id of each row that has been read; callers pass ids. See `addressIds.ts`.
  *
  * @param options - Either the name of the `Route` or an object with the more properties.
  * @param current - The current route params and url. This is automatically appended by `getRoute.current`.
@@ -51,8 +54,9 @@ export function buildRoute(options: RouteOptions, current?: BuildRouteCurrent): 
 
   // Build url reason: SvelteKit's `resolve` typings demand a literal route-id and a params record narrowed to that route. We assemble both dynamically from the generic ROUTE map at runtime, so the literal-type contract cannot be honored structurally — `as any` is the documented escape hatch for this pattern.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let url = rootPath(resolve(routeId as any, flattenParams(routeParams) as any));
-  if (Object.keys(searchParams).length) url += `?${qs.stringify(searchParams, { encodeValuesOnly: true })}`;
+  let url = rootPath(resolve(routeId as any, withShortIds(routeId, flattenParams(routeParams)) as any));
+  if (Object.keys(searchParams).length)
+    url += `?${qs.stringify(withShortIds(routeId, searchParams), { encodeValuesOnly: true })}`;
 
   // The project's routing adds the locale prefix
   return localizeHref(url, locale ? { locale } : undefined);

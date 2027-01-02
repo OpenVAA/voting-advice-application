@@ -37,6 +37,7 @@ The view controller reads these into the place within the results (`flow.results
   import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
   import { EntityListWithControls } from '#lib/dynamic-components/entityList/index.ts';
   import { LinkedEntityNotice } from '#lib/dynamic-components/linkedEntity/index.ts';
+  import { idOfAddress } from '#lib/routes/index.ts';
   import { getDrawerEntity } from '#lib/utils/entityDetails.ts';
   import { compareMaybeWrappedEntities } from '#lib/utils/sorting.ts';
   import { page } from '$app/state';
@@ -90,7 +91,8 @@ The view controller reads these into the place within the results (`flow.results
     if (!openType || !openId) return undefined;
     const entityType = openType;
     const entityId = openId;
-    const nominationId = page.url.searchParams.get('nominationId') ?? undefined;
+    const named = page.url.searchParams.get('nominationId');
+    const nominationId = named ? idOfAddress(named) : undefined;
     try {
       return getDrawerEntity({
         dataRoot: voterCtx.dataRoot,

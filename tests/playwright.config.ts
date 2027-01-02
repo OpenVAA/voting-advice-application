@@ -748,6 +748,15 @@ const BASE_PROJECTS: Array<Project> = [
     dependencies: ['data-setup-base']
   },
 
+  // voter-short-ids — LEAF. The short ids of the Voter App's addresses: written by its links, read on arrival. Reads the base dataset only.
+  {
+    name: 'voter-short-ids',
+    testDir: './tests/specs/voter',
+    testMatch: /voter-short-ids\.spec\.ts/,
+    use: { ...devices['Desktop Chrome'] },
+    dependencies: ['data-setup-base']
+  },
+
   // voter-journey-mobile — LEAF. The viewport-agnostic 'max' voter walk under a mobile descriptor. The descriptor lives here at project scope (explicit 390×844 isMobile/hasTouch, matching visual-regression — NOT devices['Pixel 5']); the walk itself is unchanged.
   // Read-only on the base dataset.
   {

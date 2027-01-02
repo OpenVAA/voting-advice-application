@@ -71,6 +71,14 @@ export interface DataProvider {
   getNominationPlaces: (options: { entityType: EntityType; entityId: Id }) => DPReturnType<'nominationPlaces'>;
 
   /**
+   * Get the ids of the rows that short ids of an address name.
+   * @param shortIds - Short ids in their stored form.
+   * @returns A `Promise` resolving to an object of each short id and its id, without the ones that name no row the caller may read.
+   * @throws Error on failure.
+   */
+  getIdsOfShortIds: (shortIds: ReadonlyArray<string>) => Promise<Record<string, Id>>;
+
+  /**
    * Get `AnyEntityVariantData` for providing to the `DataRoot`.
    * @param options - Possible options for filtering the data. NB. If the `id` filter is defined, the `entityType` filter must also be defined.
    * @returns A `Promise` resolving to the data.

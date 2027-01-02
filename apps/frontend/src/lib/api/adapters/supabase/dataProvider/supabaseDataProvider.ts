@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
 import { projectTextOf } from '#lib/i18n/projectText.ts';
+import { noteShortId } from '#lib/routes/addressIds.ts';
 import { contrastBackgroundsOf, ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
@@ -242,16 +243,24 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     entityId: Id;
   }): DPReturnType<'nominationPlaces'> {
     const { data, error } = await this.scopedFrom('nominations')
-      .select('id, election_id, constituency_id')
+      .select('id, short_id, election_id, constituency_id')
       .eq(`${entityType}_id` as 'candidate_id', entityId)
       .eq('confirmed', true)
       .order('id');
     if (error) throw new Error(`getNominationPlaces: ${error.message}`);
-    return data.map((row) => ({
-      nominationId: row.id,
-      electionId: row.election_id,
-      constituencyId: row.constituency_id
-    }));
+    return data.map((row) => {
+      noteShortId(row.id, row.short_id);
+      return { nominationId: row.id, electionId: row.election_id, constituencyId: row.constituency_id };
+    });
+  }
+
+  async getIdsOfShortIds(shortIds: ReadonlyArray<string>): Promise<Record<string, Id>> {
+    const { data, error } = await this.supabase.rpc('resolve_short_ids', {
+      p_project_id: this.projectId,
+      p_short_ids: [...shortIds]
+    });
+    if (error) throw new Error(`getIdsOfShortIds: ${error.message}`);
+    return Object.fromEntries(data.map((row) => [row.short_id, row.id]));
   }
 
   getEntityData(options?: GetEntitiesOptions): DPReturnType<'entities'> {
@@ -775,6 +784,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         parentNominationId != null ? (nominationTypeById.get(parentNominationId) ?? null) : null;
       const nomRow = {
         id: row.id,
+        short_id: row.short_id,
         name: row.name,
         short_name: row.short_name,
         info: row.info,
@@ -812,6 +822,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       if (entityId && !entityMap.has(entityId)) {
         const entityRow = {
           id: entityId,
+          short_id: row.entity_short_id,
           name: row.entity_name,
           short_name: row.entity_short_name,
           info: row.entity_info,

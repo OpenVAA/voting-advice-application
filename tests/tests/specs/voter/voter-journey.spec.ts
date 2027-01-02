@@ -26,6 +26,7 @@ import {
   walkUntilQuestionsIntro
 } from '../../fixtures/voter/voter-journey.fixture';
 import { expectClientNavigation, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import { idOfAddress } from '../../utils/addressId';
 import { buildRoute } from '../../utils/buildRoute';
 import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
@@ -241,7 +242,7 @@ async function expectQuestionAndAdvance({
 
     // Scope the answer options to the CURRENT question id. On a Q→Q nav the page reuses questions/[questionId]/+page.svelte and the variant remounts via `{#key question.type}`, so the OUTGOING question's [data-testid=question-choice] options can linger in the DOM for a frame AFTER the heading has already updated.
     // A bare page-wide `getByTestId('question-choice').count()` then captures the stale/combined set, making `optionIndex(n) = nth(n-1)` resolve to a NON-last option for some questions, which would corrupt the polar-MAX voter profile and flip the results ranking. Anchor to `questionChoices-<id>` (the option `name` QuestionChoices.svelte gives each choice; mirrors voter-journey.fixture) so count()/nth() only ever see THIS question's options.
-    const questionId = new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? '';
+    const questionId = await idOfAddress(page);
     // eslint-disable-next-line playwright/no-restricted-locators -- testid+name conjunction not expressible via getByTestId/getByRole
     const answerOptions = page.locator(`[data-testid="question-choice"][name$="questionChoices-${questionId}"]`);
     await expect(answerOptions.first()).toBeVisible({ timeout: TIMEOUTS.element });
@@ -297,7 +298,7 @@ async function expectMultiChoiceQuestionAndAdvance({
   await expectUrlChange(page, async (capture) => {
     const questionHeading = page.getByTestId(testIds.voter.questions.heading);
     await expect(questionHeading).toHaveText(text, { timeout: TIMEOUTS.element });
-    const questionId = new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? '';
+    const questionId = await idOfAddress(page);
     // eslint-disable-next-line playwright/no-restricted-locators -- testid+name conjunction not expressible via getByTestId/getByRole
     const choices = page.locator(`[data-testid="question-choice"][name$="questionChoices-${questionId}"]`);
     await expect(choices.first()).toBeVisible({ timeout: TIMEOUTS.element });
@@ -338,7 +339,7 @@ async function expectExactOneMultiChoiceQuestionAndAdvance({
   await expectUrlChange(page, async (capture) => {
     const questionHeading = page.getByTestId(testIds.voter.questions.heading);
     await expect(questionHeading).toHaveText(text, { timeout: TIMEOUTS.element });
-    const questionId = new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? '';
+    const questionId = await idOfAddress(page);
     // eslint-disable-next-line playwright/no-restricted-locators -- testid+name conjunction not expressible via getByTestId/getByRole
     const choices = page.locator(`[data-testid="question-choice"][name$="questionChoices-${questionId}"]`);
     await expect(choices.first()).toBeVisible({ timeout: TIMEOUTS.element });
