@@ -30,7 +30,7 @@ log_retention_days = 90
 # SHUTDOWN_TIMEOUT 25, plus the 10-second analytics forward, plus 5: enough for the analytics shutdown flush, which forwards the whole queue in one request bounded by the analytics forward timeout, to complete or time out before the kill.
 stop_timeout_seconds = 40
 
-# Bank authentication is off while identity_provider_type is unset. To turn it on, set it to idura-ftn, uncomment the lines below, and create the parameters it adds (IDENTITY_PROVIDER_DECRYPTION_JWKS, IDENTITY_CALLBACK_SERVER_SECRET and IDURA_SIGNING_JWKS) under parameter_path before the apply. The Supabase root of the same deployment sets identity_provider with the same values.
+# Bank authentication is off while identity_provider_type is unset. To turn it on, set it to idura-ftn, uncomment the lines below, and create the parameters it adds (IDENTITY_PROVIDER_DECRYPTION_JWKS and IDURA_SIGNING_JWKS) under parameter_path before the apply. The Supabase root of the same deployment sets identity_provider with the same values.
 # identity_provider_type = "idura-ftn"
 
 # One line per entry of task-environment.json whose source is "value" and that the task receives.
@@ -42,12 +42,14 @@ environment_values = {
   ORIGIN         = "https://vaa.example.org"
   ADDRESS_HEADER = "x-forwarded-for"
   # Two proxies stand in front of the server, CloudFront and then the load balancer, and each appends the address it received the request from.
-  XFF_DEPTH                        = "2"
-  KEEP_ALIVE_TIMEOUT               = "65"
-  HEADERS_TIMEOUT                  = "66"
-  BODY_SIZE_LIMIT                  = "16M"
-  SHUTDOWN_TIMEOUT                 = "25"
-  PUBLIC_LOG_LEVEL                 = "warn"
+  XFF_DEPTH          = "2"
+  KEEP_ALIVE_TIMEOUT = "65"
+  HEADERS_TIMEOUT    = "66"
+  BODY_SIZE_LIMIT    = "16M"
+  SHUTDOWN_TIMEOUT   = "25"
+  PUBLIC_LOG_LEVEL   = "warn"
+  # The site key of the bot check's Turnstile widget, a public identifier. Empty leaves the check off; set it together with the Supabase root's bot_check_secret.
+  PUBLIC_BOT_CHECK_SITE_KEY        = ""
   ANALYTICS_PROVIDER               = "none"
   ANALYTICS_CONSENT_MODE           = "gated"
   ANALYTICS_VISIT_ID_MODE          = "memory"

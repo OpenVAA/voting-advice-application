@@ -103,7 +103,9 @@
         "underMaintenanceHint": "The voter and contestant apps show only a maintenance page. The Admin App stays open.",
         "contestantApp": "Contestant App open",
         "contestantAppHint": "While this is off, candidates and parties see a page saying that it is not available, and invitations wait.",
-        "contestantEditing": "What candidates and parties may edit"
+        "contestantEditing": "What candidates and parties may edit",
+        "contestantSecondFactor": "Two-step sign-in for candidates and parties",
+        "contestantSecondFactorHint": "The second step is a code from an authenticator app. The service may ask for more than you choose here."
       },
       "contestantApp": {
         "servedEntityTypes": "Who uses the Contestant App",
@@ -308,6 +310,10 @@
       },
       "submatches": "Match in each question category",
       "deployment": "As the deployment decides",
+      "secondFactor": {
+        "off": "Not asked",
+        "required": "Required of everyone"
+      },
       "editing": {
         "open": "Answers, profile and nominations",
         "nominationsLocked": "Answers and profile, not nominations",

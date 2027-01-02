@@ -13,7 +13,7 @@
 -- - 109-deployment-settings.sql (the `retention_*_days` periods of private.deployment_settings)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 300-auth-tables.sql (public.grants)
--- - 301-auth-functions.sql (private.contestant_data_date_reached)
+-- - 301-auth-functions.sql (private.contestant_data_date_reached, private.contestant_second_factor_owed, private.entity_project_id)
 -- - 305-invitations.sql (public.invitations), 310-account-invitations.sql (private.account_invitations)
 -- - 309-user-removals.sql (private.user_is_left_over)
 -- - 400-storage.sql (private.upload_slots)
@@ -192,7 +192,7 @@ $$;
 --
 -- Deletes the caller's account with everything that hangs on it: their grants, their stored identifiers, their terms acceptances, and the invitations that name their address. The entities they edited stay, with their answers: those belong to the project, and its administrator deletes them.
 --
--- Refused with 42501 for an anonymous caller and for a caller who holds a grant wider than one entity: an administrator's account is removed by another administrator, so a project is not left without one by accident.
+-- Refused with 42501 for an anonymous caller and for a caller who holds a grant wider than one entity: an administrator's account is removed by another administrator, so a project is not left without one by accident. Refused with 42501 as well while the caller's session owes a second factor that a project of theirs asks of its contestants (private.contestant_second_factor_owed).
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.delete_own_account () RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET
@@ -207,6 +207,14 @@ BEGIN
 
   IF EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = v_user AND g.scope <> 'entity') THEN
     RAISE EXCEPTION 'delete_own_account: an administrator''s account is not deleted by its holder' USING ERRCODE = '42501';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.grants g
+    WHERE g.user_id = v_user
+      AND private.contestant_second_factor_owed(private.entity_project_id(g.target_type, g.target_id))
+  ) THEN
+    RAISE EXCEPTION 'delete_own_account: the session owes a second factor' USING ERRCODE = '42501';
   END IF;
 
   SELECT lower(u.email) INTO v_email FROM auth.users u WHERE u.id = v_user;

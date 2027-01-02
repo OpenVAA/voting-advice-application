@@ -13,6 +13,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
+import { BOT_CHECK_FIELD } from '#lib/botCheck/index.ts';
 import { setDefaultLocale, setProjectLocales } from '#lib/i18n/init.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { safeRedirectTarget as validateRedirectTarget } from '#lib/routes/loginRedirectTarget.ts';
@@ -28,6 +29,7 @@ const {
   getProjectGrants,
   passwordLogin,
   safeRedirectTarget,
+  visitorSignInOf,
   withdrawLogoutDeadline
 } = vi.hoisted(() => ({
   claimAdminInvitations: vi.fn(),
@@ -36,6 +38,7 @@ const {
   getProjectGrants: vi.fn(),
   passwordLogin: vi.fn(),
   safeRedirectTarget: vi.fn(),
+  visitorSignInOf: vi.fn(),
   withdrawLogoutDeadline: vi.fn()
 }));
 
@@ -43,6 +46,7 @@ const {
 vi.mock('#lib/auth/index.ts', async (importOriginal) => ({ ...(await importOriginal<object>()), passwordLogin }));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
 vi.mock('#lib/server/auth/logoutDeadline.ts', () => ({ withdrawLogoutDeadline }));
+vi.mock('#lib/server/auth/visitorSignIn.ts', () => ({ visitorSignInOf }));
 // The validator runs as written unless a test replaces it, so that the redirect's own guard can be reached.
 vi.mock('#lib/routes/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -72,7 +76,9 @@ const POSTED_PASSWORD = ' a pass phrase ';
 const REFUSALS = [
   { status: 400, reason: 'invalidCredentials' },
   { status: 403, reason: 'grantNotAllowed' },
-  { status: 500, reason: 'noSession' }
+  { status: 422, reason: 'botCheckFailed' },
+  { status: 500, reason: 'noSession' },
+  { status: 503, reason: 'botCheckUnavailable' }
 ] as const;
 
 /**
@@ -124,6 +130,8 @@ function handedOver(): {
   };
   email: unknown;
   password: unknown;
+  visitor: unknown;
+  botCheckToken: unknown;
   allowedGrants: unknown;
   logLabel: unknown;
 } {
@@ -166,6 +174,17 @@ describe.each([
       const { email, password } = handedOver();
       expect(email).toBe(POSTED_ADDRESS);
       expect(password).toBe(POSTED_PASSWORD);
+    });
+
+    it("hands over what lets the attempt be counted against the visitor's address, and the posted token of the bot check", async () => {
+      const visitor = { serverCredential: 'credential', address: '203.0.113.7' };
+      visitorSignInOf.mockReturnValue(visitor);
+      const event = makeEvent({ fields: { [BOT_CHECK_FIELD]: 'token' } });
+      await signIn(event).catch(() => undefined);
+      expect(visitorSignInOf).toHaveBeenCalledExactlyOnceWith(event);
+      const handed = handedOver();
+      expect(handed.visitor).toBe(visitor);
+      expect(handed.botCheckToken).toBe('token');
     });
 
     it('hands over the configured grant shapes and log label', async () => {

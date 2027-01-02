@@ -16,11 +16,14 @@
       "passwordNotSet": "No password",
       "passwordSet": "Password set",
       "privileged": "This account has, or has been invited to, more access than a contestant, so it cannot be changed here.",
+      "privilegedElsewhere": "This account is also used in another project, so only its two-step sign-in can be removed here.",
       "signInMethod": "Signs in with",
       "identifiers": {
         "birth_date": "Birth date",
         "other": "Another identifier"
-      }
+      },
+      "secondFactorSet": "Two-step sign-in is on",
+      "secondFactorNotSet": "No two-step sign-in"
     },
     "actions": {
       "changeAddress": "Change address",
@@ -30,6 +33,7 @@
       "copyReset": "Copy password reset link",
       "createInvitation": "Invite",
       "detach": "Remove access",
+      "removeSecondFactor": "Remove two-step sign-in",
       "replaceInvitation": "Reissue invitation",
       "reveal": "Show personal identifier",
       "save": "Save names",
@@ -81,6 +85,12 @@
       "detach": {
         "body": "{person} will no longer be able to edit {contestant}. Their account is kept.",
         "title": "Remove access"
+      },
+      "removeSecondFactor": {
+        "body": "{person} will sign in without a code from their authenticator app. Do this only when you are sure the request comes from them, for example when they have lost their phone. They are told by email, and if the project requires two-step sign-in, they set it up again at their next sign-in.",
+        "bodyNoAddress": "{person} will sign in without a code from their authenticator app. Do this only when you are sure the request comes from them, for example when they have lost their phone. The account has no confirmed address, so they get no email about it: tell them yourself. If the project requires two-step sign-in, they set it up again at their next sign-in.",
+        "otherProject": "The change also applies in the other project the account is used in.",
+        "title": "Remove two-step sign-in"
       },
       "replaceInvitation": {
         "body": "The old invitation stops working and a new one replaces it.",
@@ -150,7 +160,8 @@
         "profileWrite": "Profile edited",
         "resetCopy": "Password reset link copied",
         "resetSend": "Password reset link sent",
-        "mailSend": "Mass mail sent"
+        "mailSend": "Mass mail sent",
+        "editorSecondFactorRemove": "Two-step sign-in removed"
       },
       "actor": "by {actor}",
       "actorThroughProgram": "by {actor}, through {program}",
@@ -285,7 +296,9 @@
       "linkCopied": "The link was copied.",
       "linkSent": "The sign-in link was sent.",
       "resetSent": "The password reset link was sent.",
-      "saved": "Saved."
+      "saved": "Saved.",
+      "secondFactorRemoved": "Two-step sign-in was removed and the person was told by email.",
+      "secondFactorRemovedNoAddress": "Two-step sign-in was removed. The account has no confirmed address, so tell the person yourself."
     },
     "page": {
       "back": "Back to contestants",

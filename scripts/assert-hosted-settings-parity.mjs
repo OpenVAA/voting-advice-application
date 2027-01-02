@@ -71,12 +71,14 @@
  *                           provider pin moves. The provider drops an unknown key in silence, so a misspelled key would
  *                           be compared here and never sent.
  *   one owner per key       A key the JSON owns is not written as a word in the module's code: a later map in the
- *                           `merge` would override the compared value. Each of the fifteen keys the HCL owns (the site
- *                           address, the redirect allow list, the seven rate limits and the six SMTP keys) is written in
+ *                           `merge` would override the compared value. Each of the eighteen keys the HCL owns (the site
+ *                           address, the redirect allow list, the seven rate limits, the six SMTP keys and the three of the
+ *                           bot check) is written in
  *                           the module's code, is absent from the JSON and is a known key; no other known key is written
  *                           there. A misspelled HCL key is then seen as the correct one going missing.
  *   nothing else merged     `local.auth` is exactly `merge(local.hosted.auth, local.auth_hook,
- *                           local.auth_send_email_hook, local.auth_rate_limits, local.auth_origin, local.auth_smtp)`, in
+ *                           local.auth_send_email_hook, local.auth_rate_limits, local.auth_origin, local.auth_smtp,
+ *                           local.auth_captcha)`, in
  *                           that order, and `local.api` is exactly `local.hosted.api`, each defined once. No other
  *                           `merge` is called, and no variable has a type that holds `map` or `any`: each of these could
  *                           bring in a key no word of the code names, and so set a compared key with the comparison
@@ -324,6 +326,38 @@ const ROWS = [
     'the hook must be the database function that takes every mail and sends none'
   ),
   agree(
+    'auth.email.notification.password_changed',
+    'enabled',
+    'auth',
+    'mailer_notifications_password_changed_enabled',
+    'same',
+    'the Send Email hook queues the notice of this change only when the auth service reports it'
+  ),
+  agree(
+    'auth.email.notification.email_changed',
+    'enabled',
+    'auth',
+    'mailer_notifications_email_changed_enabled',
+    'same',
+    'the Send Email hook queues the notice of this change only when the auth service reports it'
+  ),
+  agree(
+    'auth.email.notification.mfa_factor_enrolled',
+    'enabled',
+    'auth',
+    'mailer_notifications_mfa_factor_enrolled_enabled',
+    'same',
+    'the Send Email hook queues the notice of this change only when the auth service reports it'
+  ),
+  agree(
+    'auth.email.notification.mfa_factor_unenrolled',
+    'enabled',
+    'auth',
+    'mailer_notifications_mfa_factor_unenrolled_enabled',
+    'same',
+    'the Send Email hook queues the notice of this change only when the auth service reports it'
+  ),
+  agree(
     'auth.mfa.totp',
     'enroll_enabled',
     'auth',
@@ -476,8 +510,10 @@ const ROWS = [
   ...none('functions.account-access', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.support-notify', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.limit-notify', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
+  ...none('functions.user-notice', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.mass-mail', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
-  ...none('functions.voter-session', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
+  ...none('functions.voter-session', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
+  ...none('functions.password-sign-in', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
 ];
 
 /**
@@ -490,6 +526,12 @@ const HOSTED_ONLY = [
     key: 'password_hibp_enabled',
     value: true,
     why: 'the auth service refuses a password found in a known data breach; the local auth service has no such check, and Supabase offers it from the Pro plan up'
+  },
+  {
+    group: 'auth',
+    key: 'security_sb_forwarded_for_enabled',
+    value: true,
+    why: "the auth service counts a sign-in made through the password-sign-in function against the visitor's network address, not against the function's; the local auth service limits no address"
   }
 ];
 
@@ -563,6 +605,11 @@ const KNOWN_HOSTED_KEYS = {
     'rate_limit_otp',
     'rate_limit_verify',
     'rate_limit_web3',
+    'security_sb_forwarded_for_enabled',
+    'mailer_notifications_password_changed_enabled',
+    'mailer_notifications_email_changed_enabled',
+    'mailer_notifications_mfa_factor_enrolled_enabled',
+    'mailer_notifications_mfa_factor_unenrolled_enabled',
     'mfa_totp_enroll_enabled',
     'mfa_totp_verify_enabled',
     'mfa_phone_enroll_enabled',
@@ -579,7 +626,9 @@ const KNOWN_HOSTED_KEYS = {
     'smtp_pass',
     'smtp_admin_email',
     'smtp_sender_name',
-    'security_sb_forwarded_for_enabled'
+    'security_captcha_enabled',
+    'security_captcha_provider',
+    'security_captcha_secret'
   ]
 };
 
@@ -589,7 +638,7 @@ const GROUP_ATTRIBUTE = { api: 'api', auth: 'auth', auth_hook: 'auth', auth_send
 /** The groups of the JSON that are not settings keys but the input of a rule. */
 const RULE_GROUPS = ['redirect_callback_paths'];
 
-/** The keys the HCL owns, because their values depend on the environment: fifteen, each sent from the module's code. */
+/** The keys the HCL owns, because their values depend on the environment: eighteen, each sent from the module's code. */
 const HCL_OWNED_KEYS = [
   'site_url',
   'uri_allow_list',
@@ -605,17 +654,21 @@ const HCL_OWNED_KEYS = [
   'smtp_user',
   'smtp_admin_email',
   'smtp_sender_name',
-  'smtp_pass'
+  'smtp_pass',
+  'security_captcha_enabled',
+  'security_captcha_provider',
+  'security_captcha_secret'
 ];
 
-/** The maps `local.auth` merges, in order: the JSON's auth group, the two hook groups, then the four the HCL builds. */
+/** The maps `local.auth` merges, in order: the JSON's auth group, the two hook groups, then the five the HCL builds. */
 const AUTH_MERGE = [
   'local.hosted.auth',
   'local.auth_hook',
   'local.auth_send_email_hook',
   'local.auth_rate_limits',
   'local.auth_origin',
-  'local.auth_smtp'
+  'local.auth_smtp',
+  'local.auth_captcha'
 ];
 
 /** What `local.api` is: the JSON's api group and nothing else. */

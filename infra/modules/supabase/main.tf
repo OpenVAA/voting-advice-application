@@ -51,3 +51,14 @@ resource "supabase_settings" "smtp_secret" {
     smtp_pass = var.smtp_password
   })
 }
+
+# The secret of the auth service's bot check, in a settings resource of its own for the reason given above, and only while the check is on.
+resource "supabase_settings" "bot_check_secret" {
+  count      = local.bot_check_on ? 1 : 0
+  depends_on = [supabase_settings.this]
+
+  project_ref = supabase_project.this.id
+  auth = jsonencode({
+    security_captcha_secret = var.bot_check_secret
+  })
+}

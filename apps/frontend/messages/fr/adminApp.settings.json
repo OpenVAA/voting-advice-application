@@ -103,7 +103,9 @@
         "underMaintenanceHint": "Les applications des électeurs et des candidats n’affichent qu’une page de maintenance. L’application d’administration reste ouverte.",
         "contestantApp": "Application des candidats ouverte",
         "contestantAppHint": "Tant que cette option est désactivée, les candidats et les partis voient une page indiquant qu’elle n’est pas disponible, et les invitations sont en attente.",
-        "contestantEditing": "Ce que les candidats et les partis peuvent modifier"
+        "contestantEditing": "Ce que les candidats et les partis peuvent modifier",
+        "contestantSecondFactor": "Connexion en deux étapes pour les candidats et les partis",
+        "contestantSecondFactorHint": "La seconde étape est un code d’une application d’authentification. Le service peut exiger davantage que ce que vous choisissez ici."
       },
       "contestantApp": {
         "servedEntityTypes": "Qui utilise l’application des candidats",
@@ -308,6 +310,10 @@
       },
       "submatches": "Correspondance par catégorie de questions",
       "deployment": "Selon l’installation",
+      "secondFactor": {
+        "off": "Non demandée",
+        "required": "Exigée de tous"
+      },
       "editing": {
         "open": "Réponses, profil et candidatures",
         "nominationsLocked": "Réponses et profil, pas les candidatures",

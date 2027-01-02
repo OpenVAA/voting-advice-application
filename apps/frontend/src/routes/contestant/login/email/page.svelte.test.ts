@@ -9,13 +9,14 @@
  * 2. **The form** — one form posted to the server, its two fields, its hidden redirect target, and a submit button outside it that is tied to it.
  * 3. **When the link for a user without a password is offered** — by the registration modes alone, whatever the answers lock says.
  * 4. **The links to the forgot-password page** — inside the form, carrying the typed address; neither asks for anything.
- * 5. **Signing in** — a press with something missing sends nothing; a refusal shows one of three sentences by its status; a sign-in clears the entry flow and follows the action's redirect.
+ * 5. **Signing in** — a press with something missing sends nothing; a refusal shows one sentence by its status; a sign-in clears the entry flow and follows the action's redirect.
  * 6. **A page rendered after a post** — shows the refusal the action answered with.
  */
 
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BOT_CHECK_FIELD } from '#lib/botCheck/index.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { page } from '$app/state';
@@ -29,22 +30,28 @@ type Submission = {
   answer: (result: Record<string, unknown>) => Promise<void>;
 };
 
-const { applyAction, clearEntryFlow, goto, sendEntryLink, submissions } = vi.hoisted(() => ({
+const { applyAction, clearEntryFlow, goto, sendEntryLink, submissions, takeBotCheckToken } = vi.hoisted(() => ({
   applyAction: vi.fn(),
   clearEntryFlow: vi.fn(),
   goto: vi.fn(),
   sendEntryLink: vi.fn(),
+  takeBotCheckToken: vi.fn(),
   submissions: new Array<unknown>()
 }));
 
 /** The posts the fake `enhance` saw, oldest first. */
 const posts = submissions as Array<Submission>;
 
+vi.mock('#lib/botCheck/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  takeBotCheckToken
+}));
+
 vi.mock('$app/forms', () => ({
   applyAction,
   enhance: (
     form: HTMLFormElement,
-    submit: (input: Record<string, unknown>) => ((input: Record<string, unknown>) => Promise<void>) | undefined
+    submit: (input: Record<string, unknown>) => Promise<((input: Record<string, unknown>) => Promise<void>) | undefined>
   ) => {
     function onsubmit(event: SubmitEvent): void {
       event.preventDefault();
@@ -64,7 +71,9 @@ vi.mock('$app/forms', () => ({
         }
       });
       submission.answer = async (result) => {
-        await handler?.({ result, formData, formElement: form });
+        await (
+          await handler
+        )?.({ result, formData, formElement: form });
       };
       submissions.push(submission);
     }
@@ -482,6 +491,13 @@ describe('signing in', () => {
     expect(posts[0].cancelled).toBe(false);
   });
 
+  it('posts the token of the bot check', async () => {
+    takeBotCheckToken.mockResolvedValue('token');
+    const submission = signIn(render());
+    await settle();
+    expect(submission.formData.get(BOT_CHECK_FIELD)).toBe('token');
+  });
+
   it('reads "Loading…" and takes no second press while the sign-in runs', () => {
     const target = render();
     signIn(target);
@@ -499,6 +515,8 @@ describe('signing in', () => {
     [400, 'error.wrongEmailOrPassword'],
     [403, 'contestantApp.login.noProfile'],
     [500, 'contestantApp.login.unknownError'],
+    [422, 'common.botCheck.failed'],
+    [503, 'common.botCheck.failed'],
     [429, 'common.account.tooManyAttempts']
   ])('shows one sentence for a refusal with %i', async (status, sentence) => {
     const target = render();

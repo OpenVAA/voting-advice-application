@@ -54,6 +54,10 @@
         }
       ]
     },
+    "botCheck": {
+      "failed": "Me ei saanud kinnitada, et sa ei ole robot. Proovi uuesti.",
+      "label": "Kontroll, et sa ei ole robot"
+    },
     "alliance": {
       "plural": "valimisliidud",
       "singular": "valimisliit"

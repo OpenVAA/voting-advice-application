@@ -229,7 +229,7 @@ async function signInThroughIdentityCallback({
   const sessionWriter = createSessionWriter({ locals });
   const outcome = await invokeIdentityCallback({
     sessionWriter,
-    serverSecret,
+    serverCredential: serverSecret,
     idToken,
     projectId,
     ...asked

@@ -447,6 +447,13 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.value'
     }
   ],
+  contestantSecondFactor_setUp: [
+    {
+      why: 'the factor’s id',
+      input: withAttributes('contestantSecondFactor_setUp', { factorId: 'f' }),
+      path: 'attributes.factorId'
+    }
+  ],
   dataConsent_granted: [
     {
       why: 'an attribute',
@@ -1196,7 +1203,7 @@ describe('SENSITIVE_EVENTS', () => {
     }
   );
 
-  it.each(['adminSecondFactor_changed', 'contestantAccount_deleted'] as const)(
+  it.each(['adminSecondFactor_changed', 'contestantAccount_deleted', 'contestantSecondFactor_setUp'] as const)(
     'does not hold %s, which carries nothing of the account',
     (name) => {
       expect(isSensitiveEvent(name)).toBe(false);

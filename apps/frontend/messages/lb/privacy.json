@@ -116,6 +116,7 @@
       "analytics": "En Analysservice kritt d’Notzungsdaten, déi op dëser Säit beschriwwe sinn.",
       "identity": "Wann Dir Iech mat der Bankidentifikatioun umellt, bestätegt en Identifikatiounsservice, wien Dir sidd. D’Applikatioun kritt vun him Ären Numm an Äre Gebuertsdatum a späichert se bei Ärem Kont.",
       "ai": "E Sproochmodell (kënschtlech Intelligenz) veraarbecht d’Froen an d’Kommentaren, déi Kandidaten a Parteien zu hiren Äntwerte schreiwen, fir Entwërf vu Resuméen ze maachen. Eng Persoun kontrolléiert all Resumé, ier e gewise gëtt.",
+      "botCheck": "E Botschutz-Service (Cloudflare Turnstile) kontrolléiert, datt Umeldungen a Linkufroe vun engem Mënsch kommen. E kritt Är Netzwierkadress an technesch Informatiounen iwwer Äre Browser.",
       "deletionTitle": "Wéini perséinlech Date geläscht ginn",
       "deletion": "Vum {date} u läscht den Editeur d’Login-Konte vun de Kandidaten a Parteien, d’Invitatiounen a Messagen, déi hinne geschéckt goufen, an de Feedback, deen iwwer dës Applikatioun ginn ass. Publizéiert Äntwerte bleiwen.",
       "rightsTitle": "Är Rechter",

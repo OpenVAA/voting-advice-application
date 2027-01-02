@@ -31,7 +31,7 @@ auth_rate_limits = {
 # The id of the project the bootstrap creates by default, the same on the throwaway and the persistent project. It is sent to the Edge Functions as PUBLIC_PROJECT_ID.
 public_project_id = "00000000-0000-0000-0000-000000000001"
 
-# Bank authentication through Idura's test environment, the same values as the AWS root's. The decryption keys and the callback secret are TF_VAR_identity_provider_decryption_jwks and TF_VAR_identity_callback_server_secret from the operator's shell, never here.
+# Bank authentication through Idura's test environment, the same values as the AWS root's. The decryption keys are TF_VAR_identity_provider_decryption_jwks from the operator's shell, never here, as is the server's secret every deployment has, TF_VAR_identity_callback_server_secret.
 identity_provider = {
   type      = "idura-ftn"
   client_id = "urn:my:application:identifier:498295"

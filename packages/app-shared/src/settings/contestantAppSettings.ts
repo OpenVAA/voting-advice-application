@@ -81,6 +81,20 @@ export const CONTESTANT_EDITING_VALUES = [
 ] as const;
 
 /**
+ * The values of `access.contestantSecondFactor`, from the least strict to the strictest. They say whether an entity's own users give a second factor when they sign in. The deployment may hold every project to a stricter value than its own.
+ *
+ * - `off`: a password is enough, whether or not the account has a second factor.
+ * - `optional`: an account that has set a second factor up is asked for it. The Admin App does not offer it, because the Contestant App has no screen for setting one up by choice: it reaches only an account that got its factor in the Admin App or where one was required.
+ * - `required`: every account is asked for a second factor, and sets one up first when it has none.
+ */
+export const CONTESTANT_SECOND_FACTOR_VALUES = ['off', 'optional', 'required'] as const;
+
+/**
+ * A value of `access.contestantSecondFactor`.
+ */
+export type ContestantSecondFactor = (typeof CONTESTANT_SECOND_FACTOR_VALUES)[number];
+
+/**
  * The key, under the `dynamic.contestantAppName` message group, of the name a Contestant App gives itself.
  */
 export type ContestantAppNameKey = 'candidate' | 'organization' | 'candidateAndOrganization';

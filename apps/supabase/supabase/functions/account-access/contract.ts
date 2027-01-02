@@ -38,6 +38,8 @@ export interface RequestLinkRequest {
   locale: string | undefined;
   /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request whose bearer is the function's own secret key (see {@link admitWitness}). */
   witness: string | null;
+  /** The visitor's token of the bot check, or undefined when the request carries none that is a string, which the check refuses. */
+  botCheckToken: string | undefined;
 }
 
 /** A parsed `request-recovery` request: a project, an address, the app it was made in, and nothing else that decides anything. */
@@ -51,6 +53,8 @@ export interface RequestRecoveryRequest {
   locale: string | undefined;
   /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request whose bearer is the function's own secret key (see {@link admitWitness}). */
   witness: string | null;
+  /** The visitor's token of the bot check, or undefined when the request carries none that is a string, which the check refuses. */
+  botCheckToken: string | undefined;
   /** The app the request was made in, one of {@link LINK_APPS}; a request that names none is the Contestant App's. It decides which app the mailed link lands in, and nothing else. */
   app: LinkApp;
 }
@@ -140,6 +144,12 @@ export const METHOD_NOT_ALLOWED_BODY = Object.freeze({ error: 'method-not-allowe
 /** The answer when the mode, the served project, the caller limit or a code check could not be decided. */
 export const INTERNAL_ERROR_BODY = Object.freeze({ error: 'internal' } as const);
 
+/** The body of the 422 a mailed-link request gets when the bot check is on and its token does not pass. */
+export const BOT_CHECK_FAILED_BODY = Object.freeze({ error: 'bot-check-failed' } as const);
+
+/** The body of the 503 a mailed-link request gets when the bot check's provider could not be asked. */
+export const BOT_CHECK_UNAVAILABLE_BODY = Object.freeze({ error: 'bot-check-unavailable' } as const);
+
 /** The one answer to every failed code sign-in: an unknown code, a wrong password, a claimant with no password, a spent attempt budget. */
 export const INVALID_CREDENTIALS_BODY = Object.freeze({ result: 'invalid-credentials' } as const);
 
@@ -212,7 +222,7 @@ export function signedInBody(tokens: SessionTokens): { result: 'signed-in' } & S
 /**
  * Parse a request body into one of the six operations.
  *
- * Unknown keys are ignored, and so is a key another operation reads: a recovery request's `code` and a link request's `app` are not looked at. A `witness` that is not a uuid is dropped and the request still parses, because the field changes no answer. An optional field that is present with the wrong type or length makes the whole body malformed.
+ * Unknown keys are ignored, and so is a key another operation reads: a recovery request's `code` and a link request's `app` are not looked at. A `witness` that is not a uuid is dropped and the request still parses, because the field changes no answer; a `bot_check_token` that is not a string is dropped too, and is then refused at the bot check. Any other optional field that is present with the wrong type or length makes the whole body malformed.
  *
  * A body without a `project_id` key is a request only when it is a `request-recovery` naming `app: 'admin'`: the {@link CentralRecoveryRequest}, or a `mail-admin-invitation`. A `project_id` that is present is a uuid, whatever the operation.
  *
@@ -237,7 +247,15 @@ export function parseAccountAccessRequest(body: unknown): ParsedRequest | null {
     const locale = optional(body.locale, isString);
     if (email === MALFORMED || code === MALFORMED || locale === MALFORMED) return null;
     if (email === null && code === null) return null;
-    return { operation, projectId, email, code, locale: locale ?? undefined, witness: witnessOf(body.witness) };
+    return {
+      operation,
+      projectId,
+      email,
+      code,
+      locale: locale ?? undefined,
+      witness: witnessOf(body.witness),
+      botCheckToken: botCheckTokenOf(body.bot_check_token)
+    };
   }
 
   if (operation === 'request-recovery') {
@@ -286,7 +304,13 @@ function recoveryFields(body: Record<string, unknown>): Omit<RequestRecoveryRequ
   const email = normalizedEmail(body.email);
   const locale = optional(body.locale, isString);
   if (email === null || locale === MALFORMED) return null;
-  return { operation, email, locale: locale ?? undefined, witness: witnessOf(body.witness) };
+  return {
+    operation,
+    email,
+    locale: locale ?? undefined,
+    witness: witnessOf(body.witness),
+    botCheckToken: botCheckTokenOf(body.bot_check_token)
+  };
 }
 
 function isCode(value: unknown): value is string {
@@ -310,6 +334,11 @@ function isString(value: unknown): value is string {
 /** The witness a request names: its id in lower case when it is a uuid, and null for anything else. */
 function witnessOf(value: unknown): string | null {
   return isUuid(value) ? value.toLowerCase() : null;
+}
+
+/** The bot check's token a request carries, or undefined for anything that is not a string. */
+function botCheckTokenOf(value: unknown): string | undefined {
+  return isString(value) ? value : undefined;
 }
 
 /**

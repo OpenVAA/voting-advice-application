@@ -48,6 +48,7 @@ module "supabase" {
   smtp_password            = var.smtp_password
   mail_reply_to            = var.mail_reply_to
   daily_mail_allowance     = var.daily_mail_allowance
+  bot_check_secret         = var.bot_check_secret
   public_project_id        = var.public_project_id
 
   identity_provider                 = var.identity_provider

@@ -1,5 +1,6 @@
 import { createRegistrationTest, expect } from '../../fixtures/contestant/contestant-registration';
 import { createContestantSettingsPage } from '../../fixtures/contestant/contestantSettingsPage.fixture';
+import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { createHeaderLogout } from '../../fixtures/shared/headerLogout.fixture';
 import { SIGN_IN_REDIRECT_TIMEOUT } from '../../helpers';
 import { PASSWORD_RECOVERY_ADDRESS_PREFIX, RECOVERY_CANDIDATE_EXTERNAL_ID } from '../../utils/invitationConstants';
@@ -22,7 +23,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  * - The password-reset page opened by its address with no session ends on the login screen, which says nothing about why the visitor is there.
  * - A signed-in user is sent home from the screen that says an email was sent when they asked for nothing in this tab, sees it with the mail sent when they ask for a link on the forgot-password page, and a sign-out that fails there says so.
  * - After a sign-out that failed with the cookies gone, Back to that screen still shows the message, the next entry route withdraws it, and signing in again shows none.
- * - In the settings a wrong current password is refused at its field and the right one changes the password. A user who deletes their account there is signed out and signs in no more, and the candidate they edited stays.
+ * - In the settings a wrong current password is refused at its field and the right one changes the password, of which the user is told by a mail that holds no link. A user who deletes their account there is signed out and signs in no more, and the candidate they edited stays.
  *
  * ## What it writes
  *
@@ -50,6 +51,9 @@ const RECOVERED_CANDIDATE: EntityGrantTarget = {
 
 /** The password the user chooses on the password-reset page. It meets every rule the page lists. */
 const NEW_PASSWORD = 'Fr3sh!Start-Kv8z';
+
+/** What the subject of the mail that tells of a changed password says, in the locale the users of the spec are mailed in. */
+const PASSWORD_CHANGED_SUBJECT = /Your password was set or changed/;
 
 // Every visitor starts signed out.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -318,6 +322,11 @@ test.describe('changing a password and deleting the account in the settings', ()
     await settings.expectCurrentPasswordRefused();
     await settings.changePassword({ current: user.password, next: NEW_PASSWORD });
     await settings.expectPasswordChanged();
+
+    // The database asks for the notice as the password changes, and the mail follows on its own; the bucket waits for it.
+    const mail = createEmailBucket(null, user.email);
+    await mail.expectEmail(PASSWORD_CHANGED_SUBJECT);
+    expect(await mail.getLinksInEmail(PASSWORD_CHANGED_SUBJECT), 'the links of the notice').toEqual([]);
 
     const returning = await freshVisitor();
     await returning.contestantLoginPage.openSignIn();

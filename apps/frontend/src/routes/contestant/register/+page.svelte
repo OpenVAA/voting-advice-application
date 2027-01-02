@@ -30,6 +30,8 @@ Lists the ways the project lets a visitor register, and leads each where it must
   import { identityProviderEntityTypes, listedRegistrationModes } from '#contestant/utils/registrationOffer.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
+  import { entryRefusalText } from '#lib/auth/entryFlow/index.ts';
+  import { BotCheck } from '#lib/components/botCheck/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailField } from '#lib/components/emailField/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
@@ -259,10 +261,10 @@ Lists the ways the project lets a visitor register, and leads each where it must
       return;
     }
     requesting = true;
-    const retryAfterSeconds = (await sendEntryLink({ origin: 'register', email: address }))?.retryAfterSeconds;
-    if (retryAfterSeconds !== undefined) {
+    const refusal = await sendEntryLink({ origin: 'register', email: address });
+    if (refusal) {
       requesting = false;
-      emailError = t('common.account.tooManyAttempts', { minutes: Math.ceil(retryAfterSeconds / 60) });
+      emailError = entryRefusalText(refusal, t);
       // The main button was natively disabled during the request, so focus is placed once the field is editable again.
       await tick();
       emailField?.focus();
@@ -304,7 +306,7 @@ Lists the ways the project lets a visitor register, and leads each where it must
       codeError = t('contestantApp.register.codeUnconfirmed');
     } else {
       codeErrorReason = 'tooManyAttempts';
-      codeError = t('common.account.tooManyAttempts', { minutes: Math.ceil(retryAfterSeconds / 60) });
+      codeError = entryRefusalText({ reason: 'throttled', retryAfterSeconds }, t);
     }
     // The main button was natively disabled during the check, so focus is placed once the field is editable again.
     await tick();
@@ -432,6 +434,7 @@ Lists the ways the project lets a visitor register, and leads each where it must
   {/if}
 
   {#snippet primaryActions()}
+    <BotCheck />
     {#if openFormId}
       <Button
         type="submit"

@@ -38,7 +38,7 @@ export async function countVoterSession({
     if (user && (await createAdminWriter({ fetch, locals }).callerMayOnProject('project.read_entities'))) return true;
 
     return await createSessionWriter({ locals }).countVisit({
-      serverSecret: voterSessionCredential(secret),
+      serverCredential: voterSessionCredential(secret),
       projectId,
       timeoutMs: COUNT_TIMEOUT_MS
     });

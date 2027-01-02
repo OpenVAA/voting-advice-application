@@ -119,7 +119,8 @@ export const dynamicSettings: DynamicSettings = {
   access: {
     contestantApp: true,
     underMaintenance: false,
-    contestantEditing: 'open'
+    contestantEditing: 'open',
+    contestantSecondFactor: 'off'
   },
   notifications: {
     contestantApp: null,

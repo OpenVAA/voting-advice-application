@@ -10,7 +10,12 @@ import { errorName, invokeIdentityCallback } from './identityCallback';
 
 const SERVER_SECRET = 'test-server-secret';
 const TOKEN = 'function-sign-in-token';
-const ARGS = { serverSecret: SERVER_SECRET, idToken: 'test.id.token', projectId: 'project-1', entityType: 'candidate' };
+const ARGS = {
+  serverCredential: SERVER_SECRET,
+  idToken: 'test.id.token',
+  projectId: 'project-1',
+  entityType: 'candidate'
+};
 
 /** A session writer over a client whose `functions.invoke` is `invoke`. */
 function sessionWriterOver(invoke: unknown) {
@@ -61,7 +66,7 @@ describe('invokeIdentityCallback', () => {
   });
 
   describe('a sign-in', () => {
-    const SIGN_IN = { serverSecret: SERVER_SECRET, idToken: 'test.id.token', projectId: 'project-1' } as const;
+    const SIGN_IN = { serverCredential: SERVER_SECRET, idToken: 'test.id.token', projectId: 'project-1' } as const;
 
     it('asks for a sign-in and names no entity type', async () => {
       const { invoke, sessionWriter } = clientAnswering({ data: { result: 'signed_in', token: TOKEN } });

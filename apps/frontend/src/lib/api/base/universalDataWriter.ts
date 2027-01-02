@@ -141,8 +141,8 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._deleteAccount();
   }
 
-  getSecondFactor(): DWReturnType<SecondFactorState> {
-    return this._getSecondFactor();
+  getSecondFactor(opts?: { contestant?: boolean }): DWReturnType<SecondFactorState> {
+    return this._getSecondFactor(opts);
   }
 
   enrollSecondFactor(): DWReturnType<SecondFactorEnrollment> {
@@ -252,7 +252,7 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _onSignOut(handler: (origin: SignOutOrigin) => void): () => void;
   protected abstract _setPassword(opts: SetPasswordOptions): DWReturnType<SetPasswordResult>;
   protected abstract _deleteAccount(): DWReturnType<DataApiActionResult>;
-  protected abstract _getSecondFactor(): DWReturnType<SecondFactorState>;
+  protected abstract _getSecondFactor(opts?: { contestant?: boolean }): DWReturnType<SecondFactorState>;
   protected abstract _enrollSecondFactor(): DWReturnType<SecondFactorEnrollment>;
   protected abstract _verifySecondFactor(opts: {
     code: string;

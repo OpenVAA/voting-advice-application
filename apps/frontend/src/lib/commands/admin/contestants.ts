@@ -69,6 +69,13 @@ export const CONTESTANT_COMMANDS = {
     effect: 'delete',
     programUse: { tool: false, reason: NOT_PREVIEWED }
   },
+  removeAccountSecondFactor: {
+    description:
+      'Remove the second sign-in step of a candidate’s or a party’s account that lost it. The account’s owner is told by mail.',
+    payload: AccountOfSchema,
+    effect: 'delete',
+    programUse: { tool: false, reason: NOT_PREVIEWED }
+  },
   createInvitation: {
     description: 'Invite an address to edit a candidate or a party. Nothing is mailed yet.',
     payload: z.strictObject({ contestant: ContestantSchema, email: EmailSchema }),

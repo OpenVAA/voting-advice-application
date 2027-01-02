@@ -116,6 +116,7 @@
       "analytics": "An analytics service receives the usage data described on this page.",
       "identity": "When you sign in with bank identification, an identification service confirms who you are. This application receives your name and date of birth from it and stores them with your account.",
       "ai": "A language model (artificial intelligence) processes the questions and the comments candidates and parties write to their answers, to draft summaries. A person reviews each summary before it is shown.",
+      "botCheck": "A bot protection service (Cloudflare Turnstile) checks that sign-in and link requests come from a person. It receives your network address and technical details of your browser.",
       "deletionTitle": "When personal data is deleted",
       "deletion": "From {date}, the publisher deletes the sign-in accounts of candidates and parties, the invitations and messages sent to them, and the feedback given through this application. Published answers stay.",
       "rightsTitle": "Your rights",

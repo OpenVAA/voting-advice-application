@@ -143,6 +143,7 @@ const { tracking } = vi.hoisted(() => {
 
 vi.mock('../app', () => ({
   getAppContext: () => ({
+    t: (key: string) => key,
     get dataRoot() {
       return world.dataRoot;
     },
@@ -215,6 +216,12 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 const { fullLoadBox } = vi.hoisted(() => ({ fullLoadBox: { leave: vi.fn() } }));
 vi.mock('#lib/components/preventNavigation/fullLoad.ts', () => ({
   leaveByFullLoad: (address: string) => fullLoadBox.leave(address)
+}));
+
+// Every link request takes the same token of the bot check.
+vi.mock('#lib/botCheck/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  takeBotCheckToken: async () => 'token'
 }));
 
 vi.mock('#lib/api/dataWriter.ts', () => ({ dataWriter: Promise.resolve({}) }));
@@ -2280,7 +2287,12 @@ describe('contestantContext — the entry flow', () => {
       await provider.sendEntryLink({ origin: 'signIn', email: ADDRESS });
 
       expect(writer.requestSignInLink).toHaveBeenCalledTimes(1);
-      expect(writer.requestSignInLink.mock.calls[0][0]).toStrictEqual({ email: ADDRESS, locale: 'en' });
+      expect(writer.requestSignInLink.mock.calls[0][0]).toStrictEqual({
+        email: ADDRESS,
+        code: undefined,
+        locale: 'en',
+        botCheckToken: 'token'
+      });
       expect(writer.requestPasswordRecovery).not.toHaveBeenCalled();
     });
 
@@ -2291,7 +2303,12 @@ describe('contestantContext — the entry flow', () => {
       await provider.sendEntryLink({ origin: 'registerEmail', email: ADDRESS, code: CODE });
 
       expect(writer.requestSignInLink).toHaveBeenCalledTimes(1);
-      expect(writer.requestSignInLink.mock.calls[0][0]).toStrictEqual({ email: ADDRESS, code: CODE, locale: 'en' });
+      expect(writer.requestSignInLink.mock.calls[0][0]).toStrictEqual({
+        email: ADDRESS,
+        code: CODE,
+        locale: 'en',
+        botCheckToken: 'token'
+      });
     });
 
     it('passes the code and no address from the screen that signs in the holder of a used code', async () => {
@@ -2301,7 +2318,11 @@ describe('contestantContext — the entry flow', () => {
       await provider.sendEntryLink({ origin: 'registerSignIn', code: CODE });
 
       expect(writer.requestSignInLink).toHaveBeenCalledTimes(1);
-      expect(writer.requestSignInLink.mock.calls[0][0]).toStrictEqual({ code: CODE, locale: 'en' });
+      expect(writer.requestSignInLink.mock.calls[0][0]).toStrictEqual({
+        code: CODE,
+        locale: 'en',
+        botCheckToken: 'token'
+      });
     });
 
     it('asks for a password-recovery link, and for no sign-in link, from the forgot-password page', async () => {
@@ -2311,7 +2332,11 @@ describe('contestantContext — the entry flow', () => {
       await provider.sendEntryLink({ origin: 'forgotPassword', email: ADDRESS });
 
       expect(writer.requestPasswordRecovery).toHaveBeenCalledTimes(1);
-      expect(writer.requestPasswordRecovery.mock.calls[0][0]).toStrictEqual({ email: ADDRESS, locale: 'en' });
+      expect(writer.requestPasswordRecovery.mock.calls[0][0]).toStrictEqual({
+        email: ADDRESS,
+        locale: 'en',
+        botCheckToken: 'token'
+      });
       expect(writer.requestSignInLink).not.toHaveBeenCalled();
     });
 

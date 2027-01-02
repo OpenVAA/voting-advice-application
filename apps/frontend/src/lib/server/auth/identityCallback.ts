@@ -28,7 +28,7 @@ const ARRIVAL_OF_SIGN_IN: Readonly<Record<string, IdentityProviderArrival>> = Ob
  *
  * Never throws. A failed answer, and a success of the other intent, is mapped to a code by `oidcErrorFromFunction`, and a successful one without a sign-in token is `registration_failed`. The cause names the stage that failed, or the function's closed `result` and its HTTP status, or the name of the error the invoke threw; it holds no value of the tokens and no message the function sent.
  * @param sessionWriter - The request's session writer, which makes the call.
- * @param serverSecret - The frontend server's `IDENTITY_CALLBACK_SERVER_SECRET`.
+ * @param serverCredential - What the function accepts as its credential: the frontend server's `IDENTITY_CALLBACK_SERVER_SECRET`.
  * @param idToken - The provider's id_token, already verified.
  * @param projectId - The project the application is scoped to.
  * @param intent - `sign_in` for a sign-in; absent or `register` for a registration.

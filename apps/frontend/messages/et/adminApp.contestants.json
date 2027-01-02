@@ -16,11 +16,14 @@
       "passwordNotSet": "Parool puudub",
       "passwordSet": "Parool määratud",
       "privileged": "Sellel kontol on kandidaadist laiem ligipääs või kutse selleks, mistõttu seda siin muuta ei saa.",
+      "privilegedElsewhere": "Kontot kasutatakse ka teises projektis, seega saab siin eemaldada ainult kaheastmelise sisselogimise.",
       "signInMethod": "Sisselogimise viis",
       "identifiers": {
         "birth_date": "Sünniaeg",
         "other": "Muu tunnus"
-      }
+      },
+      "secondFactorSet": "Kaheastmeline sisselogimine on kasutusel",
+      "secondFactorNotSet": "Kaheastmelist sisselogimist ei ole"
     },
     "actions": {
       "changeAddress": "Muuda aadressi",
@@ -30,6 +33,7 @@
       "copyReset": "Kopeeri parooli lähtestamise link",
       "createInvitation": "Kutsu",
       "detach": "Eemalda juurdepääs",
+      "removeSecondFactor": "Eemalda kaheastmeline sisselogimine",
       "replaceInvitation": "Uuenda kutset",
       "reveal": "Näita isikutunnust",
       "save": "Salvesta nimed",
@@ -81,6 +85,12 @@
       "detach": {
         "body": "{person} ei saa enam muuta kandidaati {contestant}. Konto jääb alles.",
         "title": "Eemalda juurdepääs"
+      },
+      "removeSecondFactor": {
+        "body": "{person} logib edaspidi sisse ilma autentimisrakenduse koodita. Tee seda ainult siis, kui oled kindel, et palve tuleb temalt endalt, näiteks kui ta on telefoni kaotanud. Talle saadetakse selle kohta e-kiri ja kui projekt nõuab kaheastmelist sisselogimist, seadistab ta selle järgmisel sisselogimisel uuesti.",
+        "bodyNoAddress": "{person} logib edaspidi sisse ilma autentimisrakenduse koodita. Tee seda ainult siis, kui oled kindel, et palve tuleb temalt endalt, näiteks kui ta on telefoni kaotanud. Kontol ei ole kinnitatud aadressi, seega talle selle kohta e-kirja ei saadeta: teata talle ise. Kui projekt nõuab kaheastmelist sisselogimist, seadistab ta selle järgmisel sisselogimisel uuesti.",
+        "otherProject": "Muudatus kehtib ka teises projektis, kus kontot kasutatakse.",
+        "title": "Eemalda kaheastmeline sisselogimine"
       },
       "replaceInvitation": {
         "body": "Vana kutse lakkab töötamast ja uus asendab selle.",
@@ -150,7 +160,8 @@
         "profileWrite": "Profiili muudeti",
         "resetCopy": "Parooli lähtestamise link kopeeritud",
         "resetSend": "Parooli lähtestamise link saadetud",
-        "mailSend": "Massikiri saadetud"
+        "mailSend": "Massikiri saadetud",
+        "editorSecondFactorRemove": "Kaheastmeline sisselogimine eemaldatud"
       },
       "actor": "tegija {actor}",
       "actorThroughProgram": "tegija {actor}, programmi {program} kaudu",
@@ -285,7 +296,9 @@
       "linkCopied": "Link kopeeriti.",
       "linkSent": "Sisselogimislink saadeti.",
       "resetSent": "Parooli lähtestamise link saadeti.",
-      "saved": "Salvestatud."
+      "saved": "Salvestatud.",
+      "secondFactorRemoved": "Kaheastmeline sisselogimine eemaldati ja inimesele saadeti selle kohta e-kiri.",
+      "secondFactorRemovedNoAddress": "Kaheastmeline sisselogimine eemaldati. Kontol ei ole kinnitatud aadressi, seega teata inimesele ise."
     },
     "page": {
       "back": "Tagasi kandidaatide juurde",

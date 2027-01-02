@@ -6,6 +6,7 @@ import {
   SERVED_ENTITY_TYPES
 } from '@openvaa/app-shared';
 import { COLUMN_MAP, PROPERTY_MAP } from '@openvaa/supabase-types';
+import { BotCheckRefusedError, isBotCheckRefusal } from '#lib/api/base/botCheckRefusedError.ts';
 import { parseRetryAfter, TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 // Imported from the module rather than the `#lib/auth` barrel on purpose: the barrel also re-exports `getUserData`, which reaches `#lib/api/dataWriter` and back to this file.
@@ -282,8 +283,12 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return { type: 'success' };
   }
 
-  protected async _getSecondFactor(): DWReturnType<SecondFactorState> {
-    const { data, error } = await this.supabase.rpc('get_caller_second_factor');
+  protected async _getSecondFactor({ contestant }: { contestant?: boolean } = {}): DWReturnType<SecondFactorState> {
+    // The project is named only when asked for: reading `this.projectId` throws on the writer of a request with no project.
+    const { data, error } = await this.supabase.rpc(
+      'get_caller_second_factor',
+      contestant ? { p_project_id: this.projectId } : {}
+    );
     if (error) throw new Error(`getSecondFactor: ${error.message}`);
     return parseSecondFactorState(data);
   }
@@ -361,6 +366,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    * @param scope - `'project'`, the default, names this adapter's project and throws `No project for this page` before any request on a projectless writer; `'deployment'` names no project and is used only by {@link _requestPasswordRecovery} for an Admin App recovery on a projectless page.
    * @returns The function's answer, not yet validated.
    * @throws TooManyRequestsError when the function refuses the caller with HTTP 429.
+   * @throws BotCheckRefusedError when the function refused the request at the bot check.
    * @throws Error naming the operation when the function cannot be reached or answers with any other error status.
    */
   async #accountAccess(
@@ -377,6 +383,17 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       const context = (error as { context?: unknown }).context;
       if (context instanceof Response && context.status === 429)
         throw new TooManyRequestsError(parseRetryAfter(context.headers.get('Retry-After')));
+      if (
+        context instanceof Response &&
+        isBotCheckRefusal(
+          context.status,
+          await context
+            .clone()
+            .json()
+            .catch(() => undefined)
+        )
+      )
+        throw new BotCheckRefusedError();
       throw new Error(`account-access ${operation}: ${error.message}`);
     }
     return data;
@@ -386,11 +403,12 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return parseInvitationCodeStatus(await this.#accountAccess('check-code', { code }));
   }
 
-  protected async _requestSignInLink({ email, code, locale }: RequestSignInLinkOptions) {
+  protected async _requestSignInLink({ email, code, locale, botCheckToken }: RequestSignInLinkOptions) {
     // An absent member is left out of the body rather than sent as `undefined`, so the body states exactly what the caller gave.
     const fields: Record<string, string> = { locale };
     if (email !== undefined) fields.email = email;
     if (code !== undefined) fields.code = code;
+    if (botCheckToken !== undefined) fields.bot_check_token = botCheckToken;
     parseSignInLinkRequest(await this.#accountAccess('request-link', fields));
     return { type: 'success' as const };
   }
@@ -400,11 +418,12 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    *
    * A writer without a project (see {@link DataWriterConfig}) sends an Admin App recovery that names no project, which the function serves as the deployment in `host` mode and refuses in `single` mode. Its Contestant App recovery still throws `No project for this page` before any request.
    */
-  protected async _requestPasswordRecovery({ email, locale, app }: RequestPasswordRecoveryOptions) {
+  protected async _requestPasswordRecovery({ email, locale, app, botCheckToken }: RequestPasswordRecoveryOptions) {
     const scope = !this.hasProject && app === 'admin' ? 'deployment' : 'project';
-    parsePasswordRecoveryRequest(
-      await this.#accountAccess('request-recovery', app ? { email, locale, app } : { email, locale }, scope)
-    );
+    const fields: Record<string, string> = { email, locale };
+    if (app) fields.app = app;
+    if (botCheckToken !== undefined) fields.bot_check_token = botCheckToken;
+    parsePasswordRecoveryRequest(await this.#accountAccess('request-recovery', fields, scope));
     return { type: 'success' as const };
   }
 
