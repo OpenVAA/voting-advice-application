@@ -6,6 +6,7 @@ A Command is one thing a person can do in an app. It has a name, a description i
 | ----------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | What a voter does: `answerQuestion`, `goTo`, `saveEntity` … | `src/lib/commands/voter/`              | The browser, in `voterFlow/commandHandlers.ts`       | `getVoterContext().commands`                                                        |
 | What a contestant stores                                    | `src/lib/commands/contestant/`         | The server, in `src/lib/server/commands/contestant/` | The methods of `getContestantContext()`                                             |
+| How a contestant signs in and out, and what is done to their account | `src/lib/commands/contestant/account.ts` | The browser, in `contestantFlow/accountHandlers.ts` | The methods of `getContestantContext()` |
 | Where a contestant goes                                     | `src/lib/commands/contestant/moves.ts` | The browser, in `contestantFlow/moveHandlers.ts`     | `getContestantContext().flow.moves`                                                 |
 | What every app has: feedback and a support request          | `src/lib/commands/app/`                | The browser, with the data adapter's writers         | The methods of `getAppContext()`                                                    |
 | What an administrator does                                  | `src/lib/commands/admin/`              | The server, in `src/lib/server/commands/admin/`      | `getAdminContext().commands`, see [Admin app](/developers-guide/admin-app#commands) |
@@ -40,9 +41,11 @@ A program that reads and drives the app, such as a chat assistant, a guided tour
 - `describe()` answers where the user is, why, what is open and what comes next, in plain data.
 - `tools()` lists the Commands as tools: name, description, effect and the JSON Schema of the payload. A Command whose `programUse.tool` is `false` is left out.
 - `guide()` explains the views and the conditions in words, for the program's instructions (Voter App).
-- `commands`, or `moves` in the Contestant App, carry them out.
+- `commands` carries them out. After a Command of the Contestant App that the server stored something for, the page's data is read again, so the next `describe()` holds it.
 
-The port can reach nothing that the user cannot. On the development server the Voter App's port is also `window.__voterFlow`, for browser tests and for trying it in the console. No other build opens it.
+In the Contestant App `describe()` also holds the candidate or party on the screen: its tasks, its nominations, the elections it can be nominated in, every question it is asked with the saved answer, and the `version` a write of it gives back. A nomination's party is found with the Command `listNominationParents`. What the user does only in person has no tool: setting up a second factor and deleting the account.
+
+The port can reach nothing that the user cannot. On the development server the port is also `window.__voterFlow` in the Voter App and `window.__contestantFlow` in the Contestant App, for browser tests and for trying it in the console. No other build opens it.
 
 ## Add a Command
 

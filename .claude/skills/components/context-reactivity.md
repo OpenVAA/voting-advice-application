@@ -28,9 +28,9 @@ The translation function `t`; the route helper `getRoute` (still a `{ current }`
 lifecycle functions (`logout`, `track`, `*Countdown`). On the contestant
 context also the two nomination functions, `setEntityNominations` and `getNominationParentOptions`:
 each is a stable arrow function that reads the selected entity when it is called, so a destructured
-copy acts on the entity the route names at that moment. And the five functions of the entry flow:
-`checkInvitationCode`, which forwards to the data writer, and `holdEntryCode`, `sendEntryLink`,
-`resendEntryLink` and `clearEntryFlow`, which write the flow state (see `entryFlow` below).
+copy acts on the entity the route names at that moment. And the functions of the entry flow, which write
+the flow state (see `entryFlow` below): `checkInvitationCode`, `signIn`, `signInWithCode`,
+`sendEntryLink`, `resendEntryLink` and `clearEntryFlow`. Each but the last calls a Command.
 On the voter context also the three results preview functions: `getMatches(electionId, entityType)`,
 `getMatchAnswerCount(electionId, entityType)` and `setResultsPreviewOpen(open)`. `getMatches` and
 `getMatchAnswerCount` read reactively when called, so call them inside a `$derived.by` or the

@@ -89,7 +89,7 @@ The screen shows the one link request the entry flow holds, in wording that foll
 
 ## The entry flow's state
 
-What the entry screens share is held by the contestant context in a private field, read through its `entryFlow` accessor: a checked registration code, the one link request that can be repeated, both, or nothing. It is written through `holdEntryCode`, `sendEntryLink`, `resendEntryLink` and `clearEntryFlow`, and is replaced whole on every write.
+What the entry screens share is held by the contestant context in a private field, read through its `entryFlow` accessor: a checked registration code, the one link request that can be repeated, both, or nothing. It is written through `checkInvitationCode`, which holds a valid or used code, `sendEntryLink`, `resendEntryLink` and `clearEntryFlow`, and is replaced whole on every write.
 
 - It is in memory only: never in storage, a cookie, an address, a search parameter or history state. A reload empties it.
 - The code screens and the "email sent" screen render nothing while the flow does not hold what they need, as after a reload or a visit by address, and lead to the registration screen or the login screen in place of their history entry.

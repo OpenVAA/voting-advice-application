@@ -8,7 +8,7 @@
 - The trigger `assign_short_id` gives it on insert. A stated value is ignored, and the id never changes while the row stays in its project.
 - `resolve_short_ids(project, short_ids)` reads the rows an address names, in one call, under each table's own read rule. A hidden row answers as an unknown one.
 - `get_nominations` answers `short_id` and `entity_short_id`; `get_questions` answers whole rows, so it has them already.
-- `00113_short_ids.sql` fills the stored rows in the order they were made, elections first, without touching `updated_at`.
+- `00122_short_ids.sql` fills the stored rows in the order they were made, elections first, without touching `updated_at`.
 
 ## Choices Kalle may change
 
@@ -26,4 +26,4 @@
 
 ## Left
 
-- **The migration's number.** The Admin App branch (PR 1052) holds `00113` to `00121`, and its first is already applied to a deployed database. So this one lands after it, takes the next free number then, and joins `get_nominations` from that branch's last body. Until then it is `00113` on this branch only, because `assert:migrations-frozen` refuses a gap.
+- **The migration's number.** PR 1048 took `00113` to `00121`, so this one is `00122`. PR 1052 numbers its migrations from `00113` too and changes `get_nominations`: whichever of the two lands second renumbers its migrations and joins `get_nominations` from both bodies.
