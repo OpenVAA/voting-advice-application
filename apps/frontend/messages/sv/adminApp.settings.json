@@ -103,7 +103,9 @@
         "underMaintenanceHint": "Väljar- och kandidatappen visar bara en underhållssida. Administrationsvyn förblir öppen.",
         "contestantApp": "Kandidatappen är öppen",
         "contestantAppHint": "När detta är av ser kandidater och partier en sida som säger att den inte är tillgänglig, och inbjudningar väntar.",
-        "contestantEditing": "Vad kandidater och partier får redigera"
+        "contestantEditing": "Vad kandidater och partier får redigera",
+        "contestantSecondFactor": "Tvåstegsinloggning för kandidater och partier",
+        "contestantSecondFactorHint": "Det andra steget är en kod från en autentiseringsapp. Tjänsten kan kräva mer än du väljer här."
       },
       "contestantApp": {
         "servedEntityTypes": "Vilka som använder kandidatappen",
@@ -308,6 +310,11 @@
       },
       "submatches": "Matchning i varje frågekategori",
       "deployment": "Som installationen bestämmer",
+      "secondFactor": {
+        "off": "Frågas inte",
+        "optional": "Frågas av dem som har aktiverat den",
+        "required": "Krävs av alla"
+      },
       "editing": {
         "open": "Svar, profil och nomineringar",
         "nominationsLocked": "Svar och profil, inte nomineringar",

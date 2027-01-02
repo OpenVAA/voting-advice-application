@@ -84,7 +84,11 @@ CREATE TABLE IF NOT EXISTS private.deployment_settings (
   -- The days a row of the admin audit log is kept. NULL keeps it without limit.
   retention_audit_log_days integer CONSTRAINT deployment_settings_retention_audit_log_days_check CHECK (retention_audit_log_days > 0),
   -- The days a sent or stopped mailing is kept. NULL keeps it without limit.
-  retention_mailing_days integer CONSTRAINT deployment_settings_retention_mailing_days_check CHECK (retention_mailing_days > 0)
+  retention_mailing_days integer CONSTRAINT deployment_settings_retention_mailing_days_check CHECK (retention_mailing_days > 0),
+  -- The least a project may ask of its contestants at sign-in, as the app setting `access.contestantSecondFactor` names it: `off`, `optional` or `required`. A project whose own value is less strict is held to this one (private.contestant_second_factor).
+  contestant_second_factor text NOT NULL DEFAULT 'off' CONSTRAINT deployment_settings_contestant_second_factor_check CHECK (
+    contestant_second_factor IN ('off', 'optional', 'required')
+  )
 );
 
 INSERT INTO

@@ -22,8 +22,11 @@
 -- - private.session_gave_second_factor() - whether the caller's token is at assurance level `aal2`
 -- - private.deployment_requires_second_factor() - whether the deployment requires a second factor of the caller, with or without a factor on the account
 -- - private.second_factor_required() - whether the caller must give a second factor to act as an administrator
+-- - private.caller_gave_second_factor() - whether the caller's session, or the session that allowed the caller's program, gave a second factor
 -- - private.second_factor_owed() - whether the caller's session lacks a second factor it must give; user_can and user_has_account_grant then count no administrative grant
--- - get_caller_second_factor() - whether the caller has a verified factor, whether the session owes one and whether the deployment requires one, for the Admin App's gate
+-- - private.contestant_second_factor(uuid) - what a project asks of its contestants at sign-in: off, optional or required, never less than the deployment's own value
+-- - private.contestant_second_factor_owed(uuid) - whether the caller's session lacks a second factor a project asks of its contestants; user_can and private.caller_entity_ids then count no entity grant in that project
+-- - get_caller_second_factor(uuid) - whether the caller has a verified factor, whether the session owes one and whether the deployment requires one, for the Admin App's gate; with a project, what that project asks of the caller as a contestant
 -- - user_can(grant_scope_type, uuid, grant_permission, entity_type) - may the caller do this verb to this object; the one predicate the RLS policies delegate their authority decision to
 -- - user_has_account_grant(uuid) - whether the caller holds any role on an account or on one of its projects
 -- - private.project_contestant_editing(uuid) - how far an entity's own editor may edit the entity in a project: open, nominationsLocked or locked
@@ -686,55 +689,121 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- second_factor_owed: does the caller's session lack a second factor it must give?
+-- caller_gave_second_factor: did the caller give a second factor?
 --
--- True for a signed-in caller whose token is not at assurance level `aal2` (private.session_gave_second_factor) and who must give a second factor (private.second_factor_required).
---
--- A connected program's token is always at `aal1`. In its place counts the session in which the user allowed the program (private.program_access.allowed_with_second_factor), so a program allowed with one factor stops working once its user owes a second, until they allow it again.
---
--- While it is true, user_can and user_has_account_grant count none of the caller's global, account and project grants; an entity grant, a contestant's, still counts. get_caller_second_factor below answers it to the Admin App, whose gate asks for the factor.
+-- For a session, whether its token is at assurance level `aal2` (private.session_gave_second_factor). A connected program's token is always at `aal1`. In its place counts the session in which the user allowed the program (private.program_access.allowed_with_second_factor), so a program allowed with one factor stops working once its user owes a second, until they allow it again.
 --
 -- SECURITY DEFINER because it reads private.program_access, which no API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.caller_gave_second_factor () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT CASE
+    WHEN private.current_program() IS NULL THEN private.session_gave_second_factor()
+    ELSE EXISTS (
+      SELECT 1 FROM private.program_access a
+      WHERE a.user_id = (SELECT auth.uid()) AND a.client_id = private.current_program() AND a.allowed_with_second_factor
+    )
+  END;
+$$;
+
+--------------------------------------------------------------------------------
+-- second_factor_owed: does the caller's session lack a second factor it must give?
+--
+-- True for a signed-in caller who gave no second factor (private.caller_gave_second_factor) and who must give one (private.second_factor_required).
+--
+-- While it is true, user_can and user_has_account_grant count none of the caller's global, account and project grants. An entity grant, a contestant's, is bound by its project's own rule instead (private.contestant_second_factor_owed). get_caller_second_factor below answers both to the apps, whose gates ask for the factor.
+--
+-- SECURITY DEFINER because private.caller_gave_second_factor and private.second_factor_required are. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.second_factor_owed () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT (SELECT auth.uid()) IS NOT NULL
-    AND NOT CASE
-      WHEN private.current_program() IS NULL THEN private.session_gave_second_factor()
-      ELSE EXISTS (
-        SELECT 1 FROM private.program_access a
-        WHERE a.user_id = (SELECT auth.uid()) AND a.client_id = private.current_program() AND a.allowed_with_second_factor
-      )
-    END
+    AND NOT private.caller_gave_second_factor()
     AND private.second_factor_required();
 $$;
 
 --------------------------------------------------------------------------------
--- get_caller_second_factor: what the Admin App asks the caller's second factor by
+-- contestant_second_factor: what does a project ask of its contestants at sign-in?
 --
--- Returns one jsonb object of three keys: `enrolled`, whether the caller's account has a verified factor; `owed`, as private.second_factor_owed answers it; and `required`, as private.deployment_requires_second_factor answers it, so that the Admin App does not offer to turn the factor off where the deployment would ask for a new one at once. It answers for `auth.uid()` alone and takes no project.
+-- Answers `off`, `optional` or `required`: the stricter of the project's app setting `access.contestantSecondFactor` and the deployment's `contestant_second_factor`. A project with no such setting, or with a value that is none of the three words, is held to the deployment's value, and so is a NULL project.
+--
+-- SECURITY DEFINER because it reads private.deployment_settings, which no API role reads, and public.app_settings, which has row-level security enabled. It answers one word that the Contestant App shows every visitor, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.contestant_second_factor (p_project_id uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT (ARRAY['off', 'optional', 'required'])[
+    GREATEST(
+      array_position(ARRAY['off', 'optional', 'required'], (SELECT d.contestant_second_factor FROM private.deployment_settings d)),
+      array_position(
+        ARRAY['off', 'optional', 'required'],
+        (SELECT s.settings #>> '{access,contestantSecondFactor}' FROM public.app_settings s WHERE s.project_id = p_project_id)
+      ),
+      1
+    )
+  ];
+$$;
+
+--------------------------------------------------------------------------------
+-- contestant_second_factor_owed: does the caller's session lack a second factor this project asks of its contestants?
+--
+-- False for a caller who gave one (private.caller_gave_second_factor) and for no caller. Otherwise true under `required`, true under `optional` for an account with a verified factor, and false under `off` (private.contestant_second_factor).
+--
+-- While it is true, user_can counts none of the caller's entity grants in the project and private.caller_entity_ids names none of the caller's entities there. The deployment's rule for administrators (private.second_factor_owed) is apart from it and binds the other grants.
+--
+-- SECURITY DEFINER because it reads auth.mfa_factors, which no API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.contestant_second_factor_owed (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT CASE
+    WHEN (SELECT auth.uid()) IS NULL OR private.caller_gave_second_factor() THEN false
+    ELSE
+      CASE private.contestant_second_factor(p_project_id)
+        WHEN 'required' THEN true
+        WHEN 'optional' THEN EXISTS (
+          SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified'
+        )
+        ELSE false
+      END
+  END;
+$$;
+
+--------------------------------------------------------------------------------
+-- get_caller_second_factor: what the apps ask the caller's second factor by
+--
+-- Returns one jsonb object. Three keys are always there: `enrolled`, whether the caller's account has a verified factor; `owed`, as private.second_factor_owed answers it; and `required`, as private.deployment_requires_second_factor answers it, so that the Admin App does not offer to turn the factor off where the deployment would ask for a new one at once. With a project, a fourth, `contestant`, holds `mode`, as private.contestant_second_factor answers it for the project, and `owed`, as private.contestant_second_factor_owed does, for the Contestant App's gate.
 --
 -- SECURITY DEFINER because it reads auth.mfa_factors. `authenticated` alone holds EXECUTE.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.get_caller_second_factor () RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.get_caller_second_factor (p_project_id uuid DEFAULT NULL) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT jsonb_build_object(
     'enrolled', EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified'),
     'owed', private.second_factor_owed(),
     'required', private.deployment_requires_second_factor()
-  );
+  ) || CASE
+    WHEN p_project_id IS NULL THEN '{}'::jsonb
+    ELSE jsonb_build_object(
+      'contestant', jsonb_build_object(
+        'mode', private.contestant_second_factor(p_project_id),
+        'owed', private.contestant_second_factor_owed(p_project_id)
+      )
+    )
+  END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION public.get_caller_second_factor ()
+EXECUTE ON FUNCTION public.get_caller_second_factor (uuid)
 FROM
   PUBLIC,
   anon;
 
 GRANT
-EXECUTE ON FUNCTION public.get_caller_second_factor () TO authenticated;
+EXECUTE ON FUNCTION public.get_caller_second_factor (uuid) TO authenticated;
 
 --------------------------------------------------------------------------------
 -- user_can: may the caller do this verb to this object?
@@ -745,6 +814,8 @@ EXECUTE ON FUNCTION public.get_caller_second_factor () TO authenticated;
 -- 2. REACH: the grant's target contains, or equals, the asked object. For an entity grant that is equality of both type and id, which is what an `own` cell of the matrix means.
 --
 -- At entity scope the object is the pair p_target_type, p_target_id, and a NULL type denies. The four entity tables have independent primary keys, so one uuid can name a candidate in one project and an organization in another; every entity-scope hop below therefore resolves the id together with its type. At every other scope p_target_type is ignored, and its NULL default lets project- and account-scope callers pass three arguments. 33-entity-type-collision.test.sql asserts a shared id across two tables and two projects.
+--
+-- Two rules stand before the halves. A global, account or project grant does not count in a session that owes the second factor asked of administrators (private.second_factor_owed), and an entity grant does not count in a session that owes the one its project asks of contestants (private.contestant_second_factor_owed).
 --
 -- Grants union: the first grant satisfying both halves answers true, no grant can subtract, and the order of the rows does not matter.
 --
@@ -801,6 +872,10 @@ BEGIN
     -- Half 1: the verb. This is the only place user_can consults the matrix.
     g_permissions := public.grant_role_permissions(g.scope, g.role, g.target_type);
     CONTINUE WHEN g_permissions IS NULL OR NOT (p_permission = ANY (g_permissions));
+
+    -- An entity grant does not count in a session that owes the second factor its project asks of contestants.
+    CONTINUE WHEN g.scope = 'entity'
+      AND private.contestant_second_factor_owed(private.entity_project_id(g.target_type, g.target_id));
 
     -- Half 2: reach. Downward-or-equal from the grant's own target, plus the two named branches below. Every hop denies when it finds no row; no branch treats a NULL comparison result as a match.
     IF g.scope = 'global' THEN
@@ -1125,6 +1200,8 @@ $$;
 --
 -- Returns the target ids of the caller's own `(entity, <type>, <id>, editor)` rows in public.grants whose entity lies in p_project_id. get_user_entities calls it to list the caller's entities and get_entity_user_data to decide whether one entity is the caller's. It reads the table rather than the caller's token, so a grant written after the token was issued already counts.
 --
+-- It names none while the caller's session owes the second factor the project asks of contestants (private.contestant_second_factor_owed), as user_can then counts no entity grant there.
+--
 -- Only the `editor` role is read and `user_can` is not called: user_can answers yes for project, account and global admins, and an entity-scope `admin` grant confers nothing, so neither names an entity the caller is.
 --
 -- SECURITY DEFINER because public.grants is revoked from every API role. The entity's project is probed inline, one EXISTS per entity table, rather than through entity_project_id, because a SECURITY DEFINER function is never inlined and nesting one inside another pays that per-row cost twice.
@@ -1142,6 +1219,7 @@ SET
     AND g.role = 'editor'
     AND g.target_type = p_entity_type
     AND private.within_program_reach(p_project_id)
+    AND NOT private.contestant_second_factor_owed(p_project_id)
     AND CASE p_entity_type
       WHEN 'candidate' THEN EXISTS (SELECT 1 FROM public.candidates e WHERE e.id = g.target_id AND e.project_id = p_project_id)
       WHEN 'organization' THEN EXISTS (SELECT 1 FROM public.organizations e WHERE e.id = g.target_id AND e.project_id = p_project_id)

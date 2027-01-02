@@ -1901,7 +1901,7 @@ export type Database = {
         Returns: Json;
       };
       get_caller_account_state: { Args: Record<PropertyKey, never>; Returns: Json };
-      get_caller_second_factor: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_caller_second_factor: { Args: { p_project_id?: string }; Returns: Json };
       get_entity_basic_data: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type'] };
         Returns: Json;

@@ -103,7 +103,9 @@
         "underMaintenanceHint": "D’Wieler- an d’Kandidaten-App weisen nëmmen eng Maintenance-Säit. D’Administratiouns-App bleift op.",
         "contestantApp": "Kandidaten-App op",
         "contestantAppHint": "Soulaang dat ausgeschalt ass, gesinn d’Kandidaten an d’Parteien eng Säit, déi seet, datt se net disponibel ass, an d’Invitatioune waarden.",
-        "contestantEditing": "Wat d’Kandidaten an d’Parteien ännere kënnen"
+        "contestantEditing": "Wat d’Kandidaten an d’Parteien ännere kënnen",
+        "contestantSecondFactor": "Umeldung an zwee Schrëtt fir Kandidaten a Parteien",
+        "contestantSecondFactorHint": "Den zweete Schrëtt ass e Code aus enger Authentifizéierungs-App. De Service ka méi verlaangen, wéi Dir hei wielt."
       },
       "contestantApp": {
         "servedEntityTypes": "Wien d’Kandidaten-App benotzt",
@@ -308,6 +310,11 @@
       },
       "submatches": "Iwwereneestëmmung an all Froekategorie",
       "deployment": "Wéi d’Installatioun et festleet",
+      "secondFactor": {
+        "off": "Net gefrot",
+        "optional": "Gefrot bei deenen, déi se ageriicht hunn",
+        "required": "Vu jidderengem verlaangt"
+      },
       "editing": {
         "open": "Äntwerten, Profil a Nominatiounen",
         "nominationsLocked": "Äntwerten a Profil, keng Nominatiounen",

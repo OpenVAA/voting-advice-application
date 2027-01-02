@@ -72,7 +72,8 @@ nomination and its entity row are refused to the child's editor by the SELECT po
 parent is unconfirmed, and always in a project that is not open for voters, so the function returns
 the parent as an allow-list of `entity_type`, `entity_id`, `name` and `short_name` and nothing else of it. Its gate
 is the caller's own editor grant on the named candidate or organization, read through
-`private.caller_entity_ids` before any row is read; `user_can` is not asked, because it answers yes
+`private.caller_entity_ids` before any row is read (it names no entity while the session owes the
+second factor the project asks of contestants); `user_can` is not asked, because it answers yes
 for admins and, through the child-nominee hop, for the editor of a parent organization. It answers
 `NULL` for every caller without that grant and an empty array for an entity with no nomination, and it
 is executable by `authenticated` only.

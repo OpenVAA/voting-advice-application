@@ -555,6 +555,8 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
 
 /** The members of the stored settings that no page edits, each with why. */
 export const SETTINGS_WITHOUT_FIELD: Readonly<Record<string, string>> = {
+  'access.contestantSecondFactor':
+    'The Contestant App has no page that asks for a second factor, so a project that chose one would lock its contestants out.',
   ext: 'A downstream deployment alone defines and writes its own settings.',
   headerStyle: 'Older rows may still hold it, and the app ignores it.',
   testConditions:

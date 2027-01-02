@@ -456,6 +456,10 @@
     {
       "file": "00113_account_notices.sql",
       "sha256": "82b31065fc0b2d01f686ab42e02a0619275ceb2925a15f44c99e534f053d9f98"
+    },
+    {
+      "file": "00114_contestant_second_factor.sql",
+      "sha256": "577f3ccb3cbbcb817bc1cd13bcb1ddadf5004f9d74e3fa422e952a016d29bff0"
     }
   ]
 }

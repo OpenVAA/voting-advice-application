@@ -103,7 +103,9 @@
         "underMaintenanceHint": "Vælger- og kandidatappen viser kun en vedligeholdelsesside. Administrationen forbliver åben.",
         "contestantApp": "Kandidatappen er åben",
         "contestantAppHint": "Når dette er slået fra, ser kandidater og partier en side om, at den ikke er tilgængelig, og invitationer venter.",
-        "contestantEditing": "Hvad kandidater og partier må redigere"
+        "contestantEditing": "Hvad kandidater og partier må redigere",
+        "contestantSecondFactor": "Totrinslogin for kandidater og partier",
+        "contestantSecondFactorHint": "Det andet trin er en kode fra en godkendelsesapp. Tjenesten kan kræve mere, end du vælger her."
       },
       "contestantApp": {
         "servedEntityTypes": "Hvem der bruger kandidatappen",
@@ -308,6 +310,11 @@
       },
       "submatches": "Match i hver spørgsmålskategori",
       "deployment": "Som installationen bestemmer",
+      "secondFactor": {
+        "off": "Spørges ikke",
+        "optional": "Spørges hos dem, der har slået det til",
+        "required": "Kræves af alle"
+      },
       "editing": {
         "open": "Svar, profil og opstillinger",
         "nominationsLocked": "Svar og profil, ikke opstillinger",
