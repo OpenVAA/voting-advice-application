@@ -337,7 +337,8 @@ const COLLECTION_PAGES: Readonly<Record<string, ReadonlyArray<CollectionPage>>> 
     { label: 'admin-official-list', route: 'AdminAppOfficialList', contentTestId: 'admin-list-file' },
     { label: 'admin-project-file', route: 'AdminAppProjectFile', contentTestId: 'admin-project-file-export' },
     { label: 'admin-getting-started', route: 'AdminAppGettingStarted', contentTestId: 'getting-started-count' },
-    { label: 'admin-your-settings', route: 'AdminAppUserSettings', contentTestId: 'admin-second-factor' }
+    { label: 'admin-your-settings', route: 'AdminAppUserSettings', contentTestId: 'admin-second-factor' },
+    { label: 'admin-try-apps', route: 'AdminAppTryApps', contentTestId: 'admin-try-links' }
   ]
 };
 
