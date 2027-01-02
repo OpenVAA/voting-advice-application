@@ -385,8 +385,41 @@ $$;
 -- Denies once the time its plan gives the voter app has run out, unless an election is so near that nothing closes it (114-entitlements.sql).
 --
 -- Denies when the project does not exist: COALESCE over a primary-key probe returns false, never NULL.
+--
+-- A request that carries a valid preview link of the project (private.previewing) reads it as if `open_for_voters` were set. The status and the plan's time still close it.
 --------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.previewing (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(NULLIF(current_setting('openvaa.preview_project', true), '') = p_project_id::text, false);
+$$;
+
 CREATE OR REPLACE FUNCTION public.project_open_for_voters (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    (
+      SELECT (p.open_for_voters OR private.previewing(p.id))
+        AND p.status = 'active'
+        AND NOT EXISTS (
+          SELECT 1 FROM private.project_entitlements e
+          WHERE e.project_id = p.id
+            AND e.voters_close_at <= now()
+            AND NOT private.voter_app_protected(p.id)
+        )
+      FROM public.projects p
+      WHERE p.id = p_project_id
+    ),
+    false
+  );
+$$;
+
+--------------------------------------------------------------------------------
+-- project_open_to_public: is this project open to a reader without a preview link?
+--
+-- As project_open_for_voters, without the preview. What is counted or shown for the public alone asks this one.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_open_to_public (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT COALESCE(
@@ -405,6 +438,10 @@ SET
     false
   );
 $$;
+
+GRANT
+EXECUTE ON FUNCTION public.project_open_to_public (uuid) TO anon,
+authenticated;
 
 -- The frontend adapter calls this function over PostgREST, as anon and as authenticated, to tell a closed project from an open project with no settings row, so the grant is declared here rather than inherited from default privileges. 30-closed-project.test.sql asserts both rights.
 GRANT
@@ -438,7 +475,7 @@ authenticated;
 --
 -- The project argument is required because public.nominations carries its own project_id and no constraint forces it to agree with the entity's; 07-rpc-security.test.sql section 9 creates such a row. Without it, an entity in an open project would be published by a nomination in a closed one.
 --
--- A test nomination does not count: every nomination of a test contestant is a test one, so a test contestant is public nowhere.
+-- A test nomination counts only for a request that carries a preview link of the project: every nomination of a test contestant is a test one, so a test contestant is public nowhere.
 --
 -- p_entity_type is an argument rather than four near-identical predicates, and it is matched against the generated entity_type column as well as the four FK columns. `confirmed` is NOT NULL, so it is read bare.
 --------------------------------------------------------------------------------
@@ -461,7 +498,7 @@ SET
         OR n.alliance_id = p_entity_id
       )
       AND n.confirmed
-      AND NOT n.is_test
+      AND (NOT n.is_test OR private.previewing(n.project_id))
   );
 $$;
 
@@ -522,7 +559,7 @@ SET
       END
       FROM public.nominations n
       WHERE n.id = p_nomination_id
-        AND NOT n.is_test
+        AND (NOT n.is_test OR private.previewing(n.project_id))
     ),
     false
   );

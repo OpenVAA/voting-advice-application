@@ -1,5 +1,6 @@
 import { log } from '@openvaa/app-shared';
 import { createServerClient } from '@supabase/ssr';
+import { PREVIEW_COOKIE, previewHeaders } from '#lib/preview/preview.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { resolvePublishableKey } from './publishableKey';
 import type { SetAllCookies } from '@supabase/ssr';
@@ -79,14 +80,15 @@ function isWriteAfterResponse(error: unknown): boolean {
 
 /**
  * Create a Supabase server client with cookie-based auth.
- * Call this once per request in hooks.server.ts and attach the client to event.locals.
+ * Call this once per request in hooks.server.ts and attach the client to event.locals. A request from a visitor who opened a preview link carries the link's secret to the database.
  * @param event - The request event whose cookies carry the session.
  * @returns The client, and `appendWrittenCookies`, to call on the request's response (see {@link createSupabaseCookieAdapter}).
  */
 export function createSupabaseServerClient(event: RequestEvent) {
   const { appendWrittenCookies, ...cookies } = createSupabaseCookieAdapter(event);
   const client = createServerClient<SupabaseDatabase>(constants.PUBLIC_SUPABASE_URL, resolvePublishableKey(), {
-    cookies
+    cookies,
+    global: { headers: previewHeaders(event.cookies.getAll().find(({ name }) => name === PREVIEW_COOKIE)?.value) }
   });
   return { client, appendWrittenCookies };
 }

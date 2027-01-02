@@ -3,7 +3,8 @@ import {
   isAdminSignInPage,
   loginRedirectTargetOf,
   namesContestantPage,
-  safeRedirectTarget} from './loginRedirectTarget';
+  safeRedirectTarget
+} from './loginRedirectTarget';
 
 // Paraglide's `url` strategy: a non-base locale is the first path segment, the base locale has none.
 vi.mock('#lib/paraglide/runtime.js', () => ({

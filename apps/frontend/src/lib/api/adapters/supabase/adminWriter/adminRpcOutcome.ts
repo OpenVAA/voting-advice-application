@@ -59,6 +59,7 @@ const REFUSAL_OUTCOMES = {
   protectedElection: 'protected-election',
   contestantLimit: 'contestant-limit',
   testLimit: 'test-limit',
+  previewLinkLimit: 'link-limit',
   duplicate: 'duplicate',
   forbidden: 'forbidden',
   invalid: 'invalid',

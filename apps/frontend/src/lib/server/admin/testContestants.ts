@@ -75,7 +75,7 @@ export async function removeTestContestants(writer: Pick<AdminWriter, 'removeTes
 
 async function add(writer: Writer, contestants: NewTestContestants, call: string) {
   const outcome = await writer.addTestContestants(contestants);
-  if (outcome.type === 'test-limit') return fail(409, { type: 'test-limit' as const });
+  if (outcome.type === 'test-limit' || outcome.type === 'feature-not-allowed') return fail(409, { type: outcome.type });
   if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, call);
   return { type: 'added' as const, organizations: outcome.organizations, candidates: outcome.candidates };
 }

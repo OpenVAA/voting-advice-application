@@ -127,3 +127,46 @@ it('offers no removal while there are none, and removes them all once confirmed'
   expect(mocks.runCommand).toHaveBeenLastCalledWith('removeTestContestants', {});
   expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
 });
+
+it('makes a preview link, shows its address once and explains a refusal', async () => {
+  render({});
+  expect(byTestId('admin-try-link-made')).toBeNull();
+  const name = byTestId<HTMLInputElement>('admin-try-link-name')!;
+  name.value = 'The board';
+  name.dispatchEvent(new Event('input', { bubbles: true }));
+  byTestId<HTMLInputElement>('admin-try-link-days-30')!.click();
+  flushSync();
+  mocks.runCommand.mockResolvedValueOnce({
+    type: 'success',
+    status: 200,
+    data: { type: 'created', href: 'https://p.example/preview/secret', expiresAt: '2027-02-01T10:00:00Z' }
+  });
+  await submit('admin-try-link-make');
+  expect(mocks.runCommand).toHaveBeenCalledWith('createPreviewLink', { name: 'The board', days: 30 });
+  await vi.waitFor(() =>
+    expect(byTestId<HTMLInputElement>('admin-try-link-address')!.value).toBe('https://p.example/preview/secret')
+  );
+  expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
+
+  name.value = 'Another';
+  name.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  mocks.runCommand.mockClear();
+  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 409, data: { type: 'link-limit' } });
+  await submit('admin-try-link-make');
+  await vi.waitFor(() => expect(byTestId('admin-try-status')!.textContent).toContain('links.outcome.limit{"max":10}'));
+});
+
+it('lists the preview links and withdraws one', async () => {
+  render({
+    links: [{ id: 'l1', name: 'The board', opened: 3, expiresAt: '2027-02-01T10:00:00Z', createdAt: '2027-01-01' }]
+  });
+  const row = byTestId('admin-try-link')!;
+  expect(row.textContent).toContain('The board');
+  expect(row.textContent).toContain('"opened":3');
+  mocks.runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'withdrawn' } });
+  byTestId('admin-try-link-withdraw')!.click();
+  await vi.waitFor(() => expect(mocks.runCommand).toHaveBeenCalledWith('removePreviewLink', { id: 'l1' }));
+  await vi.waitFor(() => expect(byTestId('admin-try-status')!.textContent).toContain('links.outcome.withdrawn'));
+  expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
+});

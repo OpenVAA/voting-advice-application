@@ -6,6 +6,7 @@ import {
   SERVED_ENTITY_TYPES
 } from '@openvaa/app-shared';
 import { COLUMN_MAP, PROPERTY_MAP } from '@openvaa/supabase-types';
+import { z } from 'zod';
 import { parseRetryAfter, TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 // Imported from the module rather than the `#lib/auth` barrel on purpose: the barrel also re-exports `getUserData`, which reaches `#lib/api/dataWriter` and back to this file.
@@ -63,7 +64,6 @@ import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Colors, EntityType } from '@openvaa/data';
 import type { Json } from '@openvaa/supabase-types';
 import type { Session, User } from '@supabase/supabase-js';
-import type { z } from 'zod';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   AddressConfirmationResult,
@@ -181,6 +181,9 @@ const LOCALIZED_NAME_TYPES: ReadonlySet<ServedEntityType> = new Set(['organizati
 
 /** The event name of a name-change request or a notice call that did not complete or answered out of shape. The call and the SQLSTATE go in the attributes, never a name or a reason. */
 const NOTICE_CALL_FAILURE_MESSAGE = 'A contestant request or notice call did not complete.';
+
+/** What `open_preview_link` answers for a link that was opened. */
+const OpenedPreviewLinkSchema = z.object({ project_id: z.string(), expires_at: z.string() }).nullable();
 
 /**
  * Supabase implementation of the DataWriter.
@@ -441,10 +444,26 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   }
 
   protected async _isOpenForVoters(): DWReturnType<boolean> {
-    const { data, error } = await this.supabase.rpc('project_open_for_voters', { p_project_id: this.projectId });
+    const { data, error } = await this.supabase.rpc('project_open_to_public', { p_project_id: this.projectId });
     if (error) throw new Error(`isOpenForVoters: ${error.message}`);
     if (typeof data !== 'boolean') throw new Error('isOpenForVoters: the answer is not a boolean');
     return data;
+  }
+
+  protected async _previewsByLink(): DWReturnType<boolean> {
+    const { data, error } = await this.supabase.rpc('previewed_project');
+    if (error) throw new Error(`previewsByLink: ${error.message}`);
+    return data === this.projectId;
+  }
+
+  protected async _openPreviewLink(secret: string): DWReturnType<Date | null> {
+    const { data, error } = await this.supabase.rpc('open_preview_link', { p_secret: secret });
+    if (error) throw new Error(`openPreviewLink: ${error.message}`);
+    const opened = OpenedPreviewLinkSchema.safeParse(data);
+    if (!opened.success) throw new Error('openPreviewLink: the answer is not a link or null');
+    // A link of another project opens nothing here.
+    if (opened.data === null || opened.data.project_id !== this.projectId) return null;
+    return new Date(opened.data.expires_at);
   }
 
   protected async _claimInvitations(): DWReturnType<InvitationClaimResult> {

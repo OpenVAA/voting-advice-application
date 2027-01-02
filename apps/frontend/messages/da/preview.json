@@ -11,7 +11,8 @@
       "closed": "Alle andre ser en besked om, at denne app er lukket."
     },
     "why": {
-      "grant": "Du ser appen, fordi du administrerer projektet."
+      "grant": "Du ser appen, fordi du administrerer projektet.",
+      "link": "Du ser appen, fordi du har fået et forhåndsvisningslink."
     },
     "leave": "Tilbage til administrationsappen",
     "moveSide": "Flyt til den anden side",

@@ -11,7 +11,8 @@
       "closed": "Toutes les autres personnes voient un avis indiquant que cette application est fermée."
     },
     "why": {
-      "grant": "Vous voyez l’application parce que vous gérez le projet."
+      "grant": "Vous voyez l’application parce que vous gérez le projet.",
+      "link": "Vous voyez l’application parce que vous avez reçu un lien d’aperçu."
     },
     "leave": "Retour à l’application d’administration",
     "moveSide": "Déplacer de l’autre côté",

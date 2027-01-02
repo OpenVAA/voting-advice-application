@@ -133,6 +133,14 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._isOpenForVoters();
   }
 
+  previewsByLink(): DWReturnType<boolean> {
+    return this._previewsByLink();
+  }
+
+  openPreviewLink(secret: string): DWReturnType<Date | null> {
+    return this._openPreviewLink(secret);
+  }
+
   onSignOut(handler: (origin: SignOutOrigin) => void): () => void {
     return this._onSignOut(handler);
   }
@@ -254,6 +262,8 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _getBasicUserData(): DWReturnType<BasicUserData>;
   protected abstract _getProjectGrants(): DWReturnType<Array<GrantClaim>>;
   protected abstract _isOpenForVoters(): DWReturnType<boolean>;
+  protected abstract _previewsByLink(): DWReturnType<boolean>;
+  protected abstract _openPreviewLink(secret: string): DWReturnType<Date | null>;
   protected abstract _onSignOut(handler: (origin: SignOutOrigin) => void): () => void;
   protected abstract _setPassword(opts: SetPasswordOptions): DWReturnType<SetPasswordResult>;
   protected abstract _deleteAccount(): DWReturnType<DataApiActionResult>;

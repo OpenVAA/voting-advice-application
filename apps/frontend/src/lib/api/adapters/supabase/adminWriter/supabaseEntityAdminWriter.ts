@@ -20,13 +20,24 @@ import type {
 } from '#lib/api/base/adminWriter/collections.type.ts';
 import type {
   AddTestContestantsOutcome,
+  CreatePreviewLinkOutcome,
   NewTestContestants,
+  PreviewLink,
+  PreviewLinkDays,
   TestContestantsOutcome
 } from '#lib/api/base/adminWriter/contestants.type.ts';
 import type { AdminRefusal } from '#lib/api/base/adminWriter/outcomes.type.ts';
 
 /** What `admin_add_test_contestants` answers. */
 const AddedTestContestantsSchema = z.object({ organizations: z.array(z.string()), candidates: z.array(z.string()) });
+
+/** What `admin_list_preview_links` answers. */
+const PreviewLinksSchema = z.array(
+  z.object({ id: z.string(), name: z.string(), expires_at: z.string(), opened: z.number(), created_at: z.string() })
+);
+
+/** What `admin_create_preview_link` answers. */
+const CreatedPreviewLinkSchema = z.object({ id: z.string(), secret: z.string(), expires_at: z.string() });
 
 /** The rows `listTestContestants` reads. */
 const TestOrganizationsSchema = z.array(
@@ -194,7 +205,7 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
         p_candidates: candidates as Json
       }),
       AddedTestContestantsSchema,
-      ['testLimit', 'invalid', 'forbidden']
+      ['testLimit', 'featureNotAllowed', 'invalid', 'forbidden']
     );
     if (outcome.type !== 'success') return outcome;
     return {
@@ -209,6 +220,52 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
       'admin_remove_test_contestants',
       await this.supabase.rpc('admin_remove_test_contestants', { p_project_id: this.projectId }),
       z.number(),
+      ['forbidden']
+    );
+    return outcome.type === 'success' ? { type: 'success', removed: outcome.value } : outcome;
+  }
+
+  async listPreviewLinks(): Promise<{ type: 'success'; links: Array<PreviewLink> } | AdminRefusal> {
+    const outcome = checkedAnswer(
+      'admin_list_preview_links',
+      await this.supabase.rpc('admin_list_preview_links', { p_project_id: this.projectId }),
+      PreviewLinksSchema,
+      ['forbidden']
+    );
+    if (outcome.type !== 'success') return outcome;
+    return {
+      type: 'success',
+      links: outcome.value.map(({ id, name, expires_at, opened, created_at }) => ({
+        id,
+        name,
+        expiresAt: expires_at,
+        opened,
+        createdAt: created_at
+      }))
+    };
+  }
+
+  async createPreviewLink(name: string, days: PreviewLinkDays): Promise<CreatePreviewLinkOutcome> {
+    const outcome = checkedAnswer(
+      'admin_create_preview_link',
+      await this.supabase.rpc('admin_create_preview_link', {
+        p_project_id: this.projectId,
+        p_name: name,
+        p_days: days
+      }),
+      CreatedPreviewLinkSchema,
+      ['previewLinkLimit', 'featureNotAllowed', 'invalid', 'forbidden']
+    );
+    if (outcome.type !== 'success') return outcome;
+    const { id, secret, expires_at } = outcome.value;
+    return { type: 'success', id, secret, expiresAt: expires_at };
+  }
+
+  async removePreviewLink(id: string): Promise<{ type: 'success'; removed: boolean } | AdminRefusal> {
+    const outcome = checkedAnswer(
+      'admin_remove_preview_link',
+      await this.supabase.rpc('admin_remove_preview_link', { p_project_id: this.projectId, p_link_id: id }),
+      z.boolean(),
       ['forbidden']
     );
     return outcome.type === 'success' ? { type: 'success', removed: outcome.value } : outcome;

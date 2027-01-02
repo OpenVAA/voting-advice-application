@@ -383,7 +383,7 @@ module $extension export Icon: LegacyComponentType
 module $extension export IconText: LegacyComponentType
 module $extension export Input: LegacyComponentType
 module $extension export Loading: LegacyComponentType
-module $extension export PLAN_FEATURES: readonly ["branding", "hide_credit", "identity_provider", "llm", "connected_programs"]
+module $extension export PLAN_FEATURES: readonly ["branding", "hide_credit", "identity_provider", "previews", "llm", "connected_programs"]
 module $extension export PLAN_LIMITS: readonly ["contestants", "voter_sessions", "voter_session_grace", "contestant_days", "voter_days", "protected_days", "daily_mails"]
 module $extension export PROJECT_AUDIT_ACTIONS: readonly ["grant.claim", "grant.revoke", "grant.assign", "invitation.insert", "invitation.delete", "project.create", "project.status", "domain.insert", "domain.primary", "domain.verify", "domain.unverify", "domain.delete", "settings.write", "customization.write", "project.features", "contact.opt_in", "project.locales", "project.open", "project.delete", "support.update", "support.delete", "nominations.compare", "suspension.add", "suspension.lift", "template.publish", "template.withdraw", "project.plan", "project.extras", "program.change"]
 module $extension export PROJECT_STATUSES: readonly ["active", "suspended", "archived"]

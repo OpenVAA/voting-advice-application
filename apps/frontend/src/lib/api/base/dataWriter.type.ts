@@ -114,11 +114,24 @@ export interface DataWriter {
    */
   getProjectGrants: () => DWReturnType<Array<GrantClaim>>;
   /**
-   * Whether the Voter App of the project this adapter serves is open to everybody, as the database's read rules decide it: the project's own switch, its status and its plan's time.
+   * Whether the Voter App of the project this adapter serves is open to everybody, as the database's read rules decide it for a visitor without a preview link: the project's own switch, its status and its plan's time.
    * @returns A `Promise` resolving to `true` when a visitor with no session reads the project.
    * @throws An error if the answer cannot be read.
    */
   isOpenForVoters: () => DWReturnType<boolean>;
+  /**
+   * Whether the request carries a preview link of the project this adapter serves that still works.
+   * @returns A `Promise` resolving to `true` for such a request.
+   * @throws An error if the answer cannot be read.
+   */
+  previewsByLink: () => DWReturnType<boolean>;
+  /**
+   * Count one opening of a preview link.
+   * @param secret - The link's secret.
+   * @returns A `Promise` resolving to when the link runs out, or to `null` for a secret that names no link of this adapter's project and for a link that has run out or has been opened too often.
+   * @throws An error if the answer cannot be read.
+   */
+  openPreviewLink: (secret: string) => DWReturnType<Date | null>;
   /**
    * Subscribe to the sign-outs this adapter's client reports: one this document makes, in a browser one another tab of the same browser makes, which the client is told of, and one the client makes by itself when it finds the session gone or a refresh refused. Every writer of a tab is built on the tab's one client, so a subscription made through any of them hears every sign-out of the tab.
    * @param handler - Called once for each sign-out, with where it was made. It is called while the client reports the sign-out, so it must return at once and must not wait for the client.

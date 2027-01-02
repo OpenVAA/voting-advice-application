@@ -217,4 +217,52 @@ describe('the test candidates and parties', () => {
     const refused = writerAnswering({ data: null, error: { code: '42501' } });
     expect(await refused.writer.removeTestContestants()).toEqual({ type: 'forbidden' });
   });
+
+  it('answer that the plan leaves them out', async () => {
+    const { writer } = writerAnswering({ data: null, error: { code: 'OV109' } });
+    expect(await writer.addTestContestants({ organizations: [], candidates: [] })).toEqual({
+      type: 'feature-not-allowed'
+    });
+  });
+});
+
+describe('the preview links', () => {
+  it('are listed under the names the app reads', async () => {
+    const { writer, rpc } = writerAnswering({
+      data: [{ id: 'l1', name: 'The board', expires_at: 'later', opened: 2, created_at: 'earlier' }],
+      error: null
+    });
+    expect(await writer.listPreviewLinks()).toEqual({
+      type: 'success',
+      links: [{ id: 'l1', name: 'The board', expiresAt: 'later', opened: 2, createdAt: 'earlier' }]
+    });
+    expect(rpc).toHaveBeenCalledWith('admin_list_preview_links', { p_project_id: TEST_PROJECT_ID });
+  });
+
+  it.each([
+    ['OV031', 'link-limit'],
+    ['OV109', 'feature-not-allowed'],
+    ['42501', 'forbidden']
+  ])('are made with a name and days, and refused with %s as %s', async (code, type) => {
+    const { writer, rpc } = writerAnswering({ data: { id: 'l1', secret: 's3', expires_at: 'later' }, error: null });
+    expect(await writer.createPreviewLink('The board', 7)).toEqual({
+      type: 'success',
+      id: 'l1',
+      secret: 's3',
+      expiresAt: 'later'
+    });
+    expect(rpc).toHaveBeenCalledWith('admin_create_preview_link', {
+      p_project_id: TEST_PROJECT_ID,
+      p_name: 'The board',
+      p_days: 7
+    });
+    const refused = writerAnswering({ data: null, error: { code } });
+    expect(await refused.writer.createPreviewLink('The board', 7)).toEqual({ type });
+  });
+
+  it('are withdrawn by id', async () => {
+    const { writer, rpc } = writerAnswering({ data: true, error: null });
+    expect(await writer.removePreviewLink('l1')).toEqual({ type: 'success', removed: true });
+    expect(rpc).toHaveBeenCalledWith('admin_remove_preview_link', { p_project_id: TEST_PROJECT_ID, p_link_id: 'l1' });
+  });
 });

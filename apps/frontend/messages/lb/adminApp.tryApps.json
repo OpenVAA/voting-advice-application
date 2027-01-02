@@ -60,6 +60,33 @@
       "partyName": "Testpartei {letter}",
       "info": "Testtext",
       "answer": "Dëst ass eng Testäntwert."
+    },
+    "links": {
+      "title": "Virschau-Linken",
+      "text": "Gitt engem ouni Kont e Link, fir him d’Wieler-App ze weisen, och wann se nach net fir jiddereen op ass. Hie gesäit och d’Testkandidaten an d’Testparteien. E Link funktionéiert um Apparat, op deem en opgemaach gëtt, sou laang wéi Dir wielt.",
+      "name": "Fir wien de Link ass",
+      "days": "Wéi laang e funktionéiert",
+      "daysOptions": {
+        "1": "Een Dag",
+        "7": "Eng Woch",
+        "30": "30 Deeg"
+      },
+      "submit": "E Link maachen",
+      "created": "De Link ass prett. Kopéiert en elo: e gëtt nëmmen dës Kéier gewisen.",
+      "address": "De Link",
+      "copy": "De Link kopéieren",
+      "copied": "De Link gouf kopéiert.",
+      "copyFailed": "D’Kopéiere huet net geklappt. Markéiert de Link a kopéiert en.",
+      "listEmpty": "Et gi keng Linken.",
+      "info": "{opened} Mol opgemaach. Funktionéiert bis {until}.",
+      "withdraw": "Zréckzéien",
+      "withdrawLabel": "De Link {name} zréckzéien",
+      "outcome": {
+        "withdrawn": "De Link gouf zréckgezunn. E funktionéiert net méi.",
+        "limit": "E Projet huet héchstens {max} Linken. Zitt een zréck, fir en neien ze maachen.",
+        "notInPlan": "Äre Plang enthält dat net.",
+        "noAddress": "De Projet huet nach keng Adress."
+      }
     }
   }
 }

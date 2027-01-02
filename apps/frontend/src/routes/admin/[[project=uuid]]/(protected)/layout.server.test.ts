@@ -629,7 +629,10 @@ describe("the Admin App's protected server load", () => {
 
 describe("the Admin App's protected server load: the withheld features", () => {
   it.each([
-    [{ type: 'success', features: ['llm', 'branding'] }, ['hide_credit', 'identity_provider', 'connected_programs']],
+    [
+      { type: 'success', features: ['llm', 'branding'] },
+      ['hide_credit', 'identity_provider', 'previews', 'connected_programs']
+    ],
     [{ type: 'success', features: null }, []],
     [{ type: 'failure' }, []]
   ])('answers the features the plan leaves out for %j', async (outcome, withheldFeatures) => {

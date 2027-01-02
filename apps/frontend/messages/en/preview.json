@@ -11,7 +11,8 @@
       "closed": "Everybody else sees a notice that this app is closed."
     },
     "why": {
-      "grant": "You see the app because you manage the project."
+      "grant": "You see the app because you manage the project.",
+      "link": "You see the app because you were given a preview link."
     },
     "leave": "Back to the Admin App",
     "moveSide": "Move to the other side",

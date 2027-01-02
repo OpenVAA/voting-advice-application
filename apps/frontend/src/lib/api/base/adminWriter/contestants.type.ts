@@ -12,6 +12,7 @@ import type {
   StoredImage
 } from '@openvaa/app-shared';
 import type { Image } from '@openvaa/data';
+import type { PREVIEW_LINK_DAYS } from '#lib/preview/preview.ts';
 import type { AdminRefusal, ContestantAdminOutcome } from './outcomes.type';
 
 /** Reading and managing the candidates and organizations of this writer's project, their accounts and their invitations. */
@@ -151,7 +152,7 @@ export interface ContestantAdminWriter {
   /**
    * Create test organizations and candidates with their nominations: all of them or none. Each is confirmed, marked as a test one and public nowhere.
    * @param input - The organizations and the candidates.
-   * @returns How many of each were created, `test-limit` when the project would hold too many, `invalid`, `forbidden`, or a failure.
+   * @returns How many of each were created, `test-limit` when the project would hold too many, `feature-not-allowed` when its plan leaves previews out, `invalid`, `forbidden`, or a failure.
    */
   addTestContestants(input: NewTestContestants): Promise<AddTestContestantsOutcome>;
   /**
@@ -159,7 +160,46 @@ export interface ContestantAdminWriter {
    * @returns How many were deleted, `forbidden`, or a failure.
    */
   removeTestContestants(): Promise<{ type: 'success'; removed: number } | AdminRefusal>;
+  /**
+   * List the project's preview links that have not run out, the newest first. A link's secret is not among what is read.
+   * @returns The links, `forbidden`, or a failure.
+   */
+  listPreviewLinks(): Promise<{ type: 'success'; links: Array<PreviewLink> } | AdminRefusal>;
+  /**
+   * Make a preview link: an address that opens the project's apps to a visitor with no account while the public may not open them.
+   * @param name - What the administrators call the link.
+   * @param days - How long the link works.
+   * @returns The link's id, its secret, which is told here alone, and when it runs out; `link-limit` when the project holds as many as it may, `feature-not-allowed` when its plan leaves previews out, `invalid`, `forbidden`, or a failure.
+   */
+  createPreviewLink(name: string, days: PreviewLinkDays): Promise<CreatePreviewLinkOutcome>;
+  /**
+   * Withdraw a preview link, which stops working at once.
+   * @param id - The link.
+   * @returns Whether there was such a link, `forbidden`, or a failure.
+   */
+  removePreviewLink(id: string): Promise<{ type: 'success'; removed: boolean } | AdminRefusal>;
 }
+
+/** A preview link, as the administrators see it. */
+export type PreviewLink = {
+  id: string;
+  name: string;
+  /** When the link stops working, as an ISO timestamp. */
+  expiresAt: string;
+  /** How many times the link was opened. */
+  opened: number;
+  createdAt: string;
+};
+
+/** How many days a preview link can work. */
+export type PreviewLinkDays = (typeof PREVIEW_LINK_DAYS)[number];
+
+/** The outcome of making a preview link. */
+export type CreatePreviewLinkOutcome =
+  | { type: 'success'; id: string; secret: string; expiresAt: string }
+  | { type: 'link-limit' }
+  | { type: 'feature-not-allowed' }
+  | AdminRefusal;
 
 /** A contest: a constituency of an election. */
 export type TestContest = { election_id: string; constituency_id: string };
@@ -205,7 +245,10 @@ export type TestContestantsOutcome = ({ type: 'success' } & TestContestants) | {
 
 /** The outcome of creating test contestants. */
 export type AddTestContestantsOutcome =
-  { type: 'success'; organizations: number; candidates: number } | { type: 'test-limit' } | AdminRefusal;
+  | { type: 'success'; organizations: number; candidates: number }
+  | { type: 'test-limit' }
+  | { type: 'feature-not-allowed' }
+  | AdminRefusal;
 
 /** What one list page is asked with. The page size is the backend's. */
 export interface ListContestantsOptions extends ContestantSearch {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { previewReason } from './preview';
+import { previewHeaders, previewReason } from './preview';
 
 const OPEN = { access: { underMaintenance: false, contestantApp: true } } as Parameters<typeof previewReason>[2];
 const MAINTENANCE = { access: { underMaintenance: true, contestantApp: true } } as typeof OPEN;
@@ -24,8 +24,23 @@ describe('previewReason', () => {
     expect(previewReason({ ...GRANT, voterAppOpen: true }, 'contestant', MAINTENANCE)).toBe('maintenance');
   });
 
+  it('answers for a visitor with a preview link as for one with a grant', () => {
+    expect(previewReason({ by: 'link', voterAppOpen: false }, 'voter', OPEN)).toBe('closed');
+    expect(previewReason({ by: 'link', voterAppOpen: true }, 'voter', MAINTENANCE)).toBe('maintenance');
+    expect(previewReason({ by: 'link', voterAppOpen: true }, 'voter', OPEN)).toBeUndefined();
+  });
+
   it('answers closed for the app the public may not see', () => {
     expect(previewReason({ ...GRANT, voterAppOpen: false }, 'voter', OPEN)).toBe('closed');
     expect(previewReason({ ...GRANT, voterAppOpen: true }, 'contestant', NO_CONTESTANTS)).toBe('closed');
+  });
+});
+
+describe('previewHeaders', () => {
+  it('carries a value that can be a secret, and nothing else', () => {
+    expect(previewHeaders('a'.repeat(64))).toEqual({ 'x-openvaa-preview': 'a'.repeat(64) });
+    expect(previewHeaders(undefined)).toEqual({});
+    expect(previewHeaders('short')).toEqual({});
+    expect(previewHeaders(`${'a'.repeat(40)}\r\nx: y`)).toEqual({});
   });
 });

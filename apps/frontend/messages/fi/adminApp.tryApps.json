@@ -60,6 +60,33 @@
       "partyName": "Testipuolue {letter}",
       "info": "Testiteksti",
       "answer": "Tämä on testivastaus."
+    },
+    "links": {
+      "title": "Esikatselulinkit",
+      "text": "Anna linkki henkilölle, jolla ei ole tunnusta, niin hän näkee vaalikoneen, vaikka se ei ole vielä auki kaikille. Hän näkee myös testiehdokkaat ja -puolueet. Linkki toimii sillä laitteella, jolla se avataan, valitsemasi ajan.",
+      "name": "Kenelle linkki on",
+      "days": "Kuinka kauan se toimii",
+      "daysOptions": {
+        "1": "Yhden päivän",
+        "7": "Viikon",
+        "30": "30 päivää"
+      },
+      "submit": "Luo linkki",
+      "created": "Linkki on valmis. Kopioi se nyt: se näytetään vain tämän kerran.",
+      "address": "Linkki",
+      "copy": "Kopioi linkki",
+      "copied": "Linkki kopioitiin.",
+      "copyFailed": "Kopiointi ei onnistunut. Valitse linkki ja kopioi se.",
+      "listEmpty": "Linkkejä ei ole.",
+      "info": "Avattu {opened} kertaa. Toimii {until} asti.",
+      "withdraw": "Poista käytöstä",
+      "withdrawLabel": "Poista käytöstä linkki {name}",
+      "outcome": {
+        "withdrawn": "Linkki poistettiin käytöstä. Se ei enää toimi.",
+        "limit": "Projektissa voi olla enintään {max} linkkiä. Poista yksi käytöstä, niin voit luoda uuden.",
+        "notInPlan": "Tämä ei kuulu tilaukseesi.",
+        "noAddress": "Projektilla ei ole vielä osoitetta."
+      }
     }
   }
 }

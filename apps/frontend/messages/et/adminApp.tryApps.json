@@ -60,6 +60,33 @@
       "partyName": "Testerakond {letter}",
       "info": "Testtekst",
       "answer": "See on testvastus."
+    },
+    "links": {
+      "title": "Eelvaate lingid",
+      "text": "Anna link inimesele, kellel pole kontot, et ta näeks valijarakendust ka siis, kui see pole kõigile avatud. Ta näeb ka testkandidaate ja -erakondi. Link töötab seadmes, kus see avatakse, nii kaua, kui valid.",
+      "name": "Kellele link on",
+      "days": "Kui kaua see töötab",
+      "daysOptions": {
+        "1": "Üks päev",
+        "7": "Üks nädal",
+        "30": "30 päeva"
+      },
+      "submit": "Loo link",
+      "created": "Link on valmis. Kopeeri see kohe: seda näidatakse ainult see üks kord.",
+      "address": "Link",
+      "copy": "Kopeeri link",
+      "copied": "Link kopeeriti.",
+      "copyFailed": "Kopeerimine ei õnnestunud. Vali link ja kopeeri see.",
+      "listEmpty": "Linke ei ole.",
+      "info": "Avatud {opened} korda. Töötab kuni {until}.",
+      "withdraw": "Tühista",
+      "withdrawLabel": "Tühista link {name}",
+      "outcome": {
+        "withdrawn": "Link tühistati. See ei tööta enam.",
+        "limit": "Projektil võib olla kuni {max} linki. Uue loomiseks tühista üks.",
+        "notInPlan": "Sinu pakett ei sisalda seda.",
+        "noAddress": "Projektil pole veel aadressi."
+      }
     }
   }
 }

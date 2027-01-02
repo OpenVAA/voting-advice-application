@@ -308,6 +308,16 @@ const NON_PROJECT_SCOPED_TABLES = {
  * refuses with 42501 a caller without `project.edit_entities` and `project.edit_nominations` on it
  * and writes that project's rows alone, so each is held to check 4.
  *
+ * `admin_create_preview_link`, `admin_list_preview_links` and `admin_remove_preview_link` make, list
+ * and withdraw the preview links of one project. Each takes the project as a required argument and
+ * refuses with 42501 a caller without `project.edit_entities` on it, so each is held to check 4.
+ *
+ * `project_open_to_public` answers as `project_open_for_voters` without the preview, for the id the
+ * adapter already holds, so it is held to check 4. `previewed_project` takes no argument and answers
+ * the one project the request's own preview link opens, which the adapter compares with its own.
+ * `open_preview_link` takes a link's secret and answers that link's project, which the adapter
+ * compares with its own; a secret is 244 random bits, so it names a link only for who was given it.
+ *
  * `admin_official_list_data`, `admin_match_identifiers` and `admin_apply_official_list` compare an
  * official nomination list with one project and write the choices made from it. Each takes the
  * project as its first argument, refuses with 42501 a caller who may not confirm its nominations,
@@ -504,6 +514,9 @@ const PROJECT_SCOPED_RPCS = {
   mark_project_step: 'requires p_project_id',
   admin_add_test_contestants: 'requires p_project_id',
   admin_remove_test_contestants: 'requires p_project_id',
+  admin_create_preview_link: 'requires p_project_id',
+  admin_list_preview_links: 'requires p_project_id',
+  admin_remove_preview_link: 'requires p_project_id',
   admin_save_text_overrides: 'requires p_project_id',
   admin_create_mailing: 'requires p_project_id',
   admin_save_mailing: 'requires p_project_id',
@@ -588,6 +601,11 @@ const PROJECT_SCOPED_RPCS = {
   update_entity_properties: 'scoped-by-identity: entity type + entity id + RLS',
   set_entity_nominations: 'scoped-by-identity: entity type + entity id + RLS',
   project_open_for_voters: 'requires p_project_id',
+  project_open_to_public: 'requires p_project_id',
+  previewed_project:
+    "scoped-by-identity: the request's own preview link; answers one project id or NULL, which the adapter compares with its own",
+  open_preview_link:
+    "scoped-by-identity: the secret it is given; answers that link's project, which the adapter compares with its own",
   project_default_locale: 'requires p_project_id',
   project_locale_settings: 'requires p_project_id',
   get_public_app_settings: 'requires p_project_id',

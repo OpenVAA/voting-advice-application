@@ -5,6 +5,7 @@ import { parseContestantListQuery } from '#lib/admin/contestants/listQuery.ts';
 import { adminRpcFailure, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { contestantAdminFailure } from '#lib/server/admin/contestantAdminFailure.ts';
 import { mailNominationOutcome } from '#lib/server/admin/mailNominationOutcome.ts';
+import { createPreviewLink, removePreviewLink } from '#lib/server/admin/previewLinks.ts';
 import {
   addManyTestContestants,
   addOneTestContestant,
@@ -150,7 +151,16 @@ export const contestantCommands = {
 
   addTestContestant: ({ writer, locales }, options) => addOneTestContestant(writer, locales, options),
 
-  removeTestContestants: ({ writer }) => removeTestContestants(writer)
+  removeTestContestants: ({ writer }) => removeTestContestants(writer),
+
+  createPreviewLink: async ({ writer, origin }, options) =>
+    createPreviewLink(
+      writer,
+      await contestantAppOrigin({ url: new URL(origin), untrack: (read) => read() }, () => writer.getPrimaryHost()),
+      options
+    ),
+
+  removePreviewLink: ({ writer }, { id }) => removePreviewLink(writer, id)
 } satisfies CommandHandlers<typeof CONTESTANT_COMMANDS, AdminCommandContext>;
 
 /** The answer to a write on nominations, after the notices it recorded were mailed. */

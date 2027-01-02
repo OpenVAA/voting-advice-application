@@ -1,12 +1,13 @@
 <!--@component
 # Try the Apps Page
 
-The way into the Voter App and the Contestant App before they are open, with the project's test candidates and parties: many added at once for the Voter App, one at a time for the Contestant App, each opened there as itself, and all removed together.
+The way into the Voter App and the Contestant App before they are open, with the project's test candidates and parties: many added at once for the Voter App, one at a time for the Contestant App, each opened there as itself, and all removed together; and the preview links, which show the closed Voter App to somebody with no account.
 -->
 
 <script lang="ts">
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { PlanNotice } from '#lib/admin/components/planNotice/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import {
     MAX_TEST_CONTESTANTS,
@@ -15,14 +16,17 @@ The way into the Voter App and the Contestant App before they are open, with the
     TEST_KINDS,
     TEST_LEVELS
   } from '#lib/admin/testContestants/testContestants.ts';
+  import { formatDateTime } from '#lib/admin/utils/formatDateTime.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Input, RadioGroup } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
+  import { MAX_PREVIEW_LINK_NAME, PREVIEW_LINK_DAYS } from '#lib/preview/preview.ts';
   import { refreshAll } from '$app/navigation';
   import type { StatusBannerTone } from '#lib/admin/components/statusBanner/index.ts';
   import type { TestKind, TestLevel } from '#lib/admin/testContestants/testContestants.ts';
+  import type { PreviewLinkDays } from '#lib/api/base/adminWriter/contestants.type.ts';
   import type { CommandResult } from '#lib/commands/command.type.ts';
 
   const { data } = $props();
@@ -39,6 +43,13 @@ The way into the Voter App and the Contestant App before they are open, with the
   let pending = $state(false);
   let status = $state<{ text: string; tone: StatusBannerTone } | undefined>();
   let removeDialog = $state<ConfirmDialog | undefined>();
+  let linkName = $state('');
+  let linkDays = $state<PreviewLinkDays>(7);
+  /** The address of the link just made, which no later read can show again. */
+  let madeLink = $state<string | undefined>();
+
+  /** The most links a project holds, as the database counts them. */
+  const MAX_PREVIEW_LINKS = 10;
 
   const tests = $derived([
     ...(data.tests?.organizations ?? [])
@@ -56,6 +67,9 @@ The way into the Voter App and the Contestant App before they are open, with the
     const reason = result.type === 'failure' ? result.data.type : undefined;
     if (reason === 'test-limit') return t('adminApp.tryApps.outcome.testLimit', { max: MAX_TEST_CONTESTANTS });
     if (reason === 'no-contests') return t('adminApp.tryApps.outcome.noContests');
+    if (reason === 'link-limit') return t('adminApp.tryApps.links.outcome.limit', { max: MAX_PREVIEW_LINKS });
+    if (reason === 'feature-not-allowed') return t('adminApp.tryApps.links.outcome.notInPlan');
+    if (reason === 'no-address') return t('adminApp.tryApps.links.outcome.noAddress');
     return t('adminApp.tryApps.outcome.failed');
   }
 
@@ -66,6 +80,44 @@ The way into the Voter App and the Contestant App before they are open, with the
     if (result.type === 'success') {
       const { organizations, candidates } = result.data as { organizations: number; candidates: number };
       status = { text: t('adminApp.tryApps.outcome.added', { organizations, candidates }), tone: 'success' };
+      await refreshAll();
+    } else {
+      status = { text: refusalOf(result), tone: 'error' };
+    }
+    pending = false;
+  }
+
+  async function makeLink(): Promise<void> {
+    if (pending || linkName.trim() === '') return;
+    pending = true;
+    const result = await commands.createPreviewLink({ name: linkName, days: linkDays });
+    if (result.type === 'success') {
+      madeLink = (result.data as { href: string }).href;
+      linkName = '';
+      status = { text: t('adminApp.tryApps.links.created'), tone: 'success' };
+      await refreshAll();
+    } else {
+      status = { text: refusalOf(result), tone: 'error' };
+    }
+    pending = false;
+  }
+
+  async function copyLink(): Promise<void> {
+    if (madeLink === undefined) return;
+    try {
+      await navigator.clipboard.writeText(madeLink);
+      status = { text: t('adminApp.tryApps.links.copied'), tone: 'success' };
+    } catch {
+      status = { text: t('adminApp.tryApps.links.copyFailed'), tone: 'error' };
+    }
+  }
+
+  async function withdrawLink(id: string): Promise<void> {
+    if (pending) return;
+    pending = true;
+    const result = await commands.removePreviewLink({ id });
+    if (result.type === 'success') {
+      status = { text: t('adminApp.tryApps.links.outcome.withdrawn'), tone: 'success' };
       await refreshAll();
     } else {
       status = { text: refusalOf(result), tone: 'error' };
@@ -89,6 +141,8 @@ The way into the Voter App and the Contestant App before they are open, with the
   {#snippet ingress()}
     <p>{t('adminApp.tryApps.ingress')}</p>
   {/snippet}
+
+  <PlanNotice features={['previews']} />
 
   <StatusBanner
     mode="live"
@@ -185,6 +239,87 @@ The way into the Voter App and the Contestant App before they are open, with the
       </form>
     </section>
   </div>
+
+  <section class="gap-md flex flex-col" aria-labelledby="admin-try-links" data-testid="admin-try-links">
+    <h2 id="admin-try-links" class="text-lg font-bold">{t('adminApp.tryApps.links.title')}</h2>
+    <p>{t('adminApp.tryApps.links.text')}</p>
+    <form
+      class="gap-md flex flex-col"
+      onsubmit={(event) => {
+        event.preventDefault();
+        makeLink();
+      }}>
+      <!-- bind: keep — linkName is a $state the form sends and empties -->
+      <Input
+        type="text"
+        commitOn="input"
+        label={t('adminApp.tryApps.links.name')}
+        maxlength={MAX_PREVIEW_LINK_NAME}
+        bind:value={linkName}
+        data-testid="admin-try-link-name" />
+      <RadioGroup
+        legend={t('adminApp.tryApps.links.days')}
+        name="days"
+        options={PREVIEW_LINK_DAYS.map((value) => ({
+          value: String(value),
+          label: t(`adminApp.tryApps.links.daysOptions.${value}`)
+        }))}
+        bind:selected={
+          () => String(linkDays), (value) => (linkDays = PREVIEW_LINK_DAYS.find((days) => String(days) === value) ?? 7)
+        }
+        radioProps={(value) => ({ 'data-testid': `admin-try-link-days-${value}` })} />
+      <Button
+        type="submit"
+        variant="main"
+        class="w-auto self-start"
+        loading={pending}
+        disabled={linkName.trim() === ''}
+        text={t('adminApp.tryApps.links.submit')}
+        data-testid="admin-try-link-make" />
+    </form>
+    {#if madeLink !== undefined}
+      <div class="bg-base-200 gap-md px-lg py-lg flex flex-col rounded-lg" data-testid="admin-try-link-made">
+        <p>{t('adminApp.tryApps.links.created')}</p>
+        <Input
+          type="text"
+          label={t('adminApp.tryApps.links.address')}
+          value={madeLink}
+          readonly
+          data-testid="admin-try-link-address" />
+        <Button
+          type="button"
+          class="w-auto self-start"
+          icon="copy"
+          text={t('adminApp.tryApps.links.copy')}
+          onclick={copyLink}
+          data-testid="admin-try-link-copy" />
+      </div>
+    {/if}
+    {#if !data.links?.length}
+      <p class="small-info">{t('adminApp.tryApps.links.listEmpty')}</p>
+    {:else}
+      <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
+      <ul class="divide-base-300 m-0 flex list-none flex-col divide-y p-0" role="list">
+        {#each data.links as { id, name, opened, expiresAt } (id)}
+          <li class="gap-md py-sm flex flex-wrap items-center justify-between" data-testid="admin-try-link">
+            <span>
+              <span class="font-bold">{name}</span>
+              <span class="text-secondary block text-sm"
+                >{t('adminApp.tryApps.links.info', { opened, until: formatDateTime(expiresAt, admin.locale) })}</span>
+            </span>
+            <Button
+              type="button"
+              class="w-auto"
+              color="warning"
+              text={t('adminApp.tryApps.links.withdraw')}
+              aria-label={t('adminApp.tryApps.links.withdrawLabel', { name })}
+              onclick={() => withdrawLink(id)}
+              data-testid="admin-try-link-withdraw" />
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
 
   <section class="gap-md flex flex-col" aria-labelledby="admin-try-list" data-testid="admin-try-list">
     <h2 id="admin-try-list" class="text-lg font-bold">{t('adminApp.tryApps.list.title')}</h2>

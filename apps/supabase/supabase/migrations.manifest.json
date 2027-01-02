@@ -480,6 +480,10 @@
     {
       "file": "00119_test_contestants.sql",
       "sha256": "b955fde58c2ad1c22a6e8b8c0e91c57df77a4667f0ac238e85cbd64e4d51a98e"
+    },
+    {
+      "file": "00120_preview_links.sql",
+      "sha256": "825bb2c4a40734f12618f63989bc5bd3c6d06f82f5c851f17d22f5088e9d9dde"
     }
   ]
 }

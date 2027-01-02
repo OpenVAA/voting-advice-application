@@ -7,10 +7,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
 import type { GrantClaim } from '#lib/auth/index.ts';
 
-const { createDataWriter, getProjectGrants, isOpenForVoters } = vi.hoisted(() => ({
+const { createDataWriter, getProjectGrants, isOpenForVoters, previewsByLink } = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
   getProjectGrants: vi.fn(),
-  isOpenForVoters: vi.fn()
+  isOpenForVoters: vi.fn(),
+  previewsByLink: vi.fn()
 }));
 
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
@@ -23,11 +24,12 @@ const { readPreview } = await import('./readPreview');
 
 const PROJECT = 'proj-1';
 const SESSION_COOKIE = { name: `${SUPABASE_COOKIE_PREFIX}abc-auth-token`, value: 'x' };
+const LINK_COOKIE = { name: 'openvaa-preview', value: 'a'.repeat(64) };
 
 type Event = Parameters<typeof readPreview>[0];
 
 function eventWith(cookies: Array<{ name: string; value: string }>, projectId?: string): Event {
-  createDataWriter.mockReturnValue({ getProjectGrants, isOpenForVoters });
+  createDataWriter.mockReturnValue({ getProjectGrants, isOpenForVoters, previewsByLink });
   // reason: the reader uses `getAll`, `fetch` and `locals.projectId` alone.
   return { cookies: { getAll: () => cookies }, fetch, locals: { projectId } } as unknown as Event;
 }
@@ -75,6 +77,37 @@ describe('readPreview', () => {
       voterAppOpen: open,
       adminHref: 'href:AdminAppHome'
     });
+  });
+
+  it.each([true, false])(
+    'answers the preview of a visitor with a link that works and no session (open: %s)',
+    async (open) => {
+      previewsByLink.mockResolvedValue(true);
+      isOpenForVoters.mockResolvedValue(open);
+      expect(await readPreview(eventWith([LINK_COOKIE], PROJECT))).toEqual({ by: 'link', voterAppOpen: open });
+      expect(getProjectGrants).not.toHaveBeenCalled();
+    }
+  );
+
+  it('answers the link for a signed-in visitor with no grant, and the grant for one with both', async () => {
+    previewsByLink.mockResolvedValue(true);
+    isOpenForVoters.mockResolvedValue(false);
+    getProjectGrants.mockResolvedValue([]);
+    expect(await readPreview(eventWith([SESSION_COOKIE, LINK_COOKIE], PROJECT))).toEqual({
+      by: 'link',
+      voterAppOpen: false
+    });
+    getProjectGrants.mockResolvedValue([grant('project', 'admin')]);
+    expect(await readPreview(eventWith([SESSION_COOKIE, LINK_COOKIE], PROJECT))).toHaveProperty('by', 'grant');
+  });
+
+  it('answers null for a link that does not work, and reads nothing for a cookie that cannot be a secret', async () => {
+    previewsByLink.mockResolvedValue(false);
+    expect(await readPreview(eventWith([LINK_COOKIE], PROJECT))).toBeNull();
+    expect(isOpenForVoters).not.toHaveBeenCalled();
+    createDataWriter.mockClear();
+    expect(await readPreview(eventWith([{ name: 'openvaa-preview', value: 'short' }], PROJECT))).toBeNull();
+    expect(createDataWriter).not.toHaveBeenCalled();
   });
 
   it.each([

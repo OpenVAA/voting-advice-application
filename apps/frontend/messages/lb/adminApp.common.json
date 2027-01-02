@@ -27,7 +27,8 @@
       "connected_programs": "Äre Pak erlaabt anere Programmer, wéi zum Beispill KI-Appen, net, de Projet ze benotzen.",
       "hide_credit": "Äre Pak enthält net d’Méiglechkeet, d’Zeil iwwer OpenVAA ze verstoppen. Si gëtt ëmmer gewisen.",
       "identity_provider": "Äre Pak enthält net d’Umellung mat enger Bank oder engem aneren Identitéitsdéngscht. Kee kann sech esou registréieren, och wann et hei gewielt ass.",
-      "llm": "Äre Pak enthält d’Sproochmodell-Funktiounen net."
+      "llm": "Äre Pak enthält d’Sproochmodell-Funktiounen net.",
+      "previews": "Äre Plang enthält weder Testkandidaten an Testparteien nach Virschau-Linken."
     },
     "search": {
       "label": "Sich"

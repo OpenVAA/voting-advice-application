@@ -60,6 +60,33 @@
       "partyName": "Testparti {letter}",
       "info": "Testtekst",
       "answer": "Dette er et testsvar."
+    },
+    "links": {
+      "title": "Forhåndsvisningslinks",
+      "text": "Giv et link til en person uden konto, så de kan se vælgerappen, selvom den ikke er åben for alle. De ser også testkandidaterne og testpartierne. Et link virker på den enhed, det åbnes på, så længe du vælger.",
+      "name": "Hvem linket er til",
+      "days": "Hvor længe det virker",
+      "daysOptions": {
+        "1": "En dag",
+        "7": "En uge",
+        "30": "30 dage"
+      },
+      "submit": "Opret et link",
+      "created": "Linket er klar. Kopiér det nu: det vises kun denne ene gang.",
+      "address": "Linket",
+      "copy": "Kopiér linket",
+      "copied": "Linket blev kopieret.",
+      "copyFailed": "Kopieringen lykkedes ikke. Markér linket, og kopiér det.",
+      "listEmpty": "Der er ingen links.",
+      "info": "Åbnet {opened} gange. Virker indtil {until}.",
+      "withdraw": "Træk tilbage",
+      "withdrawLabel": "Træk linket {name} tilbage",
+      "outcome": {
+        "withdrawn": "Linket blev trukket tilbage. Det virker ikke længere.",
+        "limit": "Et projekt har højst {max} links. Træk et tilbage for at oprette et nyt.",
+        "notInPlan": "Din plan omfatter ikke dette.",
+        "noAddress": "Projektet har endnu ingen adresse."
+      }
     }
   }
 }

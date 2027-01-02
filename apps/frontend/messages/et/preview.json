@@ -11,7 +11,8 @@
       "closed": "Kõik teised näevad teadet, et see rakendus on suletud."
     },
     "why": {
-      "grant": "Näed rakendust, sest haldad projekti."
+      "grant": "Näed rakendust, sest haldad projekti.",
+      "link": "Näed rakendust, sest sulle anti eelvaate link."
     },
     "leave": "Tagasi haldusrakendusse",
     "moveSide": "Liiguta teisele poole",

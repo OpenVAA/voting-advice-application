@@ -11,7 +11,7 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
 
 - `reason`: Why the public does not see the app.
 - `app`: The app the page belongs to.
-- `adminHref`: The address of the Admin App.
+- `adminHref`: The address of the Admin App, for a visitor who administers the project. Without it the visitor is one who opened a preview link.
 
 ## Usage
 
@@ -26,7 +26,7 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
   import { clampShare, placeAfterKey, previewPlace } from './previewPlace.svelte';
   import type { PreviewedApp, PreviewReason } from '#lib/preview/preview.ts';
 
-  let { reason, app, adminHref }: { reason: PreviewReason; app: PreviewedApp; adminHref: string } = $props();
+  let { reason, app, adminHref }: { reason: PreviewReason; app: PreviewedApp; adminHref?: string } = $props();
 
   const { t } = getComponentContext();
   const id = $props.id();
@@ -142,9 +142,11 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
   <div {id} class="preview-card" hidden={!open} data-testid="preview-card">
     <h2>{title}</h2>
     <p>{t(`preview.others.${reason}`)}</p>
-    <p>{t('preview.why.grant')}</p>
+    <p>{t(adminHref ? 'preview.why.grant' : 'preview.why.link')}</p>
     <div class="gap-sm grid">
-      <Button variant="main" icon="previous" href={adminHref} text={t('preview.leave')} data-testid="preview-leave" />
+      {#if adminHref}
+        <Button variant="main" icon="previous" href={adminHref} text={t('preview.leave')} data-testid="preview-leave" />
+      {/if}
       <Button text={t('preview.moveSide')} onclick={moveToOtherSide} data-testid="preview-move" />
     </div>
   </div>

@@ -2,6 +2,7 @@ import { log } from '@openvaa/app-shared';
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { ADMIN_GRANTS, hasAnyGrant } from '#lib/auth/index.ts';
+import { PREVIEW_COOKIE, PREVIEW_SECRET_PATTERN } from '#lib/preview/preview.ts';
 import { adminAppHost, adminAppHref } from '#lib/server/project/appOrigins.ts';
 import type { ServerLoadEvent } from '@sveltejs/kit';
 import type { Preview } from '#lib/preview/preview.ts';
@@ -9,7 +10,7 @@ import type { Preview } from '#lib/preview/preview.ts';
 /**
  * Whether the request's visitor may see the project's apps while the public may not.
  *
- * A request with no project, or with no session cookie, is answered without a read. Otherwise the caller's grants on the project are read, and for a caller with a grant that opens the Admin App, whether the Voter App is open to everybody. The database decides what such a caller reads; this only tells the pages why they are shown.
+ * A request with no project, or with neither a session cookie nor a preview link's, is answered without a read. With a session the caller's grants on the project are read, and for a caller with a grant that opens the Admin App, whether the Voter App is open to everybody. Any other request that carries a preview link's secret is asked whether the link works. The database decides what such a caller reads; this only tells the pages why they are shown.
  *
  * @param event - The request.
  * @returns The preview, or `null` for everybody else and when a read failed, which is logged.
@@ -22,18 +23,24 @@ export async function readPreview({
   url
 }: Pick<ServerLoadEvent, 'cookies' | 'fetch' | 'locals' | 'untrack' | 'url'>): Promise<Preview> {
   if (locals.projectId === undefined) return null;
-  if (!cookies.getAll().some(({ name }) => name.startsWith(SUPABASE_COOKIE_PREFIX))) return null;
+  const all = cookies.getAll();
+  const hasSession = all.some(({ name }) => name.startsWith(SUPABASE_COOKIE_PREFIX));
+  const hasLink = all.some(({ name, value }) => name === PREVIEW_COOKIE && PREVIEW_SECRET_PATTERN.test(value));
+  if (!hasSession && !hasLink) return null;
   try {
     const writer = createDataWriter({ fetch, locals });
-    if (!hasAnyGrant(await writer.getProjectGrants(), ADMIN_GRANTS)) return null;
-    return {
-      by: 'grant',
-      voterAppOpen: await writer.isOpenForVoters(),
-      adminHref: adminAppHref(adminAppHost({ url, locals, untrack }), {
-        route: 'AdminAppHome',
-        locale: locals.currentLocale
-      })
-    };
+    if (hasSession && hasAnyGrant(await writer.getProjectGrants(), ADMIN_GRANTS)) {
+      return {
+        by: 'grant',
+        voterAppOpen: await writer.isOpenForVoters(),
+        adminHref: adminAppHref(adminAppHost({ url, locals, untrack }), {
+          route: 'AdminAppHome',
+          locale: locals.currentLocale
+        })
+      };
+    }
+    if (hasLink && (await writer.previewsByLink())) return { by: 'link', voterAppOpen: await writer.isOpenForVoters() };
+    return null;
   } catch (e) {
     log.error('Whether the visitor previews the project could not be read.', { err: e });
     return null;

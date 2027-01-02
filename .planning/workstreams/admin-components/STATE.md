@@ -2,12 +2,12 @@
 gsd_state_version: 1.0
 milestone: v2.28.1
 milestone_name: Admin App — second round
-current_phase: 368
+current_phase: 369
 status: executing
 last_updated: "2027-01-02T00:05:00.000Z"
 progress:
   total_phases: 10
-  completed_phases: 7
+  completed_phases: 8
 ---
 
 # Project State

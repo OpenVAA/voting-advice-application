@@ -153,6 +153,11 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF NOT private.feature_allowed(p_project_id, 'previews') THEN
+    RAISE EXCEPTION 'admin_add_test_contestants: the project''s plan does not include test contestants'
+      USING ERRCODE = 'OV109';
+  END IF;
+
   IF jsonb_typeof(p_organizations) IS DISTINCT FROM 'array' OR jsonb_typeof(p_candidates) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'admin_add_test_contestants: the organizations and the candidates are each an array'
       USING ERRCODE = '22023';

@@ -1639,6 +1639,7 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_create_preview_link: { Args: { p_days: number; p_name: string; p_project_id: string }; Returns: Json };
       admin_delete_entity: {
         Args: { p_collection: string; p_expected: Json; p_id: string; p_project_id: string };
         Returns: undefined;
@@ -1695,6 +1696,7 @@ export type Database = {
         Returns: Json;
       };
       admin_list_mailings: { Args: { p_limit: number; p_offset: number; p_project_id: string }; Returns: Json };
+      admin_list_preview_links: { Args: { p_project_id: string }; Returns: Json };
       admin_mailing_audience: { Args: { p_mailing_id: string; p_mask: Json; p_project_id: string }; Returns: Json };
       admin_mailing_start: {
         Args: {
@@ -1770,6 +1772,7 @@ export type Database = {
       };
       admin_recovery_link_release: { Args: { p_email: string }; Returns: undefined };
       admin_recovery_link_request: { Args: { p_email: string }; Returns: Json };
+      admin_remove_preview_link: { Args: { p_link_id: string; p_project_id: string }; Returns: boolean };
       admin_remove_test_contestants: { Args: { p_project_id: string }; Returns: number };
       admin_reorder_questions: {
         Args: { p_moved?: Json; p_order: Json; p_order_keys: Json; p_project_id: string };
@@ -2049,6 +2052,8 @@ export type Database = {
       invitation_code_status: { Args: { p_code: string; p_project_id: string }; Returns: string };
       invitation_link_release: { Args: { p_code?: string; p_email: string; p_project_id: string }; Returns: undefined };
       invitation_link_request: { Args: { p_code?: string; p_email?: string; p_project_id: string }; Returns: string };
+      invitation_link_witness: { Args: { p_id: string; p_outcome?: string }; Returns: string };
+      invitation_link_witness_open: { Args: Record<PropertyKey, never>; Returns: string };
       invite_account_admin: { Args: { p_account_id: string; p_email: string }; Returns: string };
       is_image: { Args: { p_val: Json }; Returns: boolean };
       is_localized_string: { Args: { p_val: Json }; Returns: boolean };
@@ -2087,7 +2092,9 @@ export type Database = {
         };
         Returns: Database['public']['Enums']['nomination_admission'];
       };
+      open_preview_link: { Args: { p_secret: string }; Returns: Json };
       plans: { Args: Record<PropertyKey, never>; Returns: Json };
+      previewed_project: { Args: Record<PropertyKey, never>; Returns: string };
       project_admin_contact: { Args: { p_project_id: string }; Returns: Json };
       project_allowed_features: { Args: { p_project_id: string }; Returns: string[] };
       project_default_locale: { Args: { p_project_id: string }; Returns: string };
@@ -2096,6 +2103,7 @@ export type Database = {
       project_for_host: { Args: { p_host: string }; Returns: string };
       project_locale_settings: { Args: { p_project_id: string }; Returns: Json };
       project_open_for_voters: { Args: { p_project_id: string }; Returns: boolean };
+      project_open_to_public: { Args: { p_project_id: string }; Returns: boolean };
       project_primary_host: { Args: { p_project_id: string }; Returns: string };
       project_template: { Args: { p_project_id: string }; Returns: Json };
       project_templates: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -2237,6 +2245,13 @@ export type Database = {
       };
       test_grants_claim: { Args: { p_user_id: string }; Returns: Json };
       test_id: { Args: { entity_name: string }; Returns: string };
+      test_identity_registrations: {
+        Args: { p_user_ids: string[] };
+        Returns: {
+          entity_id: string;
+          entity_type: Database['public']['Enums']['entity_type'];
+        }[];
+      };
       test_rls_digest: {
         Args: Record<PropertyKey, never>;
         Returns: {

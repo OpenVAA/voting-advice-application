@@ -60,6 +60,33 @@
       "partyName": "Test Party {letter}",
       "info": "Test text",
       "answer": "This is a test answer."
+    },
+    "links": {
+      "title": "Preview links",
+      "text": "Give a link to somebody who has no account, to show them the Voter App while it is not open to everybody. They also see the test candidates and parties. A link works on the device it is opened on, for as long as you choose.",
+      "name": "Who the link is for",
+      "days": "How long it works",
+      "daysOptions": {
+        "1": "One day",
+        "7": "One week",
+        "30": "30 days"
+      },
+      "submit": "Make a link",
+      "created": "The link is ready. Copy it now: it is shown only this once.",
+      "address": "The link",
+      "copy": "Copy the link",
+      "copied": "The link was copied.",
+      "copyFailed": "Copying did not work. Select the link and copy it.",
+      "listEmpty": "There are no links.",
+      "info": "Opened {opened} times. Works until {until}.",
+      "withdraw": "Withdraw",
+      "withdrawLabel": "Withdraw the link {name}",
+      "outcome": {
+        "withdrawn": "The link was withdrawn. It no longer works.",
+        "limit": "A project holds at most {max} links. Withdraw one to make a new one.",
+        "notInPlan": "Your plan does not include this.",
+        "noAddress": "The project has no address yet."
+      }
     }
   }
 }

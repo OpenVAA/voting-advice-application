@@ -11,7 +11,8 @@
       "closed": "Kaikki muut näkevät ilmoituksen, että tämä sovellus on suljettu."
     },
     "why": {
-      "grant": "Näet sovelluksen, koska hallinnoit projektia."
+      "grant": "Näet sovelluksen, koska hallinnoit projektia.",
+      "link": "Näet sovelluksen, koska sait esikatselulinkin."
     },
     "leave": "Takaisin hallintasovellukseen",
     "moveSide": "Siirrä toiselle puolelle",

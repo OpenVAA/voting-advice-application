@@ -22,7 +22,7 @@ let component: ReturnType<typeof mount> | undefined;
 
 function render(
   _component: unknown,
-  props: { reason: 'closed' | 'maintenance'; app: 'voter' | 'contestant'; adminHref: string }
+  props: { reason: 'closed' | 'maintenance'; app: 'voter' | 'contestant'; adminHref?: string }
 ): void {
   component = mount(PreviewButton, { target: document.body, props });
   flushSync();
@@ -72,6 +72,13 @@ describe('PreviewButton', () => {
     expect(card.textContent).toContain('preview.title.voter');
     expect(card.textContent).toContain('preview.others.closed');
     expect(byTestId('preview-leave').getAttribute('href')).toBe('/admin');
+  });
+
+  it('says a link let the visitor in, and leads nowhere, without the Admin App address', () => {
+    render(PreviewButton, { reason: 'closed', app: 'voter' });
+    click(byTestId('preview-button'));
+    expect(byTestId('preview-card').textContent).toContain('preview.why.link');
+    expect(document.querySelector('[data-testid="preview-leave"]')).toBeNull();
   });
 
   it('titles the card by maintenance whichever app is shown', () => {

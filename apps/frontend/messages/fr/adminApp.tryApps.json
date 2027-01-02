@@ -60,6 +60,33 @@
       "partyName": "Parti de test {letter}",
       "info": "Texte de test",
       "answer": "Ceci est une réponse de test."
+    },
+    "links": {
+      "title": "Liens d’aperçu",
+      "text": "Donnez un lien à une personne sans compte pour lui montrer l’application des électeurs alors qu’elle n’est pas ouverte à tous. Elle voit aussi les candidats et partis de test. Un lien fonctionne sur l’appareil où il est ouvert, pendant la durée que vous choisissez.",
+      "name": "À qui le lien est destiné",
+      "days": "Combien de temps il fonctionne",
+      "daysOptions": {
+        "1": "Un jour",
+        "7": "Une semaine",
+        "30": "30 jours"
+      },
+      "submit": "Créer un lien",
+      "created": "Le lien est prêt. Copiez-le maintenant : il n’est affiché que cette fois.",
+      "address": "Le lien",
+      "copy": "Copier le lien",
+      "copied": "Le lien a été copié.",
+      "copyFailed": "La copie n’a pas fonctionné. Sélectionnez le lien et copiez-le.",
+      "listEmpty": "Il n’y a aucun lien.",
+      "info": "Ouvert {opened} fois. Fonctionne jusqu’au {until}.",
+      "withdraw": "Retirer",
+      "withdrawLabel": "Retirer le lien {name}",
+      "outcome": {
+        "withdrawn": "Le lien a été retiré. Il ne fonctionne plus.",
+        "limit": "Un projet compte au plus {max} liens. Retirez-en un pour en créer un nouveau.",
+        "notInPlan": "Votre offre ne comprend pas cela.",
+        "noAddress": "Le projet n’a pas encore d’adresse."
+      }
     }
   }
 }
