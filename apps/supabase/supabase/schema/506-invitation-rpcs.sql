@@ -625,9 +625,9 @@ EXECUTE ON FUNCTION public.create_invitations (uuid, jsonb, boolean) TO authenti
 service_role;
 
 --------------------------------------------------------------------------------
--- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers, the account-access caller limit, the feedback rate limit, the support ticket limits and the count of a connected program's calls
+-- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers, the account-access caller limit, the feedback rate limit, the support ticket limits, the count of a connected program's calls and the user notices
 --
--- One row per key, in one of seventeen forms:
+-- One row per key, in one of eighteen forms:
 -- - `link:<project id>:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in one project, one a minute.
 -- - `link-address:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in every project together, the deployment-scope Admin App recoveries included, twenty a day.
 -- - `link-central:<sha256 hex of the address>` counts the deployment-scope Admin App recovery mails to one address, one a minute, taken by `admin_recovery_link_request`.
@@ -645,10 +645,11 @@ service_role;
 -- - `invitation-mailer:<user id>` counts the invitation mails one signed-in user has sent, a hundred a day, taken by the same function.
 -- - `invitation-mail-account:<account id>` counts the invitation mails of one account, its projects' included, a hundred a day, taken by the same function.
 -- - `program-call:<user id>:<program id>` counts the calls a connected program makes for one user, `private.deployment_settings.program_calls_per_minute` a minute, taken by `count_program_call` (533-program-changes.sql).
+-- - `user-notice:<user id>` counts the notices of a changed account queued for one account, ten an hour, taken by `private.user_notice_enqueue` (536-user-notices.sql).
 --
 -- Only a `caller:`, a `feedback:` or a `support:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` or `access_caller_take_central` deletes the `caller:` rows whose window has ended, each feedback insert the `feedback:` rows and each ticket filing the `support:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:`, `link-address:` or `link-central:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:`, a `feedback:` and a `support:` key are the three keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and, unless it is a `caller:central:` key, only for a project that exists. A `feedback:` or a `support:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either; a `support:` key only for a project that exists and is not archived.
 --
--- Only the SECURITY DEFINER functions of this file, check_feedback_rate_limit, those of 513-support-ticket-rpcs.sql, admin_invitation_mail_request and count_program_call read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
+-- Only the SECURITY DEFINER functions of this file, check_feedback_rate_limit, those of 513-support-ticket-rpcs.sql, admin_invitation_mail_request, count_program_call and private.user_notice_enqueue read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
 --------------------------------------------------------------------------------
 CREATE TABLE private.access_throttle (
   key text PRIMARY KEY,
@@ -737,7 +738,7 @@ FROM
 --
 -- Takes the key `p_prefix || p_key` through access_throttle_take, then deletes the other keys that begin with p_prefix and whose window of p_window has ended through access_throttle_sweep, and returns the take's answer. The take comes first: it holds the key's advisory lock when the sweep runs, and the sweep leaves that key out. Both use one prefix and one window, so a sweep never deletes a window that is still running. p_prefix is matched with LIKE, so it holds no `%` or `_`.
 --
--- access_caller_take_in takes the `caller:` keys through it, check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys, file_support_ticket (513-support-ticket-rpcs.sql) the `support:` and `support-project:` keys, support_ticket_claim_notification the `support-mail:` keys and count_program_call (533-program-changes.sql) the `program-call:` keys. Each is, or is called by, a definer function and so runs it as the owner; no API role holds EXECUTE.
+-- access_caller_take_in takes the `caller:` keys through it, check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys, file_support_ticket (513-support-ticket-rpcs.sql) the `support:` and `support-project:` keys, support_ticket_claim_notification the `support-mail:` keys, count_program_call (533-program-changes.sql) the `program-call:` keys and private.user_notice_enqueue (536-user-notices.sql) the `user-notice:` keys. Each is, or is called by, a definer function and so runs it as the owner; no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_take_swept (
   p_prefix text,

@@ -16,11 +16,14 @@
       "passwordNotSet": "Ingen adgangskode",
       "passwordSet": "Adgangskode angivet",
       "privileged": "Denne konto har, eller er inviteret til, mere adgang end en kandidat og kan derfor ikke ændres her.",
+      "privilegedElsewhere": "Kontoen bruges også i et andet projekt, så her kan kun totrinslogin fjernes.",
       "signInMethod": "Logger ind med",
       "identifiers": {
         "birth_date": "Fødselsdato",
         "other": "En anden identifikator"
-      }
+      },
+      "secondFactorSet": "Totrinslogin er slået til",
+      "secondFactorNotSet": "Ingen totrinslogin"
     },
     "actions": {
       "changeAddress": "Skift adresse",
@@ -29,6 +32,7 @@
       "copyReset": "Kopiér link til nulstilling af adgangskode",
       "createInvitation": "Inviter",
       "detach": "Fjern adgang",
+      "removeSecondFactor": "Fjern totrinslogin",
       "replaceInvitation": "Forny invitation",
       "reveal": "Vis personlig identifikator",
       "save": "Gem oplysningerne",
@@ -77,6 +81,12 @@
       "detach": {
         "body": "{person} kan ikke længere redigere {contestant}. Kontoen bevares.",
         "title": "Fjern adgang"
+      },
+      "removeSecondFactor": {
+        "body": "{person} logger fremover ind uden kode fra sin godkendelsesapp. Gør kun dette, når du er sikker på, at anmodningen kommer fra personen selv, for eksempel når vedkommende har mistet sin telefon. Personen får besked via e-mail, og hvis projektet kræver totrinslogin, sætter vedkommende det op igen ved næste login.",
+        "bodyNoAddress": "{person} logger fremover ind uden kode fra sin godkendelsesapp. Gør kun dette, når du er sikker på, at anmodningen kommer fra personen selv, for eksempel når vedkommende har mistet sin telefon. Kontoen har ingen bekræftet adresse, så personen får ikke besked via e-mail: giv selv besked. Hvis projektet kræver totrinslogin, sætter vedkommende det op igen ved næste login.",
+        "otherProject": "Ændringen gælder også i det andet projekt, hvor kontoen bruges.",
+        "title": "Fjern totrinslogin"
       },
       "replaceInvitation": {
         "body": "Den gamle invitation holder op med at virke, og en ny erstatter den.",
@@ -145,7 +155,8 @@
         "profileWrite": "Profil redigeret",
         "resetCopy": "Link til nulstilling af adgangskode kopieret",
         "resetSend": "Link til nulstilling af adgangskode sendt",
-        "mailSend": "Masseudsendelse sendt"
+        "mailSend": "Masseudsendelse sendt",
+        "editorSecondFactorRemove": "Totrinslogin fjernet"
       },
       "actorThroughProgram": "{actor} via {program}",
       "columns": {
@@ -286,7 +297,9 @@
       "linkCopied": "Linket blev kopieret.",
       "linkSent": "Login-linket blev sendt.",
       "resetSent": "Linket til nulstilling af adgangskoden blev sendt.",
-      "saved": "Gemt."
+      "saved": "Gemt.",
+      "secondFactorRemoved": "Totrinslogin blev fjernet, og personen fik besked via e-mail.",
+      "secondFactorRemovedNoAddress": "Totrinslogin blev fjernet. Kontoen har ingen bekræftet adresse, så giv selv personen besked."
     },
     "page": {
       "back": "Tilbage til kandidaterne",

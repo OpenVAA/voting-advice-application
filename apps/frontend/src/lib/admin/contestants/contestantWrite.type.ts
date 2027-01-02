@@ -6,6 +6,7 @@ export type ContestantWrite =
   | 'saveFields'
   | 'changeEmail'
   | 'detach'
+  | 'removeSecondFactor'
   | 'reveal'
   | 'invite'
   | 'replaceInvitation'

@@ -155,7 +155,7 @@ order by
 
 Grouping also by `c.mail` splits them by [kind of mail](/developers-guide/backend/edge-functions#logs).
 
-**The Edge Functions' lines.** `account-access`, `contestant-admin`, `limit-notify`, `support-notify` and `mass-mail` write one JSON line per served call, with `event` `call`, and one per mail sent or failed, with `event` `mail`; each carries the served project as `project`, and none carries an address or a token ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)). Supabase keeps them in the project's function logs, which the Logs Explorer of the Supabase dashboard queries, and a log drain can forward them to a store of your own. This query counts the mails each project sent per day:
+**The Edge Functions' lines.** `account-access`, `user-notice`, `contestant-admin`, `limit-notify`, `support-notify` and `mass-mail` write one JSON line per served call, with `event` `call`, and one per mail sent or failed, with `event` `mail`; each carries the served project as `project`, and none carries an address or a token ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)). Supabase keeps them in the project's function logs, which the Logs Explorer of the Supabase dashboard queries, and a log drain can forward them to a store of your own. This query counts the mails each project sent per day:
 
 ```sql
 select
@@ -501,6 +501,8 @@ N=IDENTITY_CALLBACK_SERVER_SECRET
    rm -rf "$L"
    ```
 
+   `password-sign-in` takes a credential derived the same way from `openvaa/password-sign-in/credential/v1`. While it refuses the server, the server signs in at the auth service directly and logs that the function did not answer, so no sign-in waits for it.
+
 In between, the running tasks send the old value. The function takes the new one during the apply, so from the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`; keep steps 1 and 2 back to back too, since a task a scale-out starts between them holds the new value while the function still has the old. A bank sign-in begun before the rotation ends on the error screen, because its state and verifier were made with the old value, and each browser's visit is counted once more after it, because the visit cookie it holds no longer verifies. Expected afterwards: the two answers above, a second plan of the Supabase root that reads `No changes`, and `/api/health` answering 200. One identification through the provider, which signs in, is the check of the whole path; it needs a person at the provider's test login.
 
 On staging, on 2026-12-02, a rotation by this route left a window of **156 seconds at most**, from the apply until the rollout was stable, in which the running task could send a value the function refuses, and a poll once a second through it saw no 5xx; see the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
@@ -670,6 +672,18 @@ RETENTION_FEEDBACK_DAYS=365 \
 Each value is a whole number of days, or `none` to keep the store without limit. A variable that is not given leaves the stored period as it is, so a run with none of them only reads.
 
 **Check:** the script prints the five periods as they are stored, each a number or `none`, and then how many rows of each store the next daily clean-up would remove. The count of accounts is an upper bound. Read the counts before the first clean-up runs with a new period: what it removes cannot be brought back.
+
+## The bot check
+
+A deployment can ask a visitor's browser to prove it is not a script before a password sign-in and before a request for a mailed link, with Cloudflare Turnstile. It is off until both halves are set, and it is meant as a switch for a deployment under attack: it adds a third party that receives every such visitor's network address and browser details, so name it in the deployment's record of processing before turning it on.
+
+1. Create a Turnstile widget in Cloudflare for the deployment's hosts, in managed mode. It gives a site key and a secret key.
+2. Export the secret key as `TF_VAR_bot_check_secret` and apply the Supabase root. The auth service then refuses a sign-in or a mail request made to it with the publishable key and no token, and the functions receive `BOT_CHECK_SECRET`.
+3. Set `PUBLIC_BOT_CHECK_SITE_KEY` to the site key in the frontend's environment values and deploy. The pages then take a token before each request, and the content security policy and the Contestant App's privacy page name Cloudflare.
+
+**Check:** sign in with a password. When every sign-in is refused, read the functions' log: a wrong secret key and a fault at the provider are written there by the provider's error code, `invalid-input-secret` for a wrong key.
+
+Do steps 2 and 3 close together: between them nobody signs in with a password. To turn the check off, unset both the same way. A sign-in with an invitation code, a bank sign-in and the confirm page of a mailed link ask no token.
 
 ## A lost second factor
 

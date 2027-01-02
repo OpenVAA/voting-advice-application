@@ -139,6 +139,19 @@ export async function signInWithPassword({
  * @throws Error naming the step when the auth service refuses one.
  */
 export async function signInWithSecondFactor(user: { email: string; password: string }): Promise<SessionTokens> {
+  return (await enrolSecondFactor(user)).session;
+}
+
+/**
+ * Sign in with an address and a password, enrol an authenticator app and give its code. The account must have no factor yet.
+ *
+ * @returns The session that gave the factor, and the authenticator's secret, from which later codes are made.
+ * @throws Error naming the step when the auth service refuses one.
+ */
+export async function enrolSecondFactor(user: {
+  email: string;
+  password: string;
+}): Promise<{ session: SessionTokens; secret: string }> {
   const { accessToken } = await signInWithPassword(user);
   const factor = (await jsonOrNull(
     await call('POST', '/auth/v1/factors', { factor_type: 'totp', friendly_name: 'e2e' }, accessToken)
@@ -149,10 +162,11 @@ export async function signInWithSecondFactor(user: { email: string; password: st
     id?: string;
   } | null;
   const code = totpCode(factor.totp.secret);
-  return sessionOf(
+  const session = await sessionOf(
     'verifying the factor',
     await call('POST', `${route}/verify`, { challenge_id: challenge?.id, code }, accessToken)
   );
+  return { session, secret: factor.totp.secret };
 }
 
 /**

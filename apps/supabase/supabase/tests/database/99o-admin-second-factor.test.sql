@@ -319,7 +319,7 @@ SELECT
   ok (
     NOT has_function_privilege(
       'anon',
-      'public.get_caller_second_factor()',
+      'public.get_caller_second_factor(uuid)',
       'EXECUTE'
     ),
     'anon may not ask about a second factor'

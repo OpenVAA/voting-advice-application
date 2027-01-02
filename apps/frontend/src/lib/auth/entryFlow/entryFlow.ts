@@ -8,6 +8,8 @@
  * Tested in `entryFlow.test.ts`.
  */
 
+import type { t as TranslateMessage } from '#lib/i18n/wrapper.ts';
+
 /**
  * How many seconds must pass, counted from the settlement of a link request, before another email may be asked for.
  *
@@ -35,10 +37,24 @@ export type EntryLinkRequest = {
   code?: string;
 };
 
-/** What a link request resolves to when the function refused the caller for making more requests than its per-caller limit admits: the whole seconds, at least 1, until the caller may ask again. The refusal comes before the function reads the address or the code, so it says nothing about either. */
-export type EntryLinkRefusal = {
-  retryAfterSeconds: number;
-};
+/**
+ * What a link request resolves to when the function refused it before reading the address or the code, so that it says nothing about either: `throttled` for a caller over the per-caller limit, with the whole seconds, at least 1, until they may ask again, or `botCheck` for a request refused at the bot check.
+ */
+export type EntryLinkRefusal = { reason: 'throttled'; retryAfterSeconds: number } | { reason: 'botCheck' };
+
+/**
+ * The sentence that tells the user why a link request was refused.
+ * @param refusal - The refusal.
+ * @param t - The page's translate function.
+ */
+export function entryRefusalText(refusal: EntryLinkRefusal, t: typeof TranslateMessage): string {
+  switch (refusal.reason) {
+    case 'botCheck':
+      return t('common.botCheck.failed');
+    case 'throttled':
+      return t('common.account.tooManyAttempts', { minutes: Math.ceil(refusal.retryAfterSeconds / 60) });
+  }
+}
 
 /** A registration code the flow holds between the screen that checked it and the screen that uses it, with the check's answer. */
 export type EntryHeldCode = {

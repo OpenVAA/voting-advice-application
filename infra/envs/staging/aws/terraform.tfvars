@@ -34,7 +34,7 @@ llm = {
   task_role_arn = "arn:aws:iam::471112560111:role/openvaa/openvaa-staging-frontend-task"
 }
 
-# Bank authentication through Idura's test environment. The three secrets it adds, IDENTITY_PROVIDER_DECRYPTION_JWKS, IDENTITY_CALLBACK_SERVER_SECRET and IDURA_SIGNING_JWKS, are parameters under parameter_path, never here. The Supabase root sets identity_provider with the same type, client id, jwks_uri and issuer.
+# Bank authentication through Idura's test environment. The two secrets it adds, IDENTITY_PROVIDER_DECRYPTION_JWKS and IDURA_SIGNING_JWKS, are parameters under parameter_path, never here. The Supabase root sets identity_provider with the same type, client id, jwks_uri and issuer.
 identity_provider_type = "idura-ftn"
 
 # One line per entry of task-environment.json whose source is "value".
@@ -44,12 +44,14 @@ environment_values = {
   ORIGIN              = "https://staging.openvaa.org"
   ADDRESS_HEADER      = "x-forwarded-for"
   # Two proxies stand in front of the server, CloudFront and then the load balancer, and each appends the address it received the request from. The forwarding headers recorded on the running deployment are what confirm this number.
-  XFF_DEPTH                        = "2"
-  KEEP_ALIVE_TIMEOUT               = "65"
-  HEADERS_TIMEOUT                  = "66"
-  BODY_SIZE_LIMIT                  = "16M"
-  SHUTDOWN_TIMEOUT                 = "25"
-  PUBLIC_LOG_LEVEL                 = "warn"
+  XFF_DEPTH          = "2"
+  KEEP_ALIVE_TIMEOUT = "65"
+  HEADERS_TIMEOUT    = "66"
+  BODY_SIZE_LIMIT    = "16M"
+  SHUTDOWN_TIMEOUT   = "25"
+  PUBLIC_LOG_LEVEL   = "warn"
+  # The site key of the bot check's Turnstile widget, a public identifier. Empty leaves the check off; set it together with the Supabase root's bot_check_secret.
+  PUBLIC_BOT_CHECK_SITE_KEY        = ""
   ANALYTICS_PROVIDER               = "posthog"
   ANALYTICS_CONSENT_MODE           = "gated"
   ANALYTICS_VISIT_ID_MODE          = "memory"

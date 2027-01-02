@@ -218,11 +218,12 @@ SELECT
     $$SELECT j.jobname, j.command, j.active FROM cron.job j WHERE j.jobname LIKE 'openvaa-%' ORDER BY 1$$,
     $$VALUES
       ('openvaa-ask-for-limit-notices', 'SELECT private.ask_for_limit_notices()', true),
+      ('openvaa-ask-for-user-notices', 'SELECT private.ask_for_user_notices()', true),
       ('openvaa-delete-files-of-deleted-projects', 'SELECT private.delete_files_of_deleted_projects()', true),
       ('openvaa-purge-program-previews', 'SELECT private.purge_program_previews()', true),
       ('openvaa-remove-left-over-users', 'SELECT private.remove_left_over_users()', true),
       ('openvaa-run-retention', 'SELECT private.run_retention()', true)$$,
-    'PROJECT-CLEAN-UP: the five jobs, and no other of the application''s, are scheduled'
+    'PROJECT-CLEAN-UP: the six jobs, and no other of the application''s, are scheduled'
   );
 
 SELECT

@@ -658,7 +658,7 @@ describe('the email mode', () => {
   });
 
   it('stays when the request is refused over the per-caller limit, naming the wait at the field, which keeps the address and takes focus', async () => {
-    sendEntryLink.mockResolvedValue({ retryAfterSeconds: 61 });
+    sendEntryLink.mockResolvedValue({ reason: 'throttled', retryAfterSeconds: 61 });
     const translate = vi.spyOn(context, 't');
     try {
       const target = render(['email']);
@@ -677,6 +677,18 @@ describe('the email mode', () => {
     } finally {
       translate.mockRestore();
     }
+  });
+
+  it('stays when the request is refused at the bot check, and says so at the field', async () => {
+    sendEntryLink.mockResolvedValue({ reason: 'botCheck' });
+    const target = render(['email']);
+    type(target, EMAIL, ADDRESS);
+
+    submit(target);
+    await settle();
+
+    expect(one(target, EMAIL_ERROR).textContent).toContain('common.botCheck.failed');
+    expect(goto).not.toHaveBeenCalled();
   });
 
   it('sends nothing more for a second submit while the request runs', async () => {

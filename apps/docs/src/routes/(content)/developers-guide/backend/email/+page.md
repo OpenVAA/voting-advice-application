@@ -1,6 +1,6 @@
 # Email
 
-Four Edge Functions send email, and Supabase Auth sends none:
+The mailing Edge Functions send email, and Supabase Auth sends none:
 
 | Email                                             | Sent by                                                                                                                                                                                                                         |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,12 +15,13 @@ Four Edge Functions send email, and Supabase Auth sends none:
 | A mass mail                                       | the `mass-mail` Edge Function, which the database calls for each batch, over SMTP; see [Mass mail](#mass-mail)                                                                                                                  |
 | The support notice                                | the `support-notify` Edge Function, which the database calls for each new support ticket, over SMTP; see [The support notice](#the-support-notice)                                                                              |
 | The limit notice                                  | the `limit-notify` Edge Function, which the database calls once a day for each project with a limit nearly used up, over SMTP; see [`limit-notify`](/developers-guide/backend/edge-functions#limit-notify)                      |
+| The user notice                                | the `user-notice` Edge Function, which the database calls when an account's password, address or two-step sign-in changes, over SMTP; see [`user-notice`](/developers-guide/backend/edge-functions#user-notice)        |
 
 Creating an invitation sends nothing. A link is mailed when somebody asks for one, and only to an address the database returns for the request; see [Invitation](/developers-guide/contestant-app/invitation#asking-for-a-sign-in-link).
 
 ## Sender and reply-to
 
-Every mail of the five functions, account mail, mass mail and notices alike, is sent as the project it is sent for, except the two the deployment sends itself: that of [a recovery that names no project](#a-recovery-that-names-no-project) and [the invitation to the Admin App](#the-admin-app-invitation). Those two are sent from `SMTP_FROM` as written, with `MAIL_REPLY_TO` as their Reply-To when that is set. For the others:
+Every mail of the mailing functions, account mail, mass mail and notices alike, is sent as the project it is sent for, except the user notice of an account that is not of one served project, and the two the deployment sends itself: that of [a recovery that names no project](#a-recovery-that-names-no-project) and [the invitation to the Admin App](#the-admin-app-invitation). Those two are sent from `SMTP_FROM` as written, with `MAIL_REPLY_TO` as their Reply-To when that is set. For the others:
 
 - **From** is the deployment's one sending address, the bare address of `SMTP_FROM`, under the project's display name `mail.senderName` when the project has set a valid one (see [App settings](/developers-guide/configuration/app-settings)). Without a display name the mail is sent from `SMTP_FROM` as written.
 - **Reply-To** is the project's explicit contact, `admin.email` in its settings, when it is set; else the function variable `MAIL_REPLY_TO`, the deployment's default contact, which a deployment sets to its static `admin.email`; else the mail has no Reply-To and replies go to the sending address. The support notice is the exception: its Reply-To is the reporter's address when it is verified, and otherwise it has none (see [The support notice](#the-support-notice)).
@@ -33,6 +34,7 @@ The functions read the display name and the contact through `account_access_mail
 The auth service hands every mail it would send to a hook instead of sending it. `[auth.hook.send_email]` in `config.toml` names `public.send_email_hook` ([`301-auth-functions.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/301-auth-functions.sql)), a function that takes the mail and sends none. Only `supabase_auth_admin` may execute it, because the event it receives holds an address and a token. The application's link mails, the sign-in, recovery and address-confirmation links, are sent by `account-access`, and the links an administrator sends by `contestant-admin`, each behind the database's checks, its limits and its own texts.
 
 - **What the hook stops.** The auth service's own one-time-code, recovery, invitation and change-of-address mails. Nothing in the application asks the auth service itself to mail a one-time code, a recovery link, an invitation, a reauthentication or a change of address, and a test that needs a mail gets it through the Edge Function.
+- **What the hook passes on.** For a changed password, a changed address and a second factor turned on or off, it queues a notice that [`user-notice`](/developers-guide/backend/edge-functions#user-notice) mails to the account's owner. It does so only while the hook and the four `mailer_notifications_*` settings are on.
 - **What it does not change.** What the auth service's endpoints answer; see [Known residuals](/developers-guide/backend/authentication#known-residuals).
 - **A change of address** asked through the auth service gets no confirmation mail, so a user cannot complete one.
 - **Confirmation.** `[auth.email]` sets `enable_confirmations = true` and `[auth]` sets `enable_signup = false`, so an address is confirmed only by a mailed link, or by the service role when it creates the user; see [Who can create an account](/developers-guide/backend/authentication#who-can-create-an-account).
@@ -146,7 +148,7 @@ When a [support ticket](/developers-guide/backend/authentication#support-tickets
 
 ## SMTP settings
 
-`account-access`, `contestant-admin`, `limit-notify`, `mass-mail` and `support-notify` read their SMTP settings from the function environment (see [Edge Functions](/developers-guide/backend/edge-functions#configuration)):
+`account-access`, `user-notice`, `contestant-admin`, `limit-notify`, `mass-mail` and `support-notify` read their SMTP settings from the function environment (see [Edge Functions](/developers-guide/backend/edge-functions#configuration)):
 
 | Variable                 | Use                                                          |
 | ------------------------ | ------------------------------------------------------------ |

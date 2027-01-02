@@ -78,6 +78,18 @@ account_sid = ""
 message_service_sid = ""
 auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
 
+[auth.email.notification.password_changed]
+enabled = true
+
+[auth.email.notification.email_changed]
+enabled = true
+
+[auth.email.notification.mfa_factor_enrolled]
+enabled = true
+
+[auth.email.notification.mfa_factor_unenrolled]
+enabled = true
+
 [auth.mfa]
 max_enrolled_factors = 10
 
@@ -143,7 +155,13 @@ verify_jwt = false
 [functions.limit-notify]
 verify_jwt = false
 
+[functions.user-notice]
+verify_jwt = false
+
 [functions.voter-session]
+verify_jwt = false
+
+[functions.password-sign-in]
 verify_jwt = false
 `;
 
@@ -162,6 +180,7 @@ const CORRECT_SETTINGS = {
     password_min_length: 8,
     password_required_characters: '',
     password_hibp_enabled: true,
+    security_sb_forwarded_for_enabled: true,
     mailer_secure_email_change_enabled: true,
     security_update_password_require_reauthentication: false,
     security_update_password_require_current_password: true,
@@ -170,6 +189,10 @@ const CORRECT_SETTINGS = {
     smtp_max_frequency: 60,
     sessions_timebox: 168,
     sessions_inactivity_timeout: 8,
+    mailer_notifications_password_changed_enabled: true,
+    mailer_notifications_email_changed_enabled: true,
+    mailer_notifications_mfa_factor_enrolled_enabled: true,
+    mailer_notifications_mfa_factor_unenrolled_enabled: true,
     mfa_totp_enroll_enabled: false,
     mfa_totp_verify_enabled: false,
     mfa_phone_enroll_enabled: false,
@@ -257,6 +280,15 @@ resource "supabase_settings" "smtp_secret" {
     smtp_pass = var.smtp_password
   })
 }
+
+resource "supabase_settings" "bot_check_secret" {
+  count = local.bot_check_on ? 1 : 0
+
+  project_ref = supabase_project.this.id
+  auth = jsonencode({
+    security_captcha_secret = var.bot_check_secret
+  })
+}
 `;
 
 const CORRECT_SETTINGS_TF = `# Built from hosted-settings.json: jwt_exp and every other compared key live there, never here.
@@ -287,6 +319,13 @@ locals {
     smtp_sender_name = var.smtp.sender_name
   }
 
+  bot_check_on = nonsensitive(var.bot_check_secret != null)
+
+  auth_captcha = {
+    security_captcha_enabled  = local.bot_check_on
+    security_captcha_provider = "turnstile"
+  }
+
   auth = merge(
     local.hosted.auth,
     local.auth_hook,
@@ -294,6 +333,7 @@ locals {
     local.auth_rate_limits,
     local.auth_origin,
     local.auth_smtp,
+    local.auth_captcha,
   )
 
   api = local.hosted.api
@@ -332,6 +372,12 @@ variable "smtp_user" {
 }
 
 variable "smtp_password" {
+  type      = string
+  sensitive = true
+  default   = null
+}
+
+variable "bot_check_secret" {
   type      = string
   sensitive = true
   default   = null
@@ -1050,6 +1096,11 @@ export const CASES = [
     edit: editSettings((s) => delete s.auth.password_hibp_enabled),
     expected: ['hosted/auth.password_hibp_enabled']
   },
+  {
+    name: 'hosted security_sb_forwarded_for_enabled false (sign-ins counted against the function)',
+    edit: editSettings((s) => (s.auth.security_sb_forwarded_for_enabled = false)),
+    expected: ['hosted/auth.security_sb_forwarded_for_enabled']
+  },
   { name: 'hosted settings that are not JSON', edit: (i) => (i.settings.text = '{ "api": '), expected: ['(channel)'] },
   // The JSON is sent.
   {
@@ -1100,7 +1151,7 @@ export const CASES = [
   {
     name: 'a map(any) variable merged last into local.auth',
     edit: (i) => {
-      editModule('settings.tf', '    local.auth_smtp,\n  )', '    local.auth_smtp,\n    var.extra_auth,\n  )')(i);
+      editModule('settings.tf', '    local.auth_captcha,\n  )', '    local.auth_captcha,\n    var.extra_auth,\n  )')(i);
       editModule(
         'variables.tf',
         'variable "smtp" {',
@@ -1113,8 +1164,8 @@ export const CASES = [
     name: 'a second JSON file merged last into local.auth',
     edit: editModule(
       'settings.tf',
-      '    local.auth_smtp,\n  )',
-      '    local.auth_smtp,\n    jsondecode(file("${path.module}/extra.json")),\n  )'
+      '    local.auth_captcha,\n  )',
+      '    local.auth_captcha,\n    jsondecode(file("${path.module}/extra.json")),\n  )'
     ),
     expected: ['module/local.auth']
   },

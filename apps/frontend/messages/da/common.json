@@ -70,6 +70,10 @@
         }
       ]
     },
+    "botCheck": {
+      "failed": "Vi kunne ikke bekræfte, at du ikke er en robot. Prøv igen.",
+      "label": "Kontrol af, at du ikke er en robot"
+    },
     "alliance": {
       "plural": "alliancer",
       "singular": "alliance"

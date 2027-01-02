@@ -16,11 +16,14 @@
       "passwordNotSet": "Inget lösenord",
       "passwordSet": "Lösenord angivet",
       "privileged": "Det här kontot har, eller är inbjudet till, mer åtkomst än en kandidat och kan därför inte ändras här.",
+      "privilegedElsewhere": "Kontot används även i ett annat projekt, så här kan bara tvåstegsinloggningen tas bort.",
       "signInMethod": "Loggar in med",
       "identifiers": {
         "birth_date": "Födelsedatum",
         "other": "En annan identifierare"
-      }
+      },
+      "secondFactorSet": "Tvåstegsinloggning i bruk",
+      "secondFactorNotSet": "Ingen tvåstegsinloggning"
     },
     "actions": {
       "changeAddress": "Byt adress",
@@ -29,6 +32,7 @@
       "copyReset": "Kopiera länk för lösenordsåterställning",
       "createInvitation": "Bjud in",
       "detach": "Ta bort åtkomst",
+      "removeSecondFactor": "Ta bort tvåstegsinloggningen",
       "replaceInvitation": "Förnya inbjudan",
       "reveal": "Visa personlig identifierare",
       "save": "Spara uppgifterna",
@@ -77,6 +81,12 @@
       "detach": {
         "body": "{person} kan inte längre redigera {contestant}. Kontot finns kvar.",
         "title": "Ta bort åtkomst"
+      },
+      "removeSecondFactor": {
+        "body": "{person} loggar i fortsättningen in utan kod från sin autentiseringsapp. Gör detta bara när du är säker på att begäran kommer från personen själv, till exempel när hen har tappat sin telefon. Personen får ett e-postmeddelande om detta, och om projektet kräver tvåstegsinloggning tar hen den i bruk på nytt vid nästa inloggning.",
+        "bodyNoAddress": "{person} loggar i fortsättningen in utan kod från sin autentiseringsapp. Gör detta bara när du är säker på att begäran kommer från personen själv, till exempel när hen har tappat sin telefon. Kontot har ingen bekräftad adress, så personen får inget e-postmeddelande om detta: meddela hen själv. Om projektet kräver tvåstegsinloggning tar hen den i bruk på nytt vid nästa inloggning.",
+        "otherProject": "Ändringen gäller även i det andra projektet där kontot används.",
+        "title": "Ta bort tvåstegsinloggningen"
       },
       "replaceInvitation": {
         "body": "Den gamla inbjudan slutar fungera och en ny ersätter den.",
@@ -145,7 +155,8 @@
         "profileWrite": "Profil redigerad",
         "resetCopy": "Länk för lösenordsåterställning kopierad",
         "resetSend": "Länk för lösenordsåterställning skickad",
-        "mailSend": "Massutskick skickat"
+        "mailSend": "Massutskick skickat",
+        "editorSecondFactorRemove": "Tvåstegsinloggningen borttagen"
       },
       "actorThroughProgram": "{actor} via {program}",
       "columns": {
@@ -286,7 +297,9 @@
       "linkCopied": "Länken kopierades.",
       "linkSent": "Inloggningslänken skickades.",
       "resetSent": "Länken för lösenordsåterställning skickades.",
-      "saved": "Sparat."
+      "saved": "Sparat.",
+      "secondFactorRemoved": "Tvåstegsinloggningen togs bort och personen fick ett e-postmeddelande om det.",
+      "secondFactorRemovedNoAddress": "Tvåstegsinloggningen togs bort. Kontot har ingen bekräftad adress, så meddela personen själv."
     },
     "page": {
       "back": "Tillbaka till kandidaterna",

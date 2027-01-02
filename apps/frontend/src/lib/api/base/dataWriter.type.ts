@@ -163,9 +163,10 @@ export interface DataWriter {
 
   /**
    * Whether the signed-in account has a second factor, whether this session owes one and whether the deployment requires one of the account.
+   * @param opts.contestant - Also answer what the project asks of its contestants, as the `contestant` member.
    * @returns The state, as the database answers it for the caller alone.
    */
-  getSecondFactor: () => DWReturnType<SecondFactorState>;
+  getSecondFactor: (opts?: { contestant?: boolean }) => DWReturnType<SecondFactorState>;
   /**
    * Start setting up an authenticator app for the signed-in account. A set-up that was started and never confirmed is discarded first.
    * @returns What the app is given: a QR code and the same secret as text.
@@ -890,6 +891,8 @@ export type GetUserEntitiesOptions = {
  */
 export type RequestSignInLinkOptions = {
   locale: string;
+  /** The visitor's token of the bot check, when the deployment has the check on. */
+  botCheckToken?: string;
 } & ({ email: string; code?: string } | { email?: string; code: string });
 
 /**
@@ -900,6 +903,8 @@ export type RequestPasswordRecoveryOptions = {
   locale: string;
   /** The app the request is made in, so that the mailed link lands there. The Admin App names itself; the Contestant App names nothing. */
   app?: 'admin';
+  /** The visitor's token of the bot check, when the deployment has the check on. */
+  botCheckToken?: string;
 };
 
 /**
@@ -1040,6 +1045,8 @@ export type SecondFactorState = {
   owed: boolean;
   /** Whether the deployment requires a second factor of the account, whether or not it has one. */
   required: boolean;
+  /** Whether this session must give a second factor before the caller's entities in the project count, when the read asked for it. */
+  contestantOwed?: boolean;
 };
 
 /**

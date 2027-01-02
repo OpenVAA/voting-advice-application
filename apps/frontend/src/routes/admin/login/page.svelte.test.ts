@@ -11,6 +11,7 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { BOT_CHECK_FIELD } from '#lib/botCheck/index.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import type { Component } from 'svelte';
 import type { AppCustomization } from '#lib/contexts/app/appCustomization.type.ts';
@@ -50,6 +51,7 @@ const mocks = vi.hoisted(() => ({
   /** The enhance callback of the login form. */
   submit: undefined as undefined | ((input: unknown) => unknown),
   applyAction: vi.fn(),
+  takeBotCheckToken: vi.fn<() => Promise<string | undefined>>(async () => undefined),
   leaveByFullLoad: vi.fn(async () => undefined),
   /** The page's data, which names the project a case renders the page for. */
   pageData: { projectId: null as string | null }
@@ -97,6 +99,11 @@ vi.mock('$app/state', () => ({
     data: mocks.pageData
   }
 }));
+vi.mock('#lib/botCheck/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  takeBotCheckToken: mocks.takeBotCheckToken
+}));
+
 vi.mock('$app/forms', () => ({
   applyAction: mocks.applyAction,
   enhance: (_form: HTMLFormElement, submit: (input: unknown) => unknown) => {
@@ -197,6 +204,22 @@ describe('the admin login page message', () => {
     expect(notice(target).textContent).not.toContain('error.wrongEmailOrPassword');
     await refuse(400);
     expect(notice(target).textContent).toContain('error.wrongEmailOrPassword');
+  });
+});
+
+describe('the admin login bot check', () => {
+  it.each([422, 503])('says that the check failed for a refusal with %i', async (status) => {
+    const target = render();
+    await refuse(status);
+    expect(notice(target).textContent).toContain('common.botCheck.failed');
+  });
+
+  it('posts the token of the check', async () => {
+    mocks.takeBotCheckToken.mockResolvedValueOnce('token');
+    render();
+    const formData = new FormData();
+    await mocks.submit!({ formData });
+    expect(formData.get(BOT_CHECK_FIELD)).toBe('token');
   });
 });
 

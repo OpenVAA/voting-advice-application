@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { ContestantAccountDetail } from '@openvaa/app-shared';
 import type { CommandFormOptions } from '#lib/commands/index.ts';
-import type { ContestantWrite } from '../contestantWrite.type';
+import type { ContestantAnnouncement, ContestantWrite } from '../contestantWrite.type';
 import type { AccountSummaryProps } from './AccountSummary.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -46,12 +46,23 @@ const { AccountSummary } = await import('./index');
 const USER = '00000000-0000-4000-8000-0000000000a1';
 const CONTESTANT = { type: 'candidate', id: '00000000-0000-4000-8000-0000000000c1' } as const;
 
-/** Sends each form's Command and leaves the outcome alone. */
+/** What the forms announced of the writes that landed. */
+let announced: Array<ContestantAnnouncement | undefined> = [];
+
+/** Sends each form's Command and keeps what the form announces of a write that landed. */
 function send<TSuccess, TFailure>(
   _write: ContestantWrite,
-  run: CommandFormOptions<TSuccess, TFailure>['run']
+  run: CommandFormOptions<TSuccess, TFailure>['run'],
+  onDone?: (data: TSuccess) => ContestantAnnouncement | undefined
 ): CommandFormOptions<TSuccess, TFailure> {
-  return { run, submit: () => () => undefined };
+  return {
+    run,
+    submit:
+      () =>
+      ({ result }) => {
+        if (result.type === 'success') announced.push(onDone?.(result.data));
+      }
+  };
 }
 
 function account(overrides: Partial<ContestantAccountDetail> = {}): ContestantAccountDetail {
@@ -60,6 +71,8 @@ function account(overrides: Partial<ContestantAccountDetail> = {}): ContestantAc
     email: 'anna@example.org',
     email_confirmed: true,
     password_set: true,
+    second_factor_enrolled: false,
+    second_factor_removable: false,
     sign_in_method: 'email',
     last_sign_in_at: '2026-11-30T10:00:00.000Z',
     preferred_locale: 'fi',
@@ -77,14 +90,26 @@ afterEach(() => {
   component = undefined;
   target?.remove();
   runCommand.mockReset();
+  announced = [];
   ui.locale = 'en';
 });
 
-function render(detail: ContestantAccountDetail, revealed?: AccountSummaryProps['revealed']): HTMLElement {
+function render(
+  detail: ContestantAccountDetail,
+  revealed?: AccountSummaryProps['revealed'],
+  mayRemoveSecondFactor = true
+): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(AccountSummary, {
     target,
-    props: { contestant: CONTESTANT, account: detail, contestantName: 'Anna Aalto', revealed, send }
+    props: {
+      contestant: CONTESTANT,
+      account: detail,
+      contestantName: 'Anna Aalto',
+      revealed,
+      mayRemoveSecondFactor,
+      send
+    }
   });
   flushSync();
   return target;
@@ -126,6 +151,8 @@ describe('AccountSummary', () => {
         email: null,
         email_confirmed: false,
         password_set: false,
+        second_factor_enrolled: false,
+        second_factor_removable: false,
         last_sign_in_at: null,
         preferred_locale: null
       })
@@ -184,6 +211,69 @@ describe('AccountSummary', () => {
       expect(runCommand).toHaveBeenCalledExactlyOnceWith('detachAccount', { contestant: CONTESTANT, userId: USER })
     );
   });
+
+  it('says whether the account has two-step sign-in, and offers to remove it only when it has', async () => {
+    const without = render(account());
+    expect(field(without, 'second-factor')).toBe('adminApp.contestants.account.secondFactorNotSet');
+    expect(without.querySelector('[data-testid="admin-contestant-remove-second-factor"]')).toBeNull();
+
+    const target = render(account({ second_factor_enrolled: true, second_factor_removable: true }));
+    expect(field(target, 'second-factor')).toBe('adminApp.contestants.account.secondFactorSet');
+    press(target, 'admin-contestant-remove-second-factor');
+    const prompt = target.querySelector('[data-testid="admin-contestant-remove-second-factor-prompt"]');
+    expect(prompt?.textContent).toContain('anna@example.org');
+    expect(runCommand).not.toHaveBeenCalled();
+
+    press(target, 'admin-contestant-remove-second-factor-confirm');
+    await vi.waitFor(() =>
+      expect(runCommand).toHaveBeenCalledExactlyOnceWith('removeAccountSecondFactor', {
+        contestant: CONTESTANT,
+        userId: USER
+      })
+    );
+  });
+
+  it('says that an account has two-step sign-in, without offering to remove it, to an admin who may not', () => {
+    const target = render(account({ second_factor_enrolled: true, second_factor_removable: true }), undefined, false);
+    expect(field(target, 'second-factor')).toBe('adminApp.contestants.account.secondFactorSet');
+    expect(target.querySelector('[data-testid="admin-contestant-remove-second-factor"]')).toBeNull();
+    expect(target.querySelector('[data-testid="admin-contestant-detach"]')).not.toBeNull();
+  });
+
+  it('offers a privileged account the removal alone when the database allows it, saying that it applies in the other project too', () => {
+    const target = render(account({ privileged: true, second_factor_enrolled: true, second_factor_removable: true }));
+    expect(field(target, 'privileged')).toBe('adminApp.contestants.account.privilegedElsewhere');
+    expect(target.querySelector('[data-testid="admin-contestant-detach"]')).toBeNull();
+    press(target, 'admin-contestant-remove-second-factor');
+    expect(target.querySelector('[data-testid="admin-contestant-remove-second-factor-body"]')?.textContent).toContain(
+      'adminApp.contestants.dialogs.removeSecondFactor.otherProject'
+    );
+  });
+
+  it('offers a privileged account with a factor no removal when the database refuses it', () => {
+    const target = render(account({ privileged: true, second_factor_enrolled: true }));
+    expect(field(target, 'privileged')).toBe('adminApp.contestants.account.privileged');
+    expect(target.querySelector('[data-testid="admin-contestant-remove-second-factor"]')).toBeNull();
+  });
+
+  it.each([
+    [true, 'dialogs.removeSecondFactor.body', 'notices.secondFactorRemoved'],
+    [false, 'dialogs.removeSecondFactor.bodyNoAddress', 'notices.secondFactorRemovedNoAddress']
+  ])(
+    'with the address confirmed: %s, removing two-step sign-in asks with %s and announces %s',
+    async (confirmed, body, notice) => {
+      runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'done' } });
+      const target = render(
+        account({ second_factor_enrolled: true, second_factor_removable: true, email_confirmed: confirmed })
+      );
+      press(target, 'admin-contestant-remove-second-factor');
+      expect(
+        target.querySelector('[data-testid="admin-contestant-remove-second-factor-body"]')?.textContent?.trim()
+      ).toBe(`adminApp.contestants.${body}{"person":"anna@example.org"}`);
+      press(target, 'admin-contestant-remove-second-factor-confirm');
+      await vi.waitFor(() => expect(announced).toEqual([{ key: `adminApp.contestants.${notice}` }]));
+    }
+  );
 
   it('changes the address only once the prompt naming the current address is confirmed', async () => {
     const target = render(account());

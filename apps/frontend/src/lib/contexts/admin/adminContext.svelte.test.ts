@@ -120,6 +120,12 @@ const { writerSources, writerLogout, recoveryFailure } = vi.hoisted(() => ({
   recoveryFailure: { error: undefined as Error | undefined }
 }));
 
+// Every link request takes the same token of the bot check.
+vi.mock('#lib/botCheck/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  takeBotCheckToken: async () => 'token'
+}));
+
 vi.mock('#lib/api/dataWriter.ts', () => ({
   createDataWriter: (source: unknown) => {
     writerSources.push(source);
@@ -207,7 +213,10 @@ describe('the admin context’s entry flow', () => {
     await provider.sendEntryLink({ origin: 'forgotPassword', email: ADDRESS });
 
     expect(writerCalls).toStrictEqual([
-      { call: 'requestPasswordRecovery', options: { email: ADDRESS, locale: 'fi', app: 'admin' } }
+      {
+        call: 'requestPasswordRecovery',
+        options: { email: ADDRESS, locale: 'fi', app: 'admin', botCheckToken: 'token' }
+      }
     ]);
     expect(provider.entryFlow?.request).toMatchObject({
       origin: 'forgotPassword',

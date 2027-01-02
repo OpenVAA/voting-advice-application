@@ -31,6 +31,100 @@ describe('SupabaseSessionWriter', () => {
     expect(signInWithPassword).toHaveBeenCalledExactlyOnceWith(credentials);
   });
 
+  describe('a sign-in a server makes for a visitor', () => {
+    const credentials = { email: 'a@example.com', password: 'secret' };
+    const visitor = { serverCredential: 'credential', address: '203.0.113.7' };
+    function refusal(status: number) {
+      return { data: null, error: { context: new Response('{}', { status }) } };
+    }
+
+    it('takes the session the function answers', async () => {
+      const invoke = vi.fn(async () => ({ data: { access_token: 'access', refresh_token: 'refresh' }, error: null }));
+      const setSession = vi.fn(async () => ({ error: null }));
+      const signInWithPassword = vi.fn();
+      const writer = writerOver({ setSession, signInWithPassword }, invoke);
+      await expect(writer.signInWithPassword({ ...credentials, visitor })).resolves.toEqual({ error: null });
+      expect(invoke).toHaveBeenCalledExactlyOnceWith('password-sign-in', {
+        headers: { 'x-identity-callback-secret': 'credential' },
+        body: { ...credentials, visitor_address: '203.0.113.7' },
+        timeout: 10_000
+      });
+      expect(setSession).toHaveBeenCalledExactlyOnceWith({ access_token: 'access', refresh_token: 'refresh' });
+      expect(signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it.each([400, 429])('answers the refusal %i and does not sign in directly', async (status) => {
+      const signInWithPassword = vi.fn();
+      const writer = writerOver({ signInWithPassword }, async () => refusal(status));
+      await expect(writer.signInWithPassword({ ...credentials, visitor })).resolves.toMatchObject({
+        error: { status }
+      });
+      expect(signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['answers 401', async () => refusal(401)],
+      ['answers 500', async () => refusal(500)],
+      ['answers a 503 that is not its own', async () => refusal(503)],
+      ['answers no tokens', async () => ({ data: {}, error: null })],
+      ['cannot be reached', async () => ({ data: null, error: new Error('unreachable') })]
+    ])('signs in directly when the function %s', async (_, invoke) => {
+      const signInWithPassword = vi.fn(async () => ({ error: null }));
+      const writer = writerOver({ signInWithPassword }, invoke);
+      await expect(writer.signInWithPassword({ ...credentials, visitor })).resolves.toEqual({ error: null });
+      expect(signInWithPassword).toHaveBeenCalledExactlyOnceWith(credentials);
+    });
+  });
+
+  describe('a sign-in with a token of the bot check', () => {
+    const credentials = { email: 'a@example.com', password: 'secret' };
+    const visitor = { serverCredential: 'credential', address: '203.0.113.7' };
+
+    it('hands the token to the function, and names the bot check as the reason of its refusal of the token', async () => {
+      const invoke = vi.fn(async () => ({ data: null, error: { context: new Response('{}', { status: 422 }) } }));
+      const signInWithPassword = vi.fn();
+      const writer = writerOver({ signInWithPassword }, invoke);
+      await expect(writer.signInWithPassword({ ...credentials, visitor, botCheckToken: 'token' })).resolves.toEqual({
+        error: { name: 'AuthApiError', message: 'bot check failed', reason: 'botCheckFailed', status: 422 }
+      });
+      expect(invoke).toHaveBeenCalledExactlyOnceWith('password-sign-in', {
+        headers: { 'x-identity-callback-secret': 'credential' },
+        body: { ...credentials, visitor_address: '203.0.113.7', bot_check_token: 'token' },
+        timeout: 10_000
+      });
+      expect(signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it('answers that the bot check could not be made, and does not sign in directly', async () => {
+      const body = JSON.stringify({ status: 'bot-check-unavailable' });
+      const invoke = vi.fn(async () => ({ data: null, error: { context: new Response(body, { status: 503 }) } }));
+      const signInWithPassword = vi.fn();
+      const writer = writerOver({ signInWithPassword }, invoke);
+      await expect(writer.signInWithPassword({ ...credentials, visitor, botCheckToken: 'token' })).resolves.toEqual({
+        error: {
+          name: 'AuthApiError',
+          message: 'bot check unavailable',
+          reason: 'botCheckUnavailable',
+          status: 503
+        }
+      });
+      expect(invoke).toHaveBeenCalledTimes(1);
+      expect(signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it('hands the token to the auth service in a direct sign-in, and names the bot check as the reason of its refusal of the token', async () => {
+      const signInWithPassword = vi.fn(async () => ({ error: authError({ status: 400, code: 'captcha_failed' }) }));
+      const writer = writerOver({ signInWithPassword });
+      await expect(writer.signInWithPassword({ ...credentials, botCheckToken: 'token' })).resolves.toEqual({
+        error: { name: 'AuthApiError', message: 'refused', reason: 'botCheckFailed', status: 400 }
+      });
+      expect(signInWithPassword).toHaveBeenCalledExactlyOnceWith({
+        ...credentials,
+        options: { captchaToken: 'token' }
+      });
+    });
+  });
+
   describe('isSignedOut', () => {
     const SESSION = { access_token: 'access', refresh_token: 'refresh', expires_at: 1893456000 };
 
@@ -79,7 +173,7 @@ describe('SupabaseSessionWriter', () => {
   });
 
   describe('countVisit', () => {
-    const CALL = { serverSecret: 'secret', projectId: 'project-1', timeoutMs: 100 };
+    const CALL = { serverCredential: 'secret', projectId: 'project-1', timeoutMs: 100 };
 
     it.each([
       [{ admitted: true }, true],

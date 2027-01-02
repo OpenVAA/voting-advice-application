@@ -8,7 +8,7 @@ The parts are the tabs of one `PartTabs`, so one is shown at a time:
 
 - **Details**: the names, edited per locale for a localized name, and the portrait or logo, saved together; and whether the contestant is confirmed, a switch of the same draft that asks before it is turned off and says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
 - **Nominations**: each nomination with its parent's status, symbol and confirmation, added, edited and removed by an admin who may; a nomination whose parent is requested links to the Pending tasks queue narrowed to that request. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor confirms nothing. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
-- **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, remove access. After access is removed, focus moves to the new-invitation address. Below the accounts, each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address or by a registration code, where the project lets the contestant register that way. A registration code that is made is kept above the list until the admin dismisses it, whatever else is done on the page, and focus moves to it when it is made.
+- **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, remove a second sign-in step, which takes the permission `project.manage_editors`, and remove access. After access is removed, focus moves to the new-invitation address, and after a second step is removed, to the section's heading. Below the accounts, each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address or by a registration code, where the project lets the contestant register that way. A registration code that is made is kept above the list until the admin dismisses it, whatever else is done on the page, and focus moves to it when it is made.
 - **History**: the administrator actions recorded on the contestant, with the acting admin's address.
 
 Every form calls a Command: a write that landed reloads the page's data, and its result is announced once the reload is done.
@@ -65,6 +65,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   const uid = $props.id();
   const inviteInputId = `${uid}-invite`;
   const issuedCodeInputId = `${uid}-issued-code`;
+  const accountsHeadingId = `${uid}-accounts`;
 
   /** What is said once each write has landed, for those whose form gives no announcement. */
   const NOTICE_KEYS: Readonly<Partial<Record<ContestantWrite, TranslationKey>>> = {
@@ -109,6 +110,9 @@ Every form calls a Command: a write that landed reloads the page's data, and its
     'confirmAllNominations',
     'saveSymbol'
   ]);
+
+  /** Whether the admin may remove an account's second sign-in step; an unread list of permissions leaves it to the database. */
+  const mayRemoveSecondFactor = $derived(!data.permissions || data.permissions.includes('project.manage_editors'));
 
   /** How many nominations lose their confirmation when the contestant loses its. */
   const confirmedUnder = $derived(confirmedUnderAll(data.nominations ?? []));
@@ -168,6 +172,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
               if (announcement) announce(write, announcement);
             }
             if (write === 'detach') document.getElementById(inviteInputId)?.focus();
+            if (write === 'removeSecondFactor') document.getElementById(accountsHeadingId)?.focus();
             if (issuedCode !== codeBefore) document.getElementById(issuedCodeInputId)?.focus();
             return;
           }
@@ -274,8 +279,8 @@ Every form calls a Command: a write that landed reloads the page's data, and its
 {#snippet accountsPart()}
   {#if contestant}
     {@const entity = contestant.entity}
-    <section aria-labelledby="{uid}-accounts" class="gap-md flex flex-col" data-testid="admin-contestant-accounts">
-      <h2 id="{uid}-accounts">{t('adminApp.contestants.summary.accounts')}</h2>
+    <section aria-labelledby={accountsHeadingId} class="gap-md flex flex-col" data-testid="admin-contestant-accounts">
+      <h2 id={accountsHeadingId} tabindex="-1">{t('adminApp.contestants.summary.accounts')}</h2>
       {#if contestant.summary.accounts.length === 0}
         <p data-testid="admin-contestant-no-accounts">{t('adminApp.contestants.summary.noAccounts')}</p>
       {:else}
@@ -285,6 +290,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
             {account}
             {contestantName}
             bind:revealed={revealed[account.user_id]}
+            {mayRemoveSecondFactor}
             noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
             {send}
             data-testid="admin-contestant-account" />

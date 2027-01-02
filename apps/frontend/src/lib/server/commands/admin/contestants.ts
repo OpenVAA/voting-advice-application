@@ -63,6 +63,12 @@ export const contestantCommands = {
     return outcome.type === 'not-found' ? refused('not-found') : rpcRefusal(outcome.type, 'detachAccount');
   },
 
+  removeAccountSecondFactor: async ({ writer }, { contestant, userId }) => {
+    const outcome = await writer.removeAccountSecondFactor(contestant.type, contestant.id, userId);
+    if (outcome.type === 'success') return { type: 'done' as const };
+    return outcome.type === 'not-found' ? refused('not-found') : rpcRefusal(outcome.type, 'removeAccountSecondFactor');
+  },
+
   createInvitation: async ({ writer }, { contestant, email }) => {
     const outcome = await writer.createInvitation(contestant.type, contestant.id, email);
     if (outcome.type === 'success') return { type: 'done' as const };

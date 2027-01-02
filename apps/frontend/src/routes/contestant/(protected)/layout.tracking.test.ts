@@ -83,6 +83,7 @@ describe('contestant/(protected)/+layout.server.ts load dependency tracking', ()
     async (path, routeParams) => {
       createDataWriter.mockReturnValue({
         getBasicUserData: async () => USER,
+        getSecondFactor: async () => ({ enrolled: false, owed: false, required: false }),
         getUserEntities: async () => [CANDIDATE]
       });
       createDataProvider.mockReturnValue({

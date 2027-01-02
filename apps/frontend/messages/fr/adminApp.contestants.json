@@ -16,11 +16,14 @@
       "passwordNotSet": "Aucun mot de passe",
       "passwordSet": "Mot de passe défini",
       "privileged": "Ce compte a, ou est invité à avoir, plus d’accès qu’un candidat et ne peut donc pas être modifié ici.",
+      "privilegedElsewhere": "Ce compte est aussi utilisé dans un autre projet : seule sa connexion en deux étapes peut être supprimée ici.",
       "signInMethod": "Se connecte avec",
       "identifiers": {
         "birth_date": "Date de naissance",
         "other": "Autre identifiant"
-      }
+      },
+      "secondFactorSet": "Connexion en deux étapes activée",
+      "secondFactorNotSet": "Pas de connexion en deux étapes"
     },
     "actions": {
       "changeAddress": "Changer l’adresse",
@@ -29,6 +32,7 @@
       "copyReset": "Copier le lien de réinitialisation du mot de passe",
       "createInvitation": "Inviter",
       "detach": "Retirer l’accès",
+      "removeSecondFactor": "Supprimer la connexion en deux étapes",
       "replaceInvitation": "Renouveler l’invitation",
       "reveal": "Afficher l’identifiant personnel",
       "save": "Enregistrer les informations",
@@ -77,6 +81,12 @@
       "detach": {
         "body": "{person} ne pourra plus modifier {contestant}. Son compte est conservé.",
         "title": "Retirer l’accès"
+      },
+      "removeSecondFactor": {
+        "body": "{person} se connectera désormais sans code de son application d’authentification. Ne le faites que si vous êtes certain que la demande vient bien de cette personne, par exemple si elle a perdu son téléphone. Elle en est informée par e-mail et, si le projet exige une connexion en deux étapes, elle la configure de nouveau à sa prochaine connexion.",
+        "bodyNoAddress": "{person} se connectera désormais sans code de son application d’authentification. Ne le faites que si vous êtes certain que la demande vient bien de cette personne, par exemple si elle a perdu son téléphone. Le compte n’a pas d’adresse confirmée, elle n’en sera donc pas informée par e-mail : prévenez-la vous-même. Si le projet exige une connexion en deux étapes, elle la configure de nouveau à sa prochaine connexion.",
+        "otherProject": "Ce changement s’applique aussi dans l’autre projet où le compte est utilisé.",
+        "title": "Supprimer la connexion en deux étapes"
       },
       "replaceInvitation": {
         "body": "L’ancienne invitation cesse de fonctionner et une nouvelle la remplace.",
@@ -145,7 +155,8 @@
         "profileWrite": "Profil modifié",
         "resetCopy": "Lien de réinitialisation du mot de passe copié",
         "resetSend": "Lien de réinitialisation du mot de passe envoyé",
-        "mailSend": "E-mail groupé envoyé"
+        "mailSend": "E-mail groupé envoyé",
+        "editorSecondFactorRemove": "Connexion en deux étapes supprimée"
       },
       "actorThroughProgram": "{actor}, via {program}",
       "columns": {
@@ -286,7 +297,9 @@
       "linkCopied": "Le lien a été copié.",
       "linkSent": "Le lien de connexion a été envoyé.",
       "resetSent": "Le lien de réinitialisation du mot de passe a été envoyé.",
-      "saved": "Enregistré."
+      "saved": "Enregistré.",
+      "secondFactorRemoved": "La connexion en deux étapes a été supprimée et la personne en a été informée par e-mail.",
+      "secondFactorRemovedNoAddress": "La connexion en deux étapes a été supprimée. Le compte n’a pas d’adresse confirmée : prévenez vous-même la personne."
     },
     "page": {
       "back": "Retour aux candidats",

@@ -1776,6 +1776,10 @@ export type Database = {
       };
       admin_recovery_link_release: { Args: { p_email: string }; Returns: undefined };
       admin_recovery_link_request: { Args: { p_email: string }; Returns: Json };
+      admin_remove_editor_second_factor: {
+        Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_user_id: string };
+        Returns: undefined;
+      };
       admin_remove_preview_link: { Args: { p_link_id: string; p_project_id: string }; Returns: boolean };
       admin_remove_test_contestants: { Args: { p_project_id: string }; Returns: number };
       admin_reorder_questions: {
@@ -1933,7 +1937,7 @@ export type Database = {
         Returns: Json;
       };
       get_caller_account_state: { Args: Record<PropertyKey, never>; Returns: Json };
-      get_caller_second_factor: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_caller_second_factor: { Args: { p_project_id?: string }; Returns: Json };
       get_entity_basic_data: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type'] };
         Returns: Json;
@@ -2263,6 +2267,9 @@ export type Database = {
         Returns: boolean;
       };
       user_has_account_grant: { Args: { p_account_id: string }; Returns: boolean };
+      user_notice_claim: { Args: { p_notice_id: string }; Returns: Json };
+      user_notice_failed: { Args: { p_notice_id: string }; Returns: undefined };
+      user_notice_sent: { Args: { p_notice_id: string }; Returns: undefined };
       validate_answer_value: {
         Args: {
           p_answer_val: Json;

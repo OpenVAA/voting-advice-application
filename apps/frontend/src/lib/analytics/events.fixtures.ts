@@ -245,6 +245,12 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { from: 'list' }
   },
+  contestantSecondFactor_setUp: {
+    name: 'contestantSecondFactor_setUp',
+    ago: 0,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: {}
+  },
   dataConsent_granted: { name: 'dataConsent_granted', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   emailSent_resend: { name: 'emailSent_resend', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   entityCard_expandSubcards: {

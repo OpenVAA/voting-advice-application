@@ -162,6 +162,7 @@ function request(overrides: Partial<RequestLinkRequest> = {}): RequestLinkReques
     code: CODE,
     locale: 'fi',
     witness: null,
+    botCheckToken: undefined,
     ...overrides
   };
 }
@@ -173,6 +174,7 @@ function recoveryRequest(overrides: Partial<RequestRecoveryRequest> = {}): Reque
     email: TYPED_ADDRESS,
     locale: 'fi',
     witness: null,
+    botCheckToken: undefined,
     app: 'contestant',
     ...overrides
   };

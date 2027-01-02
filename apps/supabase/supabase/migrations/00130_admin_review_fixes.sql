@@ -863,6 +863,14 @@ BEGIN
     RAISE EXCEPTION 'delete_own_account: the last administrator''s account is not deleted' USING ERRCODE = '42501';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM public.grants g
+    WHERE g.user_id = v_user
+      AND private.contestant_second_factor_owed(private.entity_project_id(g.target_type, g.target_id))
+  ) THEN
+    RAISE EXCEPTION 'delete_own_account: the session owes a second factor' USING ERRCODE = '42501';
+  END IF;
+
   SELECT lower(u.email) INTO v_email FROM auth.users u WHERE u.id = v_user;
 
   DELETE FROM public.invitations i

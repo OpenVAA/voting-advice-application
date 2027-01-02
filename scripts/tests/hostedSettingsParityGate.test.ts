@@ -279,7 +279,7 @@ describe('the hosted-settings parity guard still has teeth', { timeout: GUARD_CA
     const moduleDir = resolve(REPO_ROOT, 'infra/modules/supabase');
     for (const name of readdirSync(moduleDir))
       if (name.endsWith('.tf') || name === 'hosted-settings.json') copyFileSync(join(moduleDir, name), join(dir, name));
-    edit(join(dir, 'settings.tf'), /(local\.auth_smtp,\n)(\s*\))/, '$1    var.extra_auth,\n$2');
+    edit(join(dir, 'settings.tf'), /(local\.auth_captcha,\n)(\s*\))/, '$1    var.extra_auth,\n$2');
     const result = runGuard(['--module-dir', dir]);
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('module/local.auth');

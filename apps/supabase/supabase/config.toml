@@ -297,6 +297,20 @@ otp_expiry = 3600
 # subject = "Your password has been changed"
 # content_path = "./templates/password_changed_notification.html"
 
+# Auth tells the account's owner of each of these changes through the Send Email hook, which hands the notice to the
+# `user-notice` function. Auth itself mails nothing.
+[auth.email.notification.password_changed]
+enabled = true
+
+[auth.email.notification.email_changed]
+enabled = true
+
+[auth.email.notification.mfa_factor_enrolled]
+enabled = true
+
+[auth.email.notification.mfa_factor_unenrolled]
+enabled = true
+
 [auth.sms]
 # Switches the SMS provider on or off.
 enabled = false
@@ -475,9 +489,21 @@ verify_jwt = false
 # `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
 verify_jwt = false
 
+[functions.user-notice]
+# As support-notify: called by the database alone, with the key `storage_config` holds, and the
+# function refuses every request that presents no service-role key itself.
+# `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
+verify_jwt = false
+
 [functions.voter-session]
 # The gateway does not verify a JWT for this function. The function refuses every caller that
 # does not send the frontend server's secret.
+# `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
+verify_jwt = false
+
+[functions.password-sign-in]
+# As voter-session: the function refuses every caller that does not send the frontend server's
+# credential.
 # `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
 verify_jwt = false
 

@@ -43,7 +43,7 @@ public_project_id = "00000000-0000-0000-0000-000000000001"
 # The Reply-To of the mail of a project that has no explicit contact of its own, sent to the Edge Functions as MAIL_REPLY_TO. Set it to the deployment's static admin.email, one bare address. Unset, such a project's mail has no Reply-To.
 # mail_reply_to = "contact@vaa.example.org"
 
-# Bank authentication is off while identity_provider is unset. To turn it on, uncomment the block and give the same values as the AWS root's identity_provider_type and environment_values, and export TF_VAR_identity_provider_decryption_jwks and TF_VAR_identity_callback_server_secret in the shell that plans, with the same values as the AWS root's parameters of those names. A plan with identity_provider set and either secret missing fails.
+# Bank authentication is off while identity_provider is unset. To turn it on, uncomment the block and give the same values as the AWS root's identity_provider_type and environment_values, and export TF_VAR_identity_provider_decryption_jwks in the shell that plans, with the same value as the AWS root's parameter of that name. A plan with identity_provider set and that secret missing fails. TF_VAR_identity_callback_server_secret is exported for every plan, with or without bank authentication.
 # ```hcl
 # identity_provider = {
 #   type      = "idura-ftn"

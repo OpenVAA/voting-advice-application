@@ -363,6 +363,11 @@ const NON_PROJECT_SCOPED_TABLES = {
  * and id. It runs with owner rights and asks `user_can` for `project.edit_entities` on that entity's
  * own project before it deletes, so it is dispositioned by identity.
  *
+ * `admin_remove_editor_second_factor` deletes the second factor of one editor account of the one
+ * entity named by its type and id. It runs with owner rights and asks `user_can` for
+ * `project.manage_editors` on that entity's own project before it deletes, so it is dispositioned by
+ * identity.
+ *
  * `admin_replace_invitation` replaces one unclaimed editor invitation of one entity. It takes the
  * project as a required argument beside the entity's type and id and the invitation id, and refuses
  * an invitation of another project, so it is held to check 4.
@@ -475,6 +480,8 @@ const NON_PROJECT_SCOPED_TABLES = {
 const PROJECT_SCOPED_RPCS = {
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
   admin_detach_entity_editor: "scoped-by-identity: entity type + entity id + in-body user_can on the entity's project",
+  admin_remove_editor_second_factor:
+    "scoped-by-identity: entity type + entity id + in-body user_can on the entity's project",
   admin_replace_invitation: 'requires p_project_id',
   get_nominations: 'requires p_project_id',
   get_questions: 'requires p_project_id',
@@ -656,6 +663,8 @@ const PROJECT_SCOPED_EDGE_FUNCTIONS = {
   'account-access': 'requires a project term',
   'contestant-admin': 'requires a project term',
   'identity-callback': 'requires a project term',
+  'password-sign-in':
+    "scoped-by-identity: an account's address and password; an account belongs to the deployment, and the session is admitted to a project afterwards",
   'voter-session': 'requires a project term'
 };
 

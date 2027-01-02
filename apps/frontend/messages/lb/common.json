@@ -70,6 +70,10 @@
         }
       ]
     },
+    "botCheck": {
+      "failed": "Mir konnten net bestätegen, datt Dir kee Roboter sidd. Probéiert nach eng Kéier.",
+      "label": "Kontroll, datt Dir kee Roboter sidd"
+    },
     "alliance": {
       "plural": "Allianzen",
       "singular": "Allianz"

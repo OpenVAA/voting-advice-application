@@ -32,7 +32,7 @@ each. A count is a snapshot: re-run its command before relying on it.
   whether each invited entity is confirmed and which nominations it holds, `claim_invitations`
   fulfils, and an open candidate or organization invitation is honoured only under a registration mode
   its project allows for that type (RLS and Auth Patterns § 10)
-- 7 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify`, `voter-session`
+- 9 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify`, `user-notice`, `voter-session`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
 - 139 pgTAP files: 135 declare plans summing to 6244, and four run under `no_plan()`: `00-helpers.test.sql`
   (9 smoke tests), `99x`, `99y` and `99z` (122,150 lines in all; a run on a freshly reset database reads `Files=139, Tests=6401`)
@@ -489,7 +489,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `project_for_host`, `project_locale_settings`, `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
      `user_has_account_grant`); for `authenticated`, the same twelve plus `admin_delete_support_tickets`, `admin_detach_entity_editor`,
      `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_host`,
-     `admin_project_people`, `admin_resolve_support_tickets`, `admin_revoke_grant`, `admin_support_tickets`,
+     `admin_project_people`, `admin_remove_editor_second_factor`, `admin_resolve_support_tickets`, `admin_revoke_grant`, `admin_support_tickets`,
      `admin_support_tickets_across`, `allow_program`, `claim_admin_invitations`, `claim_invitations`, `count_program_call`, `create_project`, `dismiss_contestant_notice`,
      `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
      `get_user_project_grants`, `get_user_projects`, `list_allowed_programs`, `list_program_projects`, `project_features`, `remove_allowed_program`, `request_entity_name_change`,
@@ -1367,7 +1367,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 ## Service Patterns
 
 1. **Edge Function pattern**: 5 Edge Functions in `apps/supabase/supabase/functions/`:
-   `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify` and `voter-session`. No function decides authority in
+   `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify`, `user-notice` and `voter-session`. No function decides authority in
    TypeScript and none reads the token's `grants` claim.
    - **A function that acts for a signed-in caller asks `public.user_can` through the caller's OWN
      token**, via `apps/supabase/supabase/functions/_shared/callerAuthority.ts`
@@ -1449,9 +1449,17 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      another account holds (422 `email_exists`), outside these slots; that oracle is ACCEPTED as a
      residual (no auth hook runs before a user's own email change; a hosted project's per-IP limit
      on `/auth/v1/user` applies).
+   - `password-sign-in`: answers the FRONTEND SERVER ALONE, by a credential derived from the
+     secret for its own purpose text (`password-sign-in/signIn.ts`). It signs in with the secret
+     key and the visitor's address in `Sb-Forwarded-For`, so the auth service's limit on `/token`
+     is per visitor where `security_sb_forwarded_for_enabled` is on, and answers the tokens; the
+     server's session writer takes them with `setSession`, and signs in directly when the function
+     gives neither tokens nor a refusal (400, 422, 429, or the 503 `bot-check-unavailable`, which a
+     wrong `BOT_CHECK_SECRET` also answers). The address is the server's `getClientAddress()`:
+     never forward one an unauthenticated caller names.
    - `voter-session`: answers the FRONTEND SERVER ALONE, by the same header as
      `identity-callback` and a credential derived from the secret (HMAC-SHA-256 of a fixed purpose
-     text, `apps/supabase/supabase/functions/voter-session/credential.ts`); the secret itself is
+     text, `CREDENTIAL_PURPOSE` in `apps/supabase/supabase/functions/voter-session/count.ts`); the secret itself is
      refused. Body `{ project_id }`; it calls the service-role-only
      `start_voter_session` (114) and answers `{ admitted }`. The server calls it once per browser
      session (`/api/voter-session`); the count refuses nobody before `private.elections_over`.
@@ -1516,6 +1524,16 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `contestant-admin`; a mailing's start, an announcement's and a test copy take from one allowance per
      project and, where set, the account's `max_daily_mails` over all its projects
      (`mail_allowance_take`).
+   - `user-notice`: called by the DATABASE ALONE. `public.send_email_hook` (SECURITY DEFINER,
+     `schema/301-auth-functions.sql`) queues a row of `private.user_notices`
+     (`schema/536-user-notices.sql`) for the four mails by which Auth reports a changed password,
+     a changed address and a second factor added or removed, and asks the function with the notice id;
+     the job `openvaa-ask-for-user-notices` asks again every ten minutes and forgets a notice after
+     a day. Auth reports only a signed-in user's own change: a writer that changes an account with the
+     secret key or in SQL calls `private.user_notice_enqueue` itself. One mail with no link, to the
+     confirmed address (the old one for a changed address), as the account's one served project or as
+     the deployment (`user_notice_claim`, `user_notice_sent`, `user_notice_failed`,
+     service_role only). Ten notices an hour for one account.
    - `limit-notify`: called by the DATABASE ALONE, by the daily job `openvaa-ask-for-limit-notices`
      (`schema/530-limit-notices.sql`), with the project id. It mails the admins of the project and of its
      account when 80, 95 and 100 percent of a plan's limit is used, each once (`limit_notice_claim`,
@@ -1673,7 +1691,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `apps/supabase/supabase/functions/identity-callback/flowConformance.test.ts` reads both files); it is read only for a request that carries the header, so an
      anonymous call is refused before any configuration is read. No `PUBLIC_PROJECT_ID` and no
      `SITE_URL`: the project is the request's, and the sign-in token is handed to the caller, not
-     mailed. The five mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
+     mailed. The mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
      (always the sender's address). They also read the three mode variables, with a plain environment read,
      because which is required depends on the mode (`readProjectResolution`, `apps/supabase/supabase/functions/_shared/servedProject.ts`):
      `PROJECT_RESOLUTION` (unset, empty or `single`; `host`; any other value is unusable),
@@ -2323,7 +2341,7 @@ migrations and `seed.sql`:
 | planned pgTAP assertions | 5147 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
 | pgTAP run | `Files=108, Tests=5156`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 102,432 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| Edge Function directories | 7: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify`, `voter-session` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
+| Edge Function directories | 9: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify`, `user-notice`, `voter-session` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
 
 The dated entries below keep the counts of their own dates. No other count was re-measured.
 
@@ -2661,9 +2679,9 @@ three Edge Function directories are `account-access`, `identity-callback` and
 
 **Updated 2027-01-02** (test candidates and parties): `00119_test_contestants.sql` adds `is_test` to `organizations`, `candidates` and `nominations`, and `536-test-contestants.sql` with `admin_add_test_contestants`, `admin_remove_test_contestants`, `private.entity_is_test` and the two triggers. No policy changed: the two visibility helpers of `301-auth-functions.sql` skip test nominations, so a test row is public nowhere, and `get_nominations` returns test nominations only while the project is not open to everybody. New refusals: `OV029` (a nomination under a parent of the other mark), `OV030` (more than 300 test rows). A new read of contestants meant for counts, limits, mail or the public must leave `is_test` rows out.
 
-**Updated 2027-01-02** (preview links): `00120_preview_links.sql` adds `537-preview-links.sql` (`private.preview_links`, `admin_create_preview_link`, `admin_list_preview_links`, `admin_remove_preview_link`, `open_preview_link`, `previewed_project`, `private.admit_preview`) and `private.previewing(uuid)`, `project_open_to_public(uuid)` in `301-auth-functions.sql`. `private.pre_request` now reads the request header `x-openvaa-preview` and, for a working link, sets `openvaa.preview_project` for the request; `project_open_for_voters` answers true for that project and the two visibility helpers admit its test nominations. A rule that means "open to everybody" (a count, a limit, a voter session, the texts that say so) asks `project_open_to_public`, never `project_open_for_voters`. `admin_add_test_contestants` and the links need the plan feature `previews` (`OV109`); new codes `OV031` (an eleventh link). Measured locally over 20,000 calls: the hook costs about 5 µs for a request with no header and about 20 µs with one; the preview term adds about 3 µs to `project_open_for_voters`. `00121` renames the preview names, `project_open_to_public` and the plan feature (to `try_apps`): see the next note.
+**Updated 2027-01-02** (preview links): `00120_preview_links.sql` adds `537-preview-links.sql` (`private.preview_links`, `admin_create_preview_link`, `admin_list_preview_links`, `admin_remove_preview_link`, `open_preview_link`, `previewed_project`, `private.admit_preview`) and `private.previewing(uuid)`, `project_open_to_public(uuid)` in `301-auth-functions.sql`. `private.pre_request` now reads the request header `x-openvaa-preview` and, for a working link, sets `openvaa.preview_project` for the request; `project_open_for_voters` answers true for that project and the two visibility helpers admit its test nominations. A rule that means "open to everybody" (a count, a limit, a voter session, the texts that say so) asks `project_open_to_public`, never `project_open_for_voters`. `admin_add_test_contestants` and the links need the plan feature `previews` (`OV109`); new codes `OV031` (an eleventh link). Measured locally over 20,000 calls: the hook costs about 5 µs for a request with no header and about 20 µs with one; the preview term adds about 3 µs to `project_open_for_voters`. `00130` renames the preview names, `project_open_to_public` and the plan feature (to `try_apps`): see the next note.
 
-**Updated 2027-01-02** (the review fixes of `00113` to `00120`): `00121_admin_review_fixes.sql`.
+**Updated 2027-01-02** (the review fixes of `00122` to `00129`): `00121_admin_review_fixes.sql`.
 
 - **Names.** `project_open_without_preview(uuid)` (was `project_open_to_public`) answers through `project_open_for_voters`. `projects.getting_started_done`, `projects_getting_started_done_check` and `mark_getting_started_step` (were `marked_steps`, `mark_project_step`). `public.preview_link_project`, `private.preview_link_admits`, `private.admit_preview_link` and the setting `openvaa.preview_link_project` (were `previewed_project`, `private.previewing`, `private.admit_preview`, `openvaa.preview_project`): a bare "preview" in this database is a connected program's (`private.program_previews`). The plan feature is `try_apps` (was `previews`), in the stored lists of `private.plans`, `private.project_entitlements`, `private.project_extras` and `private.account_limits` too. Triggers `enforce_test_mark`, `set_nomination_test_mark`, `enforce_question_within_category` and `enforce_questions_within_category`.
 - **Preview links.** `open_preview_link(p_project_id uuid, p_secret text)` counts an opening only for a link of that project and answers `expires_at` alone. `public.preview_link_project()` is the only reader of the setting. The 100 openings bound how many visitors the link's address sets up, never how much one reads.

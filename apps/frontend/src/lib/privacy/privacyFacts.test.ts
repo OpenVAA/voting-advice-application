@@ -31,6 +31,15 @@ describe('privacyFacts', () => {
     ]);
   });
 
+  it('names the bot check to contestants while it is on, and never to voters', () => {
+    const on = { settings: {}, analyticsActive: false, botCheckActive: true };
+    expect(privacyFacts({ ...on, audience: 'contestant' }).generatedProcessors).toContain('botCheck');
+    expect(privacyFacts({ ...on, audience: 'voter' }).generatedProcessors).not.toContain('botCheck');
+    expect(
+      privacyFacts({ settings: {}, analyticsActive: false, audience: 'contestant' }).generatedProcessors
+    ).not.toContain('botCheck');
+  });
+
   it('leaves the AI line out unless the setting is on', () => {
     expect(
       privacyFacts({ settings: { privacy: {} }, audience: 'contestant', analyticsActive: false }).generatedProcessors

@@ -5,7 +5,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 
 const SUPABASE = 'https://abc.supabase.co';
 const KIT_POLICY =
-  "default-src 'self'; connect-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-x'";
+  "default-src 'self'; connect-src 'self'; frame-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-x'";
 
 /** The route id of the voters' front page. */
 const VOTERS = '/(voters)';
@@ -51,6 +51,20 @@ describe('securityHeaders', () => {
     expect(policy).toContain("script-src 'self' 'nonce-x'");
     expect(policy).toContain("default-src 'self';");
     expect(policy).not.toContain('frame-ancestors');
+  });
+
+  it('names the bot check’s provider as a script and frame source only while the check is on', () => {
+    const input = {
+      url: new URL('https://vaa.example/'),
+      routeId: VOTERS,
+      headers: new Headers({ 'content-security-policy': KIT_POLICY }),
+      supabaseUrl: SUPABASE
+    };
+    expect(new Map(securityHeaders(input)).get('content-security-policy')).not.toContain('challenges.cloudflare.com');
+    const policy = new Map(securityHeaders({ ...input, botCheckOn: true })).get('content-security-policy');
+    expect(policy).toContain("script-src 'self' 'nonce-x' https://challenges.cloudflare.com");
+    expect(policy).toContain("frame-src 'self' https://challenges.cloudflare.com");
+    expect(policy).toContain("connect-src 'self' https://abc.supabase.co wss://abc.supabase.co");
   });
 
   it('leaves the policy as it is when the Supabase address is not a URL', () => {

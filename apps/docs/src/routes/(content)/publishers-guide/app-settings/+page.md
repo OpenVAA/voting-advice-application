@@ -260,6 +260,10 @@ Settings related to access to the applications.
   - `open`: Candidates and parties edit their answers, profile and nominations.
   - `nominationsLocked`: They can no longer add, change or remove their own nominations, and still edit their answers and profile.
   - `locked`: They can no longer edit anything, and no way to register is offered.
+- `contestantSecondFactor`: Whether candidates and parties are asked for a code from an authenticator app when they sign in to the Contestant App. Until they give the code, they can neither read nor edit their answers and profile there. Whoever runs the service can require more than the project does, and then the stricter rule holds. Default: `off`.
+  - `off`: The code is not asked for.
+  - `optional`: The code is asked of those whose account already has an authenticator app, for example because another project requires one. The Contestant App does not offer others a way to set one up.
+  - `required`: The code is asked of everyone. Those without an authenticator app set one up the next time they sign in.
 
 A project that whoever runs the service has suspended is closed to voters, and locked for candidates and parties, whatever its settings say. The Admin App's home and **Settings** then show a notice with an address to contact.
 

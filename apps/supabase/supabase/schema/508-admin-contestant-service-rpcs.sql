@@ -26,7 +26,7 @@
 -- - 102-entities.sql, 104-nominations.sql, 101-elections.sql (the listed rows)
 -- - 300-auth-tables.sql (public.grants)
 -- - 010-utility-functions.sql (get_localized)
--- - 301-auth-functions.sql (private.user_password_set, private.entity_project_id, private.account_ids_with_email, project_default_locale)
+-- - 301-auth-functions.sql (private.user_password_set, private.user_has_second_factor, private.entity_project_id, private.account_ids_with_email, project_default_locale)
 -- - 305-invitations.sql (public.invitations)
 -- - 506-invitation-rpcs.sql (private.identity_match_values, private.email_link_slots_take, private.invitation_is_open, private.invitation_mode_allowed)
 -- - 507-admin-contestant-rpcs.sql (private.audit_record_as, private.is_placeholder_email, private.shown_email, private.mask_identity_value)
@@ -90,6 +90,36 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- admin_account_beyond_contestants: does an account hold, or wait for, more than contestant editing in any project?
+--
+-- True when the user holds any row of public.grants other than an entity-scope `editor` grant on a candidate or an organization, of whichever project, or when an open invitation (private.invitation_is_open) to the account's address, as its `email` or as a code row's pending address, promises anything else, or the address is invited to administer an account. private.admin_account_privileged counts contestant editing in another project as more, and this does not: a contestant of two projects who lost the second factor is locked out of both, so an administrator of either may remove it. False for a null user.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.admin_account_beyond_contestants (p_user_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.grants g
+    WHERE g.user_id = p_user_id
+      AND NOT (g.scope = 'entity' AND g.role = 'editor' AND g.target_type IN ('candidate', 'organization'))
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM auth.users u
+    JOIN public.invitations i ON lower(btrim(u.email)) IN (i.email, i.pending_email)
+    WHERE u.id = p_user_id
+      AND private.invitation_is_open(i)
+      AND NOT (i.scope = 'entity' AND i.role = 'editor' AND i.target_type IN ('candidate', 'organization'))
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM auth.users u
+    JOIN private.account_invitations i ON i.email = lower(btrim(u.email))
+    WHERE u.id = p_user_id
+  );
+$$;
+
+--------------------------------------------------------------------------------
 -- admin_entity_in_project: is this a candidate or an organization of the project?
 --
 -- False for every other entity type, for an id of another project and for a null argument. The entity's project is private.entity_project_id's answer.
@@ -136,6 +166,7 @@ $$;
 -- Called only by the definer functions below, as their owner.
 REVOKE
 EXECUTE ON FUNCTION private.admin_address_privileged (uuid, text),
+private.admin_account_beyond_contestants (uuid),
 private.admin_account_privileged (uuid, uuid),
 private.admin_entity_in_project (uuid, public.entity_type, uuid),
 private.admin_entity_editor_held (uuid, public.entity_type, uuid, uuid)
@@ -600,7 +631,7 @@ $$;
 -- Arguments: the project, the entity type and id, the identifier mask spec, the number of history rows, clamped to 1..50, and the administrator who reads it.
 --
 -- Returns null when the entity is not a candidate or an organization of p_project_id, and otherwise `{ "accounts", "invitations", "history" }`:
--- - `accounts`: every editor account of the entity in grant order, each with `user_id`, `email` (null for a placeholder address), `email_confirmed` (false for a placeholder address), `password_set` (private.user_password_set), `sign_in_method` (`identity-provider` for an account an identity provider made, else `email`), `last_sign_in_at`, `preferred_locale`, `masked_identifier` (null when there is none) and `privileged` (private.admin_account_privileged).
+-- - `accounts`: every editor account of the entity in grant order, each with `user_id`, `email` (null for a placeholder address), `email_confirmed` (false for a placeholder address), `password_set` (private.user_password_set), `second_factor_enrolled` (whether the account has a verified second factor), `second_factor_removable` (whether an administrator of the project may remove it, private.admin_account_beyond_contestants), `sign_in_method` (`identity-provider` for an account an identity provider made, else `email`), `last_sign_in_at`, `preferred_locale`, `masked_identifier` (null when there is none) and `privileged` (private.admin_account_privileged).
 -- - `invitations`: the entity's editor invitations, newest first, each with `id`, `kind` (`email` or `code`), `email` (null for a code), `state` (`claimed`, `expired`, `suspended` or `open`), `created_at` and `expires_at`. An open invitation (private.invitation_is_open) is `suspended` while it is not honoured (private.invitation_mode_allowed): the project does not allow its way of registering for its entity type, or the Contestant App is closed. It is honoured again, and `open`, once both allow it.
 -- - `history`: the entity's newest audit rows, each with `action`, `fields`, `details`, `created_at`, `actor_email`, the acting administrator's address as private.shown_actor_email (524-account-rpcs.sql) shows it, null when the user is gone, the address is a placeholder or p_actor may not be shown it, and `program_name`, the connected program that acted for them, null when they acted themselves.
 --
@@ -632,6 +663,8 @@ BEGIN
           'email', private.shown_email(u.email),
           'email_confirmed', (u.email_confirmed_at IS NOT NULL AND NOT private.is_placeholder_email(u.email)),
           'password_set', private.user_password_set(u.id),
+          'second_factor_enrolled', private.user_has_second_factor(u.id),
+          'second_factor_removable', private.user_has_second_factor(u.id) AND NOT private.admin_account_beyond_contestants(u.id),
           'sign_in_method', CASE
             WHEN COALESCE(u.raw_app_meta_data ? 'identity_provider', false) OR m.user_id IS NOT NULL THEN 'identity-provider'
             ELSE 'email'

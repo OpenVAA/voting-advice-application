@@ -490,12 +490,12 @@ describe('account-access flow conformance', () => {
       }
     });
 
-    it('takes its keys from the shared key helper and its clients from the shared client factory: the visitor clients the publishable key, the admin client the secret key', () => {
+    it('takes its keys from the shared key helper and its clients from the shared client factory: the caller is read with the publishable key, and the admin client and the code sign-in hold the secret key', () => {
       expect(CODE).toMatch(/import \{[^}]*\bpublishableKey\b[^}]*\} from '\.\.\/_shared\/apiKeys\.ts';/);
       expect(CODE).toMatch(/import \{[^}]*\bsecretKey\b[^}]*\} from '\.\.\/_shared\/apiKeys\.ts';/);
       expect(CODE).toMatch(/import \{[^}]*\bpublishableClient\b[^}]*\} from '\.\.\/_shared\/clients\.ts';/);
       expect(CODE).toMatch(/import \{[^}]*\bsecretClient\b[^}]*\} from '\.\.\/_shared\/clients\.ts';/);
-      expect(functionBody('codeSignIn')).toMatch(/\bvisitor\s*=\s*publishableClient\(/);
+      expect(functionBody('codeSignIn')).not.toContain('publishableClient(');
       expect(functionBody('addressConfirmationDeps')).toMatch(/\bvisitor\s*=\s*publishableClient\(/);
       expect(functionBody('addressConfirmationDeps')).toContain('apikey: publishableKey()');
       expect(functionBody('authServiceAccess', codeOf(CLIENTS_SOURCE))).toContain('apikey: publishableKey()');
@@ -596,10 +596,11 @@ describe('account-access flow conformance', () => {
       expect(sessionless).toHaveLength(count(clients, 'createClient('));
     });
 
-    it('checks no password with the secret key, and never answers with the claimant', () => {
+    it('signs the claimant in on a secret-key client of its own, which the auth service asks for no bot check token, and never answers with the claimant', () => {
       const signIn = functionBody('codeSignIn');
-      expect(signIn).toContain('signInWithPassword(');
-      expect(signIn).not.toMatch(/SERVICE_ROLE|SECRET_KEYS|secretKey|secretClient\(\)\.auth/);
+      expect(signIn).toMatch(/\bsignInClient\s*=\s*secretClient\(\);/);
+      expect(count(signIn, 'signInClient')).toBe(2);
+      expect(signIn).toContain('signInClient.auth.signInWithPassword(');
       expect(signIn).not.toMatch(/answer\([^)]*claimant/);
     });
 

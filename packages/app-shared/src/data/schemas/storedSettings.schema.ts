@@ -5,6 +5,7 @@ import { ANSWER_EXPIRY_STARTS, ANSWER_SAVING_PROMPT_MODES } from '../../settings
 import {
   canonicalMembersOf,
   CONTESTANT_EDITING_VALUES,
+  CONTESTANT_SECOND_FACTOR_VALUES,
   REGISTRATION_MODES
 } from '../../settings/contestantAppSettings';
 import {
@@ -273,7 +274,8 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
       .strictObject({
         contestantApp: z.boolean().optional(),
         underMaintenance: z.boolean().optional(),
-        contestantEditing: z.enum(CONTESTANT_EDITING_VALUES).optional()
+        contestantEditing: z.enum(CONTESTANT_EDITING_VALUES).optional(),
+        contestantSecondFactor: z.enum(CONTESTANT_SECOND_FACTOR_VALUES).optional()
       })
       .optional(),
     notifications: z
