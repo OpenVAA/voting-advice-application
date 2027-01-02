@@ -338,7 +338,7 @@ On staging, on 2026-12-11, the second layer was rehearsed with the newest image 
 
 **When:** candidates report problems, or errors appear in the logs.
 
-- **Accounts and contestants.** The Admin App's contestant list, `/admin/contestants`, finds a candidate by name, address or external id, and the contestant page fixes the account: it changes an address, mails or copies a sign-in link, and invites a new address. See [Admin app § Contestants](/developers-guide/admin-app#contestants).
+- **Accounts and contestants.** The Admin App's contestant list, `/admin/contestants/candidate`, finds a candidate by name, address or external id, and the contestant page fixes the account: it changes an address, mails or copies a sign-in link, and invites a new address. See [Admin app § Contestants](/developers-guide/admin-app#contestants).
 - **Editing for a candidate.** The contestant page's **Open in Contestant App** acts as the candidate, and the administrator edits the profile, the answers and the nominations, also while editing is locked. See [Admin app § Acting as a contestant](/developers-guide/admin-app#acting-as-a-contestant).
 - **What waits for an administrator.** The pending-tasks queue, `/admin/pending-tasks`, lists what waits for review, oldest first. See [Admin app § Pending tasks](/developers-guide/admin-app#pending-tasks).
 - **Support requests.** The Support page, `/admin/support`, lists the support requests candidates, voters and administrators filed from the apps, oldest first, with their messages, reply addresses and the details the form sent; an administrator who switches on "Email me about new requests" there is mailed about each new one. See [Admin app § Support](/developers-guide/admin-app#support).
