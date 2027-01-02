@@ -510,7 +510,7 @@ const ROWS = [
   ...none('functions.account-access', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.support-notify', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.limit-notify', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
-  ...none('functions.account-notice', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
+  ...none('functions.user-notice', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.mass-mail', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.voter-session', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.password-sign-in', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)

@@ -383,12 +383,12 @@ The functions under `supabase/functions/`:
   `identity_provider_entity_types` answers for the project, and finds or creates the matching auth user (by invite, no
   password), its candidate or party and the editor grant between them. Reads the
   `IDENTITY_PROVIDER_*` variables and `IDENTITY_CALLBACK_SERVER_SECRET`.
-- **`account-notice`** — **database-only**. Tells an account's owner by mail that its password, its
+- **`user-notice`** — **database-only**. Tells an account's owner by mail that its password, its
   sign-in address or its two-step sign-in changed. The Send Email hook queues one `pg_net` request
   carrying `{"notice_id": <uuid>}` for each change Supabase Auth reports, and the job
-  `openvaa-ask-for-account-notices` asks again for a notice not yet mailed. The caller check and
+  `openvaa-ask-for-user-notices` asks again for a notice not yet mailed. The caller check and
   `verify_jwt = false` are `support-notify`'s; the address and the project come from
-  `account_notice_claim`. The mail is sent as the account's one project when the function serves it,
+  `user_notice_claim`. The mail is sent as the account's one project when the function serves it,
   else as the deployment. Reads the mode variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`
   and the optional `MAIL_REPLY_TO`.
 - **`limit-notify`** — **database-only**. Warns the admins of a project and of its account by mail when
@@ -440,7 +440,7 @@ network and on to the edge runtime, and the seed's `secret_key` is the legacy se
 sent as a Bearer token. `net._http_response` holds each request's answer, `{"status": "sent"}` and
 the like; the notices land in Mailpit.
 
-**The functions' two modes.** `account-access`, `account-notice`, `contestant-admin`,
+**The functions' two modes.** `account-access`, `user-notice`, `contestant-admin`,
 `limit-notify`, `support-notify` and `mass-mail` read
 `PROJECT_RESOLUTION` (the mode variables are it, `PUBLIC_PROJECT_ID` and `ADMIN_ORIGIN`). Unset,
 empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names and build every link on
@@ -458,7 +458,7 @@ for a project is one JSON object carrying that `project`; the docs site's Edge F
 `contestant-admin` verifies the caller before creating a `service_role`
 client: first `auth.getUser()` against the caller's token, then `public.user_can` asked through
 the caller's own token (`callerAuthority.ts`). `identity-callback`, `password-sign-in` and `voter-session` check the server's credential;
-`account-notice`, `limit-notify`, `support-notify` and `mass-mail` check that the caller presents a service-role key, before they read the body;
+`user-notice`, `limit-notify`, `support-notify` and `mass-mail` check that the caller presents a service-role key, before they read the body;
 `account-access` has no caller check by design except for `confirm-address`.
 `identity-callback` is reached only through the frontend server, and its trust anchor is the
 server's credential together with the JWKS signature check with the audience and the issuer

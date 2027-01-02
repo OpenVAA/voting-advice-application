@@ -155,7 +155,7 @@ verify_jwt = false
 [functions.limit-notify]
 verify_jwt = false
 
-[functions.account-notice]
+[functions.user-notice]
 verify_jwt = false
 
 [functions.voter-session]

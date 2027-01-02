@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_NOTICE_KINDS, handleAccountNotice, renderAccountNotice } from './accountNotice.ts';
+import { handleUserNotice, renderUserNotice, USER_NOTICE_KINDS } from './userNotice.ts';
 import { EMPTY_MAIL_SETTINGS, MAIL_LOCALES } from '../_shared/mailTemplates.ts';
 import type { LogFields } from '../_shared/failureDetail.ts';
-import type { AccountNoticeDeps } from './accountNotice.ts';
+import type { UserNoticeDeps } from './userNotice.ts';
 
 const NOTICE = '7d0c5a3e-6a1d-4c55-9d0e-5f3a7c1b2d4e';
 const PROJECT = '0f0c5a3e-6a1d-4c55-9d0e-5f3a7c1b2d4e';
@@ -15,7 +15,7 @@ const CLAIM = {
 };
 
 /** The flow's effects, with the given ones replaced, and every line the flow wrote. */
-function setUp(overrides: Partial<AccountNoticeDeps> = {}) {
+function setUp(overrides: Partial<UserNoticeDeps> = {}) {
   const lines: Array<LogFields | undefined> = [];
   const deps = {
     presentedKeys: ['key'],
@@ -40,14 +40,14 @@ function setUp(overrides: Partial<AccountNoticeDeps> = {}) {
     log: (_: string, fields?: LogFields) => void lines.push(fields),
     ...overrides
   };
-  return { deps, lines, run: (body: unknown = { notice_id: NOTICE }) => handleAccountNotice(async () => body, deps) };
+  return { deps, lines, run: (body: unknown = { notice_id: NOTICE }) => handleUserNotice(async () => body, deps) };
 }
 
-describe('the account notice', () => {
-  it.each(MAIL_LOCALES.flatMap((locale) => ACCOUNT_NOTICE_KINDS.map((kind) => [locale, kind] as const)))(
+describe('the user notice', () => {
+  it.each(MAIL_LOCALES.flatMap((locale) => USER_NOTICE_KINDS.map((kind) => [locale, kind] as const)))(
     'fills every sentence in %s for %s, with no link',
     (locale, kind) => {
-      const { subject, text, html } = renderAccountNotice(kind, { locale, appName: 'Vote <Go>' });
+      const { subject, text, html } = renderUserNotice(kind, { locale, appName: 'Vote <Go>' });
       expect(subject + text).not.toMatch(/[{}]|undefined|https?:/);
       expect(subject).toContain('Vote <Go>');
       expect(html).toContain('Vote &lt;Go&gt;');
@@ -56,20 +56,20 @@ describe('the account notice', () => {
   );
 
   it('tells a changed address not to change the password it can no longer use', () => {
-    expect(renderAccountNotice('email_changed', { locale: 'en', appName: 'X' }).text).not.toContain('password');
-    expect(renderAccountNotice('mfa_factor_unenrolled', { locale: 'en', appName: 'X' }).text).toContain('password');
+    expect(renderUserNotice('email_changed', { locale: 'en', appName: 'X' }).text).not.toContain('password');
+    expect(renderUserNotice('mfa_factor_unenrolled', { locale: 'en', appName: 'X' }).text).toContain('password');
   });
 });
 
 describe('the notice of a password', () => {
   it('is true of a first password too', () => {
-    const { subject, text } = renderAccountNotice('password_changed', { locale: 'en', appName: 'X' });
+    const { subject, text } = renderUserNotice('password_changed', { locale: 'en', appName: 'X' });
     expect(subject).toBe('X: Your password was set or changed');
     expect(text).toContain('A password was set or changed for your account in X.');
   });
 });
 
-describe('the flow of an account notice', () => {
+describe('the flow of a user notice', () => {
   it('mails the account as its served project, in its locale, counts the mail for the project and marks it sent', async () => {
     const { deps, lines, run } = setUp();
     expect(await run()).toEqual({ status: 200, body: { status: 'sent' } });
@@ -83,7 +83,7 @@ describe('the flow of an account notice', () => {
     );
     expect(deps.countMail).toHaveBeenCalledWith(PROJECT);
     expect(deps.markSent).toHaveBeenCalledWith(NOTICE);
-    expect(lines).toContainEqual(expect.objectContaining({ event: 'mail', mail: 'accountNotice', project: PROJECT }));
+    expect(lines).toContainEqual(expect.objectContaining({ event: 'mail', mail: 'userNotice', project: PROJECT }));
     expect(JSON.stringify(lines)).not.toContain('a@example.test');
   });
 

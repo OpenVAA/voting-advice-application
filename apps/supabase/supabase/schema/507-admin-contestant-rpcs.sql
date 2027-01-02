@@ -23,7 +23,7 @@
 -- - 305-invitations.sql (public.invitations and its policies)
 -- - 506-invitation-rpcs.sql (create_invitations, private.invitation_is_open, private.invitation_mode_allowed)
 -- - 508-admin-contestant-service-rpcs.sql (private.admin_entity_editor_held, private.admin_account_privileged, at call time)
--- - 536-account-notices.sql (private.account_notice_enqueue, at call time)
+-- - 536-user-notices.sql (private.user_notice_enqueue, at call time)
 --------------------------------------------------------------------------------
 -- audit_record: write one audit row for the signed-in caller
 --
@@ -301,7 +301,7 @@ EXECUTE ON FUNCTION public.admin_detach_entity_editor (public.entity_type, uuid,
 --------------------------------------------------------------------------------
 -- admin_remove_editor_second_factor: remove the second factor of an editor account that lost it
 --
--- Deletes every factor of p_user_id, verified or not, so that the account signs in with its password or a mailed link alone; where the project requires a factor, the account sets a new one up at its next sign-in. The account is signed out everywhere, so a lost device does not stay signed in; an access token already issued lasts until it expires. The account's owner is told by a notice (private.account_notice_enqueue), and the audit row `editor.second_factor_remove` names the entity, never the account.
+-- Deletes every factor of p_user_id, verified or not, so that the account signs in with its password or a mailed link alone; where the project requires a factor, the account sets a new one up at its next sign-in. The account is signed out everywhere, so a lost device does not stay signed in; an access token already issued lasts until it expires. The account's owner is told by a notice (private.user_notice_enqueue), and the audit row `editor.second_factor_remove` names the entity, never the account.
 --
 -- Refused with SQLSTATE 22023 for an entity type other than candidate and organization, with 42501 when the entity names no row, when the caller does not hold `project.manage_editors` on its project, which a project's editor does not, and for a privileged account (private.admin_account_privileged), whose factor guards more than this project's contestants, and with P0002 when the user is no editor of the entity or has no factor.
 --
@@ -352,7 +352,7 @@ BEGIN
   DELETE FROM auth.sessions s
   WHERE s.user_id = p_user_id;
 
-  PERFORM private.account_notice_enqueue(p_user_id, 'mfa_factor_unenrolled');
+  PERFORM private.user_notice_enqueue(p_user_id, 'mfa_factor_unenrolled');
   PERFORM private.audit_record(v_project, p_entity_type, p_entity_id, 'editor.second_factor_remove', '{}');
 END;
 $$;

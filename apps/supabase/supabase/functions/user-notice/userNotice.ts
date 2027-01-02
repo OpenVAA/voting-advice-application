@@ -16,19 +16,19 @@ import type { NoticeAnswer, NoticeAnswerStatus, NoticeDeps } from '../_shared/cl
 import type { CountMail } from '../_shared/failureDetail.ts';
 import type { MailLocale, RenderedMail } from '../_shared/mailTemplates.ts';
 
-/** The changes an account's owner is told of, as `private.account_notices.kind` names them. */
-export const ACCOUNT_NOTICE_KINDS = [
+/** The changes an account's owner is told of, as `private.user_notices.kind` names them. */
+export const USER_NOTICE_KINDS = [
   'password_changed',
   'email_changed',
   'mfa_factor_enrolled',
   'mfa_factor_unenrolled'
 ] as const;
 
-export type AccountNoticeKind = (typeof ACCOUNT_NOTICE_KINDS)[number];
+export type UserNoticeKind = (typeof USER_NOTICE_KINDS)[number];
 
 /** One locale's sentences: a subject and a body for each change, and what to do about a change the reader did not make. */
-export type AccountNoticeSentences = Readonly<{
-  changes: Readonly<Record<AccountNoticeKind, Readonly<{ subject: string; body: string }>>>;
+export type UserNoticeSentences = Readonly<{
+  changes: Readonly<Record<UserNoticeKind, Readonly<{ subject: string; body: string }>>>;
   /** For a reader who still signs in with the address the mail went to. */
   unexpected: string;
   /** For a reader whose sign-in address is no longer the one the mail went to. */
@@ -36,7 +36,7 @@ export type AccountNoticeSentences = Readonly<{
 }>;
 
 /** The effects one request of the flow uses. */
-export interface AccountNoticeDeps extends NoticeDeps {
+export interface UserNoticeDeps extends NoticeDeps {
   /** The counter of one project's mails, or of the deployment's for null. */
   countMail: (projectId: string | null) => CountMail;
 }
@@ -48,10 +48,7 @@ export interface AccountNoticeDeps extends NoticeDeps {
  * @param deps - The request's effects
  * @returns The answer: 401 `unauthorized` for a caller without a service-role key; 400 `bad-request` for a body that names no notice; 500 `internal` when the keys cannot be read or the claim fails or answers out of shape; otherwise 200 with `done` when there is nothing to send, `sent`, or `failed` when the transport refused the mail
  */
-export async function handleAccountNotice(
-  readBody: () => Promise<unknown>,
-  deps: AccountNoticeDeps
-): Promise<NoticeAnswer> {
+export async function handleUserNotice(readBody: () => Promise<unknown>, deps: UserNoticeDeps): Promise<NoticeAnswer> {
   let log = deps.log;
   function answer(status: number, word: NoticeAnswerStatus): NoticeAnswer {
     say({ log }, 'call', { event: 'call', operation: word, status });
@@ -74,10 +71,10 @@ export async function handleAccountNotice(
   const settings =
     projectId === null ? EMPTY_MAIL_SETTINGS : await mailSettingsOrEmpty({ log }, () => deps.mailSettings(projectId));
   const locale = resolveMailLocale(notice.locale, settings);
-  const mail = renderAccountNotice(notice.kind, { locale, appName: appNameOf(settings, locale) });
+  const mail = renderUserNotice(notice.kind, { locale, appName: appNameOf(settings, locale) });
 
   try {
-    await sendLogged({ log, countMail: deps.countMail(projectId) }, { mail: 'accountNotice', locale }, () =>
+    await sendLogged({ log, countMail: deps.countMail(projectId) }, { mail: 'userNotice', locale }, () =>
       deps.send({ ...mail, to: notice.recipient }, settings)
     );
   } catch {
@@ -92,18 +89,18 @@ export async function handleAccountNotice(
 /** What a claim hands out: nothing to send, a notice, or null for an answer out of shape. */
 function readClaim(
   claimed: unknown
-): 'done' | { kind: AccountNoticeKind; recipient: string; locale: unknown; projectId: string | null } | null {
+): 'done' | { kind: UserNoticeKind; recipient: string; locale: unknown; projectId: string | null } | null {
   if (!isPlainObject(claimed)) return null;
   if (claimed.state === 'done') return 'done';
   const { kind, recipient, locale, project_id: projectId } = claimed;
-  const known = ACCOUNT_NOTICE_KINDS.find((name) => name === kind);
+  const known = USER_NOTICE_KINDS.find((name) => name === kind);
   if (claimed.state !== 'send' || !known || typeof recipient !== 'string' || recipient === '') return null;
   if (projectId !== null && !isUuid(projectId)) return null;
   return { kind: known, recipient, locale, projectId };
 }
 
 /** The project when the function serves it, else null: the mail is then sent as the deployment. */
-async function servedProjectId(projectId: string, deps: AccountNoticeDeps): Promise<string | null> {
+async function servedProjectId(projectId: string, deps: UserNoticeDeps): Promise<string | null> {
   try {
     return (await deps.served(projectId)).served ? projectId : null;
   } catch (error) {
@@ -119,11 +116,11 @@ async function servedProjectId(projectId: string, deps: AccountNoticeDeps): Prom
  * @param at - The locale and the app's name
  * @returns The locale, the subject, the text part and the html part, every sentence HTML-escaped in the html part
  */
-export function renderAccountNotice(
-  kind: AccountNoticeKind,
+export function renderUserNotice(
+  kind: UserNoticeKind,
   { locale, appName }: { locale: MailLocale; appName: string }
 ): RenderedMail {
-  const { changes, unexpected, unexpectedAddress } = ACCOUNT_NOTICE_MAIL_TEMPLATES[locale];
+  const { changes, unexpected, unexpectedAddress } = USER_NOTICE_MAIL_TEMPLATES[locale];
   const [subject, body] = [changes[kind].subject, changes[kind].body].map((sentence) =>
     sentence.replace(/\{appName\}/g, () => appName)
   );
@@ -137,7 +134,7 @@ export function renderAccountNotice(
 }
 
 /** The sentences of the notice, per locale. */
-export const ACCOUNT_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, AccountNoticeSentences>> = {
+export const USER_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, UserNoticeSentences>> = {
   da: {
     changes: {
       password_changed: {

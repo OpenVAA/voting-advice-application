@@ -1516,9 +1516,6 @@ export type Database = {
       access_caller_take: { Args: { p_address: string; p_project_id: string }; Returns: number };
       access_caller_take_central: { Args: { p_address: string }; Returns: number };
       account_access_mail_settings: { Args: { p_project_id: string }; Returns: Json };
-      account_notice_claim: { Args: { p_notice_id: string }; Returns: Json };
-      account_notice_failed: { Args: { p_notice_id: string }; Returns: undefined };
-      account_notice_sent: { Args: { p_notice_id: string }; Returns: undefined };
       add_project_subdomain: { Args: { p_project_id: string; p_subdomain: string }; Returns: string };
       admin_account_people: { Args: { p_account_id: string }; Returns: Json };
       admin_accounts: {
@@ -2228,6 +2225,9 @@ export type Database = {
         Returns: boolean;
       };
       user_has_account_grant: { Args: { p_account_id: string }; Returns: boolean };
+      user_notice_claim: { Args: { p_notice_id: string }; Returns: Json };
+      user_notice_failed: { Args: { p_notice_id: string }; Returns: undefined };
+      user_notice_sent: { Args: { p_notice_id: string }; Returns: undefined };
       validate_answer_value: {
         Args: {
           p_answer_val: Json;

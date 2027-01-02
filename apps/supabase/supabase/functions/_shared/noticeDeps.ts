@@ -1,7 +1,7 @@
 /**
  * The effects of the functions that answer one notice the database asks for, wired to the platform: the keys, the served project, the mailer, and the notice's three service-role database functions.
  *
- * SHARED. `account-notice`, `limit-notify` and `support-notify` import it by relative path.
+ * SHARED. `user-notice`, `limit-notify` and `support-notify` import it by relative path.
  */
 
 import { serviceRoleKeys } from './apiKeys.ts';

@@ -3,7 +3,7 @@
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest.
  *
- * SHARED. `support-notify` and `limit-notify` import the flow by relative path, and `account-notice`, whose mail goes to one person and may be the deployment's, the steps its own flow shares with it: {@link claimRequested}, {@link releaseClaim} and {@link recordSent}.
+ * SHARED. `support-notify` and `limit-notify` import the flow by relative path, and `user-notice`, whose mail goes to one person and may be the deployment's, the steps its own flow shares with it: {@link claimRequested}, {@link releaseClaim} and {@link recordSent}.
  *
  * The flow, in order: the caller must present a service-role key, compared in constant time, before the body is read; the body names one row; the claim decides whether a mail goes out and, for a row that exists, names its project, to which every later log line is bound; a project the function does not serve releases the claim; each recipient gets one mail with that recipient alone in `To`, in the project's default locale; at least one accepted mail marks the notice sent, and none releases the claim. Every answer is `{ status }` with one of {@link NOTICE_ANSWER_STATUSES}, so no answer names a recipient.
  */

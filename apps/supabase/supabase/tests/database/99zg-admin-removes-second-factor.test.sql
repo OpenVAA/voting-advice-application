@@ -233,7 +233,7 @@ SELECT
       SELECT
         count(*)::int
       FROM
-        private.account_notices
+        private.user_notices
       WHERE
         user_id = test_user_id ('candidate_a')
         AND kind = 'mfa_factor_unenrolled'

@@ -32,7 +32,7 @@ each. A count is a snapshot: re-run its command before relying on it.
   whether each invited entity is confirmed and which nominations it holds, `claim_invitations`
   fulfils, and an open candidate or organization invitation is honoured only under a registration mode
   its project allows for that type (RLS and Auth Patterns § 10)
-- 9 Edge Functions: `account-access`, `account-notice`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify`, `voter-session`
+- 9 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify`, `user-notice`, `voter-session`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
 - 139 pgTAP files: 135 declare plans summing to 6244, and four run under `no_plan()`: `00-helpers.test.sql`
   (9 smoke tests), `99x`, `99y` and `99z` (122,150 lines in all; a run on a freshly reset database reads `Files=139, Tests=6401`)
@@ -1358,7 +1358,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 ## Service Patterns
 
 1. **Edge Function pattern**: 5 Edge Functions in `apps/supabase/supabase/functions/`:
-   `account-access`, `account-notice`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify` and `voter-session`. No function decides authority in
+   `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify`, `user-notice` and `voter-session`. No function decides authority in
    TypeScript and none reads the token's `grants` claim.
    - **A function that acts for a signed-in caller asks `public.user_can` through the caller's OWN
      token**, via `apps/supabase/supabase/functions/_shared/callerAuthority.ts`
@@ -1515,15 +1515,15 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `contestant-admin`; a mailing's start, an announcement's and a test copy take from one allowance per
      project and, where set, the account's `max_daily_mails` over all its projects
      (`mail_allowance_take`).
-   - `account-notice`: called by the DATABASE ALONE. `public.send_email_hook` (SECURITY DEFINER,
-     `schema/301-auth-functions.sql`) queues a row of `private.account_notices`
-     (`schema/536-account-notices.sql`) for the four mails by which Auth reports a changed password,
+   - `user-notice`: called by the DATABASE ALONE. `public.send_email_hook` (SECURITY DEFINER,
+     `schema/301-auth-functions.sql`) queues a row of `private.user_notices`
+     (`schema/536-user-notices.sql`) for the four mails by which Auth reports a changed password,
      a changed address and a second factor added or removed, and asks the function with the notice id;
-     the job `openvaa-ask-for-account-notices` asks again every ten minutes and forgets a notice after
+     the job `openvaa-ask-for-user-notices` asks again every ten minutes and forgets a notice after
      a day. Auth reports only a signed-in user's own change: a writer that changes an account with the
-     secret key or in SQL calls `private.account_notice_enqueue` itself. One mail with no link, to the
+     secret key or in SQL calls `private.user_notice_enqueue` itself. One mail with no link, to the
      confirmed address (the old one for a changed address), as the account's one served project or as
-     the deployment (`account_notice_claim`, `account_notice_sent`, `account_notice_failed`,
+     the deployment (`user_notice_claim`, `user_notice_sent`, `user_notice_failed`,
      service_role only). Ten notices an hour for one account.
    - `limit-notify`: called by the DATABASE ALONE, by the daily job `openvaa-ask-for-limit-notices`
      (`schema/530-limit-notices.sql`), with the project id. It mails the admins of the project and of its
@@ -2332,7 +2332,7 @@ migrations and `seed.sql`:
 | planned pgTAP assertions | 5147 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
 | pgTAP run | `Files=108, Tests=5156`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 102,432 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| Edge Function directories | 9: `account-access`, `account-notice`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify`, `voter-session` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
+| Edge Function directories | 9: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify`, `user-notice`, `voter-session` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
 
 The dated entries below keep the counts of their own dates. No other count was re-measured.
 

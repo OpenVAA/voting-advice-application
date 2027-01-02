@@ -87,7 +87,7 @@ BEGIN
       USING ERRCODE = 'P0002';
   END IF;
 
-  PERFORM private.account_notice_enqueue(p_user_id, 'mfa_factor_unenrolled');
+  PERFORM private.user_notice_enqueue(p_user_id, 'mfa_factor_unenrolled');
   PERFORM private.audit_record(v_project, p_entity_type, p_entity_id, 'editor.second_factor_remove', '{}');
 END;
 $$;

@@ -926,7 +926,7 @@ Secrets: `SUPABASE_ACCESS_TOKEN`.
 
    It prints one `s17_function=<slug> status=<status> verify_jwt=<true|false>` line per function:
    one line for each function, each `status=ACTIVE`, with `verify_jwt=false` for `account-access`,
-   `account-notice`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify` and `voter-session`, and `verify_jwt=true`
+   `user-notice`, `identity-callback`, `limit-notify`, `mass-mail`, `password-sign-in`, `support-notify` and `voter-session`, and `verify_jwt=true`
    for `contestant-admin`.
 
 3. Last item:

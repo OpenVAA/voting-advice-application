@@ -298,7 +298,7 @@ otp_expiry = 3600
 # content_path = "./templates/password_changed_notification.html"
 
 # Auth tells the account's owner of each of these changes through the Send Email hook, which hands the notice to the
-# `account-notice` function. Auth itself mails nothing.
+# `user-notice` function. Auth itself mails nothing.
 [auth.email.notification.password_changed]
 enabled = true
 
@@ -489,7 +489,7 @@ verify_jwt = false
 # `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
 verify_jwt = false
 
-[functions.account-notice]
+[functions.user-notice]
 # As support-notify: called by the database alone, with the key `storage_config` holds, and the
 # function refuses every request that presents no service-role key itself.
 # `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
