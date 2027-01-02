@@ -2,7 +2,7 @@
 milestone: v2.30
 milestone_name: View Controllers and Commands
 workstream: view-controllers
-status: building
+status: built, waiting for the operator's review
 current_phase: 381
 last_updated: "2027-01-02"
 ---
@@ -39,3 +39,5 @@ last_updated: "2027-01-02"
 - 2027-01-02: phase 375 closed (the results' place, e8b489db4). Summary and choices: `phases/375-voter-app-screens-from-one-table/375-03-SUMMARY.md`. Next: 376 (voter Commands and port).
 - 2027-01-02: phases 376 to 380 closed; summaries and choices under `phases/`. Left: 381 (the full browser suite, the visual project, the audit) and 372 part 2.
 - 2027-01-02: PR 1048 taken in from `akita-ship-wip` (a57fbb87e); the short ids' migration is now `00122`. Phase 372 closed: `phases/372-contestant-app-commands/372-02-SUMMARY.md`. Of PR 1051 and PR 1052, the one that lands second renumbers its migrations and joins `get_nominations`.
+- 2027-01-02: PR 1052 now holds migrations `00122` to `00130`. If it lands first, this branch's `00122_short_ids` becomes `00131`.
+- 2027-01-02: phase 381 closed: `phases/381-close/381-SUMMARY.md` and `v2.30-MILESTONE-AUDIT.md`. Left: CCON-07, once PR 1052 is on `akita-ship-wip`.

@@ -6,7 +6,7 @@ The model was spiked first: `.planning/spikes/057-voter-view-controller/README.m
 
 ## Milestones
 
-- 📋 **v2.30 View Controllers and Commands** — Phases 370-381 (planned 2027-01-01, nothing built). The operator chose on 2027-01-01 to build everything of the spike, short ids included.
+- ✅ **v2.30 View Controllers and Commands** — Phases 370-381 (planned 2027-01-01, built 2027-01-02, one gap: CCON-07 waits for PR 1052). The operator chose on 2027-01-01 to build everything of the spike, short ids included.
 
 ## Order
 
@@ -25,7 +25,7 @@ The controller comes first in each app, then its Commands: a move is a Command, 
 - [x] **Phase 378: Short Ids in the Database** — every row an address names has a short id, unique within its project
 - [x] **Phase 379: Short Ids in Addresses** — addresses are written with short ids and read back before the route is matched
 - [x] **Phase 380: Documents and Skills** — the developers' guide, CLAUDE.md, the component skill, the checklist
-- [ ] **Phase 381: Close** — the new browser tests in the canonical suite, one full run, the audit
+- [x] **Phase 381: Close** — the new browser tests in the canonical suite, one full run, the audit
 
 ## Phase Details
 
