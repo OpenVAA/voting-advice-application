@@ -452,6 +452,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_replace_invitation: 'requires p_project_id',
   get_nominations: 'requires p_project_id',
   get_questions: 'requires p_project_id',
+  resolve_short_ids: 'requires p_project_id',
   get_user_entities: 'requires p_project_id',
   get_caller_account_state: 'scoped-by-identity: auth.uid() alone, takes no argument and reads no project row',
   get_caller_second_factor: 'scoped-by-identity: auth.uid() alone, takes no argument and reads no project row',

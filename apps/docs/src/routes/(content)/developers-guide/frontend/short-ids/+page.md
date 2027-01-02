@@ -5,7 +5,7 @@ Addresses of the Voter App name questions, elections, candidates and the other r
 ## What a short id is
 
 - It has 3 to 12 characters of an alphabet of 29 without vowels and lookalikes, so that it spells no word and can be read aloud. The last one is a check character.
-- It is unique in its project, and is given by the database when the row is made: a counter of the project, scrambled, so that consecutive rows do not look alike. It never changes. See `504-short-ids.sql`.
+- It is unique in its project, and is given by the database when the row is made, from a counter of the project. It changes only if the row moves to another project. See `504-short-ids.sql`.
 - Capitals, `i` and `l` for `1`, and hyphens are read. A mistyped one fails its check character, without a question to the server.
 
 Elections, constituencies, question categories, questions, the four kinds of entity and nominations have one. It is no secret: who may read the row is decided when the row is read.
