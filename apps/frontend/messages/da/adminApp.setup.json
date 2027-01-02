@@ -44,6 +44,10 @@
         "title": "Tjek teksterne og udseendet",
         "text": "Indstil farverne og logoet, og læs teksterne igennem. Privatlivssiderne skal vide, hvem der er ansvarlig for personoplysningerne: udfyld det i indstillingerne."
       },
+      "try": {
+        "title": "Prøv appsene",
+        "text": "Tilføj testkandidater og testpartier, og gå vælgerappen og kandidatappen igennem, som brugerne ser dem."
+      },
       "open": {
         "title": "Åbn for vælgerne",
         "text": "Gør dette til sidst, i indstillingerne."

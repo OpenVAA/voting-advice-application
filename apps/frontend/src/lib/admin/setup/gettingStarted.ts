@@ -11,6 +11,7 @@ export const GETTING_STARTED_STEPS = [
   'contestants',
   'answers',
   'look',
+  'try',
   'open'
 ] as const;
 
@@ -18,7 +19,7 @@ export const GETTING_STARTED_STEPS = [
 export type GettingStartedStep = (typeof GETTING_STARTED_STEPS)[number];
 
 /** The steps whose end only the reader can judge, and who therefore marks them as completed by hand. */
-export const HAND_MARKED_STEPS = ['look'] as const satisfies ReadonlyArray<GettingStartedStep>;
+export const HAND_MARKED_STEPS = ['look', 'try'] as const satisfies ReadonlyArray<GettingStartedStep>;
 
 /** One of {@link HAND_MARKED_STEPS}. */
 export type HandMarkedStep = (typeof HAND_MARKED_STEPS)[number];

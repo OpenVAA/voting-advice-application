@@ -44,6 +44,10 @@
         "title": "Check the texts and the look",
         "text": "Set the colours and the logo, and read the texts through. The privacy pages need to know who is responsible for the personal data: fill that in in the settings."
       },
+      "try": {
+        "title": "Try the apps",
+        "text": "Add test candidates and parties, and go through the Voter App and the Contestant App as their users will."
+      },
       "open": {
         "title": "Open to voters",
         "text": "Do this last, in the settings."

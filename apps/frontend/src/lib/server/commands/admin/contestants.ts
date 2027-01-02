@@ -5,6 +5,11 @@ import { parseContestantListQuery } from '#lib/admin/contestants/listQuery.ts';
 import { adminRpcFailure, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { contestantAdminFailure } from '#lib/server/admin/contestantAdminFailure.ts';
 import { mailNominationOutcome } from '#lib/server/admin/mailNominationOutcome.ts';
+import {
+  addManyTestContestants,
+  addOneTestContestant,
+  removeTestContestants
+} from '#lib/server/admin/testContestants.ts';
 import { contestantAppOrigin } from '#lib/server/project/appOrigins.ts';
 import type { ContestantLinkChoices } from '#lib/admin/contestants/contestantLinks.ts';
 import type { ContestantPageRefusal } from '#lib/admin/contestants/labels.ts';
@@ -139,7 +144,13 @@ export const contestantCommands = {
     const outcome = await writer.announceInvitations(entityType, ids, requestId);
     if (outcome.type !== 'success') return contestantAdminFailure(outcome, LOG_PREFIX, 'announceInvitations');
     return { type: 'announced' as const, recipients: outcome.recipients };
-  }
+  },
+
+  addTestContestants: ({ writer, locales }, options) => addManyTestContestants(writer, locales, options),
+
+  addTestContestant: ({ writer, locales }, options) => addOneTestContestant(writer, locales, options),
+
+  removeTestContestants: ({ writer }) => removeTestContestants(writer)
 } satisfies CommandHandlers<typeof CONTESTANT_COMMANDS, AdminCommandContext>;
 
 /** The answer to a write on nominations, after the notices it recorded were mailed. */

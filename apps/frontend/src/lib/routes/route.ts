@@ -196,6 +196,8 @@ export const ROUTE = {
   AdminAppHome: ADMIN_PROT,
   /** The export and import of the whole project as one file. */
   AdminAppProjectFile: `${ADMIN_PROT}/project-file`,
+  /** Trying the apps before they are open: the way into both, and the test candidates and parties. */
+  AdminAppTryApps: `${ADMIN_PROT}/try`,
   /** The steps from an empty project to an open one, with the setup's questions. */
   AdminAppGettingStarted: `${ADMIN_PROT}/getting-started`,
   /** The former address of the setup, which sends to the list of getting started. */

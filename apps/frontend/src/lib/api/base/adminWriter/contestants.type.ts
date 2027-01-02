@@ -143,7 +143,69 @@ export interface ContestantAdminWriter {
     email: string,
     expiresAt?: string
   ): Promise<CreateInvitationOutcome>;
+  /**
+   * The project's test candidates and organizations, the invented ones made for trying the apps, by name.
+   * @returns Both lists, or a failure.
+   */
+  listTestContestants(): Promise<TestContestantsOutcome>;
+  /**
+   * Create test organizations and candidates with their nominations: all of them or none. Each is confirmed, marked as a test one and public nowhere.
+   * @param input - The organizations and the candidates.
+   * @returns How many of each were created, `test-limit` when the project would hold too many, `invalid`, `forbidden`, or a failure.
+   */
+  addTestContestants(input: NewTestContestants): Promise<AddTestContestantsOutcome>;
+  /**
+   * Delete every test candidate and organization of the project, with their nominations.
+   * @returns How many were deleted, `forbidden`, or a failure.
+   */
+  removeTestContestants(): Promise<{ type: 'success'; removed: number } | AdminRefusal>;
 }
+
+/** A contest: a constituency of an election. */
+export type TestContest = { election_id: string; constituency_id: string };
+
+/** A test organization to create. */
+export type NewTestOrganization = {
+  /** What a candidate of the same call names it by. */
+  key: string;
+  name: LocalizedString;
+  short_name?: LocalizedString;
+  color?: { normal: string; dark?: string };
+  info?: LocalizedString;
+  answers?: Record<string, { value: unknown }>;
+  /** Where it is nominated, as far as each election's nomination shape has a place for an organization. */
+  contests?: Array<TestContest>;
+};
+
+/** A test candidate to create. It stands under the organization of the same call that `organization_key` names, under the stored test organization that `organization_id` names, or under none. */
+export type NewTestCandidate = {
+  first_name: string;
+  last_name: string;
+  info?: LocalizedString;
+  answers?: Record<string, { value: unknown }>;
+  organization_key?: string;
+  organization_id?: string;
+  contests?: Array<TestContest>;
+};
+
+/** What `addTestContestants` creates. */
+export type NewTestContestants = {
+  organizations: Array<NewTestOrganization>;
+  candidates: Array<NewTestCandidate>;
+};
+
+/** The test contestants of a project. */
+export type TestContestants = {
+  organizations: Array<{ id: string; name: LocalizedString | null }>;
+  candidates: Array<{ id: string; firstName: string; lastName: string }>;
+};
+
+/** The outcome of reading the test contestants. */
+export type TestContestantsOutcome = ({ type: 'success' } & TestContestants) | { type: 'failure' };
+
+/** The outcome of creating test contestants. */
+export type AddTestContestantsOutcome =
+  { type: 'success'; organizations: number; candidates: number } | { type: 'test-limit' } | AdminRefusal;
 
 /** What one list page is asked with. The page size is the backend's. */
 export interface ListContestantsOptions extends ContestantSearch {

@@ -98,6 +98,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - sort_order: integer, subtype: text, custom_data: jsonb
 - confirmed: boolean NOT NULL DEFAULT false
 - **Frozen once confirmed, on all four entity tables:** the name columns and `short_name`. The trigger
+- is_test: boolean NOT NULL DEFAULT false (00119): a test party made by `admin_add_test_contestants`. Set only there and never changed (`test_mark_guard`, 42501). A test row is public nowhere: `private.entity_has_confirmed_nomination` skips test nominations
   `enforce_entity_immutability` is registered per table with the columns it protects: `name` and
   `short_name` here and on `factions` and `alliances`, and `first_name`, `last_name` and `short_name` on
   `candidates`. A change to one of them on a row that was already confirmed, by the `authenticated` role,
@@ -122,6 +123,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - answers: jsonb DEFAULT '{}'::jsonb
 - external_id: text NOT NULL, default `candidate-` and 12 random characters (500)
 - No entity table carries a terms-of-use column. Acceptance is a row of `terms_of_use_acceptances` (see Auth), per user and project.
+- is_test: boolean NOT NULL DEFAULT false (00119): a test candidate, as on organizations
 
 **factions** (102-entities.sql)
 
@@ -241,6 +243,7 @@ on these two tables.
 - CHECK (num_nonnulls(candidate_id, organization_id, faction_id, alliance_id) = 1)
 - CONSTRAINT nominations_entity_parent_contest_key UNIQUE NULLS NOT DISTINCT (the four entity FKs, parent_nomination_id, election_id, constituency_id, election_round)
 - external_id: text (015)
+- is_test: boolean NOT NULL DEFAULT false (00119): copied from the nominated candidate or organization by the trigger `nomination_test_mark`, which refuses (`OV029`) a parent nomination of the other mark. `get_nominations` returns test nominations only while the project is not open for voters; limits, answer counts and the official-list comparison leave them out
 
 ### Auth
 
@@ -698,6 +701,7 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 | support_ticket_notify                       | support_tickets                         | AFTER INSERT         | support_ticket_notify() -> private.support_notify_enqueue(id): one pg_net POST of `{ticket_id}` to `support-notify`; a missing `storage_config` row or a pg_net error is a WARNING | 513 |
 | cleanup_contestant_parent_notice            | nominations                             | AFTER UPDATE OF parent_nomination_id, custom_data, WHEN the parent or `requestedParentOrganization` changed | private.contestant_notice_field_changed() -- dismisses the nomination's undismissed decided parent notices | 111 |
 | cleanup_contestant_name_notice              | candidates, organizations               | AFTER UPDATE OF first_name, last_name / name, short_name, WHEN a name changed | private.contestant_notice_field_changed() -- dismisses the entity's undismissed decided name notices | 111 |
+| test_mark_guard / nomination_test_mark        | candidates, organizations / nominations | BEFORE INSERT OR UPDATE | private.test_mark_guard() / private.nomination_test_mark() -- the test mark is set by `admin_add_test_contestants` alone and never changed; a nomination takes its entity's mark | 536 |
 | end_admin_contact_opt_in                    | grants                                  | AFTER DELETE OR UPDATE OF user_id, scope, role, target_id | end_admin_contact_opt_in() (SECURITY DEFINER, EXECUTE revoked from PUBLIC and the API roles) -- when the deleted or updated row was a `(project, admin)` grant and the user no longer holds one there, deletes their `private.admin_contact_opt_ins` row for that project; no audit row, no address | 512 |
 | record_audit                                | projects                                | AFTER INSERT, AFTER DELETE, AFTER UPDATE OF status, open_for_voters, features, locales, default_locale | record_project_audit() -- two `project.create` rows: the project's (account_id set, details `{}`) and the account's (no project, details `{project_id}`, read by the account's admins and kept after the project is deleted); `project.delete` on a delete (the account's row, no project, details `{project_id}`; nothing when the account row is gone); `project.status` when the status changed (fields `{status}`, details `{from, to}`); `project.open` when `open_for_voters` changed (fields `{open_for_voters}`, details `{from, to}`); `project.features` when the feature list changed (fields `{features}`, details `{from, to}`, NULL for the deployment default); `project.locales` when `locales` or `default_locale` changed (fields the changed columns of the two, details `{from: {locales, default_locale}, to: {locales, default_locale}}`, NULL locales for every supported locale); an UPDATE changing several writes one row each | 307 |
 | record_audit                                | project_domains                         | AFTER INSERT/UPDATE/DELETE | record_project_domain_audit() -- `domain.insert`, `domain.delete`; an UPDATE of `project_id`, `host` or `kind` as `domain.delete` on the old row's project plus `domain.insert` on the new one's; otherwise `domain.verify` (`verified_at` NULL to a time), `domain.unverify` (a time to NULL) and `domain.primary` (false to true only; the demotion of the old primary is no row); details `{host, kind, is_primary}`; nothing when the project row is gone | 307 |
@@ -864,6 +868,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | private.identity_identifiers | 506 | table; RLS on, no policy, no API privileges | One readable value per user and `kind`, with the generated `match_key` = `private.identifier_key(value)`; deleted with the user |
 | admin_official_list_data / admin_match_identifiers | 522 | SECURITY DEFINER; authenticated only | (00066) What an official nomination list is compared with; whom its identifiers name, never a stored value. Both ask `project.edit_entities`, `project.edit_nominations` and `nomination.confirm` |
 | admin_apply_official_list(p_project_id, p_changes jsonb) -> jsonb | 522 | SECURITY INVOKER; authenticated only | 1 to 500 of confirm, correct, add, create and unconfirm, all or none; a refusal answers the change's place and SQLSTATE |
+| admin_add_test_contestants(p_project_id, p_organizations jsonb, p_candidates jsonb) -> jsonb / admin_remove_test_contestants(p_project_id) -> integer | 536 | SECURITY DEFINER; authenticated only | (00119) Creates confirmed test parties and candidates with answers and confirmed nominations in the contests given, at most 300 in a project (`OV030`); needs `project.edit_entities` and `project.edit_nominations`. The second deletes every test candidate and party and answers how many. `private.entity_is_test(type, id)` tells the mark; `get_nomination_parent_options` offers a test entity only test parties and a real one only real ones |
 | private.mailings / private.mailing_recipients / private.mail_allowance_takes | 521 | tables; RLS on, no policy, no API privileges | A mailing, its `kind` (`message`, or `announcement`, which holds no texts and is never a draft) and its texts; one row per address, hashed, with its status; the mails taken from the limit, each with its account, so that they count after the project is deleted |
 | admin_import_structure(uuid, jsonb, jsonb) -> jsonb | 514 | SECURITY INVOKER, VOLATILE | The structure's import in one version-checked `bulk_import` call; a given link list is the whole set, and `parent` may name a row anywhere in the import |
 | private.write_content_row(uuid, text, uuid, jsonb, timestamptz, text[]) -> jsonb | 514 | invoker, VOLATILE | Creates or saves one row of a content table over the version it was read with, for the structure's and the entities' save; 22023 for a column its caller does not allow, P0002, OV007 |

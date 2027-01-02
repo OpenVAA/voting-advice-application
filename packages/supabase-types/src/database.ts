@@ -279,6 +279,7 @@ export type Database = {
           id: string;
           image: Json | null;
           info: Json | null;
+          is_test: boolean;
           last_name: string;
           project_id: string;
           short_name: Json | null;
@@ -298,6 +299,7 @@ export type Database = {
           id?: string;
           image?: Json | null;
           info?: Json | null;
+          is_test?: boolean;
           last_name: string;
           project_id: string;
           short_name?: Json | null;
@@ -316,6 +318,7 @@ export type Database = {
           id?: string;
           image?: Json | null;
           info?: Json | null;
+          is_test?: boolean;
           last_name?: string;
           project_id?: string;
           short_name?: Json | null;
@@ -935,6 +938,7 @@ export type Database = {
           id: string;
           image: Json | null;
           info: Json | null;
+          is_test: boolean;
           name: Json | null;
           organization_id: string | null;
           parent_nomination_id: string | null;
@@ -963,6 +967,7 @@ export type Database = {
           id?: string;
           image?: Json | null;
           info?: Json | null;
+          is_test?: boolean;
           name?: Json | null;
           organization_id?: string | null;
           parent_nomination_id?: string | null;
@@ -990,6 +995,7 @@ export type Database = {
           id?: string;
           image?: Json | null;
           info?: Json | null;
+          is_test?: boolean;
           name?: Json | null;
           organization_id?: string | null;
           parent_nomination_id?: string | null;
@@ -1069,6 +1075,7 @@ export type Database = {
           id: string;
           image: Json | null;
           info: Json | null;
+          is_test: boolean;
           name: Json | null;
           project_id: string;
           short_name: Json | null;
@@ -1087,6 +1094,7 @@ export type Database = {
           id?: string;
           image?: Json | null;
           info?: Json | null;
+          is_test?: boolean;
           name?: Json | null;
           project_id: string;
           short_name?: Json | null;
@@ -1104,6 +1112,7 @@ export type Database = {
           id?: string;
           image?: Json | null;
           info?: Json | null;
+          is_test?: boolean;
           name?: Json | null;
           project_id?: string;
           short_name?: Json | null;
@@ -1525,6 +1534,10 @@ export type Database = {
         Args: { p_account_id?: string; p_limit?: number; p_offset?: number; p_search?: string };
         Returns: Json;
       };
+      admin_add_test_contestants: {
+        Args: { p_candidates: Json; p_organizations: Json; p_project_id: string };
+        Returns: Json;
+      };
       admin_address_change_check: {
         Args: {
           p_entity_id: string;
@@ -1757,6 +1770,7 @@ export type Database = {
       };
       admin_recovery_link_release: { Args: { p_email: string }; Returns: undefined };
       admin_recovery_link_request: { Args: { p_email: string }; Returns: Json };
+      admin_remove_test_contestants: { Args: { p_project_id: string }; Returns: number };
       admin_reorder_questions: {
         Args: { p_moved?: Json; p_order: Json; p_order_keys: Json; p_project_id: string };
         Returns: undefined;
@@ -2035,8 +2049,6 @@ export type Database = {
       invitation_code_status: { Args: { p_code: string; p_project_id: string }; Returns: string };
       invitation_link_release: { Args: { p_code?: string; p_email: string; p_project_id: string }; Returns: undefined };
       invitation_link_request: { Args: { p_code?: string; p_email?: string; p_project_id: string }; Returns: string };
-      invitation_link_witness: { Args: { p_id: string; p_outcome?: string }; Returns: string };
-      invitation_link_witness_open: { Args: Record<PropertyKey, never>; Returns: string };
       invite_account_admin: { Args: { p_account_id: string; p_email: string }; Returns: string };
       is_image: { Args: { p_val: Json }; Returns: boolean };
       is_localized_string: { Args: { p_val: Json }; Returns: boolean };
@@ -2225,13 +2237,6 @@ export type Database = {
       };
       test_grants_claim: { Args: { p_user_id: string }; Returns: Json };
       test_id: { Args: { entity_name: string }; Returns: string };
-      test_identity_registrations: {
-        Args: { p_user_ids: string[] };
-        Returns: {
-          entity_id: string;
-          entity_type: Database['public']['Enums']['entity_type'];
-        }[];
-      };
       test_rls_digest: {
         Args: Record<PropertyKey, never>;
         Returns: {

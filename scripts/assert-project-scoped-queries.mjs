@@ -303,6 +303,11 @@ const NON_PROJECT_SCOPED_TABLES = {
  * the project as a required argument, refuses with 42501 a caller without
  * `project.edit_app_settings` on it and writes that project's row alone, so it is held to check 4.
  *
+ * `admin_add_test_contestants` and `admin_remove_test_contestants` create and delete the test
+ * candidates and organizations of one project. Each takes the project as a required argument,
+ * refuses with 42501 a caller without `project.edit_entities` and `project.edit_nominations` on it
+ * and writes that project's rows alone, so each is held to check 4.
+ *
  * `admin_official_list_data`, `admin_match_identifiers` and `admin_apply_official_list` compare an
  * official nomination list with one project and write the choices made from it. Each takes the
  * project as its first argument, refuses with 42501 a caller who may not confirm its nominations,
@@ -497,6 +502,8 @@ const PROJECT_SCOPED_RPCS = {
   admin_save_project_settings: 'requires p_project_id',
   admin_save_settings: 'requires p_project_id',
   mark_project_step: 'requires p_project_id',
+  admin_add_test_contestants: 'requires p_project_id',
+  admin_remove_test_contestants: 'requires p_project_id',
   admin_save_text_overrides: 'requires p_project_id',
   admin_create_mailing: 'requires p_project_id',
   admin_save_mailing: 'requires p_project_id',

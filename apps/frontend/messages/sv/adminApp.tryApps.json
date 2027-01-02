@@ -1,0 +1,65 @@
+{
+  "adminApp.tryApps": {
+    "title": "Prova apparna",
+    "ingress": "Se valkompassen och kandidatappen som användarna ser dem, innan de öppnas. Testkandidater och testpartier visas i valkompassen bara när den inte är öppen för alla, och de räknas inte som kandidater.",
+    "voter": {
+      "title": "Valkompassen",
+      "text": "När appen är stängd ser du den som administratör. En förhandsvisningsknapp säger det.",
+      "open": "Öppna valkompassen",
+      "noAddress": "Projektet har ingen adress ännu."
+    },
+    "many": {
+      "title": "Lägg till flera testkandidater och testpartier",
+      "text": "Varje parti nomineras i alla val, med kandidater i alla valkretsar. Svaren är påhittade.",
+      "parties": "Partier",
+      "listSize": "Kandidater per parti i en valkrets",
+      "submit": "Lägg till"
+    },
+    "contestant": {
+      "title": "Kandidatappen",
+      "text": "Öppna kandidatappen som en testkandidat eller ett testparti för att se vad de ser och prova att svara."
+    },
+    "single": {
+      "title": "Lägg till en kandidat eller ett parti",
+      "kind": "Vad läggs till",
+      "kinds": {
+        "candidate": "En kandidat",
+        "organization": "Ett parti"
+      },
+      "level": "Hur mycket är ifyllt",
+      "levels": {
+        "name": "Ingenting",
+        "info": "Grunduppgifter",
+        "nominations": "Grunduppgifter och nomineringar",
+        "most": "De flesta svaren",
+        "all": "Alla svar"
+      },
+      "submit": "Lägg till"
+    },
+    "list": {
+      "title": "Testkandidater och testpartier",
+      "empty": "Det finns inga ännu.",
+      "open": "Öppna i kandidatappen",
+      "candidate": "Kandidat",
+      "organization": "Parti"
+    },
+    "remove": {
+      "button": "Ta bort alla testkandidater och testpartier",
+      "title": "Ta bort alla testkandidater och testpartier?",
+      "text": "Deras svar och nomineringar tas också bort. Det kan inte ångras.",
+      "confirm": "Ta bort alla"
+    },
+    "outcome": {
+      "added": "{organizations} partier och {candidates} kandidater lades till.",
+      "testLimit": "Ett projekt kan ha högst {max} testkandidater och testpartier. Ta bort dem för att lägga till nya.",
+      "noContests": "Lägg först till ett val och dess valkretsar.",
+      "removed": "{count} testkandidater och testpartier togs bort.",
+      "failed": "Det gick inte. Försök igen."
+    },
+    "generated": {
+      "partyName": "Testparti {letter}",
+      "info": "Testtext",
+      "answer": "Det här är ett testsvar."
+    }
+  }
+}

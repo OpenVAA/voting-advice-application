@@ -60,6 +60,8 @@ CREATE TABLE public.nominations (
   confirmed boolean NOT NULL DEFAULT false,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
   external_id text,
+  -- Whether the nominated candidate or organization is a test one; held equal to the entity's own mark by a trigger (536-test-contestants.sql). A test nomination is never public.
+  is_test boolean NOT NULL DEFAULT false,
   -- Exactly one entity FK must be set
   CHECK (
     num_nonnulls (

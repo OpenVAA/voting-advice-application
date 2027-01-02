@@ -180,6 +180,13 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
     permission: 'project.edit_app_settings'
   },
   {
+    route: 'AdminAppTryApps',
+    titleKey: 'adminApp.tryApps.title',
+    icon: 'show',
+    group: 'tools',
+    permission: 'project.edit_entities'
+  },
+  {
     route: 'AdminAppProjectFile',
     titleKey: 'adminApp.project.transfer.title',
     icon: 'download',

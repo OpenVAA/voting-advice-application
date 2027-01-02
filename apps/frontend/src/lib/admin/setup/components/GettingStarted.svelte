@@ -59,6 +59,7 @@ See `GettingStartedProps`.
     ],
     answers: [{ route: 'AdminAppMailings' }, { settings: 'access' }],
     look: [{ route: 'AdminAppBranding' }, { route: 'AdminAppTexts' }, { settings: 'privacy' }],
+    try: [{ route: 'AdminAppTryApps' }],
     open: [{ settings: 'project' }]
   };
 

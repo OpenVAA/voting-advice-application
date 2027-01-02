@@ -1,12 +1,13 @@
 import { fetchAllRows } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { constants } from '#lib/utils/constants.ts';
-import { reportAnswerFailure, reportRpcFailure } from './adminRpcOutcome';
+import { checkedAnswer, reportAnswerFailure, reportRpcFailure } from './adminRpcOutcome';
 import { SupabaseStructureAdminWriter } from './supabaseStructureAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
 import { StorageFullError } from '../utils/storageFullError';
 import { parseStoredImage } from '../utils/storageUrl';
+import type { Json } from '@openvaa/supabase-types';
 import type {
   CollectionName,
   CollectionRowOutcome,
@@ -17,6 +18,21 @@ import type {
   VoterVisibility,
   VoterVisibilityOutcome
 } from '#lib/api/base/adminWriter/collections.type.ts';
+import type {
+  AddTestContestantsOutcome,
+  NewTestContestants,
+  TestContestantsOutcome
+} from '#lib/api/base/adminWriter/contestants.type.ts';
+import type { AdminRefusal } from '#lib/api/base/adminWriter/outcomes.type.ts';
+
+/** What `admin_add_test_contestants` answers. */
+const AddedTestContestantsSchema = z.object({ organizations: z.array(z.string()), candidates: z.array(z.string()) });
+
+/** The rows `listTestContestants` reads. */
+const TestOrganizationsSchema = z.array(
+  z.object({ id: z.string(), name: z.record(z.string(), z.string()).nullable() })
+);
+const TestCandidatesSchema = z.array(z.object({ id: z.string(), first_name: z.string(), last_name: z.string() }));
 
 /**
  * Supabase implementation of what the entities need beyond their rows: their files, who is in an alliance, and whether voters see them.
@@ -139,6 +155,65 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
    * The organizations nominated under each alliance, sorted.
    * @param allianceId - The only alliance to read them of. Default: every alliance
    */
+  async listTestContestants(): Promise<TestContestantsOutcome> {
+    const [organizations, candidates] = await Promise.all([
+      this.scopedFrom('organizations').select('id, name').eq('is_test', true).order('created_at').order('id'),
+      this.scopedFrom('candidates')
+        .select('id, first_name, last_name')
+        .eq('is_test', true)
+        .order('last_name')
+        .order('first_name')
+        .order('id')
+    ]);
+    const error = organizations.error ?? candidates.error;
+    if (error) {
+      reportRpcFailure('testContestants.select', error.code);
+      return { type: 'failure' };
+    }
+    const parsedOrganizations = TestOrganizationsSchema.safeParse(organizations.data);
+    if (!parsedOrganizations.success) return reportAnswerFailure('testContestants.select', parsedOrganizations.error);
+    const parsedCandidates = TestCandidatesSchema.safeParse(candidates.data);
+    if (!parsedCandidates.success) return reportAnswerFailure('testContestants.select', parsedCandidates.error);
+    return {
+      type: 'success',
+      organizations: parsedOrganizations.data,
+      candidates: parsedCandidates.data.map(({ id, first_name, last_name }) => ({
+        id,
+        firstName: first_name,
+        lastName: last_name
+      }))
+    };
+  }
+
+  async addTestContestants({ organizations, candidates }: NewTestContestants): Promise<AddTestContestantsOutcome> {
+    const outcome = checkedAnswer(
+      'admin_add_test_contestants',
+      await this.supabase.rpc('admin_add_test_contestants', {
+        p_project_id: this.projectId,
+        p_organizations: organizations as Json,
+        p_candidates: candidates as Json
+      }),
+      AddedTestContestantsSchema,
+      ['testLimit', 'invalid', 'forbidden']
+    );
+    if (outcome.type !== 'success') return outcome;
+    return {
+      type: 'success',
+      organizations: outcome.value.organizations.length,
+      candidates: outcome.value.candidates.length
+    };
+  }
+
+  async removeTestContestants(): Promise<{ type: 'success'; removed: number } | AdminRefusal> {
+    const outcome = checkedAnswer(
+      'admin_remove_test_contestants',
+      await this.supabase.rpc('admin_remove_test_contestants', { p_project_id: this.projectId }),
+      z.number(),
+      ['forbidden']
+    );
+    return outcome.type === 'success' ? { type: 'success', removed: outcome.value } : outcome;
+  }
+
   async #allianceMembers(
     allianceId?: string
   ): Promise<{ type: 'success'; of: Map<string, Array<string>> } | { type: 'failure' }> {

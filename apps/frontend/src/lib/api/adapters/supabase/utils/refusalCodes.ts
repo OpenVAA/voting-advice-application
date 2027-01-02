@@ -82,6 +82,8 @@ export const REFUSAL_CODES = {
   termsOfUseNotAccepted: 'OV026',
   scaleNotMonotonic: 'OV027',
   outsideCategory: 'OV028',
+  testMarkMismatch: 'OV029',
+  testLimit: 'OV030',
   invalidLabel: 'OV101',
   reservedLabel: 'OV102',
   noTenantZone: 'OV103',

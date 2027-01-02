@@ -44,6 +44,10 @@
         "title": "Kontrolli tekste ja välimust",
         "text": "Määra värvid ja logo ning loe tekstid läbi. Privaatsuslehed peavad teadma, kes vastutab isikuandmete eest: täida see seadetes."
       },
+      "try": {
+        "title": "Proovi rakendusi",
+        "text": "Lisa testkandidaate ja -erakondi ning käi valijarakendus ja kandidaadirakendus läbi nii, nagu kasutajad neid näevad."
+      },
       "open": {
         "title": "Ava valijatele",
         "text": "Tee seda viimasena, seadetes."

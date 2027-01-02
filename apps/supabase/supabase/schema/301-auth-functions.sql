@@ -438,6 +438,8 @@ authenticated;
 --
 -- The project argument is required because public.nominations carries its own project_id and no constraint forces it to agree with the entity's; 07-rpc-security.test.sql section 9 creates such a row. Without it, an entity in an open project would be published by a nomination in a closed one.
 --
+-- A test nomination does not count: every nomination of a test contestant is a test one, so a test contestant is public nowhere.
+--
 -- p_entity_type is an argument rather than four near-identical predicates, and it is matched against the generated entity_type column as well as the four FK columns. `confirmed` is NOT NULL, so it is read bare.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.entity_has_confirmed_nomination (
@@ -459,6 +461,7 @@ SET
         OR n.alliance_id = p_entity_id
       )
       AND n.confirmed
+      AND NOT n.is_test
   );
 $$;
 
@@ -475,7 +478,7 @@ $$;
 --
 -- It does not require the linked entity to belong to the nomination's own project. No constraint declares that, and 07-rpc-security.test.sql section 9 uses a project-A nomination naming project B's candidate as a negative control.
 --
--- Denies when the nomination does not exist, and when no FK is set at all.
+-- Denies when the nomination does not exist, when it is a test one, and when no FK is set at all.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.nomination_entities_confirmed (p_nomination_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -519,6 +522,7 @@ SET
       END
       FROM public.nominations n
       WHERE n.id = p_nomination_id
+        AND NOT n.is_test
     ),
     false
   );

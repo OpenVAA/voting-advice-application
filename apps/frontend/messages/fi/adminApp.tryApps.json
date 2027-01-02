@@ -1,0 +1,65 @@
+{
+  "adminApp.tryApps": {
+    "title": "Kokeile sovelluksia",
+    "ingress": "Katso vaalikonetta ja ehdokassovellusta käyttäjien silmin ennen niiden avaamista. Testiehdokkaat ja -puolueet näkyvät vaalikoneessa vain, kun se ei ole auki kaikille, eikä niitä lasketa ehdokkaiksi.",
+    "voter": {
+      "title": "Vaalikone",
+      "text": "Kun sovellus on suljettu, näet sen ylläpitäjänä. Esikatselu-painike kertoo siitä.",
+      "open": "Avaa vaalikone",
+      "noAddress": "Projektilla ei ole vielä osoitetta."
+    },
+    "many": {
+      "title": "Lisää useita testiehdokkaita ja -puolueita",
+      "text": "Jokainen puolue asetetaan ehdolle kaikissa vaaleissa, ja sillä on ehdokkaita kaikissa vaalipiireissä. Vastaukset ovat keksittyjä.",
+      "parties": "Puolueita",
+      "listSize": "Ehdokkaita puoluetta kohden vaalipiirissä",
+      "submit": "Lisää"
+    },
+    "contestant": {
+      "title": "Ehdokassovellus",
+      "text": "Avaa ehdokassovellus testiehdokkaana tai -puolueena, niin näet saman kuin he ja voit kokeilla vastaamista."
+    },
+    "single": {
+      "title": "Lisää yksi ehdokas tai puolue",
+      "kind": "Mitä lisätään",
+      "kinds": {
+        "candidate": "Ehdokas",
+        "organization": "Puolue"
+      },
+      "level": "Kuinka paljon on täytetty",
+      "levels": {
+        "name": "Ei mitään",
+        "info": "Perustiedot",
+        "nominations": "Perustiedot ja ehdokkuudet",
+        "most": "Useimmat vastaukset",
+        "all": "Kaikki vastaukset"
+      },
+      "submit": "Lisää"
+    },
+    "list": {
+      "title": "Testiehdokkaat ja -puolueet",
+      "empty": "Ei vielä yhtään.",
+      "open": "Avaa ehdokassovelluksessa",
+      "candidate": "Ehdokas",
+      "organization": "Puolue"
+    },
+    "remove": {
+      "button": "Poista kaikki testiehdokkaat ja -puolueet",
+      "title": "Poistetaanko kaikki testiehdokkaat ja -puolueet?",
+      "text": "Myös niiden vastaukset ja ehdokkuudet poistetaan. Tätä ei voi perua.",
+      "confirm": "Poista kaikki"
+    },
+    "outcome": {
+      "added": "Lisättiin {organizations} puoluetta ja {candidates} ehdokasta.",
+      "testLimit": "Projektissa voi olla enintään {max} testiehdokasta ja -puoluetta. Poista ne, jotta voit lisätä uusia.",
+      "noContests": "Lisää ensin vaalit ja niiden vaalipiirit.",
+      "removed": "Poistettiin {count} testiehdokasta ja -puoluetta.",
+      "failed": "Se ei onnistunut. Yritä uudelleen."
+    },
+    "generated": {
+      "partyName": "Testipuolue {letter}",
+      "info": "Testiteksti",
+      "answer": "Tämä on testivastaus."
+    }
+  }
+}

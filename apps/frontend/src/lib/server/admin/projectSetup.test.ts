@@ -117,6 +117,7 @@ describe('loadGettingStarted', () => {
       'contestants',
       'answers',
       'look',
+      'try',
       'open'
     ]);
     expect(started?.steps.some(({ done }) => done)).toBe(false);
@@ -134,7 +135,7 @@ describe('loadGettingStarted', () => {
         elections: [{ id: 'e1', external_id: null, constituency_group_ids: ['g1'] }],
         constituency_groups: [{ id: 'g1', external_id: null, constituency_ids: ['c1'] }]
       },
-      { marks: ['look'] }
+      { marks: ['look', 'try'] }
     );
     writer.listQuestionsAndCategories.mockResolvedValue({
       type: 'success',

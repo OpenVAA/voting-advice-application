@@ -104,6 +104,8 @@ SET
     AND (p_election_round IS NULL OR n.election_round = p_election_round)
     -- SECURITY INVOKER means the LEFT JOINs run with the caller's permissions, so RLS-hidden entity rows return NULL on the entity-side columns. Drop rows where every entity-side join resolved to NULL. With the join predicates above, this filter also drops a nomination whose entity belongs to another project.
     AND COALESCE(c.id, o.id, f.id, a.id) IS NOT NULL
+    -- A test nomination is listed only while the project is closed to voters, so a caller who may read it sees an open project as its voters do. The sub-select is asked once, and only when a test row is met.
+    AND (NOT n.is_test OR NOT (SELECT public.project_open_for_voters(p_project_id)))
   ORDER BY n.sort_order NULLS LAST, n.id;
 $$;
 
@@ -535,6 +537,8 @@ EXECUTE ON FUNCTION public.get_entity_nominations (uuid, public.entity_type, uui
 --
 -- The gate is the one get_entity_nominations asks: the caller's own `(entity, <type>, <id>, editor)` grant, read from public.grants through private.caller_entity_ids, which keeps only entities that lie in p_project_id, or `project.edit_nominations` on p_project_id when the entity lies in that project. The project whose entities are listed is therefore always the named entity's own: p_project_id cannot point the read at another project. The options are the contestant's, not every entity an administrator could name, so an administrator acting as the contestant is offered what the contestant would be offered. The entity-scope `user_can` is not asked, so the editor of a parent organization is refused. Only candidates and organizations are served: a faction stands under the organization it belongs to and an alliance under nothing.
 --
+-- A test contestant and a real one are never offered each other: a real candidate is offered the real organizations, a test candidate the test ones, and a test organization no alliance (private.entity_is_test, 536-test-contestants.sql).
+--
 -- No parameter carries a DEFAULT: the project, the type, the id and the contests are each stated by the caller. p_contests is a JSON array of objects, each naming an `election_id` and a `constituency_id`; any other key of such an object is not read. An empty array is admitted.
 --
 -- The projection is an ALLOW-LIST built key by key, not `to_jsonb(row) - <deny-list>`: `id`, `entity_type`, `name`, `short_name`, `color`, `image` and `nominated`. `name`, `short_name`, `color` and `image` are the columns as stored, a JSON null where the column is NULL. `nominated` is a JSON array of `{election_id, constituency_id}` objects: those of the asked contests at which the option holds a nomination at the election's current_round, each once, in the order asked. A contest whose election is not one of p_project_id is never among them. Withheld: answers, custom_data, info, external_id, confirmed, subtype, sort_order, project_id, the two timestamps and every column of the option's nominations.
@@ -551,6 +555,8 @@ CREATE OR REPLACE FUNCTION public.get_nomination_parent_options (
 ) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
+DECLARE
+  v_is_test boolean;
 BEGIN
   IF p_project_id IS NULL OR p_entity_type IS NULL OR p_entity_id IS NULL
      OR (
@@ -565,6 +571,8 @@ BEGIN
      ) IS NOT TRUE THEN
     RETURN NULL;
   END IF;
+
+  v_is_test := private.entity_is_test(p_entity_type, p_entity_id);
 
   IF jsonb_typeof(p_contests) IS DISTINCT FROM 'array' OR jsonb_array_length(p_contests) > 1000 THEN
     RETURN NULL;
@@ -601,12 +609,12 @@ BEGIN
         SELECT 'organization'::public.entity_type AS entity_type,
                o.id, o.name, o.short_name, o.color, o.image, o.sort_order
         FROM public.organizations o
-        WHERE p_entity_type = 'candidate' AND o.project_id = p_project_id AND o.confirmed
+        WHERE p_entity_type = 'candidate' AND o.project_id = p_project_id AND o.confirmed AND o.is_test = v_is_test
         UNION ALL
         SELECT 'alliance'::public.entity_type AS entity_type,
                a.id, a.name, a.short_name, a.color, a.image, a.sort_order
         FROM public.alliances a
-        WHERE p_entity_type = 'organization' AND a.project_id = p_project_id
+        WHERE p_entity_type = 'organization' AND a.project_id = p_project_id AND NOT v_is_test
       )
       SELECT jsonb_agg(
         jsonb_build_object(

@@ -117,7 +117,7 @@ describe('GettingStarted', () => {
     expect(step('languages').getAttribute('aria-current')).toBe('step');
     expect(toggle('elections').getAttribute('aria-expanded')).toBe('false');
     expect(byTestId('admin-setup-languages-form')).not.toBeNull();
-    expect(byTestId('getting-started-count')!.textContent).toContain('{"done":0,"total":9}');
+    expect(byTestId('getting-started-count')!.textContent).toContain('{"done":0,"total":10}');
     await expectNoAxeViolations(document.body);
   });
 

@@ -226,7 +226,8 @@ describe('AdminNav: the groups', () => {
           'adminApp.contestants.lists.organization.title',
           'adminApp.entities.alliances.title'
         ]
-      ]
+      ],
+      ['adminApp.common.groups.tools', ['adminApp.tryApps.title']]
     ]);
   });
 

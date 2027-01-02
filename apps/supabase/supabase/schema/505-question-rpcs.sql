@@ -110,11 +110,13 @@ SET
     SELECT k AS question_key, true AS is_candidate
     FROM public.candidates c, jsonb_object_keys(c.answers) AS k
     WHERE c.project_id = p_project_id
+      AND NOT c.is_test
       AND jsonb_typeof(c.answers) = 'object'
     UNION ALL
     SELECT k AS question_key, false AS is_candidate
     FROM public.organizations o, jsonb_object_keys(o.answers) AS k
     WHERE o.project_id = p_project_id
+      AND NOT o.is_test
       AND jsonb_typeof(o.answers) = 'object'
   )
   SELECT

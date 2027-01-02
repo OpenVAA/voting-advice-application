@@ -1,5 +1,5 @@
 /**
- * The writer's calls over the entities beyond their rows: the files uploaded with a save and removed when it does not land, the members of an alliance, and whether voters see an entity.
+ * The writer's calls over the entities beyond their rows: the files uploaded with a save and removed when it does not land, the members of an alliance, whether voters see an entity, and the test candidates and parties.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
@@ -166,5 +166,55 @@ describe('getVoterVisibility', () => {
     });
     const failing = writerAnswering({ data: true, error: null }, { nominations: { data: null, error: { code: 'X' } } });
     expect(await failing.writer.getVoterVisibility('factions', ID)).toEqual({ type: 'failure' });
+  });
+});
+
+describe('the test candidates and parties', () => {
+  it('are the rows marked as tests', async () => {
+    const { writer, queried } = writerAnswering(
+      { data: null, error: null },
+      {
+        organizations: { data: [{ id: 'o1', name: { en: 'Test Party A' } }], error: null },
+        candidates: { data: [{ id: 'c1', first_name: 'Ada', last_name: 'Test' }], error: null }
+      }
+    );
+    expect(await writer.listTestContestants()).toEqual({
+      type: 'success',
+      organizations: [{ id: 'o1', name: { en: 'Test Party A' } }],
+      candidates: [{ id: 'c1', firstName: 'Ada', lastName: 'Test' }]
+    });
+    for (const table of ['organizations', 'candidates']) {
+      expect(queried).toHaveBeenCalledWith(table, 'eq', 'project_id', TEST_PROJECT_ID);
+      expect(queried).toHaveBeenCalledWith(table, 'eq', 'is_test', true);
+    }
+  });
+
+  it('are not read when a query fails', async () => {
+    const { writer } = writerAnswering(
+      { data: null, error: null },
+      { organizations: { data: null, error: { code: 'X' } }, candidates: { data: [], error: null } }
+    );
+    expect(await writer.listTestContestants()).toEqual({ type: 'failure' });
+  });
+
+  it('are added by one call that answers how many there are, or that there is no room', async () => {
+    const added = writerAnswering({ data: { organizations: ['o1'], candidates: ['c1', 'c2'] }, error: null });
+    const input = { organizations: [{ key: 'a', name: { en: 'A' } }], candidates: [] };
+    expect(await added.writer.addTestContestants(input)).toEqual({ type: 'success', organizations: 1, candidates: 2 });
+    expect(added.rpc).toHaveBeenCalledWith('admin_add_test_contestants', {
+      p_project_id: TEST_PROJECT_ID,
+      p_organizations: input.organizations,
+      p_candidates: []
+    });
+    const full = writerAnswering({ data: null, error: { code: 'OV030' } });
+    expect(await full.writer.addTestContestants(input)).toEqual({ type: 'test-limit' });
+  });
+
+  it('are removed by one call that answers how many were', async () => {
+    const { writer, rpc } = writerAnswering({ data: 7, error: null });
+    expect(await writer.removeTestContestants()).toEqual({ type: 'success', removed: 7 });
+    expect(rpc).toHaveBeenCalledWith('admin_remove_test_contestants', { p_project_id: TEST_PROJECT_ID });
+    const refused = writerAnswering({ data: null, error: { code: '42501' } });
+    expect(await refused.writer.removeTestContestants()).toEqual({ type: 'forbidden' });
   });
 });

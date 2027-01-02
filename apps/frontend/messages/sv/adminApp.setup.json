@@ -44,6 +44,10 @@
         "title": "Kontrollera texterna och utseendet",
         "text": "Ställ in färgerna och logotypen och läs igenom texterna. Integritetssidorna behöver veta vem som ansvarar för personuppgifterna: fyll i det i inställningarna."
       },
+      "try": {
+        "title": "Prova apparna",
+        "text": "Lägg till testkandidater och testpartier och gå igenom valkompassen och kandidatappen som användarna ser dem."
+      },
       "open": {
         "title": "Öppna för väljarna",
         "text": "Gör detta sist, i inställningarna."

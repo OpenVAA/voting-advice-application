@@ -1,0 +1,65 @@
+{
+  "adminApp.tryApps": {
+    "title": "Prøv appsene",
+    "ingress": "Se vælgerappen og kandidatappen, som brugerne ser dem, før de åbnes. Testkandidater og testpartier vises kun i vælgerappen, mens den ikke er åben for alle, og de tælles ikke som kandidater.",
+    "voter": {
+      "title": "Vælgerappen",
+      "text": "Mens appen er lukket, ser du den som administrator. En forhåndsvisningsknap fortæller det.",
+      "open": "Åbn vælgerappen",
+      "noAddress": "Projektet har endnu ingen adresse."
+    },
+    "many": {
+      "title": "Tilføj flere testkandidater og testpartier",
+      "text": "Hvert parti opstilles i alle valg med kandidater i alle valgkredse. Svarene er opdigtede.",
+      "parties": "Partier",
+      "listSize": "Kandidater pr. parti i en valgkreds",
+      "submit": "Tilføj"
+    },
+    "contestant": {
+      "title": "Kandidatappen",
+      "text": "Åbn kandidatappen som en testkandidat eller et testparti for at se, hvad de ser, og prøve at svare."
+    },
+    "single": {
+      "title": "Tilføj en enkelt kandidat eller et parti",
+      "kind": "Hvad tilføjes",
+      "kinds": {
+        "candidate": "En kandidat",
+        "organization": "Et parti"
+      },
+      "level": "Hvor meget er udfyldt",
+      "levels": {
+        "name": "Ingenting",
+        "info": "Grundoplysninger",
+        "nominations": "Grundoplysninger og opstillinger",
+        "most": "De fleste svar",
+        "all": "Alle svar"
+      },
+      "submit": "Tilføj"
+    },
+    "list": {
+      "title": "Testkandidater og testpartier",
+      "empty": "Der er ingen endnu.",
+      "open": "Åbn i kandidatappen",
+      "candidate": "Kandidat",
+      "organization": "Parti"
+    },
+    "remove": {
+      "button": "Fjern alle testkandidater og testpartier",
+      "title": "Fjern alle testkandidater og testpartier?",
+      "text": "Deres svar og opstillinger fjernes også. Det kan ikke fortrydes.",
+      "confirm": "Fjern alle"
+    },
+    "outcome": {
+      "added": "{organizations} partier og {candidates} kandidater blev tilføjet.",
+      "testLimit": "Et projekt kan højst have {max} testkandidater og testpartier. Fjern dem for at tilføje nye.",
+      "noContests": "Tilføj først et valg og dets valgkredse.",
+      "removed": "{count} testkandidater og testpartier blev fjernet.",
+      "failed": "Det lykkedes ikke. Prøv igen."
+    },
+    "generated": {
+      "partyName": "Testparti {letter}",
+      "info": "Testtekst",
+      "answer": "Dette er et testsvar."
+    }
+  }
+}

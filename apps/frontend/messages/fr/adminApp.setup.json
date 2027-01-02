@@ -44,6 +44,10 @@
         "title": "Vérifier les textes et l’apparence",
         "text": "Définissez les couleurs et le logo, et relisez les textes. Les pages de confidentialité doivent savoir qui est responsable des données personnelles : indiquez-le dans les paramètres."
       },
+      "try": {
+        "title": "Essayer les applications",
+        "text": "Ajoutez des candidats et partis de test, puis parcourez l’application des électeurs et celle des candidats comme leurs utilisateurs."
+      },
       "open": {
         "title": "Ouvrir aux électeurs",
         "text": "Faites-le en dernier, dans les paramètres."

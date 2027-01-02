@@ -44,6 +44,10 @@
         "title": "D’Texter an d’Ausgesi kontrolléieren",
         "text": "Leet d’Faarwen an de Logo fest a liest d’Texter duerch. D’Dateschutzsäite musse wëssen, wie fir d’perséinlech Date verantwortlech ass: fëllt dat an den Astellungen aus."
       },
+      "try": {
+        "title": "D’Appe probéieren",
+        "text": "Setzt Testkandidaten an Testparteien derbäi a gitt d’Wielerapp an d’Kandidatenapp esou duerch, wéi hir Benotzer se gesinn."
+      },
       "open": {
         "title": "Fir d’Wieler opmaachen",
         "text": "Maacht dat als Lescht, an den Astellungen."

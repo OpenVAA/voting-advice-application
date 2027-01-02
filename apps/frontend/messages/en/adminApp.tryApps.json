@@ -1,0 +1,65 @@
+{
+  "adminApp.tryApps": {
+    "title": "Try the apps",
+    "ingress": "See the Voter App and the Contestant App as their users will, before they are open. Test candidates and parties are shown in the Voter App only while it is not open to everybody, and they are not counted as contestants.",
+    "voter": {
+      "title": "Voter App",
+      "text": "While the app is closed, you see it as an administrator. A Preview button tells you so.",
+      "open": "Open the Voter App",
+      "noAddress": "The project has no address yet."
+    },
+    "many": {
+      "title": "Add multiple test candidates and parties",
+      "text": "Each party is nominated in every election, with candidates in every constituency. Their answers are made up.",
+      "parties": "Parties",
+      "listSize": "Candidates of each party in a constituency",
+      "submit": "Add them"
+    },
+    "contestant": {
+      "title": "Contestant App",
+      "text": "Open the Contestant App as a test candidate or party to see what they see and to try answering."
+    },
+    "single": {
+      "title": "Add a single candidate or party",
+      "kind": "What to add",
+      "kinds": {
+        "candidate": "A candidate",
+        "organization": "A party"
+      },
+      "level": "How much is filled in",
+      "levels": {
+        "name": "Nothing",
+        "info": "Basic info",
+        "nominations": "Basic info and nominations",
+        "most": "Most answers",
+        "all": "All answers"
+      },
+      "submit": "Add"
+    },
+    "list": {
+      "title": "Test candidates and parties",
+      "empty": "There are none yet.",
+      "open": "Open in the Contestant App",
+      "candidate": "Candidate",
+      "organization": "Party"
+    },
+    "remove": {
+      "button": "Remove all test candidates and parties",
+      "title": "Remove all test candidates and parties?",
+      "text": "Their answers and nominations are removed with them. This cannot be undone.",
+      "confirm": "Remove all"
+    },
+    "outcome": {
+      "added": "Added {organizations} parties and {candidates} candidates.",
+      "testLimit": "A project holds at most {max} test candidates and parties. Remove them to add new ones.",
+      "noContests": "Add an election and its constituencies first.",
+      "removed": "Removed {count} test candidates and parties.",
+      "failed": "That did not work. Try again."
+    },
+    "generated": {
+      "partyName": "Test Party {letter}",
+      "info": "Test text",
+      "answer": "This is a test answer."
+    }
+  }
+}

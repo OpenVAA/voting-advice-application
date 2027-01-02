@@ -476,6 +476,10 @@
     {
       "file": "00118_delete_own_admin_account.sql",
       "sha256": "23a1e9f696f6b2243f9d25893e74c5a9d4f4341473c8cf029a82995619ae5649"
+    },
+    {
+      "file": "00119_test_contestants.sql",
+      "sha256": "b955fde58c2ad1c22a6e8b8c0e91c57df77a4667f0ac238e85cbd64e4d51a98e"
     }
   ]
 }

@@ -44,6 +44,10 @@
         "title": "Tarkista tekstit ja ulkoasu",
         "text": "Aseta värit ja logo ja lue tekstit läpi. Tietosuojasivut tarvitsevat tiedon henkilötietojen rekisterinpitäjästä: täytä se asetuksiin."
       },
+      "try": {
+        "title": "Kokeile sovelluksia",
+        "text": "Lisää testiehdokkaita ja -puolueita ja käy vaalikone ja ehdokassovellus läpi käyttäjien silmin."
+      },
       "open": {
         "title": "Avaa äänestäjille",
         "text": "Tee tämä viimeiseksi, asetuksissa."
