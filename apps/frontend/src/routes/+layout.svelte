@@ -225,7 +225,8 @@
     return new Promise<void>((resolve) => {
       startViewTransition(async () => {
         resolve(); // tells SvelteKit to apply the new DOM
-        await navigation.complete; // SvelteKit swaps the DOM here
+        // SvelteKit swaps the DOM here. `complete` rejects when a newer navigation takes over, which has a transition of its own.
+        await navigation.complete.catch(() => undefined);
       });
     });
   });
