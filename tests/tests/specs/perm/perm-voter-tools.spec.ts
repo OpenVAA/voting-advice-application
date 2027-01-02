@@ -452,7 +452,7 @@ test.describe('perm-org-matching: changing answers, bookmarks and the comparison
     await scan(page, 'bookmarks-list', bookmarks.list, testInfo);
 
     await page.getByTestId(bookmarks.compareLink).click();
-    await expect(page).toHaveURL(/\/bookmarks\/compare\?/);
+    await expect(page).toHaveURL(/\/bookmarks\/compare$/);
     await expect(page.getByTestId(bookmarks.compareClose)).toBeFocused();
     const compared = page.getByTestId(bookmarks.compareEntity);
     await expect(compared).toHaveCount(2);
