@@ -8,7 +8,7 @@
  *   1. access.contestantApp = false    — contestant-app route (`/contestant`) renders the MaintenancePage (the login screen is not rendered); the voter-app routes stay available.
  *   2. access.underMaintenance = true — global slice: BOTH the voter (`/`, `/elections`) AND candidate (`/contestant`) routes render the MaintenancePage simultaneously; the confirm page of mailed links stays open.
  *
- * Under maintenance the Admin App stays open to an administrator, who ends the maintenance in its settings.
+ * Under maintenance the Admin App stays open to an administrator, who ends the maintenance in its settings. Its home, whose badge then says so, is scanned in both themes.
  *
  * The Voter App's own maintenance page follows the project's `open_for_voters`, not a setting; `perm-closed-project.spec.ts` covers it.
  *
@@ -21,11 +21,25 @@ import { expect, test } from '@playwright/test';
 import { signInToAdminApp } from '../../fixtures/admin/adminContestants.fixture';
 import { createAdminSettings } from '../../fixtures/admin/adminSettings.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
+import { assertAxeScan } from '../../utils/axeScan';
+import { buildRoute } from '../../utils/buildRoute';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { TEST_PASSWORD } from '../../utils/testCredentials';
 import { testIds } from '../../utils/testIds';
+import { toScanEntry } from '../../utils/themedAxeScans';
+import type { ThemedScanEntry } from '../../utils/themedAxeScans';
 
 const ADMIN = { email: 'e2e-perm-access-admin@test.openvaa.local', password: TEST_PASSWORD };
+
+/** The Admin App's home with the badge that says the apps are under maintenance. */
+const HOME_SCAN: ThemedScanEntry = {
+  name: 'admin-home-under-maintenance',
+  routeId: 'AdminAppHome',
+  contentTestId: 'admin-home-access',
+  reach: async (page) => void (await page.goto(buildRoute({ route: 'AdminAppHome', locale: 'en' }))),
+  proveReach: (page) => expect(page.getByTestId('admin-home-access')).toHaveAttribute('data-access', 'maintenance')
+};
+const DARK_LABEL = `${HOME_SCAN.name}-dark`;
 
 test.describe('perm-access-disable (EPERM-11)', () => {
   test.describe.configure({ mode: 'serial' });
@@ -97,13 +111,20 @@ test.describe('perm-access-disable (EPERM-11)', () => {
   });
 
   test('underMaintenance: the Admin App stays open, and ending the maintenance there opens the voter app', async ({
-    page
-  }) => {
+    page,
+    browser
+  }, testInfo) => {
     await client.updateAppSettings({ access: { contestantApp: true, underMaintenance: true } });
     await page.goto('/en');
     await expect(page.getByTestId(testIds.shared.maintenancePage)).toBeVisible();
 
     await signInToAdminApp(page, ADMIN);
+    await assertAxeScan(page, toScanEntry(HOME_SCAN, HOME_SCAN.name, false), testInfo, HOME_SCAN.name);
+    const dark = await browser.newContext({ colorScheme: 'dark', storageState: await page.context().storageState() });
+    const darkPage = await dark.newPage();
+    await assertAxeScan(darkPage, toScanEntry(HOME_SCAN, DARK_LABEL, true), testInfo, DARK_LABEL);
+    await dark.close();
+
     const settings = createAdminSettings(page);
     await settings.openGroup('access');
     await settings.setting('access.underMaintenance').uncheck();
