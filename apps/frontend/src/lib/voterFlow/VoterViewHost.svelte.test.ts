@@ -2,18 +2,33 @@
  * The host of the Voter App's views, mounted for real against a fake voter context at the address of a located view: the view waits for the visit to be let in, and a project that takes no more visits shows its own page in place of the view, with one event and no missing-nominations modal.
  */
 
-import { DataRoot } from '@openvaa/data';
+import { DataRoot, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 
-const mocks = vi.hoisted(() => ({ admitVoterSession: vi.fn<() => Promise<boolean>>(), track: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  admitVoterSession: vi.fn<() => Promise<boolean>>(),
+  track: vi.fn(),
+  goto: vi.fn()
+}));
 
 /** A project with one election, so that nothing is left to choose. */
 const dataRoot = new DataRoot();
 dataRoot.provideElectionData([{ id: 'election', name: 'Election', constituencyGroupIds: [] }]);
+dataRoot.provideQuestionData({
+  categories: [{ id: 'category', name: 'Opinions', type: 'opinion' }],
+  questions: [{ id: 'question', type: QUESTION_TYPE.Text, name: 'Why?', categoryId: 'category' }]
+});
+const questions = [dataRoot.getQuestion('question')];
+
+/** Whether the project shows the introduction of the questions, which the address asks for. */
+let showsIntro = true;
 
 const context = {
+  get appSettings() {
+    return { questions: { questionsIntro: { show: showsIntro } } };
+  },
   t: (key: string) => key,
   locale: 'en',
   darkMode: false,
@@ -23,13 +38,15 @@ const context = {
   openSupportModal: { current: undefined },
   appCustomization: { current: {} },
   dataRoot,
+  opinionQuestions: questions,
+  selectedQuestionBlocks: { blocks: [questions] },
   selectedElections: [],
   selectedConstituencies: [],
   nominationsAvailable: {}
 };
 
 vi.mock('$app/env', async (importOriginal) => ({ ...(await importOriginal<object>()), browser: true }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn(), beforeNavigate: () => undefined }));
+vi.mock('$app/navigation', () => ({ goto: mocks.goto, beforeNavigate: () => undefined }));
 vi.mock('$app/state', () => ({
   page: {
     route: { id: '/(voters)/(located)/questions' },
@@ -71,6 +88,7 @@ let teardown: (() => void) | undefined;
 afterEach(() => {
   teardown?.();
   teardown = undefined;
+  showsIntro = true;
   vi.clearAllMocks();
 });
 afterAll(() => restoreDialogs());
@@ -116,4 +134,12 @@ it('says that the project is full in place of the content', async () => {
   expect(shown('content')).toBeNull();
   expect(shown('voter-missing-nominations-modal')).toBeNull();
   expect(mocks.track).toHaveBeenCalledExactlyOnceWith('maintenance_shown', { reason: 'full' });
+});
+
+it('goes where the controller leads on from the address, and shows no content meanwhile', async () => {
+  showsIntro = false;
+  const answer = render();
+  answer(true);
+  await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledExactlyOnceWith(expect.any(String), { replace: true }));
+  expect(shown('content')).toBeNull();
 });

@@ -2,7 +2,7 @@
 
 # Questions frame
 
-What the views of the answering share: the top bar with the progress, the `start` parameter, and following the view controller where only the browser can. The view itself is drawn as its children.
+What the views of the answering share: the top bar with the progress and the `start` parameter. The view itself is drawn as its children.
 
 ## Params
 
@@ -55,14 +55,6 @@ What the views of the answering share: the top bar with the progress, the `start
       video.hasContent = false;
       video.show = false;
     });
-  });
-
-  // Follow the view controller where it leads from an address of the questions: past an introduction the project does not show, and from a question outside the chosen categories to their selection. Only the browser knows these.
-  $effect(() => {
-    const to = flow.forward;
-    if (!to) return;
-    const replace = flow.resolution.unmet !== 'questionChosen';
-    untrack(() => flow.go(to, { replace }));
   });
 
   ////////////////////////////////////////////////////////////////////

@@ -64,14 +64,14 @@ export class QuestionState {
   // Derived in two steps, so that a reader of the question is told only when the question changes, not whenever the facts behind the shown view do.
   #questionId = $derived.by(() => {
     const shown = this.#flow.resolution;
-    return shown.view === 'question' && !shown.pending ? shown.questionId : undefined;
+    return shown.view === 'question' && !shown.pending && !shown.forwarded ? shown.questionId : undefined;
   });
   #question = $derived.by<AnyQuestionVariant | undefined>(() => {
     const id = this.#questionId;
     return id ? this.#ctx.dataRoot.getQuestion(id) : undefined;
   });
 
-  /** The shown question; `undefined` while another view is shown. */
+  /** The shown question; `undefined` while another view is shown, or while the controller leads on to a question from another address. */
   get question(): AnyQuestionVariant | undefined {
     return this.#question;
   }

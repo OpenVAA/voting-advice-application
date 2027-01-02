@@ -39,7 +39,13 @@ const questions = ['single', 'many'].map((id) => dataRoot.getQuestion(id));
 const NEXT = { intent: { view: 'question', questionId: 'many' }, label: 'next' } as const;
 const RESULTS = { intent: { view: 'results' }, label: 'results' } as const;
 
-function setup({ questionId = 'single', view = 'question', autoAdvance = true, next = NEXT as Steps['next'] } = {}) {
+function setup({
+  questionId = 'single',
+  view = 'question',
+  forwarded = false,
+  autoAdvance = true,
+  next = NEXT as Steps['next']
+} = {}) {
   const box = $state({ answers: {} as Record<string, { value: unknown }>, questionId, view });
   const context = {
     answers: {
@@ -64,7 +70,7 @@ function setup({ questionId = 'single', view = 'question', autoAdvance = true, n
   };
   const flow = {
     get resolution() {
-      return { view: box.view, questionId: box.questionId, forwarded: false } as Resolution;
+      return { view: box.view, questionId: box.questionId, forwarded } as Resolution;
     },
     steps: { next, previous: undefined } as Steps,
     go: vi.fn()
@@ -89,6 +95,10 @@ describe('the shown question', () => {
     const { state } = setup({ view: 'answerSaving' });
     expect(state.question).toBeUndefined();
     expect(state.answer).toBeUndefined();
+  });
+
+  it('is none while the controller leads on to it from another address', () => {
+    expect(setup({ forwarded: true }).state.question).toBeUndefined();
   });
 });
 
