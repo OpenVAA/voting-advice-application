@@ -82,6 +82,7 @@ describe('EntryFlowHolder', () => {
     const before = holder.flow;
 
     await expect(holder.send({ origin: 'registerEmail', email: ADDRESS, code: CODE })).resolves.toStrictEqual({
+      reason: 'throttled',
       retryAfterSeconds: 90
     });
 
@@ -93,7 +94,9 @@ describe('EntryFlowHolder', () => {
       throw new BotCheckRefusedError();
     });
 
-    await expect(holder.send({ origin: 'forgotPassword', email: ADDRESS })).resolves.toStrictEqual({ botCheck: true });
+    await expect(holder.send({ origin: 'forgotPassword', email: ADDRESS })).resolves.toStrictEqual({
+      reason: 'botCheck'
+    });
 
     expect(holder.flow).toBeUndefined();
   });
@@ -109,7 +112,7 @@ describe('EntryFlowHolder', () => {
     refuse = true;
     vi.setSystemTime(START + 1_000);
 
-    await expect(holder.resend()).resolves.toStrictEqual({ retryAfterSeconds: 30 });
+    await expect(holder.resend()).resolves.toStrictEqual({ reason: 'throttled', retryAfterSeconds: 30 });
 
     expect(requests).toHaveLength(2);
     expect(holder.flow).toBe(before);
@@ -139,7 +142,7 @@ describe('EntryFlowHolder', () => {
     expect(requests).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(1);
 
-    await expect(sent).resolves.toStrictEqual({ botCheck: true });
+    await expect(sent).resolves.toStrictEqual({ reason: 'botCheck' });
     expect(tokens).toStrictEqual(['token']);
     expect(holder.flow).toBeUndefined();
   });

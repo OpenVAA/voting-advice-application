@@ -33,7 +33,8 @@
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { getErrorTranslationKey } from '#lib/admin/utils/loginError.ts';
   import { AUTH_RATE_LIMIT_MINUTES } from '#lib/auth/index.ts';
-  import { BOT_CHECK_FIELD, botCheckSlot, withBotCheckToken } from '#lib/botCheck/index.ts';
+  import { BOT_CHECK_FIELD, takeBotCheckToken } from '#lib/botCheck/index.ts';
+  import { BotCheck } from '#lib/components/botCheck/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { Input } from '#lib/components/input/index.ts';
@@ -48,7 +49,6 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { LoginError } from '#lib/admin/utils/loginError.ts';
-  import type { SubmitFunction } from '$app/forms';
   import type { ActionData, PageData } from './$types';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -80,7 +80,7 @@
   function failureSentence(refusal: number): string {
     if (refusal === 400) return t('error.wrongEmailOrPassword');
     if (refusal === 403) return t('error.403');
-    if (refusal === 422) return t('common.botCheck.failed');
+    if (refusal === 422 || refusal === 503) return t('common.botCheck.failed');
     if (refusal === 429) return t('common.account.tooManyAttempts', { minutes: AUTH_RATE_LIMIT_MINUTES });
     return t('error.general');
   }
@@ -159,12 +159,11 @@
     class="flex w-full flex-col flex-nowrap items-center"
     method="POST"
     action={getRoute.current('AdminAppLogin')}
-    use:enhance={({ formData }) => {
+    use:enhance={async ({ formData }) => {
       status = 'loading';
-      async function handleResult({
-        update,
-        result
-      }: Parameters<Exclude<Awaited<ReturnType<SubmitFunction>>, void>>[0]): Promise<void> {
+      const token = await takeBotCheckToken();
+      if (token) formData.set(BOT_CHECK_FIELD, token);
+      return async ({ update, result }) => {
         if (result.type === 'failure') {
           await update();
           status = 'error';
@@ -180,14 +179,7 @@
         // One navigation, so a sign-in writes one history entry.
         await applyAction(result);
         status = 'success';
-      }
-      return withBotCheckToken(
-        () => t('common.botCheck.label'),
-        (token) => {
-          if (token) formData.set(BOT_CHECK_FIELD, token);
-          return handleResult;
-        }
-      );
+      };
     }}>
     <div class="flex w-full flex-col items-center">
       <input hidden name="redirectTo" value={redirectTo} />
@@ -234,7 +226,7 @@
           {t('adminApp.login.fillInFirst')}
         </p>
       {/if}
-      <div class="w-full" {@attach botCheckSlot}></div>
+      <BotCheck />
       <Button
         type="submit"
         disabled={!canSubmit}

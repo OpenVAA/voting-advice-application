@@ -4,6 +4,7 @@
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { EntryLinkRefusal } from '#lib/auth/entryFlow/index.ts';
 
 // The fake `t` returns the key, followed by its parameters when there are any. Hoisted, since the mock factories are.
 const fakes = vi.hoisted(() => ({
@@ -76,7 +77,7 @@ afterEach(() => {
 });
 
 /** Mount the screen as the Admin App's page renders it, with a request function that records its requests. */
-function mountScreen(answer: { retryAfterSeconds: number } | undefined = undefined) {
+function mountScreen(answer: EntryLinkRefusal | undefined = undefined) {
   const sendEntryLink = vi.fn(async () => answer);
   const target = document.createElement('div');
   document.body.appendChild(target);
@@ -128,7 +129,7 @@ describe('ForgotPasswordScreen', () => {
   });
 
   it('stays on a request refused over the per-caller limit, and names the wait at the field, which takes focus', async () => {
-    const { target, sendEntryLink } = mountScreen({ retryAfterSeconds: 61 });
+    const { target, sendEntryLink } = mountScreen({ reason: 'throttled', retryAfterSeconds: 61 });
 
     await submit(target, ADDRESS);
     await tick();

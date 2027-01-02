@@ -81,7 +81,7 @@ export function securityHeaders({
       policy = withSources(policy, SUPABASE_DIRECTIVES, [origin]);
       policy = withSources(policy, ['connect-src'], [origin.replace(/^http/, 'ws')]);
     }
-    if (botCheckOn) policy = withBotCheck(policy);
+    if (botCheckOn) policy = withSources(policy, ['script-src', 'frame-src'], [BOT_CHECK_ORIGIN]);
   }
   if (unframeable) {
     policy = withFrameAncestorsNone(policy);
@@ -124,16 +124,6 @@ function withSources(policy: string, directives: Array<string>, sources: Array<s
       return [name, ...values, ...sources.filter((s) => !values.includes(s))].join(' ');
     })
     .join('; ');
-}
-
-/**
- * The policy with the bot check's provider allowed to run its script and to draw its widget in a frame. The policy has no `frame-src` of its own, so one is added that keeps what `default-src` allowed.
- */
-function withBotCheck(policy: string): string {
-  const withScript = withSources(policy, ['script-src'], [BOT_CHECK_ORIGIN]);
-  return /(^|;)\s*frame-src\s/i.test(withScript)
-    ? withSources(withScript, ['frame-src'], [BOT_CHECK_ORIGIN])
-    : `${withScript}; frame-src 'self' ${BOT_CHECK_ORIGIN}`;
 }
 
 /** The policy with `frame-ancestors 'none'` as its only `frame-ancestors` directive; no policy becomes one that holds only it. */

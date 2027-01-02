@@ -5,7 +5,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 
 const SUPABASE = 'https://abc.supabase.co';
 const KIT_POLICY =
-  "default-src 'self'; connect-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-x'";
+  "default-src 'self'; connect-src 'self'; frame-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-x'";
 
 /** The route id of the voters' front page. */
 const VOTERS = '/(voters)';

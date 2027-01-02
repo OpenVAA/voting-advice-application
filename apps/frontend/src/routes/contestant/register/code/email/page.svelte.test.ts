@@ -415,7 +415,7 @@ describe('Continue', () => {
   });
 
   it('stays when the request is refused over the per-caller limit, naming the wait at the address field, which takes focus', async () => {
-    sendEntryLink.mockResolvedValue({ retryAfterSeconds: 600 });
+    sendEntryLink.mockResolvedValue({ reason: 'throttled', retryAfterSeconds: 600 });
     const translate = vi.spyOn(context, 't');
     const target = render();
     type(target, EMAIL, ADDRESS);
@@ -432,7 +432,7 @@ describe('Continue', () => {
   });
 
   it('stays on the screen and says so at the address when the request was refused at the bot check', async () => {
-    sendEntryLink.mockResolvedValue({ botCheck: true });
+    sendEntryLink.mockResolvedValue({ reason: 'botCheck' });
     const target = render();
     type(target, EMAIL, ADDRESS);
     type(target, CONFIRMATION, ADDRESS);

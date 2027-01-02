@@ -353,7 +353,7 @@ describe('the main button', () => {
   });
 
   it('stays on the page and says so at the field when the request was refused at the bot check', async () => {
-    sendEntryLink.mockResolvedValue({ botCheck: true });
+    sendEntryLink.mockResolvedValue({ reason: 'botCheck' });
     const target = render();
     type(target, ADDRESS);
     press(target, SUBMIT);

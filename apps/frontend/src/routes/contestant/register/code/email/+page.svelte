@@ -22,7 +22,7 @@ Takes the email address that a holder of a registration code nobody has claimed 
   import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { entryRefusalText } from '#lib/auth/entryFlow/index.ts';
-  import { botCheckSlot } from '#lib/botCheck/index.ts';
+  import { BotCheck } from '#lib/components/botCheck/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailEntry } from '#lib/components/emailEntry/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
@@ -78,7 +78,10 @@ Takes the email address that a holder of a registration code nobody has claimed 
       requesting = false;
       // The main button was natively disabled during the request, so focus is placed once the field is editable again.
       await tick();
-      entry?.showEmailError(entryRefusalText(refusal, t), 'botCheck' in refusal ? 'bot-check' : 'too-many-attempts');
+      entry?.showEmailError(
+        entryRefusalText(refusal, t),
+        refusal.reason === 'botCheck' ? 'bot-check' : 'too-many-attempts'
+      );
       return;
     }
     await goto(getRoute.current('ContestantAppEmailSent'));
@@ -108,7 +111,7 @@ Takes the email address that a holder of a registration code nobody has claimed 
     </form>
 
     {#snippet primaryActions()}
-      <div class="w-full" {@attach botCheckSlot}></div>
+      <BotCheck />
       <Button
         type="submit"
         form={formId}

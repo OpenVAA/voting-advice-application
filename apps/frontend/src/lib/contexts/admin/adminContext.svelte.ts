@@ -136,7 +136,7 @@ export class AdminContextProvider implements AdminContext {
 
   #entryFlow = new EntryFlowHolder(
     (request, botCheckToken) => this.#requestLink(request, botCheckToken),
-    () => takeBotCheckToken(this.#appContext.t('common.botCheck.label'))
+    takeBotCheckToken
   );
 
   sendEntryLink = (request: EntryLinkRequest): Promise<EntryLinkRefusal | undefined> => this.#entryFlow.send(request);
@@ -163,7 +163,7 @@ export class AdminContextProvider implements AdminContext {
       email,
       locale: this.locale,
       app: 'admin',
-      ...(botCheckToken ? { botCheckToken } : {})
+      botCheckToken
     });
   };
 

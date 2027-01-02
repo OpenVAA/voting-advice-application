@@ -5,7 +5,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
-import type { EntryHeldRequest } from '#lib/auth/entryFlow/index.ts';
+import type { EntryHeldRequest, EntryLinkRefusal } from '#lib/auth/entryFlow/index.ts';
 
 // The fake `t` returns the key, followed by its parameters when there are any. Hoisted, since the mock factories are.
 const fakes = vi.hoisted(() => ({
@@ -86,7 +86,7 @@ function recoveryRequest(given: Partial<EntryHeldRequest> = {}): EntryHeldReques
   };
 }
 
-type ResendAnswer = { retryAfterSeconds: number } | undefined;
+type ResendAnswer = EntryLinkRefusal | undefined;
 
 /** A repeat whose answer the test gives itself, with `answer`, while the press waits on it. */
 function pendingResend() {
@@ -190,7 +190,7 @@ describe('EmailSentScreen', () => {
     expect(statusText(target)).toBe(statusBeforePress);
     expect(statusText(target)).not.toContain(REQUESTED);
 
-    pending.answer({ retryAfterSeconds: 120 });
+    pending.answer({ reason: 'throttled', retryAfterSeconds: 120 });
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
 
@@ -199,6 +199,21 @@ describe('EmailSentScreen', () => {
     expect(sentence?.textContent).toContain('common.account.tooManyAttempts {"minutes":2}');
     expect(statusText(target)).toBe('');
     expect(target.querySelector(FRAME)).not.toBeNull();
+  });
+
+  it('says by the button that a repeat was refused at the bot check, and that no email was requested', async () => {
+    const { target } = mountScreen(recoveryRequest(), { reason: 'botCheck' });
+
+    await vi.advanceTimersByTimeAsync(RESEND_WAIT_SECONDS * 1000 + 1000);
+    flushSync();
+    target.querySelector<HTMLButtonElement>('[data-testid="email-sent-resend"]')?.click();
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+
+    expect(target.querySelector('[data-testid="email-sent-resend-refused"]')?.textContent).toContain(
+      'common.botCheck.failed'
+    );
+    expect(statusText(target)).toBe('');
   });
 
   it('says a new email was requested only once a repeat that is not refused has been answered', async () => {

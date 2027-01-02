@@ -33,7 +33,7 @@
   import { onMount, tick } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { entryRefusalText } from '#lib/auth/entryFlow/index.ts';
-  import { botCheckSlot } from '#lib/botCheck/index.ts';
+  import { BotCheck } from '#lib/components/botCheck/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailField } from '#lib/components/emailField/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
@@ -113,7 +113,7 @@
   <ContactSupport action="form" failure="password-reset" variant="normal" class="mt-lg" />
 
   {#snippet primaryActions()}
-    <div class="w-full" {@attach botCheckSlot}></div>
+    <BotCheck />
     <Button
       type="submit"
       form={formId}

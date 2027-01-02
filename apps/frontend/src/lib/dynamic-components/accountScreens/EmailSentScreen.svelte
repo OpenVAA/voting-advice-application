@@ -34,7 +34,7 @@
   import { onMount } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { entryRefusalText } from '#lib/auth/entryFlow/index.ts';
-  import { botCheckSlot } from '#lib/botCheck/index.ts';
+  import { BotCheck } from '#lib/components/botCheck/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
@@ -102,7 +102,7 @@
       status={countdown.status}
       data-testid="email-sent-panel">
       {#snippet resend()}
-        <div class="w-full" {@attach botCheckSlot}></div>
+        <BotCheck />
         <EmailSentResend secondsLeft={countdown.secondsLeft} loading={resending} onresend={handleResend} />
         <LiveErrorMessage
           message={refusalText}

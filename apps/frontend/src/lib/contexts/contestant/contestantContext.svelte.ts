@@ -247,7 +247,7 @@ export class ContestantContextProvider implements ContestantContext {
   // What the entry flow holds between its screens: a checked registration code, the one link request that can be repeated, both, or nothing. A field of the instance, because the server builds one context for each render and a binding of the module would be shared by every visitor it renders for. Replaced whole on every write, and written to no storage, cookie, URL or history state.
   #entryFlow = new EntryFlowHolder(
     (request, botCheckToken) => this.#requestLink(request, botCheckToken),
-    () => takeBotCheckToken(this.#appContext.t('common.botCheck.label'))
+    takeBotCheckToken
   );
 
   ////////////////////////////////////////////////////////////////////
@@ -565,16 +565,13 @@ export class ContestantContextProvider implements ContestantContext {
   #requestLink = async (request: EntryLinkRequest, botCheckToken: string | undefined): Promise<unknown> => {
     const locale = this.#locale;
     const { origin, email, code } = request;
-    const writer = prepareDataWriter();
-    if (email === undefined && (origin === 'forgotPassword' || code === undefined)) return undefined;
-    const botCheck = botCheckToken ? { botCheckToken } : {};
-    if (origin === 'forgotPassword') return writer.requestPasswordRecovery({ email: email!, locale, ...botCheck });
-    if (email !== undefined) {
-      return writer.requestSignInLink(
-        code === undefined ? { email, locale, ...botCheck } : { email, code, locale, ...botCheck }
-      );
+    if (origin === 'forgotPassword') {
+      if (email === undefined) return undefined;
+      return prepareDataWriter().requestPasswordRecovery({ email, locale, botCheckToken });
     }
-    return writer.requestSignInLink({ code: code!, locale, ...botCheck });
+    if (email !== undefined) return prepareDataWriter().requestSignInLink({ email, code, locale, botCheckToken });
+    if (code !== undefined) return prepareDataWriter().requestSignInLink({ code, locale, botCheckToken });
+    return undefined;
   };
 
   // Rejects when the write fails and neither catches nor logs: the caller is what shows the failure to the user.

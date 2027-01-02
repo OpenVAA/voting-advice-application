@@ -46,8 +46,9 @@ export class EntryFlowHolder {
     let refusal: EntryLinkRefusal | undefined;
     await settledOrBounded(
       this.#call(request, botCheckToken).catch((error: unknown) => {
-        if (error instanceof TooManyRequestsError) refusal = { retryAfterSeconds: error.retryAfterSeconds };
-        else if (error instanceof BotCheckRefusedError) refusal = { botCheck: true };
+        if (error instanceof TooManyRequestsError)
+          refusal = { reason: 'throttled', retryAfterSeconds: error.retryAfterSeconds };
+        else if (error instanceof BotCheckRefusedError) refusal = { reason: 'botCheck' };
       })
     );
     if (refusal) return refusal;
