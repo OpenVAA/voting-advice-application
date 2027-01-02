@@ -16,6 +16,7 @@
       "passwordNotSet": "Aucun mot de passe",
       "passwordSet": "Mot de passe défini",
       "privileged": "Ce compte a, ou est invité à avoir, plus d’accès qu’un candidat et ne peut donc pas être modifié ici.",
+      "privilegedElsewhere": "Ce compte est aussi utilisé dans un autre projet : seule sa connexion en deux étapes peut être supprimée ici.",
       "signInMethod": "Se connecte avec",
       "identifiers": {
         "birth_date": "Date de naissance",
@@ -88,6 +89,7 @@
       "removeSecondFactor": {
         "body": "{person} se connectera désormais sans code de son application d’authentification. Ne le faites que si vous êtes certain que la demande vient bien de cette personne, par exemple si elle a perdu son téléphone. Elle en est informée par e-mail et, si le projet exige une connexion en deux étapes, elle la configure de nouveau à sa prochaine connexion.",
         "bodyNoAddress": "{person} se connectera désormais sans code de son application d’authentification. Ne le faites que si vous êtes certain que la demande vient bien de cette personne, par exemple si elle a perdu son téléphone. Le compte n’a pas d’adresse confirmée, elle n’en sera donc pas informée par e-mail : prévenez-la vous-même. Si le projet exige une connexion en deux étapes, elle la configure de nouveau à sa prochaine connexion.",
+        "otherProject": "Ce changement s’applique aussi dans l’autre projet où le compte est utilisé.",
         "title": "Supprimer la connexion en deux étapes"
       },
       "replaceInvitation": {

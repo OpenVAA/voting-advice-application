@@ -16,6 +16,7 @@
       "passwordNotSet": "Ei salasanaa",
       "passwordSet": "Salasana asetettu",
       "privileged": "Tällä tilillä on laajempi pääsy kuin ehdokkaalla, tai kutsu siihen, joten sitä ei voi muuttaa täällä.",
+      "privilegedElsewhere": "Tiliä käytetään myös toisessa projektissa, joten siitä voi täällä poistaa vain kaksivaiheisen kirjautumisen.",
       "signInMethod": "Kirjautumistapa",
       "identifiers": {
         "birth_date": "Syntymäaika",
@@ -88,6 +89,7 @@
       "removeSecondFactor": {
         "body": "{person} kirjautuu jatkossa ilman todennussovelluksen koodia. Tee tämä vain, kun olet varma, että pyyntö tulee häneltä itseltään, esimerkiksi kun hän on hukannut puhelimensa. Hän saa tästä sähköpostin, ja jos projekti vaatii kaksivaiheisen kirjautumisen, hän ottaa sen uudelleen käyttöön seuraavalla kirjautumiskerralla.",
         "bodyNoAddress": "{person} kirjautuu jatkossa ilman todennussovelluksen koodia. Tee tämä vain, kun olet varma, että pyyntö tulee häneltä itseltään, esimerkiksi kun hän on hukannut puhelimensa. Tilillä ei ole vahvistettua osoitetta, joten hän ei saa tästä sähköpostia: kerro hänelle itse. Jos projekti vaatii kaksivaiheisen kirjautumisen, hän ottaa sen uudelleen käyttöön seuraavalla kirjautumiskerralla.",
+        "otherProject": "Muutos koskee myös toista projektia, jossa tiliä käytetään.",
         "title": "Poista kaksivaiheinen kirjautuminen"
       },
       "replaceInvitation": {

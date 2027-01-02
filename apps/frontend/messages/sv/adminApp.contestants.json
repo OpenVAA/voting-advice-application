@@ -16,6 +16,7 @@
       "passwordNotSet": "Inget lösenord",
       "passwordSet": "Lösenord angivet",
       "privileged": "Det här kontot har, eller är inbjudet till, mer åtkomst än en kandidat och kan därför inte ändras här.",
+      "privilegedElsewhere": "Kontot används även i ett annat projekt, så här kan bara tvåstegsinloggningen tas bort.",
       "signInMethod": "Loggar in med",
       "identifiers": {
         "birth_date": "Födelsedatum",
@@ -88,6 +89,7 @@
       "removeSecondFactor": {
         "body": "{person} loggar i fortsättningen in utan kod från sin autentiseringsapp. Gör detta bara när du är säker på att begäran kommer från personen själv, till exempel när hen har tappat sin telefon. Personen får ett e-postmeddelande om detta, och om projektet kräver tvåstegsinloggning tar hen den i bruk på nytt vid nästa inloggning.",
         "bodyNoAddress": "{person} loggar i fortsättningen in utan kod från sin autentiseringsapp. Gör detta bara när du är säker på att begäran kommer från personen själv, till exempel när hen har tappat sin telefon. Kontot har ingen bekräftad adress, så personen får inget e-postmeddelande om detta: meddela hen själv. Om projektet kräver tvåstegsinloggning tar hen den i bruk på nytt vid nästa inloggning.",
+        "otherProject": "Ändringen gäller även i det andra projektet där kontot används.",
         "title": "Ta bort tvåstegsinloggningen"
       },
       "replaceInvitation": {

@@ -72,6 +72,7 @@ function account(overrides: Partial<ContestantAccountDetail> = {}): ContestantAc
     email_confirmed: true,
     password_set: true,
     second_factor_enrolled: false,
+    second_factor_removable: false,
     sign_in_method: 'email',
     last_sign_in_at: '2026-11-30T10:00:00.000Z',
     preferred_locale: 'fi',
@@ -151,6 +152,7 @@ describe('AccountSummary', () => {
         email_confirmed: false,
         password_set: false,
         second_factor_enrolled: false,
+        second_factor_removable: false,
         last_sign_in_at: null,
         preferred_locale: null
       })
@@ -215,7 +217,7 @@ describe('AccountSummary', () => {
     expect(field(without, 'second-factor')).toBe('adminApp.contestants.account.secondFactorNotSet');
     expect(without.querySelector('[data-testid="admin-contestant-remove-second-factor"]')).toBeNull();
 
-    const target = render(account({ second_factor_enrolled: true }));
+    const target = render(account({ second_factor_enrolled: true, second_factor_removable: true }));
     expect(field(target, 'second-factor')).toBe('adminApp.contestants.account.secondFactorSet');
     press(target, 'admin-contestant-remove-second-factor');
     const prompt = target.querySelector('[data-testid="admin-contestant-remove-second-factor-prompt"]');
@@ -232,10 +234,26 @@ describe('AccountSummary', () => {
   });
 
   it('says that an account has two-step sign-in, without offering to remove it, to an admin who may not', () => {
-    const target = render(account({ second_factor_enrolled: true }), undefined, false);
+    const target = render(account({ second_factor_enrolled: true, second_factor_removable: true }), undefined, false);
     expect(field(target, 'second-factor')).toBe('adminApp.contestants.account.secondFactorSet');
     expect(target.querySelector('[data-testid="admin-contestant-remove-second-factor"]')).toBeNull();
     expect(target.querySelector('[data-testid="admin-contestant-detach"]')).not.toBeNull();
+  });
+
+  it('offers a privileged account the removal alone when the database allows it, saying that it applies in the other project too', () => {
+    const target = render(account({ privileged: true, second_factor_enrolled: true, second_factor_removable: true }));
+    expect(field(target, 'privileged')).toBe('adminApp.contestants.account.privilegedElsewhere');
+    expect(target.querySelector('[data-testid="admin-contestant-detach"]')).toBeNull();
+    press(target, 'admin-contestant-remove-second-factor');
+    expect(target.querySelector('[data-testid="admin-contestant-remove-second-factor-body"]')?.textContent).toContain(
+      'adminApp.contestants.dialogs.removeSecondFactor.otherProject'
+    );
+  });
+
+  it('offers a privileged account with a factor no removal when the database refuses it', () => {
+    const target = render(account({ privileged: true, second_factor_enrolled: true }));
+    expect(field(target, 'privileged')).toBe('adminApp.contestants.account.privileged');
+    expect(target.querySelector('[data-testid="admin-contestant-remove-second-factor"]')).toBeNull();
   });
 
   it.each([
@@ -245,7 +263,9 @@ describe('AccountSummary', () => {
     'with the address confirmed: %s, removing two-step sign-in asks with %s and announces %s',
     async (confirmed, body, notice) => {
       runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'done' } });
-      const target = render(account({ second_factor_enrolled: true, email_confirmed: confirmed }));
+      const target = render(
+        account({ second_factor_enrolled: true, second_factor_removable: true, email_confirmed: confirmed })
+      );
       press(target, 'admin-contestant-remove-second-factor');
       expect(
         target.querySelector('[data-testid="admin-contestant-remove-second-factor-body"]')?.textContent?.trim()

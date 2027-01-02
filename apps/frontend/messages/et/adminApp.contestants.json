@@ -16,6 +16,7 @@
       "passwordNotSet": "Parool puudub",
       "passwordSet": "Parool määratud",
       "privileged": "Sellel kontol on kandidaadist laiem ligipääs või kutse selleks, mistõttu seda siin muuta ei saa.",
+      "privilegedElsewhere": "Kontot kasutatakse ka teises projektis, seega saab siin eemaldada ainult kaheastmelise sisselogimise.",
       "signInMethod": "Sisselogimise viis",
       "identifiers": {
         "birth_date": "Sünniaeg",
@@ -88,6 +89,7 @@
       "removeSecondFactor": {
         "body": "{person} logib edaspidi sisse ilma autentimisrakenduse koodita. Tee seda ainult siis, kui oled kindel, et palve tuleb temalt endalt, näiteks kui ta on telefoni kaotanud. Talle saadetakse selle kohta e-kiri ja kui projekt nõuab kaheastmelist sisselogimist, seadistab ta selle järgmisel sisselogimisel uuesti.",
         "bodyNoAddress": "{person} logib edaspidi sisse ilma autentimisrakenduse koodita. Tee seda ainult siis, kui oled kindel, et palve tuleb temalt endalt, näiteks kui ta on telefoni kaotanud. Kontol ei ole kinnitatud aadressi, seega talle selle kohta e-kirja ei saadeta: teata talle ise. Kui projekt nõuab kaheastmelist sisselogimist, seadistab ta selle järgmisel sisselogimisel uuesti.",
+        "otherProject": "Muudatus kehtib ka teises projektis, kus kontot kasutatakse.",
         "title": "Eemalda kaheastmeline sisselogimine"
       },
       "replaceInvitation": {

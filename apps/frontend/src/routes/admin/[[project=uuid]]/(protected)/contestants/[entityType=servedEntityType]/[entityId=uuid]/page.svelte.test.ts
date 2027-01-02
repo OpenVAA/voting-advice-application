@@ -125,6 +125,7 @@ function dataWithMails() {
       email_confirmed: true,
       password_set: true,
       second_factor_enrolled: false,
+      second_factor_removable: false,
       sign_in_method: 'email',
       last_sign_in_at: null,
       preferred_locale: null,
@@ -201,6 +202,7 @@ describe('the contestant page', () => {
     const { target, props } = render();
     const data = dataWithMails();
     data.contestant.summary.accounts[0].second_factor_enrolled = true;
+    data.contestant.summary.accounts[0].second_factor_removable = true;
     props.data = data;
     flushSync();
     byTestId(target, 'admin-contestant-remove-second-factor')!.click();
@@ -229,6 +231,7 @@ describe('the contestant page', () => {
     const { target, props } = render();
     const data = dataWithMails();
     data.contestant.summary.accounts[0].second_factor_enrolled = true;
+    data.contestant.summary.accounts[0].second_factor_removable = true;
     props.data = { ...data, permissions };
     flushSync();
     expect(byTestId(target, 'admin-contestant-remove-second-factor') !== null).toBe(offered);

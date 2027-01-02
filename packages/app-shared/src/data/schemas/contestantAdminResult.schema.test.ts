@@ -71,6 +71,7 @@ const ACCOUNT_SUMMARY = {
       email_confirmed: true,
       password_set: false,
       second_factor_enrolled: false,
+      second_factor_removable: false,
       sign_in_method: 'email',
       last_sign_in_at: null,
       preferred_locale: 'fi',

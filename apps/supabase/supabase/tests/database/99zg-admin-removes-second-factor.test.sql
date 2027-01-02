@@ -1,6 +1,6 @@
 -- 99zg-admin-removes-second-factor.test.sql: an administrator removes the second factor of a contestant who lost it
 --
--- admin_remove_editor_second_factor is for a holder of `project.manage_editors` on the entity's project, which a project's editor is not, and for an editor account that holds nothing more than contestant editing there. It deletes the account's factors and sessions, queues a notice to its owner and writes one audit row. admin_contestant_account says whether each account has a factor.
+-- admin_remove_editor_second_factor is for a holder of `project.manage_editors` on the entity's project, which a project's editor is not, and for an account that holds nothing more than contestant editing, in that project or another. It deletes the account's factors and sessions, queues a notice to its owner and writes one audit row. admin_contestant_account says whether each account has a factor and whether it may be removed.
 --
 -- Depends on: 00-helpers.test.sql (set_test_user, test_set_aal, reset_role, create_test_data, test_id, test_user_id, test_seed_fixture_grants)
 BEGIN;
@@ -12,7 +12,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (15);
+  plan (19);
 
 SELECT
   create_test_data ();
@@ -74,8 +74,8 @@ CREATE FUNCTION pg_temp.as_user (p_user text) RETURNS void LANGUAGE sql AS $$
   SELECT test_set_aal('aal2');
 $$;
 
-CREATE FUNCTION pg_temp.account_has_factor () RETURNS boolean LANGUAGE sql AS $$
-  SELECT (a ->> 'second_factor_enrolled')::boolean
+CREATE FUNCTION pg_temp.account_fact (p_fact text) RETURNS boolean LANGUAGE sql AS $$
+  SELECT (a ->> p_fact)::boolean
   FROM jsonb_array_elements(
     public.admin_contestant_account(test_id('project_a'), 'candidate', test_id('candidate_a'), NULL, 10, test_user_id('admin_a')) -> 'accounts'
   ) a
@@ -84,9 +84,16 @@ $$;
 
 SELECT
   is (
-    pg_temp.account_has_factor (),
+    pg_temp.account_fact ('second_factor_enrolled'),
     true,
     'the account summary says the account has a second factor'
+  );
+
+SELECT
+  is (
+    pg_temp.account_fact ('second_factor_removable'),
+    true,
+    'and that it may be removed'
   );
 
 SELECT
@@ -174,10 +181,70 @@ SELECT
     'a refused removal signs nobody out'
   );
 
+SELECT
+  is (
+    pg_temp.account_fact ('second_factor_removable'),
+    false,
+    'the account summary says a privileged account''s factor may not be removed'
+  );
+
 DELETE FROM public.grants
 WHERE
   user_id = test_user_id ('candidate_a')
   AND scope = 'project';
+
+-- An account that waits to administer another project, and then one that only edits there.
+INSERT INTO
+  public.invitations (project_id, email, scope, target_id, role)
+SELECT
+  test_id ('project_b'),
+  lower(u.email),
+  'project',
+  test_id ('project_b'),
+  'editor'
+FROM
+  auth.users u
+WHERE
+  u.id = test_user_id ('candidate_a');
+
+SELECT
+  pg_temp.as_user ('admin_a');
+
+SELECT
+  throws_ok (
+    $$SELECT public.admin_remove_editor_second_factor('candidate', test_id('candidate_a'), test_user_id('candidate_a'))$$,
+    '42501',
+    NULL,
+    'an account invited to administer another project keeps its factor'
+  );
+
+SELECT
+  reset_role ();
+
+DELETE FROM public.invitations
+WHERE
+  project_id = test_id ('project_b')
+  AND scope = 'project';
+
+INSERT INTO
+  public.grants (user_id, scope, role, target_type, target_id)
+VALUES
+  (
+    test_user_id ('candidate_a'),
+    'entity',
+    'editor',
+    'organization',
+    test_id ('org_b')
+  );
+
+SELECT
+  ok (
+    private.admin_account_privileged (
+      test_id ('project_a'),
+      test_user_id ('candidate_a')
+    ),
+    'an account that edits in another project too is still privileged for links and address changes'
+  );
 
 SELECT
   pg_temp.as_user ('admin_a');
@@ -185,7 +252,7 @@ SELECT
 SELECT
   lives_ok (
     $$SELECT public.admin_remove_editor_second_factor('candidate', test_id('candidate_a'), test_user_id('candidate_a'))$$,
-    'a project''s administrator removes a contestant''s factor'
+    'a project''s administrator removes the factor of a contestant who edits in another project too'
   );
 
 SELECT
@@ -222,7 +289,7 @@ SELECT
 
 SELECT
   is (
-    pg_temp.account_has_factor (),
+    pg_temp.account_fact ('second_factor_enrolled'),
     false,
     'the account summary says so'
   );

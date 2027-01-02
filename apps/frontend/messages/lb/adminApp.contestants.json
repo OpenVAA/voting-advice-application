@@ -16,6 +16,7 @@
       "passwordNotSet": "Kee Passwuert",
       "passwordSet": "Passwuert festgeluecht",
       "privileged": "Dëse Kont huet, oder ass invitéiert fir, méi Zougang wéi e Kandidat a kann dofir hei net geännert ginn.",
+      "privilegedElsewhere": "Dëse Kont gëtt och an engem anere Projet benotzt, dofir kann hei nëmmen d’Umeldung an zwee Schrëtt ewechgeholl ginn.",
       "signInMethod": "Loggt sech an mat",
       "identifiers": {
         "birth_date": "Gebuertsdatum",
@@ -88,6 +89,7 @@
       "removeSecondFactor": {
         "body": "{person} mellt sech an Zukunft ouni Code aus der Authentifizéierungs-App un. Maacht dat nëmmen, wann Dir sécher sidd, datt d’Ufro vun der Persoun selwer kënnt, zum Beispill wa si hiren Telefon verluer huet. Si kritt doriwwer eng E-Mail, a wann de Projet eng Umeldung an zwee Schrëtt verlaangt, riicht si se bei der nächster Umeldung nei an.",
         "bodyNoAddress": "{person} mellt sech an Zukunft ouni Code aus der Authentifizéierungs-App un. Maacht dat nëmmen, wann Dir sécher sidd, datt d’Ufro vun der Persoun selwer kënnt, zum Beispill wa si hiren Telefon verluer huet. De Kont huet keng bestätegt Adress, dofir kritt si keng E-Mail doriwwer: sot et hir selwer. Wann de Projet eng Umeldung an zwee Schrëtt verlaangt, riicht si se bei der nächster Umeldung nei an.",
+        "otherProject": "D’Ännerung gëllt och am anere Projet, an deem de Kont benotzt gëtt.",
         "title": "Umeldung an zwee Schrëtt ewechhuelen"
       },
       "replaceInvitation": {

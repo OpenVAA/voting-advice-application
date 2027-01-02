@@ -6,7 +6,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 
 - The summary: the address and whether it is confirmed, whether a password is set, whether it has a second sign-in step, the sign-in method, the last sign-in, the preferred language and the masked identifier, or the full one once revealed.
 - The controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, remove a second sign-in step the person has lost, and remove the account's access to the contestant. Changing the address, removing the second step and removing access ask first, in a prompt in place of the button that names the person, and removing the second step says whether the person is told by email, which takes a confirmed address; copying a link warns first, in a dialog, that the link is as good as a password.
-- A privileged account, one that holds or has been invited to more access than a contestant, shows why it cannot be changed here, and none of the controls: the database refuses each of them for such an account.
+- A privileged account, one that holds or has been invited to more access than a contestant, shows why it cannot be changed here, and none of the controls: the database refuses each of them for such an account. An account that is privileged only for editing contestants in another project too keeps one control, removing a lost second sign-in step, whose confirmation says that it applies in the other project as well.
 - Every control is a form that calls a Command, whose outcome the page tells.
 
 ### Properties
@@ -65,6 +65,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 
   const accountOf = $derived({ contestant, userId: account.user_id });
   const person = $derived(account.email ?? t('adminApp.contestants.account.noEmail'));
+  const secondFactorRemovable = $derived(mayRemoveSecondFactor && account.second_factor_removable);
   const identifier = $derived(revealed?.value ?? account.masked_identifier);
   const lastSignIn = $derived(
     account.last_sign_in_at
@@ -134,7 +135,16 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   </dl>
 
   {#if account.privileged}
-    <p data-testid="admin-contestant-account-privileged">{t('adminApp.contestants.account.privileged')}</p>
+    <p data-testid="admin-contestant-account-privileged">
+      {t(
+        secondFactorRemovable
+          ? 'adminApp.contestants.account.privilegedElsewhere'
+          : 'adminApp.contestants.account.privileged'
+      )}
+    </p>
+    {#if secondFactorRemovable}
+      <div>{@render secondFactorRemoval()}</div>
+    {/if}
   {:else}
     {#if account.masked_identifier !== null && !revealed}
       <form
@@ -203,38 +213,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
           testIdPrefix="admin-contestant" />
       {/each}
 
-      {#if mayRemoveSecondFactor && account.second_factor_enrolled}
-        <form
-          method="POST"
-          use:commandForm={send(
-            'removeSecondFactor',
-            () => commands.removeAccountSecondFactor(accountOf),
-            () => ({
-              key: account.email_confirmed
-                ? 'adminApp.contestants.notices.secondFactorRemoved'
-                : 'adminApp.contestants.notices.secondFactorRemovedNoAddress'
-            })
-          )}
-          bind:this={removeSecondFactorForm}
-          class="hidden">
-        </form>
-        <ButtonWithConfirmation
-          text={t('adminApp.contestants.actions.removeSecondFactor')}
-          color="warning"
-          modalTitle={t('adminApp.contestants.dialogs.removeSecondFactor.title')}
-          confirmLabel={t('adminApp.contestants.actions.removeSecondFactor')}
-          onConfirm={() => removeSecondFactorForm?.requestSubmit()}
-          data-testid="admin-contestant-remove-second-factor">
-          <p data-testid="admin-contestant-remove-second-factor-body">
-            {t(
-              account.email_confirmed
-                ? 'adminApp.contestants.dialogs.removeSecondFactor.body'
-                : 'adminApp.contestants.dialogs.removeSecondFactor.bodyNoAddress',
-              { person }
-            )}
-          </p>
-        </ButtonWithConfirmation>
-      {/if}
+      {@render secondFactorRemoval()}
 
       <!-- Neither form holds a button: the confirmation outside it submits it, so no button of the dialog can. -->
       <form
@@ -257,3 +236,41 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     </div>
   {/if}
 </section>
+
+{#snippet secondFactorRemoval()}
+  {#if secondFactorRemovable}
+    <form
+      method="POST"
+      use:commandForm={send(
+        'removeSecondFactor',
+        () => commands.removeAccountSecondFactor(accountOf),
+        () => ({
+          key: account.email_confirmed
+            ? 'adminApp.contestants.notices.secondFactorRemoved'
+            : 'adminApp.contestants.notices.secondFactorRemovedNoAddress'
+        })
+      )}
+      bind:this={removeSecondFactorForm}
+      class="hidden">
+    </form>
+    <ButtonWithConfirmation
+      text={t('adminApp.contestants.actions.removeSecondFactor')}
+      color="warning"
+      modalTitle={t('adminApp.contestants.dialogs.removeSecondFactor.title')}
+      confirmLabel={t('adminApp.contestants.actions.removeSecondFactor')}
+      onConfirm={() => removeSecondFactorForm?.requestSubmit()}
+      data-testid="admin-contestant-remove-second-factor">
+      <p data-testid="admin-contestant-remove-second-factor-body">
+        {t(
+          account.email_confirmed
+            ? 'adminApp.contestants.dialogs.removeSecondFactor.body'
+            : 'adminApp.contestants.dialogs.removeSecondFactor.bodyNoAddress',
+          { person }
+        )}
+        {#if account.privileged}
+          {t('adminApp.contestants.dialogs.removeSecondFactor.otherProject')}
+        {/if}
+      </p>
+    </ButtonWithConfirmation>
+  {/if}
+{/snippet}

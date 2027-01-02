@@ -484,6 +484,10 @@
     {
       "file": "00120_contestant_owed_second_factor.sql",
       "sha256": "fb4eb0a297db97eb7aa886d1e557b6db43085fbdb6e1deefaad702fd361980b8"
+    },
+    {
+      "file": "00121_second_factor_removal_across_projects.sql",
+      "sha256": "accb8f98c33d360fa44328a52195861f0406f7a45dc3eae0c563356236ac21dd"
     }
   ]
 }

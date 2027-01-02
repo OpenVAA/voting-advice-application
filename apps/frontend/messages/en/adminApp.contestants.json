@@ -16,6 +16,7 @@
       "passwordNotSet": "No password",
       "passwordSet": "Password set",
       "privileged": "This account has, or has been invited to, more access than a contestant, so it cannot be changed here.",
+      "privilegedElsewhere": "This account is also used in another project, so only its two-step sign-in can be removed here.",
       "signInMethod": "Signs in with",
       "identifiers": {
         "birth_date": "Birth date",
@@ -88,6 +89,7 @@
       "removeSecondFactor": {
         "body": "{person} will sign in without a code from their authenticator app. Do this only when you are sure the request comes from them, for example when they have lost their phone. They are told by email, and if the project requires two-step sign-in, they set it up again at their next sign-in.",
         "bodyNoAddress": "{person} will sign in without a code from their authenticator app. Do this only when you are sure the request comes from them, for example when they have lost their phone. The account has no confirmed address, so they get no email about it: tell them yourself. If the project requires two-step sign-in, they set it up again at their next sign-in.",
+        "otherProject": "The change also applies in the other project the account is used in.",
         "title": "Remove two-step sign-in"
       },
       "replaceInvitation": {
