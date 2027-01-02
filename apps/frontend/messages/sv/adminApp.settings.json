@@ -311,8 +311,8 @@
       "submatches": "Matchning i varje frågekategori",
       "deployment": "Som installationen bestämmer",
       "secondFactor": {
-        "off": "Frågas inte",
-        "optional": "Frågas av dem som har aktiverat den",
+        "off": "Efterfrågas inte",
+        "optional": "Efterfrågas hos dem som har aktiverat den",
         "required": "Krävs av alla"
       },
       "editing": {

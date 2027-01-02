@@ -87,6 +87,7 @@
       },
       "removeSecondFactor": {
         "body": "{person} logger fremover ind uden kode fra sin godkendelsesapp. Gør kun dette, når du er sikker på, at anmodningen kommer fra personen selv, for eksempel når vedkommende har mistet sin telefon. Personen får besked via e-mail, og hvis projektet kræver totrinslogin, sætter vedkommende det op igen ved næste login.",
+        "bodyNoAddress": "{person} logger fremover ind uden kode fra sin godkendelsesapp. Gør kun dette, når du er sikker på, at anmodningen kommer fra personen selv, for eksempel når vedkommende har mistet sin telefon. Kontoen har ingen bekræftet adresse, så personen får ikke besked via e-mail: giv selv besked. Hvis projektet kræver totrinslogin, sætter vedkommende det op igen ved næste login.",
         "title": "Fjern totrinslogin"
       },
       "replaceInvitation": {
@@ -294,7 +295,8 @@
       "linkSent": "Login-linket blev sendt.",
       "resetSent": "Linket til nulstilling af adgangskoden blev sendt.",
       "saved": "Gemt.",
-      "secondFactorRemoved": "Totrinslogin blev fjernet, og personen fik besked via e-mail."
+      "secondFactorRemoved": "Totrinslogin blev fjernet, og personen fik besked via e-mail.",
+      "secondFactorRemovedNoAddress": "Totrinslogin blev fjernet. Kontoen har ingen bekræftet adresse, så giv selv personen besked."
     },
     "page": {
       "back": "Tilbage til kandidaterne",

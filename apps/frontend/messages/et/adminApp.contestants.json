@@ -87,6 +87,7 @@
       },
       "removeSecondFactor": {
         "body": "{person} logib edaspidi sisse ilma autentimisrakenduse koodita. Tee seda ainult siis, kui oled kindel, et palve tuleb temalt endalt, näiteks kui ta on telefoni kaotanud. Talle saadetakse selle kohta e-kiri ja kui projekt nõuab kaheastmelist sisselogimist, seadistab ta selle järgmisel sisselogimisel uuesti.",
+        "bodyNoAddress": "{person} logib edaspidi sisse ilma autentimisrakenduse koodita. Tee seda ainult siis, kui oled kindel, et palve tuleb temalt endalt, näiteks kui ta on telefoni kaotanud. Kontol ei ole kinnitatud aadressi, seega talle selle kohta e-kirja ei saadeta: teata talle ise. Kui projekt nõuab kaheastmelist sisselogimist, seadistab ta selle järgmisel sisselogimisel uuesti.",
         "title": "Eemalda kaheastmeline sisselogimine"
       },
       "replaceInvitation": {
@@ -294,7 +295,8 @@
       "linkSent": "Sisselogimislink saadeti.",
       "resetSent": "Parooli lähtestamise link saadeti.",
       "saved": "Salvestatud.",
-      "secondFactorRemoved": "Kaheastmeline sisselogimine eemaldati ja inimesele saadeti selle kohta e-kiri."
+      "secondFactorRemoved": "Kaheastmeline sisselogimine eemaldati ja inimesele saadeti selle kohta e-kiri.",
+      "secondFactorRemovedNoAddress": "Kaheastmeline sisselogimine eemaldati. Kontol ei ole kinnitatud aadressi, seega teata inimesele ise."
     },
     "page": {
       "back": "Tagasi kandidaatide juurde",

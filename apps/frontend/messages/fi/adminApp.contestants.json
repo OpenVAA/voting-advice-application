@@ -87,6 +87,7 @@
       },
       "removeSecondFactor": {
         "body": "{person} kirjautuu jatkossa ilman todennussovelluksen koodia. Tee tämä vain, kun olet varma, että pyyntö tulee häneltä itseltään, esimerkiksi kun hän on hukannut puhelimensa. Hän saa tästä sähköpostin, ja jos projekti vaatii kaksivaiheisen kirjautumisen, hän ottaa sen uudelleen käyttöön seuraavalla kirjautumiskerralla.",
+        "bodyNoAddress": "{person} kirjautuu jatkossa ilman todennussovelluksen koodia. Tee tämä vain, kun olet varma, että pyyntö tulee häneltä itseltään, esimerkiksi kun hän on hukannut puhelimensa. Tilillä ei ole vahvistettua osoitetta, joten hän ei saa tästä sähköpostia: kerro hänelle itse. Jos projekti vaatii kaksivaiheisen kirjautumisen, hän ottaa sen uudelleen käyttöön seuraavalla kirjautumiskerralla.",
         "title": "Poista kaksivaiheinen kirjautuminen"
       },
       "replaceInvitation": {
@@ -294,7 +295,8 @@
       "linkSent": "Kirjautumislinkki lähetettiin.",
       "resetSent": "Salasanan vaihtolinkki lähetettiin.",
       "saved": "Tallennettu.",
-      "secondFactorRemoved": "Kaksivaiheinen kirjautuminen poistettiin, ja henkilölle lähetettiin siitä sähköposti."
+      "secondFactorRemoved": "Kaksivaiheinen kirjautuminen poistettiin, ja henkilölle lähetettiin siitä sähköposti.",
+      "secondFactorRemovedNoAddress": "Kaksivaiheinen kirjautuminen poistettiin. Tilillä ei ole vahvistettua osoitetta, joten kerro asiasta henkilölle itse."
     },
     "page": {
       "back": "Takaisin ehdokkaisiin",

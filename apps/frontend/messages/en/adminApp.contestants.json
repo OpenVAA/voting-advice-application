@@ -87,6 +87,7 @@
       },
       "removeSecondFactor": {
         "body": "{person} will sign in without a code from their authenticator app. Do this only when you are sure the request comes from them, for example when they have lost their phone. They are told by email, and if the project requires two-step sign-in, they set it up again at their next sign-in.",
+        "bodyNoAddress": "{person} will sign in without a code from their authenticator app. Do this only when you are sure the request comes from them, for example when they have lost their phone. The account has no confirmed address, so they get no email about it: tell them yourself. If the project requires two-step sign-in, they set it up again at their next sign-in.",
         "title": "Remove two-step sign-in"
       },
       "replaceInvitation": {
@@ -294,7 +295,8 @@
       "linkSent": "The sign-in link was sent.",
       "resetSent": "The password reset link was sent.",
       "saved": "Saved.",
-      "secondFactorRemoved": "Two-step sign-in was removed and the person was told by email."
+      "secondFactorRemoved": "Two-step sign-in was removed and the person was told by email.",
+      "secondFactorRemovedNoAddress": "Two-step sign-in was removed. The account has no confirmed address, so tell the person yourself."
     },
     "page": {
       "back": "Back to contestants",

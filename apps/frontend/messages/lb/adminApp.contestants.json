@@ -87,6 +87,7 @@
       },
       "removeSecondFactor": {
         "body": "{person} mellt sech an Zukunft ouni Code aus der Authentifizéierungs-App un. Maacht dat nëmmen, wann Dir sécher sidd, datt d’Ufro vun der Persoun selwer kënnt, zum Beispill wa si hiren Telefon verluer huet. Si kritt doriwwer eng E-Mail, a wann de Projet eng Umeldung an zwee Schrëtt verlaangt, riicht si se bei der nächster Umeldung nei an.",
+        "bodyNoAddress": "{person} mellt sech an Zukunft ouni Code aus der Authentifizéierungs-App un. Maacht dat nëmmen, wann Dir sécher sidd, datt d’Ufro vun der Persoun selwer kënnt, zum Beispill wa si hiren Telefon verluer huet. De Kont huet keng bestätegt Adress, dofir kritt si keng E-Mail doriwwer: sot et hir selwer. Wann de Projet eng Umeldung an zwee Schrëtt verlaangt, riicht si se bei der nächster Umeldung nei an.",
         "title": "Umeldung an zwee Schrëtt ewechhuelen"
       },
       "replaceInvitation": {
@@ -294,7 +295,8 @@
       "linkSent": "De Login-Link gouf geschéckt.",
       "resetSent": "De Link fir d’Passwuert zréckzesetze gouf geschéckt.",
       "saved": "Gespäichert.",
-      "secondFactorRemoved": "D’Umeldung an zwee Schrëtt gouf ewechgeholl an d’Persoun krut doriwwer eng E-Mail."
+      "secondFactorRemoved": "D’Umeldung an zwee Schrëtt gouf ewechgeholl an d’Persoun krut doriwwer eng E-Mail.",
+      "secondFactorRemovedNoAddress": "D’Umeldung an zwee Schrëtt gouf ewechgeholl. De Kont huet keng bestätegt Adress, dofir sot et der Persoun selwer."
     },
     "page": {
       "back": "Zréck bei d'Kandidaten",

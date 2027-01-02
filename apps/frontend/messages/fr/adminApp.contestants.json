@@ -87,6 +87,7 @@
       },
       "removeSecondFactor": {
         "body": "{person} se connectera désormais sans code de son application d’authentification. Ne le faites que si vous êtes certain que la demande vient bien de cette personne, par exemple si elle a perdu son téléphone. Elle en est informée par e-mail et, si le projet exige une connexion en deux étapes, elle la configure de nouveau à sa prochaine connexion.",
+        "bodyNoAddress": "{person} se connectera désormais sans code de son application d’authentification. Ne le faites que si vous êtes certain que la demande vient bien de cette personne, par exemple si elle a perdu son téléphone. Le compte n’a pas d’adresse confirmée, elle n’en sera donc pas informée par e-mail : prévenez-la vous-même. Si le projet exige une connexion en deux étapes, elle la configure de nouveau à sa prochaine connexion.",
         "title": "Supprimer la connexion en deux étapes"
       },
       "replaceInvitation": {
@@ -294,7 +295,8 @@
       "linkSent": "Le lien de connexion a été envoyé.",
       "resetSent": "Le lien de réinitialisation du mot de passe a été envoyé.",
       "saved": "Enregistré.",
-      "secondFactorRemoved": "La connexion en deux étapes a été supprimée et la personne en a été informée par e-mail."
+      "secondFactorRemoved": "La connexion en deux étapes a été supprimée et la personne en a été informée par e-mail.",
+      "secondFactorRemovedNoAddress": "La connexion en deux étapes a été supprimée. Le compte n’a pas d’adresse confirmée : prévenez vous-même la personne."
     },
     "page": {
       "back": "Retour aux candidats",

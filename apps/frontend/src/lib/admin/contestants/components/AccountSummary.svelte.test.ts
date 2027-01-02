@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { ContestantAccountDetail } from '@openvaa/app-shared';
 import type { CommandFormOptions } from '#lib/commands/index.ts';
-import type { ContestantWrite } from '../contestantWrite.type';
+import type { ContestantAnnouncement, ContestantWrite } from '../contestantWrite.type';
 import type { AccountSummaryProps } from './AccountSummary.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -46,12 +46,23 @@ const { AccountSummary } = await import('./index');
 const USER = '00000000-0000-4000-8000-0000000000a1';
 const CONTESTANT = { type: 'candidate', id: '00000000-0000-4000-8000-0000000000c1' } as const;
 
-/** Sends each form's Command and leaves the outcome alone. */
+/** What the forms announced of the writes that landed. */
+let announced: Array<ContestantAnnouncement | undefined> = [];
+
+/** Sends each form's Command and keeps what the form announces of a write that landed. */
 function send<TSuccess, TFailure>(
   _write: ContestantWrite,
-  run: CommandFormOptions<TSuccess, TFailure>['run']
+  run: CommandFormOptions<TSuccess, TFailure>['run'],
+  onDone?: (data: TSuccess) => ContestantAnnouncement | undefined
 ): CommandFormOptions<TSuccess, TFailure> {
-  return { run, submit: () => () => undefined };
+  return {
+    run,
+    submit:
+      () =>
+      ({ result }) => {
+        if (result.type === 'success') announced.push(onDone?.(result.data));
+      }
+  };
 }
 
 function account(overrides: Partial<ContestantAccountDetail> = {}): ContestantAccountDetail {
@@ -78,14 +89,26 @@ afterEach(() => {
   component = undefined;
   target?.remove();
   runCommand.mockReset();
+  announced = [];
   ui.locale = 'en';
 });
 
-function render(detail: ContestantAccountDetail, revealed?: AccountSummaryProps['revealed']): HTMLElement {
+function render(
+  detail: ContestantAccountDetail,
+  revealed?: AccountSummaryProps['revealed'],
+  mayRemoveSecondFactor = true
+): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(AccountSummary, {
     target,
-    props: { contestant: CONTESTANT, account: detail, contestantName: 'Anna Aalto', revealed, send }
+    props: {
+      contestant: CONTESTANT,
+      account: detail,
+      contestantName: 'Anna Aalto',
+      revealed,
+      mayRemoveSecondFactor,
+      send
+    }
   });
   flushSync();
   return target;
@@ -207,6 +230,30 @@ describe('AccountSummary', () => {
       })
     );
   });
+
+  it('says that an account has two-step sign-in, without offering to remove it, to an admin who may not', () => {
+    const target = render(account({ second_factor_enrolled: true }), undefined, false);
+    expect(field(target, 'second-factor')).toBe('adminApp.contestants.account.secondFactorSet');
+    expect(target.querySelector('[data-testid="admin-contestant-remove-second-factor"]')).toBeNull();
+    expect(target.querySelector('[data-testid="admin-contestant-detach"]')).not.toBeNull();
+  });
+
+  it.each([
+    [true, 'dialogs.removeSecondFactor.body', 'notices.secondFactorRemoved'],
+    [false, 'dialogs.removeSecondFactor.bodyNoAddress', 'notices.secondFactorRemovedNoAddress']
+  ])(
+    'with the address confirmed: %s, removing two-step sign-in asks with %s and announces %s',
+    async (confirmed, body, notice) => {
+      runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'done' } });
+      const target = render(account({ second_factor_enrolled: true, email_confirmed: confirmed }));
+      press(target, 'admin-contestant-remove-second-factor');
+      expect(
+        target.querySelector('[data-testid="admin-contestant-remove-second-factor-body"]')?.textContent?.trim()
+      ).toBe(`adminApp.contestants.${body}{"person":"anna@example.org"}`);
+      press(target, 'admin-contestant-remove-second-factor-confirm');
+      await vi.waitFor(() => expect(announced).toEqual([{ key: `adminApp.contestants.${notice}` }]));
+    }
+  );
 
   it('changes the address only once the prompt naming the current address is confirmed', async () => {
     const target = render(account());

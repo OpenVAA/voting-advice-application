@@ -88,7 +88,7 @@ import type {
   ContestantLinkTarget,
   ContestantSearch,
   CreateInvitationOutcome,
-  DetachAccountOutcome,
+  EditorAccountOutcome,
   ListContestantsOptions,
   ReplaceInvitationOutcome
 } from '#lib/api/base/adminWriter/contestants.type.ts';
@@ -535,7 +535,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
     });
   }
 
-  async detachAccount(type: ServedEntityType, id: string, userId: string): Promise<DetachAccountOutcome> {
+  async detachAccount(type: ServedEntityType, id: string, userId: string): Promise<EditorAccountOutcome> {
     const { error } = await this.supabase.rpc('admin_detach_entity_editor', {
       p_entity_type: type,
       p_entity_id: id,
@@ -546,7 +546,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
     return rpcRefusalOf(error, ['notFound', 'forbidden', 'invalid']);
   }
 
-  async removeAccountSecondFactor(type: ServedEntityType, id: string, userId: string): Promise<DetachAccountOutcome> {
+  async removeAccountSecondFactor(type: ServedEntityType, id: string, userId: string): Promise<EditorAccountOutcome> {
     const { error } = await this.supabase.rpc('admin_remove_editor_second_factor', {
       p_entity_type: type,
       p_entity_id: id,

@@ -110,7 +110,7 @@ export interface ContestantAdminWriter {
    * @param userId - The editor.
    * @returns `success`, `not-found` when the user is no editor of the entity, `forbidden`, `invalid` or a failure.
    */
-  detachAccount(type: ServedEntityType, id: string, userId: string): Promise<DetachAccountOutcome>;
+  detachAccount(type: ServedEntityType, id: string, userId: string): Promise<EditorAccountOutcome>;
   /**
    * Remove the second factor of an editor account of the entity, so that it signs in without one. The account's owner is told by mail.
    * @param type - The entity type.
@@ -118,7 +118,7 @@ export interface ContestantAdminWriter {
    * @param userId - The editor.
    * @returns `success`, `not-found` when the user is no editor of the entity or has no factor, `forbidden` when the caller does not manage the project's accounts or the account holds more than contestant editing, `invalid` or a failure.
    */
-  removeAccountSecondFactor(type: ServedEntityType, id: string, userId: string): Promise<DetachAccountOutcome>;
+  removeAccountSecondFactor(type: ServedEntityType, id: string, userId: string): Promise<EditorAccountOutcome>;
   /**
    * Replace an unclaimed invitation of the entity, in the project this writer serves: an email invitation by one to the given or the same address, a code invitation by one with a new code.
    * @param type - The entity type.
@@ -210,8 +210,8 @@ export interface AdminEntityFields {
   version: string;
 }
 
-/** The outcome of detaching an editor. `not-found`: the user is no editor of the entity. */
-export type DetachAccountOutcome = { type: 'success' } | { type: 'not-found' } | AdminRefusal;
+/** The outcome of a write on an editor's account: taking its access to the entity away, or removing its second factor. `not-found`: the user is no editor of the entity. */
+export type EditorAccountOutcome = { type: 'success' } | { type: 'not-found' } | AdminRefusal;
 
 /** The outcome of replacing an invitation: the new invitation, and its code once for a code invitation. */
 export type ReplaceInvitationOutcome = { type: 'success'; invitationId: string; code: string | null } | AdminRefusal;

@@ -5,7 +5,7 @@
 One account of a contestant as the Admin App's contestant page shows it: the support summary and the controls an admin uses on the account.
 
 - The summary: the address and whether it is confirmed, whether a password is set, whether it has a second sign-in step, the sign-in method, the last sign-in, the preferred language and the masked identifier, or the full one once revealed.
-- The controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, remove a second sign-in step the person has lost, and remove the account's access to the contestant. Changing the address, removing the second step and removing access ask first, in a prompt in place of the button that names the person; copying a link warns first, in a dialog, that the link is as good as a password.
+- The controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, remove a second sign-in step the person has lost, and remove the account's access to the contestant. Changing the address, removing the second step and removing access ask first, in a prompt in place of the button that names the person, and removing the second step says whether the person is told by email, which takes a confirmed address; copying a link warns first, in a dialog, that the link is as good as a password.
 - A privileged account, one that holds or has been invited to more access than a contestant, shows why it cannot be changed here, and none of the controls: the database refuses each of them for such an account.
 - Every control is a form that calls a Command, whose outcome the page tells.
 
@@ -15,6 +15,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 - `account`: the account.
 - `contestantName`: the contestant's name, which the confirmations name.
 - `revealed`: Bindable. The full identifier and the personal identifiers the identity provider gave, once revealed. Revealing them sets it.
+- `mayRemoveSecondFactor`: whether the admin may remove the account's second sign-in step. Without it the control is not shown.
 - `noLinkReasonId`: the id of the visible sentence that says why no link can be made; while it is set, the buttons that send or copy one are disabled and described by it.
 - `send`: gives each form its Command and the page the outcome.
 - Any valid attributes of a `<section>` element.
@@ -22,7 +23,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 ### Usage
 
 ```tsx
-<AccountSummary {contestant} {account} contestantName="Anna Aalto" bind:revealed={revealed[account.user_id]} {send} />
+<AccountSummary {contestant} {account} contestantName="Anna Aalto" bind:revealed={revealed[account.user_id]} mayRemoveSecondFactor {send} />
 ```
 -->
 
@@ -44,6 +45,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     account,
     contestantName,
     revealed = $bindable(),
+    mayRemoveSecondFactor,
     noLinkReasonId,
     send,
     ...restProps
@@ -201,10 +203,18 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
           testIdPrefix="admin-contestant" />
       {/each}
 
-      {#if account.second_factor_enrolled}
+      {#if mayRemoveSecondFactor && account.second_factor_enrolled}
         <form
           method="POST"
-          use:commandForm={send('removeSecondFactor', () => commands.removeAccountSecondFactor(accountOf))}
+          use:commandForm={send(
+            'removeSecondFactor',
+            () => commands.removeAccountSecondFactor(accountOf),
+            () => ({
+              key: account.email_confirmed
+                ? 'adminApp.contestants.notices.secondFactorRemoved'
+                : 'adminApp.contestants.notices.secondFactorRemovedNoAddress'
+            })
+          )}
           bind:this={removeSecondFactorForm}
           class="hidden">
         </form>
@@ -216,7 +226,12 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
           onConfirm={() => removeSecondFactorForm?.requestSubmit()}
           data-testid="admin-contestant-remove-second-factor">
           <p data-testid="admin-contestant-remove-second-factor-body">
-            {t('adminApp.contestants.dialogs.removeSecondFactor.body', { person })}
+            {t(
+              account.email_confirmed
+                ? 'adminApp.contestants.dialogs.removeSecondFactor.body'
+                : 'adminApp.contestants.dialogs.removeSecondFactor.bodyNoAddress',
+              { person }
+            )}
           </p>
         </ButtonWithConfirmation>
       {/if}

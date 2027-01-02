@@ -87,6 +87,7 @@
       },
       "removeSecondFactor": {
         "body": "{person} loggar i fortsättningen in utan kod från sin autentiseringsapp. Gör detta bara när du är säker på att begäran kommer från personen själv, till exempel när hen har tappat sin telefon. Personen får ett e-postmeddelande om detta, och om projektet kräver tvåstegsinloggning tar hen den i bruk på nytt vid nästa inloggning.",
+        "bodyNoAddress": "{person} loggar i fortsättningen in utan kod från sin autentiseringsapp. Gör detta bara när du är säker på att begäran kommer från personen själv, till exempel när hen har tappat sin telefon. Kontot har ingen bekräftad adress, så personen får inget e-postmeddelande om detta: meddela hen själv. Om projektet kräver tvåstegsinloggning tar hen den i bruk på nytt vid nästa inloggning.",
         "title": "Ta bort tvåstegsinloggningen"
       },
       "replaceInvitation": {
@@ -294,7 +295,8 @@
       "linkSent": "Inloggningslänken skickades.",
       "resetSent": "Länken för lösenordsåterställning skickades.",
       "saved": "Sparat.",
-      "secondFactorRemoved": "Tvåstegsinloggningen togs bort och personen fick ett e-postmeddelande om det."
+      "secondFactorRemoved": "Tvåstegsinloggningen togs bort och personen fick ett e-postmeddelande om det.",
+      "secondFactorRemovedNoAddress": "Tvåstegsinloggningen togs bort. Kontot har ingen bekräftad adress, så meddela personen själv."
     },
     "page": {
       "back": "Tillbaka till kandidaterna",

@@ -81,36 +81,18 @@ export const CONTESTANT_EDITING_VALUES = [
 ] as const;
 
 /**
- * Whether an entity's own users give a second factor when they sign in, the value of `access.contestantSecondFactor`. The deployment may hold every project to a stricter value than its own.
+ * The values of `access.contestantSecondFactor`, from the least strict to the strictest. They say whether an entity's own users give a second factor when they sign in. The deployment may hold every project to a stricter value than its own.
+ *
+ * - `off`: a password is enough, whether or not the account has a second factor.
+ * - `optional`: an account that has set a second factor up is asked for it. Setting one up is the user's choice.
+ * - `required`: every account is asked for a second factor, and sets one up first when it has none.
  */
-export const CONTESTANT_SECOND_FACTOR = {
-  /**
-   * A password is enough, whether or not the account has a second factor.
-   */
-  Off: 'off',
-  /**
-   * An account that has set a second factor up is asked for it. Setting one up is the user's choice.
-   */
-  Optional: 'optional',
-  /**
-   * Every account is asked for a second factor, and sets one up first when it has none.
-   */
-  Required: 'required'
-} as const;
+export const CONTESTANT_SECOND_FACTOR_VALUES = ['off', 'optional', 'required'] as const;
 
 /**
  * A value of `access.contestantSecondFactor`.
  */
-export type ContestantSecondFactor = (typeof CONTESTANT_SECOND_FACTOR)[keyof typeof CONTESTANT_SECOND_FACTOR];
-
-/**
- * The values of `access.contestantSecondFactor`, from the least strict to the strictest.
- */
-export const CONTESTANT_SECOND_FACTOR_VALUES = [
-  CONTESTANT_SECOND_FACTOR.Off,
-  CONTESTANT_SECOND_FACTOR.Optional,
-  CONTESTANT_SECOND_FACTOR.Required
-] as const;
+export type ContestantSecondFactor = (typeof CONTESTANT_SECOND_FACTOR_VALUES)[number];
 
 /**
  * The key, under the `dynamic.contestantAppName` message group, of the name a Contestant App gives itself.
