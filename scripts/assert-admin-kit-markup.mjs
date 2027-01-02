@@ -22,7 +22,7 @@
  *
  * Scope: the tracked `.svelte` and `.ts` files under `apps/frontend/src/routes/admin/` and `apps/frontend/src/lib/admin/`, and `apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte`. Markup rules apply to `.svelte` files' markup; `alert-call` applies to `.ts` files and to `.svelte` files' scripts and markup, outside `<!-- … -->` comments.
  *
- * EXEMPTIONS: the admin kit's own directories under `apps/frontend/src/lib/admin/components/` — `formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`, `emptyState`, `table`, `picker`, `dateField` — which are where the raw elements live. `jobs/` and `languageFeatures/` are checked like pages.
+ * EXEMPTIONS: the admin kit's own directories under `apps/frontend/src/lib/admin/components/` — `formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`, `emptyState`, `table`, `picker`, `dateField`, `actionMenu`, `filterBar`, `optionList`, `foldSection` — which are where the raw elements live. `jobs/` and `languageFeatures/` are checked like pages.
  *
  * NOT SCANNED: `*.test.ts` and `*.testUtils.ts` files, and anything outside the scope above.
  *
@@ -58,7 +58,11 @@ const KIT_DIRS = [
   'emptyState',
   'table',
   'picker',
-  'dateField'
+  'dateField',
+  'actionMenu',
+  'filterBar',
+  'optionList',
+  'foldSection'
 ].map((dir) => `apps/frontend/src/lib/admin/components/${dir}/`);
 
 /** The rule of each element or component tag the kit replaces outright. */
@@ -124,7 +128,7 @@ runWholeFileGuard({
   fixtureInput: 'scripts/fixtures/assert-admin-kit-markup.input.svelte',
   fixtureExpected: 'scripts/fixtures/assert-admin-kit-markup.expected.svelte.violations',
   remedy:
-    'Admin-kit-markup guard — use the admin kit (FormField, CheckboxGroup, LocalizedField, the dialogs, StatusBanner, EmptyState, AdminTable) and the shared Button, Input and Select, with semantic colours only; see phase 241.',
+    'Admin-kit-markup guard — use the admin kit (FormField, CheckboxGroup, LocalizedField, the dialogs, StatusBanner, EmptyState, OptionList, AdminTable) and the shared Button, Input and Select, with semantic colours only; see phase 241.',
   report,
   selfTest
 });

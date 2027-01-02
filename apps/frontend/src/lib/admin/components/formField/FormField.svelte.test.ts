@@ -59,12 +59,10 @@ describe('FormField', () => {
     const region = target.querySelector('[aria-live="assertive"]')!;
     expect(region.getAttribute('aria-atomic')).toBe('true');
     expect(region.textContent?.trim()).toBe('');
-    expect(region.classList).toContain('-mt-xs');
     props.error = 'Too long';
     flushSync();
     expect(target.querySelector('[aria-live="assertive"]')).toBe(region);
     expect(region.querySelector('#f-error')?.textContent).toContain('Too long');
-    expect(region.classList).not.toContain('-mt-xs');
   });
 
   it('shows a suffix after what is typed, in the name of the control and not in its value', async () => {
@@ -87,12 +85,12 @@ describe('FormField', () => {
     await expectNoAxeViolations(plain);
   });
 
-  it('marks a required field natively and with a hidden visible marker', async () => {
+  it('marks a required field natively, and while it is empty with a mark hidden from assistive technology', async () => {
     const text = render({ type: 'text', label: 'Name', required: true });
     expect(text.querySelector('input')?.required).toBe(true);
-    const marker = text.querySelector('label span')!;
-    expect(marker.textContent).toBe('common.required');
-    expect(marker.getAttribute('aria-hidden')).toBe('true');
+    expect(text.querySelector('label [data-testid="required-mark"]')?.getAttribute('aria-hidden')).toBe('true');
+    const filled = render({ type: 'text', label: 'Name', required: true, value: 'Aino' });
+    expect(filled.querySelector('[data-testid="required-mark"]')).toBeNull();
     const select = render({ type: 'select', label: 'Pick', required: true, children: options });
     expect(select.querySelector('select')?.required).toBe(true);
     expect(select.querySelector('select')?.getAttribute('aria-required')).toBe('true');
@@ -100,6 +98,15 @@ describe('FormField', () => {
     expect(textarea.querySelector('textarea')?.required).toBe(true);
     expect(textarea.querySelector('textarea')?.getAttribute('aria-required')).toBe('true');
     for (const target of [text, select, textarea]) await expectNoAxeViolations(target);
+  });
+
+  it.each([
+    { type: 'text', filled: { value: 'Aino' } },
+    { type: 'checkbox', filled: { checked: true } }
+  ] as const)('gives the label of a required $type the warning colour while it is empty', ({ type, filled }) => {
+    const label = { label: 'Name', required: true };
+    expect(render({ type, ...label }).querySelector('label')!.classList).toContain('text-warning');
+    expect(render({ type, ...label, ...filled }).querySelector('label')!.classList).not.toContain('text-warning');
   });
 
   it.each(['text', 'email', 'search', 'date', 'number'] as const)('renders an input of type %s', async (type) => {

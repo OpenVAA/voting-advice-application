@@ -2,19 +2,20 @@
 
 # Required mark
 
-The visible marker of a required field, shown after its label. It is hidden from assistive technology, which announces the control's own attribute.
+The mark after the label of a required field that is empty. It is hidden from assistive technology, which announces the control's own attribute.
 
 ### Usage
 
 ```tsx
-<label for={id}>{label} {#if required}<RequiredMark />{/if}</label>
+<label for={id}>{label} {#if required && !value}<RequiredMark />{/if}</label>
 ```
 -->
 
 <script lang="ts">
-  import { getAppContext } from '#lib/contexts/app/index.ts';
-
-  const { t } = getAppContext();
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { iconBadgeClass } from '#lib/components/input/shared.ts';
 </script>
 
-<span class="small-info font-normal" aria-hidden="true">{t('common.required')}</span>
+<span class="text-warning ms-4 inline-flex align-middle" aria-hidden="true" data-testid="required-mark">
+  <Icon name="required" size="sm" class={iconBadgeClass} />
+</span>

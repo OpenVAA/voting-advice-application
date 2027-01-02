@@ -88,9 +88,13 @@ export type EditorFormProps = Omit<
    */
   reply?: unknown;
   /**
-   * The page's outcome, shown above the save button.
+   * The page's outcome, shown beside the save button.
    */
   status?: FormStatus;
+  /**
+   * What else to know before saving, shown below the state.
+   */
+  note?: Snippet;
   /**
    * The editor's own check of a save, before it is sent.
    */

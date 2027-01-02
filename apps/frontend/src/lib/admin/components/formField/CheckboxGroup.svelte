@@ -39,6 +39,7 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
 
 <script lang="ts">
   import { Icon } from '#lib/components/icon/index.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import type { CheckboxGroupProps } from './CheckboxGroup.type';
 
@@ -92,7 +93,7 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
     else commit([...selected, ...enabledValues.filter((value) => !selected.includes(value))]);
   }
 
-  const rowClass = 'label min-h-touch cursor-pointer justify-start gap-sm';
+  const rowClass = 'label min-h-touch mx-md cursor-pointer justify-start gap-sm';
   const boxClass = 'checkbox checkbox-primary';
 </script>
 
@@ -114,13 +115,13 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
   {/each}
 {/snippet}
 
-<fieldset {...concatClass(restProps, 'flex flex-col gap-sm')} aria-describedby={describedBy}>
-  <legend id={legendId} class={cn('font-bold', legendClass)}>{legend}</legend>
+<fieldset {...concatClass(restProps, 'flex flex-col')} aria-describedby={describedBy}>
+  <legend id={legendId} class={cn(labelClass, legendClass)}>{legend}</legend>
   {#if hint}
-    <p id={hintId} class="small-info">{hint}</p>
+    <p id={hintId} class="small-info mx-md">{hint}</p>
   {/if}
   {#if error}
-    <p id={errorId} role="alert" class="text-error gap-xs flex items-start text-sm">
+    <p id={errorId} role="alert" class="text-error gap-xs mx-md flex items-start text-sm">
       <Icon name="warning" size="sm" aria-hidden="true" />{error}
     </p>
   {/if}
@@ -142,7 +143,7 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
       role="group"
-      class="gap-sm focus-visible:outline-primary flex max-h-[50vh] flex-col overflow-y-auto focus-visible:outline-2"
+      class="focus-visible:outline-primary flex max-h-[50vh] flex-col overflow-y-auto focus-visible:outline-2"
       tabindex="0"
       aria-labelledby={legendId}>
       {@render optionRows()}

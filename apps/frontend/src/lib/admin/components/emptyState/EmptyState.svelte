@@ -28,7 +28,7 @@ The sentence a list shows when it has no rows at all, or when a search or filter
   let { message, icon, action, ...restProps }: EmptyStateProps = $props();
 </script>
 
-<div {...concatClass(restProps, 'flex flex-col items-center gap-md py-lg text-center')}>
+<div {...concatClass(restProps, 'flex flex-col items-start gap-md py-lg')}>
   {#if icon}
     <Icon name={icon} size="lg" class="text-secondary" aria-hidden="true" />
   {/if}

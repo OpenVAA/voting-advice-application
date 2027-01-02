@@ -4,6 +4,7 @@
 
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isActionsRowShown } from '#lib/admin/components/formActions/formActions.testUtils.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { EditorFormProps } from './EditorForm.type';
@@ -68,7 +69,14 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
-const REQUIRED = { testIdPrefix: 'x', submitLabel: 'Save it', cancelHref: '/admin/list', save, children };
+const REQUIRED = {
+  testIdPrefix: 'x',
+  submitLabel: 'Save it',
+  cancelHref: '/admin/list',
+  version: 'v1',
+  save,
+  children
+};
 
 async function mountForm(props: EditorFormProps): Promise<void> {
   component = mount(EditorForm, { target: document.body, props }) as Exports;
@@ -84,7 +92,7 @@ function part(name: string): HTMLElement | null {
 }
 
 function isIdle(): boolean {
-  return part('x-save')!.getAttribute('aria-disabled') === 'true';
+  return !isActionsRowShown(part('x-save')!);
 }
 
 async function type(value: string): Promise<void> {
@@ -180,7 +188,7 @@ describe('EditorForm', () => {
     await submit();
     expect(save).not.toHaveBeenCalled();
     component!.submitConfirmed();
-    expect(save).toHaveBeenCalledExactlyOnceWith(expect.any(FormData), { confirmed: true, version: '' });
+    expect(save).toHaveBeenCalledExactlyOnceWith(expect.any(FormData), { confirmed: true, version: 'v1' });
     answerSave!('failure');
     await settle();
     await submit();
