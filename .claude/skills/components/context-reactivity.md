@@ -63,7 +63,8 @@ voter's most specific constituency; read `ctx.nominationCounts[electionId]?.[typ
 `electionsWithNominations` (voter: the selected elections that have nominations, empty until
 nominations settle), `resultsAvailable`, `resultsPreview`, `resultsPreviewElection`, `resultsPreviewOpen`, `idTokenClaims`,
 `isPreregistered`, `isAuthenticated`, `preregistrationElections`,
-`preregistrationNominations`, and on the app context (so every context) `research`, the tab's research
+`preregistrationNominations`, `pickedQuestionOrder` (voter: the order picked for the questions of an entity's
+opinions, writable), and on the app context (so every context) `research`, the tab's research
 state, read as `ctx.research.testCondition` (the active test condition's name or `undefined`) and
 `ctx.research.holdsTrackingId` — a handle whose getters are reactive, so never destructure `research` or
 its members; both read `undefined`/`false` until the first post-hydration `applyResearchParams`, except

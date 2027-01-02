@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { TESTS_DIR } from './testsDir';
+import { escapeRegExp } from '../../../apps/frontend/src/lib/utils/regexp';
 import { MESSAGES_RELATIVE_PATH } from '../support/preflight';
 
 /**
@@ -43,6 +44,11 @@ export function messageOf(file: string, key: string, locale = 'en'): string {
   for (const part of key.split('.')) value = isRecord(value) ? value[part] : undefined;
   if (typeof value !== 'string') throw new Error(`${locale}/${file}.json holds no message ${key}`);
   return value;
+}
+
+/** A pattern that matches `text` literally. */
+export function literal(text: string, flags = ''): RegExp {
+  return new RegExp(escapeRegExp(text), flags);
 }
 
 /**

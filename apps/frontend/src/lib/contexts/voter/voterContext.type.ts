@@ -1,10 +1,11 @@
 import type { ResolvedResultsPreview, VoterTools } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
+import type { AnswerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
+import type { QuestionOrder } from '#lib/utils/questions/index.ts';
 import type { AppContext } from '../app';
 import type { FilterContext } from '../filter/filterContext.type';
 import type { QuestionBlocks } from '../utils/questionBlocks';
-import type { AnswerSavingState } from './answerSavingState.svelte';
 import type { AnswerState } from './answerState.type';
 import type { BookmarkState } from './bookmarkState.type';
 import type { FilterTree } from './filters/filterState.svelte';
@@ -30,6 +31,12 @@ export type VoterContext = AppContext & {
    * The state object is a stable reference that may be destructured. Its members `enabled` and `ids` are reactive getters: read them as `pinnedQuestions.X` and never destructure them from it (CLAUDE.md Context Destructuring Rule).
    */
   pinnedQuestions: PinnedQuestionState;
+  /**
+   * The order the voter has picked for the questions in the opinions of an entity, kept from one entity to the next until the app is left or the voter clears their data.
+   *
+   * A reactive accessor: read it as `ctx.pickedQuestionOrder` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  pickedQuestionOrder: QuestionOrder;
   /**
    * The entities the voter has bookmarked, persisted where the answers are.
    *
@@ -187,7 +194,7 @@ export type VoterContext = AppContext & {
    */
   readonly voterTools: VoterTools;
   /**
-   * Reset all saved voter data, except privacy preferences, survey status and the voter's choice of whether their answers are saved.
+   * Clear the voter's data. What is cleared and what stays is in `VOTER_DATA` of `#lib/privacy`.
    * @param options.keepBookmarks - Whether the bookmarks stay, with the elections and constituencies they were made for. @default false
    */
   resetVoterData: (options?: { keepBookmarks?: boolean }) => void;

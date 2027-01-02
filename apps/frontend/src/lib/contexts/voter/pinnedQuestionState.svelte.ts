@@ -3,9 +3,6 @@ import type { TrackingService } from '../app/tracking';
 import type { PersistedState } from '../utils/persistedState.svelte';
 import type { PinnedQuestionState } from './pinnedQuestionState.type';
 
-/** The storage key of the voter's pinned questions. */
-export const PINNED_QUESTIONS_KEY = 'VoterContext-pinnedQuestions';
-
 type PinnedQuestionStateDeps = {
   /** The tracking function, which receives `question_pin`. */
   track: TrackingService['track'];

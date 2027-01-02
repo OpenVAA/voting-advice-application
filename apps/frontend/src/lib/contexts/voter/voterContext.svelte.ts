@@ -8,13 +8,15 @@ import {
 } from '@openvaa/app-shared';
 import { MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { untrack } from 'svelte';
+import { answerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
+import { voterDataState } from '#lib/privacy/voterDataState.svelte.ts';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
 import { toDistanceMetric } from '#lib/utils/matching/index.ts';
+import { QUESTION_ORDER } from '#lib/utils/questions/index.ts';
 import { page } from '$app/state';
-import { answerSavingState } from './answerSavingState.svelte';
-import { ANSWER_STORE_KEY, answerState } from './answerState.svelte';
-import { BOOKMARKS_KEY, bookmarkState } from './bookmarkState.svelte';
-import { categorySelectionState, DESELECTED_CATEGORIES_KEY } from './categorySelectionState.svelte';
+import { answerState } from './answerState.svelte';
+import { bookmarkState } from './bookmarkState.svelte';
+import { categorySelectionState } from './categorySelectionState.svelte';
 import { countAnswers } from './countAnswers';
 import { electionDatesOf } from './electionDatesOf';
 import { filterState } from './filters/filterState.svelte';
@@ -26,25 +28,25 @@ import {
   reportUnknownPreviewElection,
   resultsPreviewElectionOf
 } from './nominationAndQuestionState.svelte';
-import { PINNED_QUESTIONS_KEY, pinnedQuestionState } from './pinnedQuestionState.svelte';
-import { QUESTION_WEIGHTS_KEY, questionWeightState } from './questionWeightState.svelte';
+import { pinnedQuestionState } from './pinnedQuestionState.svelte';
+import { questionWeightState } from './questionWeightState.svelte';
 import { resolveResultsEntityType } from './resultsEntityType';
-import { SAVED_SELECTION_KEY, savedSelectionState } from './savedSelectionState.svelte';
+import { savedSelectionState } from './savedSelectionState.svelte';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
 import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { paramState } from '../utils/paramState.svelte';
-import { sessionStorageState } from '../utils/persistedState.svelte';
 import { toQuestionBlocks } from '../utils/questionBlocks';
 import { rollUpQuestionCategories } from '../utils/questionRollup';
 import { sameRefs } from '../utils/sameRefs';
 import type { Id } from '@openvaa/core';
 import type { Answers, AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
+import type { AnswerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
 import type { Frozen } from '#lib/utils/freeze.ts';
+import type { QuestionOrder } from '#lib/utils/questions/index.ts';
 import type { AppContext } from '../app';
 import type { QuestionBlocks } from '../utils/questionBlocks';
-import type { AnswerSavingState } from './answerSavingState.svelte';
 import type { Bookmark } from './bookmarkState.type';
 import type { MatchState } from './matchState.svelte';
 import type { StoredWeights } from './questionWeightState.svelte';
@@ -77,9 +79,6 @@ export class VoterContextProvider implements VoterContext {
   #opinionQuestionCategories = $state<Array<QuestionCategory>>([]);
   #opinionQuestions = $state<Array<AnyQuestionVariant>>([]);
   #selectedQuestionBlocks = $state<QuestionBlocks>(toQuestionBlocks([]));
-
-  #firstQuestionId = sessionStorageState('voterContext-firstQuestionId', null as Id | null);
-  #resultsPreviewOpen = sessionStorageState('voterContext-resultsPreviewOpen', null as boolean | null);
 
   // Param-based collection stores (class instances; read via `.value`).
   #electionId = paramState('electionId');
@@ -132,21 +131,27 @@ export class VoterContextProvider implements VoterContext {
     track: this.#appContext.track
   });
 
+  #voterData = voterDataState(this.#answerSaving);
+
+  #firstQuestionId = this.#voterData.handle('firstQuestionId', null as Id | null);
+  #resultsPreviewOpen = this.#voterData.handle('resultsPreviewOpen', null as boolean | null);
+  #pickedQuestionOrder = this.#voterData.handle<QuestionOrder>('pickedQuestionOrder', QUESTION_ORDER.Category);
+
   #answers = answerState({
     track: this.#appContext.track,
-    store: this.#answerSaving.persisted(ANSWER_STORE_KEY, Object.freeze({}) as Frozen<Answers>)
+    store: this.#voterData.handle('answers', Object.freeze({}) as Frozen<Answers>)
   });
 
   #questionWeights = questionWeightState({
     track: this.#appContext.track,
     options: () => getQuestionWeightOptions(this.#appSettings.matching.questionWeights),
-    store: this.#answerSaving.persisted(QUESTION_WEIGHTS_KEY, Object.freeze({}) as StoredWeights)
+    store: this.#voterData.handle('questionWeights', Object.freeze({}) as StoredWeights)
   });
 
   #pinnedQuestions = pinnedQuestionState({
     track: this.#appContext.track,
     isEnabled: () => this.#voterTools.pinning,
-    store: this.#answerSaving.persisted(PINNED_QUESTIONS_KEY, Object.freeze([]) as ReadonlyArray<Id>)
+    store: this.#voterData.handle('pinnedQuestions', Object.freeze([]) as ReadonlyArray<Id>)
   });
 
   #categorySelection = categorySelectionState({
@@ -155,24 +160,20 @@ export class VoterContextProvider implements VoterContext {
       const { allowCategorySelection, show } = this.#appSettings.questions.questionsIntro;
       return !!(show && allowCategorySelection);
     },
-    store: this.#answerSaving.persisted(DESELECTED_CATEGORIES_KEY, Object.freeze([]) as ReadonlyArray<Id>)
+    store: this.#voterData.handle('deselectedCategories', Object.freeze([]) as ReadonlyArray<Id>)
   });
-
-  #savedSelectionStore = this.#answerSaving.persisted(SAVED_SELECTION_KEY, null as SelectionIds | null);
 
   #savedSelection = savedSelectionState({
     dataRoot: () => this.#dataRoot,
-    store: this.#savedSelectionStore
+    store: this.#voterData.handle('selection', null as SelectionIds | null)
   });
 
   #hasAnswers = $derived(Object.keys(this.#answers.answers).length > 0);
 
-  #bookmarkStore = this.#answerSaving.persisted(BOOKMARKS_KEY, Object.freeze([]) as ReadonlyArray<Bookmark>);
-
   #bookmarks = bookmarkState({
     track: this.#appContext.track,
     isEnabled: () => this.#voterTools.bookmarks,
-    store: this.#bookmarkStore
+    store: this.#voterData.handle('bookmarks', Object.freeze([]) as ReadonlyArray<Bookmark>)
   });
 
   // Matching and filtering depend on the available nominations and questions, for which we use a utility store
@@ -497,19 +498,22 @@ export class VoterContextProvider implements VoterContext {
       entityFilters: () => this.#entityFilters.value,
       currentEntityType: () => this.#currentResultsEntityType
     });
+
+    this.#voterData.add('resultFilters', () => {
+      for (const byType of Object.values(this.#entityFilters.value))
+        for (const group of Object.values(byType)) group?.reset();
+    });
   }
 
   ////////////////////////////////////////////////////////////
   // Resetting voter data (arrow field — survives detach as onclick)
   ////////////////////////////////////////////////////////////
 
-  resetVoterData = ({ keepBookmarks }: { keepBookmarks?: boolean } = {}): void => {
+  resetVoterData = ({ keepBookmarks = false }: { keepBookmarks?: boolean } = {}): void => {
     const numBookmarks = this.#bookmarks.items.length;
     this.#answers.reset();
-    this.#answerSaving.clear(keepBookmarks && numBookmarks ? [this.#bookmarkStore, this.#savedSelectionStore] : []);
+    this.#voterData.clear({ keepBookmarks: keepBookmarks && numBookmarks > 0 });
     if (numBookmarks && !keepBookmarks) this.#appContext.track('bookmarks_clear', { numBookmarks });
-    this.#firstQuestionId.set(null);
-    this.#resultsPreviewOpen.set(null);
   };
 
   ////////////////////////////////////////////////////////////
@@ -602,6 +606,12 @@ export class VoterContextProvider implements VoterContext {
   }
   get resultsPreviewElection() {
     return this.#resultsPreviewElection;
+  }
+  get pickedQuestionOrder() {
+    return this.#pickedQuestionOrder.current;
+  }
+  set pickedQuestionOrder(v) {
+    this.#pickedQuestionOrder.set(v);
   }
   get resultsPreviewOpen() {
     return this.#resultsPreviewOpen.current;

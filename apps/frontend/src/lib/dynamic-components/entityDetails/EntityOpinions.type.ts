@@ -1,6 +1,7 @@
 import type { AnyQuestionVariant } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { AnswerState, PinnedQuestionState, QuestionWeightState } from '#lib/contexts/voter/index.ts';
+import type { QuestionOrder } from '#lib/utils/questions/index.ts';
 import type { EntityDetailsProps } from './EntityDetails.type';
 
 export type EntityOpinionsProps = SvelteHTMLElements['div'] & {
@@ -28,4 +29,12 @@ export type EntityOpinionsProps = SvelteHTMLElements['div'] & {
    * Whether the voter can change their answers and weights here. @default false
    */
   editable?: boolean;
+  /**
+   * The order the voter has picked for the questions. @default 'category'
+   */
+  pickedOrder?: QuestionOrder;
+  /**
+   * Callback for when the voter chooses an order.
+   */
+  onOrder?: (order: QuestionOrder) => void;
 };

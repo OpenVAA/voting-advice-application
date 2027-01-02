@@ -152,6 +152,9 @@ Two dynamic components show the served project, not the deployment:
      `collapseGap: 'sm' | 'md'` lets the empty region take back its flex column's gap. A component
      that announces the result of its own action (an add, move or removal) does so through
      `createLiveAnnouncer` (`apps/frontend/src/lib/components/input/liveAnnouncer.svelte.ts`).
+     What a search leads to is given to `TextEntityFilter` as `status`, which reads it once the typing
+     has paused for two seconds: VoiceOver drops a message written while keys are still being pressed,
+     or while it reads the typed word, about a second after the last key.
    - **Several constituencies in one election is `MultiConstituencySelector`**
      (`apps/frontend/src/lib/components/constituencySelector`, beside `ConstituencySelector`, which
      selects one per election): a checkbox `<fieldset>` per constituency group, `selected` as

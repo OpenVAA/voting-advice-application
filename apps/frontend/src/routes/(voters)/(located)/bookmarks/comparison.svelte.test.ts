@@ -112,6 +112,7 @@ describe('createComparison', () => {
   });
 
   it('offers the order by difference only for several entities, and otherwise goes back to that by category', () => {
+    voter.answers = { tax: { value: true } };
     const { comparison } = create();
     comparison.order = QUESTION_ORDER.Difference;
     expect(comparison.order).toBe('difference');

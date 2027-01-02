@@ -2,9 +2,6 @@ import type { Id } from '@openvaa/core';
 import type { PersistedState } from '../utils/persistedState.svelte';
 import type { CategorySelectionState } from './categorySelectionState.type';
 
-/** The storage key of the categories the voter has deselected. */
-export const DESELECTED_CATEGORIES_KEY = 'VoterContext-deselectedCategories';
-
 type CategorySelectionStateDeps = {
   /** A getter for the ids of the categories that apply to the voter's elections and constituencies. */
   applicable: () => ReadonlyArray<Id>;

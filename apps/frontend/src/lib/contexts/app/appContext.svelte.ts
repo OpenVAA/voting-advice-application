@@ -7,6 +7,7 @@ import { createSupportWriter } from '#lib/api/supportWriter.ts';
 import { FeedbackPopup } from '#lib/dynamic-components/feedback/popup/index.ts';
 import { SurveyPopup } from '#lib/dynamic-components/survey/popup/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
+import { storedVoterData } from '#lib/privacy/index.ts';
 import { mergeInitialAppSettings } from '#lib/utils/settings.ts';
 import { browser } from '$app/env';
 import { page } from '$app/state';
@@ -21,7 +22,6 @@ import { getDataContext } from '../data';
 import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { requirePageProjectId } from '../utils/pageProject';
-import { localStorageState } from '../utils/persistedState.svelte';
 import { writableHandle } from '../utils/writableHandle.svelte';
 import type { DynamicSettings } from '@openvaa/app-shared';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
@@ -102,8 +102,8 @@ export class AppContextProvider implements AppContext {
       : {}
   );
 
-  // See also the utility methods below. `localStorageState` is a rune-native `{ current, set, update }` persisted handle (no store-bridge wrapper needed).
-  #userPreferences = localStorageState('appContext-userPreferences', {} as UserPreferences);
+  // See also the utility methods below.
+  #userPreferences = storedVoterData('userPreferences', {} as UserPreferences);
 
   ////////////////////////////////////////////////////////////////////
   // Producer instances (installed in the constructor — field-init order) The producers read their inputs via `.current`; the input handles (`appSettings`, `userPreferences`) must exist first, so the producers are created in the constructor AFTER the handle objects are installed.

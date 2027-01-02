@@ -68,7 +68,7 @@ Every target is built from a route key, and the query string of the request is n
 
 ## An entity the user may not edit
 
-The URL never decides what is served: the user's own list does, and the read that follows runs under the user's own row-level security. A URL that names an entity the user does not edit is answered by one redirect to the app root, with the same status and the same target whether the entity belongs to another user, is of a type the project does not serve, is named under the wrong type, is no longer listed or does not exist. Nobody is signed out over it, and nothing in the answer differs by whether the id exists.
+The URL never decides what is served: the user's own list does, and the read that follows runs under the user's own row-level security. A URL that names an entity the user does not edit is answered by one redirect to the app root, with the same status and the same target whether the entity belongs to another user, is of a type the project does not serve, is named under the wrong type, is no longer listed or does not exist. Nobody is signed out over it, and nothing in the answer differs by whether the id exists. A listed entity that the read does not find is answered by the same redirect, unless it is the user's only one: the app root would lead them straight back, so the read-failure view is shown in place.
 
 ## The context
 
@@ -131,7 +131,7 @@ The frontend reads the user's entities and account through five functions, descr
 - `get_entity_user_data(p_project_id, p_entity_type, p_entity_id)` returns the editable row of one of them, or no row.
 - `get_entity_nominations(p_project_id, p_entity_type, p_entity_id)` returns the nominations of one of them as a JSON array, empty for an entity with none, or `NULL` for an entity the caller does not edit.
 
-An entity is listed exactly when the one-entity read returns it. The root and the entity-level load rely on that: the root redirects to an entity the list holds, and the entity-level load redirects back to the root when the read finds no row, so a disagreement between the two functions would loop. A `NULL` from the nominations read is the same outcome as no row. It is never taken for an empty list, which says that the user's own entity has no nomination.
+An entity is listed exactly when the one-entity read returns it. The root relies on that when it redirects a user to the one entity the list holds. Should the read find no row all the same, the entity-level load answers as [An entity the user may not edit](#an-entity-the-user-may-not-edit) describes, so a disagreement between the two functions cannot loop. A `NULL` from the nominations read is the same outcome as no row. It is never taken for an empty list, which says that the user's own entity has no nomination.
 
 ## Grants and the token
 

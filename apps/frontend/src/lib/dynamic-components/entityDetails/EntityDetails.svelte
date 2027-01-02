@@ -146,6 +146,10 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
           answers={voterContext?.answers}
           questionWeights={voterContext?.questionWeights}
           pinnedQuestions={voterContext?.pinnedQuestions}
+          pickedOrder={voterContext?.pickedQuestionOrder}
+          onOrder={(order) => {
+            if (voterContext) voterContext.pickedQuestionOrder = order;
+          }}
           editable={voterContext?.voterTools.editInEntityDetails} />
       </div>
     {:else if activeContent === 'children'}

@@ -1,9 +1,10 @@
 import { answerExpiry, answerExpiryTime, isAnswerExpired } from '@openvaa/app-shared';
-import { localStorageState, sessionStorageState } from '../utils/persistedState.svelte';
+import { VOTER_DATA } from './voterData';
+import { localStorageState, sessionStorageState } from '../contexts/utils/persistedState.svelte';
 import type { AnswerExpiry, DynamicSettings } from '@openvaa/app-shared';
 import type { EventAttributes } from '#lib/analytics/events.schema.ts';
-import type { TrackingService } from '../app/tracking';
-import type { PersistedState } from '../utils/persistedState.svelte';
+import type { TrackingService } from '../contexts/app/tracking';
+import type { PersistedState } from '../contexts/utils/persistedState.svelte';
 
 /** Where the voter's answers are kept: on the device, or until the tab is closed. */
 export type AnswerSavingChoice = 'device' | 'session';
@@ -160,10 +161,10 @@ class AnswerSavingStateImpl implements AnswerSavingState {
 }
 
 /** The storage key of the voter's choice. It is kept on the device, and a choice not to save in the tab too, where it holds whatever other tabs choose. */
-const CHOICE_KEY = 'VoterContext-answerSaving';
+const CHOICE_KEY = VOTER_DATA.answerSavingChoice.key;
 
 /** The storage key of the last change of the data kept on the device. */
-const LAST_CHANGE_KEY = 'VoterContext-answersChangedAt';
+const LAST_CHANGE_KEY = VOTER_DATA.answersChangedAt.key;
 
 /** The last change of the data kept on the device, in milliseconds. */
 interface LastChange {

@@ -1,11 +1,11 @@
 /**
- * The orders of a comparison's questions, over real questions of each kind.
+ * The orders of the questions one or more entities are read by, over real questions of each kind.
  */
 
 import { DataRoot, QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { DISTANCE_METRIC } from '@openvaa/matching';
 import { describe, expect, it } from 'vitest';
-import { orderQuestions, QUESTION_ORDER } from './orderQuestions';
+import { categoriesDisplay, orderQuestions, QUESTION_ORDER } from './orderQuestions';
 import type { HasAnswers, Id } from '@openvaa/core';
 import type { QuestionOrder } from './orderQuestions';
 
@@ -83,5 +83,14 @@ describe('orderQuestions', () => {
     const expected = ['tax', 'age', 'rangeless', 'many'];
     expect(idsBy(QUESTION_ORDER.Difference, answering({}), [unplaced, placed], questions)).toEqual(expected);
     expect(idsBy(QUESTION_ORDER.Distance, unplaced, [placed], questions)).toEqual(expected);
+  });
+});
+
+describe('categoriesDisplay', () => {
+  it('has headings only in the order by category with no search', () => {
+    expect(categoriesDisplay({ showCategories: true })).toBe('headings');
+    expect(categoriesDisplay({ showCategories: true, isSearching: true })).toBe('tags');
+    expect(categoriesDisplay({ showCategories: true, order: QUESTION_ORDER.Distance })).toBe('tags');
+    expect(categoriesDisplay({ showCategories: false })).toBe('none');
   });
 });

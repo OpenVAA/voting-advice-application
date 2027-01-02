@@ -35,7 +35,7 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
   import { DELAY } from '#lib/utils/timing.ts';
   import EntityList from './EntityList.svelte';
   import { filtersDrawer } from './filtersDrawer.svelte';
-  import { computeFiltered, countActiveFilters } from './helpers';
+  import { computeFiltered, countActiveFilters, listStatus } from './helpers';
   import type { AnyEntityVariant } from '@openvaa/data';
   import type { FilterGroup } from '@openvaa/filters';
   import type { EntityListWithControlsProps } from './EntityListWithControls.type';
@@ -89,6 +89,15 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
     return countActiveFilters(activeFilterGroup);
   });
 
+  const status = $derived(
+    listStatus({
+      numItems: entities.length,
+      numShown: filtered.length,
+      hasFilters: !!activeFilterGroup?.filters.length,
+      t
+    })
+  );
+
   ////////////////////////////////////////////////////////////////////
   // The filters' drawer
   ////////////////////////////////////////////////////////////////////
@@ -107,6 +116,7 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
         filter={search.filter}
         label={t('entityList.controls.searchLabel')}
         placeholder={t('entityList.controls.searchPlaceholder')}
+        {status}
         variant="discrete"
         class="grow"
         data-testid="entity-list-search" />
@@ -126,22 +136,10 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
       </Button>
     {/if}
   </div>
-  {#if entities.length > 0}
-    {#if filtered.length === 0}
-      <div
-        class="my-lg text-secondary flex flex-col items-center text-center"
-        transition:slide={{ duration: DELAY.md }}>
-        {activeFilterGroup?.filters.length
-          ? t('entityList.controls.noFilterResults')
-          : t('entityList.controls.noSearchResults')}
-      </div>
-    {:else if filtered.length !== entities.length}
-      <div
-        class="my-lg text-secondary flex flex-col items-center text-center"
-        transition:slide={{ duration: DELAY.md }}>
-        {t('entityList.controls.showingNumResults', { numShown: filtered.length })}
-      </div>
-    {/if}
+  {#if status}
+    <div class="my-lg text-secondary flex flex-col items-center text-center" transition:slide={{ duration: DELAY.md }}>
+      {status}
+    </div>
   {/if}
 </div>
 

@@ -14,6 +14,7 @@
  * - An answer changed beside the list re-ranks the list, and one changed in the drawer re-ranks the best matches above the questions.
  * - An open column becomes a drawer, and a column again, as the window changes size.
  * - An answer edited in a candidate's opinions, a pinned question and bookmarks last over a reload.
+ * - The questions of a candidate's opinions are searched, and ordered by disagreement for the next candidate too.
  * - Without bookmarks the bookmarks page offers to add some, from a dialog that also adds to the comparison, an entity leaves the list with its bookmark, and clearing them empties the list.
  * - The bookmarks are copied as a text whose one link leads to the app, and cleared with the answers when the voter asks for it.
  * - In the comparison an answer changes the scores, and a pinned question comes first when the voter comes back.
@@ -24,9 +25,9 @@
  * - In the comparison on a phone, the rankings of four candidates beside the voter's scroll sideways by the wheel, and a press on them opens the question.
  * - A returning voter is told of the saved answers in a dialog, once.
  * - axe finds no WCAG 2.1 AA violation in these states:
- *   - in light: a column open at either side, a question open for editing in a candidate's opinions, the bookmarks list, the comparison, the sharing menu, the dialog of the saved answers and the one for adding bookmarks;
+ *   - in light: a column open at either side, a question open for editing in a candidate's opinions, their open order menu and empty search, the bookmarks list, the comparison, the sharing menu, the dialog of the saved answers and the one for adding bookmarks;
  *   - in light in the drawer of a phone: the answers, one question of them and a candidate;
- *   - in dark: the answers, a question open for editing, the bookmarks list and the comparison.
+ *   - in dark: the answers, the open order menu of the opinions, a question open for editing, the bookmarks list and the comparison.
  *
  * Restore: `afterAll` puts back the whole settings row that `beforeAll` read, and a test that writes the settings puts back those of `beforeAll`. The test of the rankings adds a question and four candidates and removes them. Each test has a fresh browser context, so its storage starts empty.
  */
@@ -43,11 +44,19 @@ import type { Locator, Page, TestInfo } from '@playwright/test';
 
 const CA1 = /\[CA1A\]/;
 const CA2 = /\[CA2A\]/;
+const Q1 = /\[QU1\]/;
 const Q2 = /\[QU2\]/;
 const Q3 = /\[QU3\]/;
 
 const WIDE = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
+
+/** The permissions each browser knows for reading and writing the clipboard. */
+const CLIPBOARD_PERMISSIONS = {
+  chromium: ['clipboard-read', 'clipboard-write'],
+  webkit: ['clipboard-read'],
+  firefox: []
+};
 
 const DATASET_PREFIX = 'e2e-perm-orgmatch-';
 /** The external ids of the rows the test of the rankings adds, inside the prefix the project's teardown deletes. */
@@ -391,7 +400,7 @@ test.describe('perm-org-matching: changing answers, bookmarks and the comparison
   test.describe('in a context created dark', () => {
     test.use({ colorScheme: 'dark' });
 
-    test('axe accessibility scans — the answers, an opened question, the bookmarks and the comparison, dark', async ({
+    test('axe accessibility scans — the answers, the order menu, an opened question, the bookmarks and the comparison, dark', async ({
       page
     }, testInfo) => {
       await reachResults(page);
@@ -401,6 +410,11 @@ test.describe('perm-org-matching: changing answers, bookmarks and the comparison
 
       await openCandidate(page, CA1);
       await openOpinions(page);
+      await drawer(page).getByTestId(voterTools.questionOrder).click();
+      await scanDark(page, 'opinions-order-menu', voterTools.orderByDistance, testInfo);
+      // The scan hides elements for a moment, which takes the focus out of the menu.
+      await page.getByTestId(voterTools.orderByDistance).press('Escape');
+      await expect(page.getByTestId(voterTools.orderByDistance)).toBeHidden();
       await drawer(page)
         .getByTestId(entityDetail.opinionQuestion)
         .filter({ hasText: Q2 })
@@ -456,10 +470,10 @@ test.describe('perm-org-matching: changing answers, bookmarks and the comparison
     await compared.filter({ hasText: CA2 }).getByRole('checkbox').check();
     await expect(page.getByTestId(entityDetail.opinionQuestion)).toHaveCount(4);
 
-    await page.getByTestId(bookmarks.order).click();
+    await page.getByTestId(voterTools.questionOrder).click();
     await page.getByRole('menuitemradio').nth(1).click();
     await expect(page.getByRole('menu')).toHaveCount(0);
-    await expect(page.getByTestId(bookmarks.order)).toBeFocused();
+    await expect(page.getByTestId(voterTools.questionOrder)).toBeFocused();
 
     await compared.filter({ hasText: CA1 }).getByRole('button').click();
     await expect(drawer(page).getByRole('heading', { name: CA1 })).toBeVisible();
@@ -538,8 +552,12 @@ test.describe('perm-org-matching: changing answers, bookmarks and the comparison
     await expect(page.getByTestId(bookmarks.addOpen)).toBeVisible();
   });
 
-  test('bookmarks are copied with a link to the app, and cleared with the answers', async ({ context, page }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  test('bookmarks are copied with a link to the app, and cleared with the answers', async ({
+    browserName,
+    context,
+    page
+  }) => {
+    await context.grantPermissions(CLIPBOARD_PERMISSIONS[browserName]);
     await reachResults(page);
     await bookmarkButton(page, CA1).click();
     await page.getByTestId(bookmarks.link).click();
@@ -709,6 +727,48 @@ test.describe('perm-org-matching: changing answers, bookmarks and the comparison
         questions: { allowPinning: true }
       });
     }
+  });
+
+  test('the questions of a candidate’s opinions are searched, and ordered by disagreement for the next one too', async ({
+    page
+  }, testInfo) => {
+    await reachResults(page);
+    await openCandidate(page, CA1);
+    await openOpinions(page);
+    const listed = drawer(page).getByTestId(entityDetail.opinionQuestion);
+    const search = drawer(page).getByTestId(entityDetail.opinionsSearch).getByRole('textbox');
+    await search.fill('[qu3]');
+    await expect(listed).toHaveCount(1);
+    await expect(listed).toContainText(Q3);
+    await search.fill('no such question');
+    await expect(listed).toHaveCount(0);
+    await expect(drawer(page).getByTestId(entityDetail.opinionsStatus)).toBeVisible();
+    await scan(page, 'opinions-none-listed', entityDetail.opinionsStatus, testInfo);
+    await search.fill('');
+    await expect(listed).toHaveCount(4);
+
+    // With these answers the second question is the one both candidates are furthest from the voter on.
+    for (const [question, choice] of [
+      [Q1, 3],
+      [Q2, 4]
+    ] as const) {
+      const item = listed.filter({ hasText: question });
+      await item.getByTestId(voterTools.questionEdit).click();
+      await item.getByTestId(questions.answerOption).nth(choice).click();
+      await item.getByTestId(voterTools.questionDone).click();
+    }
+    await expect(listed.first()).not.toContainText(Q2);
+    await drawer(page).getByTestId(voterTools.questionOrder).click();
+    // WebKit rounds the ratio of an item shown whole to just under 1.
+    await expect(page.getByTestId(voterTools.orderByDistance)).toBeInViewport({ ratio: 0.99 });
+    await scan(page, 'opinions-order-menu', voterTools.orderByDistance, testInfo);
+    await page.getByTestId(voterTools.orderByDistance).click();
+    await expect(drawer(page).getByTestId(voterTools.questionOrder)).toBeFocused();
+    await expect(listed.first()).toContainText(Q2);
+
+    await openCandidate(page, CA2);
+    await openOpinions(page);
+    await expect(listed.first()).toContainText(Q2);
   });
 
   test('an answer edited in a candidate’s opinions and a pinned question last over a reload', async ({

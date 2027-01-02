@@ -5,9 +5,12 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { categorySelectionState, DESELECTED_CATEGORIES_KEY as KEY } from './categorySelectionState.svelte';
+import { VOTER_DATA } from '#lib/privacy/index.ts';
+import { categorySelectionState } from './categorySelectionState.svelte';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type { CategorySelectionState } from './categorySelectionState.type';
+
+const { key: KEY } = VOTER_DATA.deselectedCategories;
 
 vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 

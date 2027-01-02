@@ -182,6 +182,34 @@ for (let i = 0; i < teardownPrefixDeclarations.length; i++) {
   }
 }
 
+/**
+ * The setup and teardown projects of one dataset: `setupName`, which seeds it, and `teardownName`, which removes it. An opt-in family that uses a perm dataset without the perm chain points a pair of its own at the perm pair's files, so the dataset, its prefix and its teardown accounting stay the perm project's.
+ *
+ * The teardown runs with `retries: 0`: the accounting assertion in `runTeardownAsserted` is state-mutating, so a retry always observes an already-cleared prefix (0/0/0) and passes. CI's `retries: 3` would mask exactly the partial-delete class the assertion exists to catch, while a local run would still fail on the same defect.
+ *
+ * @param dataset - The base name of the dataset's `<dataset>.setup.ts` and `<dataset>.teardown.ts` files.
+ * @param setupFile - The setup file, when it is not the dataset's own.
+ * @param after - The projects the setup waits for.
+ */
+function datasetPair({
+  dataset,
+  setupName,
+  teardownName,
+  setupFile = `${dataset}.setup.ts`,
+  after = []
+}: {
+  dataset: string;
+  setupName: string;
+  teardownName: string;
+  setupFile?: string;
+  after?: Array<string>;
+}): Array<Project> {
+  return [
+    { name: setupName, testMatch: fileMatch(setupFile), teardown: teardownName, dependencies: after },
+    { name: teardownName, testMatch: fileMatch(`${dataset}.teardown.ts`), retries: 0 }
+  ];
+}
+
 interface DataTriadOptions {
   /** The spec project's name, and the base name of its `<name>.setup.ts` and `<name>.teardown.ts` files. */
   name: string;
@@ -197,8 +225,6 @@ interface DataTriadOptions {
 
 /**
  * The three projects of one perm dataset: `data-setup-<name>`, which seeds it, `data-teardown-<name>`, which removes it, and the spec project `<name>`, which runs the specs `specMatch` matches under `tests/specs/perm`, each file's tests one at a time, in Desktop Chrome after the setup.
- *
- * The teardown runs with `retries: 0`: the accounting assertion in `runTeardownAsserted` is state-mutating, so a retry always observes an already-cleared prefix (0/0/0) and passes. CI's `retries: 3` would mask exactly the partial-delete class the assertion exists to catch, while a local run would still fail on the same defect.
  */
 function dataTriad({
   name,
@@ -209,19 +235,13 @@ function dataTriad({
   use
 }: DataTriadOptions): Array<Project> {
   const setupName = `data-setup-${name}`;
-  const teardownName = `data-teardown-${name}`;
   return [
-    {
-      name: setupName,
-      testMatch: fileMatch(`${name}.setup.ts`),
-      teardown: teardownName,
-      dependencies: typeof after === 'string' ? [after] : after
-    },
-    {
-      name: teardownName,
-      testMatch: fileMatch(`${name}.teardown.ts`),
-      retries: 0
-    },
+    ...datasetPair({
+      dataset: name,
+      setupName,
+      teardownName: `data-teardown-${name}`,
+      after: typeof after === 'string' ? [after] : after
+    }),
     {
       name,
       testDir: './tests/specs/perm',
@@ -241,6 +261,9 @@ function fileMatch(fileName: string) {
   const escaped = fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(^|[\\\\/])${escaped}$`);
 }
+
+/** The specs that run on the `perm-org-matching` dataset. */
+const ORG_MATCHING_SPECS = /[\\/](perm-org-matching|perm-results-preview|perm-voter-tools)\.spec\.ts$/;
 
 /**
  * What the first perm setup waits for: the journey leaves, and every base leaf that reads the `app_settings` row as `data-setup-base` stores it.
@@ -384,7 +407,7 @@ const PERM_CHAIN: Array<Omit<DataTriadOptions, 'after'>> = [
   // `perm-results-preview.spec.ts`, the live top results on the question pages, and `perm-voter-tools.spec.ts`, changing answers beside the results, bookmarks and the comparison, run on the same dataset. All three files write the settings row, so they run one at a time.
   {
     name: 'perm-org-matching',
-    specMatch: /[\\/](perm-org-matching|perm-results-preview|perm-voter-tools)\.spec\.ts$/,
+    specMatch: ORG_MATCHING_SPECS,
     workers: 1
   },
   // The page heroes and trimmed sections of About, Info, Intro and the results; each test writes the customization or the settings and restores both. Its setup uploads two poster pairs and its teardown empties the customization.
@@ -422,7 +445,7 @@ const BASE_PROJECTS: Array<Project> = [
   // === Shared base auth setup (DEFAULT-ON) ===
   //
   // The specialized projects below depend on `data-setup-base` for their seed.
-  // performance / a11y-smoke / contestant-a11y-scan run by default (opt-OUT via PLAYWRIGHT_NO_*); visual-regression (PLAYWRIGHT_VISUAL), translation-review-shots (PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS), the perm-question-video-webkit family (PLAYWRIGHT_WEBKIT) and the voiceover family (PLAYWRIGHT_VOICEOVER) are opt-IN and are excluded from the default run -- see the OPT-IN list in the docblock of the config object below and the gate expressions on each project below. The identity-provider projects (`bank-auth`, and `contestant-identity-provider` with its setup and teardown) are declared unconditionally and run by default; `tests/scripts/e2e-run.sh` prepares their environment. `auth-setup` (candidate storageState) also depends on `data-setup-base`, and is declared UNCONDITIONALLY, so the default `yarn test:e2e` DOES run the candidate-login storageState step.
+  // performance / a11y-smoke / contestant-a11y-scan run by default (opt-OUT via PLAYWRIGHT_NO_*); visual-regression (PLAYWRIGHT_VISUAL), translation-review-shots (PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS), the WebKit and Firefox projects (PLAYWRIGHT_OTHER_BROWSERS) and the voiceover family (PLAYWRIGHT_VOICEOVER) are opt-IN and are excluded from the default run -- see the OPT-IN list in the docblock of the config object below and the gate expressions on each project below. The identity-provider projects (`bank-auth`, and `contestant-identity-provider` with its setup and teardown) are declared unconditionally and run by default; `tests/scripts/e2e-run.sh` prepares their environment. `auth-setup` (candidate storageState) also depends on `data-setup-base`, and is declared UNCONDITIONALLY, so the default `yarn test:e2e` DOES run the candidate-login storageState step.
   //
   // SOURCE OF TRUTH: the `...(process.env.X ? [...] : [])` gate expression on each project below decides whether it runs, not any prose in this file.
   // If a comment and a gate disagree, the gate is right and the comment is a bug.
@@ -558,7 +581,7 @@ const BASE_PROJECTS: Array<Project> = [
   {
     name: 'data-teardown-identity-provider',
     testMatch: /identity-provider\.teardown\.ts/,
-    // reason: as for every `dataTriad` teardown.
+    // reason: as for every `datasetPair` teardown.
     retries: 0
   },
   // The spec's describes other than the two that write the settings row. Each mints its own identities and addresses and reads mail, accounts and entities by them alone, so the describes run side by side; the spec keeps each describe's tests in order in one worker.
@@ -608,7 +631,7 @@ const BASE_PROJECTS: Array<Project> = [
   {
     name: 'data-teardown-base',
     testMatch: /base\.teardown\.ts/,
-    // reason: as for every `dataTriad` teardown.
+    // reason: as for every `datasetPair` teardown.
     retries: 0
   },
   // `video: 'retain-on-failure'`. This project owns the term-trigger step, whose failure is a LATENCY signal, not an absence signal: the recorded occurrence's own page snapshot showed the trigger present. A trace records what the test asserted; only a video records what the page was DOING across the Base-2 → Base-3 hop while the budget expired. Bounded by construction — this project runs ONE test, and a green run produces zero video bytes.
@@ -1051,7 +1074,7 @@ const BASE_PROJECTS: Array<Project> = [
   {
     name: 'data-teardown-perm-analytics-tracking',
     testMatch: /perm-analytics-tracking\.teardown\.ts/,
-    // reason: as for every `dataTriad` teardown.
+    // reason: as for every `datasetPair` teardown.
     retries: 0
   },
   // voter-prefs-tracking — the default consent mode's analytics specs on the tracking dataset: the tracking spec (`voter-prefs-tracking.spec.ts`: the voter app's usage events and the stored preferences) and the privacy journey (`analytics-privacy.spec.ts`: requests and device state across the voter, Contestant and Admin apps, the pageviews of all three, the sends made as a page is left, and that the interface does not wait for the relay), the Global Privacy Control spec (`analytics-gpc.spec.ts`: no prompt, no send and nothing stored under the signal, with a control without it), and the Contestant App's terms-tracking spec (`contestant/contestant-terms-tracking.spec.ts`: the opt-out box of the terms-of-use view, its accessibility, the choice an acceptance stores and what is sent after it, and the consent control of the Contestant privacy page). The name is kept, because other projects depend on it by name. `testDir` is the specs root, because the files live in two directories, and `testMatch` names each file with its directory. The files run one test at a time each (`fullyParallel: false`). The settings row is only read; the terms-tracking spec writes nothing but its own two auth users, their grants and terms-of-use acceptances on the dataset's two member candidates, which no other file of the project reads.
@@ -1255,6 +1278,22 @@ function projectArguments(argv: ReadonlyArray<string>): Array<string> {
 }
 
 /**
+ * Stop the run, before any spec and by name, when an opt-in variable is set and the command line does not name exactly one project, a wildcard not counting as a name. In the runner only: Playwright loads this file again in every worker process, whose command line is not the runner's, and a worker has `TEST_WORKER_INDEX` set.
+ *
+ * @param variable - The opt-in variable.
+ * @param advice - Why its projects run alone, and how to run one.
+ */
+function requireSingleProject(variable: string, advice: string): void {
+  if (!process.env[variable] || process.env.TEST_WORKER_INDEX !== undefined) return;
+  const projects = projectArguments(process.argv);
+  if (projects.length === 1 && !projects[0].includes('*')) return;
+  throw new Error(
+    `${variable} is set, but the command line does not name exactly one project ` +
+      `(--project: [${projects.join(', ')}]). ${advice} Unset the variable for a full-suite run.`
+  );
+}
+
+/**
  * STANDALONE-ANALYTICS GUARD.
  *
  * The standalone analytics projects below seed a template whose setup REPLACES the `app_settings` singleton, outside the perm serial chain that otherwise keeps every such replace from overlapping another spec. They are safe only when nothing else runs: a single-project run. So when `PLAYWRIGHT_ANALYTICS_STANDALONE` is set, the command line must name its projects, and none of them by a wildcard; otherwise the run stops here, before any spec, by name.
@@ -1400,17 +1439,11 @@ const MODE_PROJECTS: Array<Project> = [
 // The setup and teardown projects point at the perm pair's own files, so the dataset, its prefix and its teardown accounting are the perm project's. They are kept out of `BASE_PROJECTS`, so the terminal closed-project node never waits for them.
 const ANALYTICS_STANDALONE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_ANALYTICS_STANDALONE
   ? [
-      {
-        name: 'data-setup-analytics-standalone',
-        testMatch: /perm-analytics-tracking\.setup\.ts/,
-        teardown: 'data-teardown-analytics-standalone'
-      },
-      {
-        name: 'data-teardown-analytics-standalone',
-        testMatch: /perm-analytics-tracking\.teardown\.ts/,
-        // reason: as for every `dataTriad` teardown.
-        retries: 0
-      },
+      ...datasetPair({
+        dataset: 'perm-analytics-tracking',
+        setupName: 'data-setup-analytics-standalone',
+        teardownName: 'data-teardown-analytics-standalone'
+      }),
       {
         name: 'analytics-default-standalone',
         testDir: './tests/specs',
@@ -1437,23 +1470,17 @@ const ANALYTICS_STANDALONE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_ANA
 /**
  * VOICEOVER GUARD.
  *
- * VoiceOver is a single instance that takes over the Mac's keyboard and screen, and `voiceover-video-setup` REPLACES the `app_settings` singleton outside the perm serial chain. The VoiceOver projects are safe only as a single-project run, so when `PLAYWRIGHT_VOICEOVER` is set the command line must name exactly one project, not by a wildcard; otherwise the run stops here, before any spec, by name. As for the guard above, it applies in the runner only.
+ * VoiceOver is a single instance that takes over the Mac's keyboard and screen, and `voiceover-video-setup` and `voiceover-tools-setup` REPLACE the `app_settings` singleton outside the perm serial chain. The VoiceOver projects are safe only as a single-project run, so when `PLAYWRIGHT_VOICEOVER` is set the command line must name exactly one project.
  */
-if (process.env.PLAYWRIGHT_VOICEOVER && process.env.TEST_WORKER_INDEX === undefined) {
-  const projects = projectArguments(process.argv);
-  if (projects.length !== 1 || projects[0].includes('*')) {
-    throw new Error(
-      'PLAYWRIGHT_VOICEOVER is set, but the command line does not name exactly one project ' +
-        `(--project: [${projects.join(', ')}]). The VoiceOver projects share one screen reader, and the video walk ` +
-        'replaces the app_settings row outside the perm serial chain: run `yarn test:e2e:voiceover` or ' +
-        '`yarn test:e2e:voiceover:video`. Unset the variable for a full-suite run.'
-    );
-  }
-}
+requireSingleProject(
+  'PLAYWRIGHT_VOICEOVER',
+  'The VoiceOver projects share one screen reader, and two walks replace the app_settings row outside the perm serial ' +
+    'chain: run `yarn test:e2e:voiceover`, `yarn test:e2e:voiceover:video` or `yarn test:e2e:voiceover:tools`.'
+);
 
 // VoiceOver (OPT-IN, PLAYWRIGHT_VOICEOVER, and refused by the guard above unless one project is named): the app walked with the real VoiceOver screen reader in a headed WebKit, asserting what it speaks and where focus lands. macOS only, and VoiceOver must be set up once per machine with `yarn test:e2e:voiceover:setup`, from a process with Full Disk Access. The projects run one test at a time and the Mac must be left alone while they run, through the wrapper.
 //
-// `voiceover` walks the ranking question on the base dataset, which it only reads. `voiceover-video` walks the video player on the `perm-question-video` dataset, which `voiceover-video-setup` seeds without the perm chain; its teardown project runs the perm pair's own teardown file, so the prefix and its teardown accounting stay the perm project's. The projects are kept out of `BASE_PROJECTS`, so the terminal closed-project node never waits for them. `scripts/assert-voiceover-wiring.mjs` keeps them behind the variable.
+// `voiceover` walks the ranking question on the base dataset, which it only reads. `voiceover-video` walks the video player on the `perm-question-video` dataset, which `voiceover-video-setup` seeds without the perm chain; its teardown project runs the perm pair's own teardown file, so the prefix and its teardown accounting stay the perm project's. `voiceover-tools` walks what a voter can do with the results on the `perm-org-matching` dataset, in the same way. The projects are kept out of `BASE_PROJECTS`, so the terminal closed-project node never waits for them. `scripts/assert-voiceover-wiring.mjs` keeps them behind the variable.
 const VOICEOVER_WALK = {
   testDir: './tests/specs/voiceover',
   fullyParallel: false,
@@ -1473,65 +1500,61 @@ const VOICEOVER_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_VOICEOVER
         workers: 1,
         name: 'voiceover',
         testMatch: /\.voiceover\.spec\.ts$/,
-        testIgnore: /video\.voiceover\.spec\.ts$/,
+        testIgnore: /(video|voter-tools)\.voiceover\.spec\.ts$/,
         dependencies: ['voiceover-warmup']
       },
-      {
-        name: 'voiceover-video-setup',
-        testDir: './tests/setup/voiceover',
-        testMatch: /voiceover-video\.setup\.ts$/,
-        teardown: 'voiceover-video-teardown',
-        dependencies: ['voiceover-warmup']
-      },
-      {
-        name: 'voiceover-video-teardown',
-        testMatch: /perm-question-video\.teardown\.ts$/,
-        // reason: as for every `dataTriad` teardown.
-        retries: 0
-      },
+      ...datasetPair({
+        dataset: 'perm-question-video',
+        setupName: 'voiceover-video-setup',
+        teardownName: 'voiceover-video-teardown',
+        setupFile: 'voiceover-video.setup.ts',
+        after: ['voiceover-warmup']
+      }),
       {
         ...VOICEOVER_WALK,
         workers: 1,
         name: 'voiceover-video',
         testMatch: /video\.voiceover\.spec\.ts$/,
         dependencies: ['voiceover-video-setup']
+      },
+      ...datasetPair({
+        dataset: 'perm-org-matching',
+        setupName: 'voiceover-tools-setup',
+        teardownName: 'voiceover-tools-teardown',
+        after: ['voiceover-warmup']
+      }),
+      {
+        ...VOICEOVER_WALK,
+        workers: 1,
+        name: 'voiceover-tools',
+        testMatch: /voter-tools\.voiceover\.spec\.ts$/,
+        dependencies: ['voiceover-tools-setup']
       }
     ]
   : [];
 
 /**
- * WEBKIT GUARD.
+ * OTHER BROWSERS GUARD.
  *
- * `data-setup-perm-question-video-webkit` REPLACES the `app_settings` singleton outside the perm serial chain, so the WebKit projects are safe only as a single-project run: when `PLAYWRIGHT_WEBKIT` is set the command line must name exactly one project, not by a wildcard; otherwise the run stops here, before any spec, by name. As for the guards above, it applies in the runner only.
+ * The setups of the projects below REPLACE the `app_settings` singleton outside the perm serial chain, and two of the projects drive one dataset, so they are safe only as a single-project run.
  */
-if (process.env.PLAYWRIGHT_WEBKIT && process.env.TEST_WORKER_INDEX === undefined) {
-  const projects = projectArguments(process.argv);
-  if (projects.length !== 1 || projects[0].includes('*')) {
-    throw new Error(
-      'PLAYWRIGHT_WEBKIT is set, but the command line does not name exactly one project ' +
-        `(--project: [${projects.join(', ')}]). The WebKit video setup replaces the app_settings row outside the ` +
-        'perm serial chain: run it with `--project perm-question-video-webkit`. Unset the variable for a ' +
-        'full-suite run.'
-    );
-  }
-}
+requireSingleProject(
+  'PLAYWRIGHT_OTHER_BROWSERS',
+  'The setups of these projects replace the app_settings row outside the perm serial chain: run one alone, with ' +
+    '`--project perm-question-video-webkit`, `--project perm-org-matching-webkit` or ' +
+    '`--project perm-org-matching-firefox`.'
+);
 
-// WebKit evidence for the video player (OPT-IN, PLAYWRIGHT_WEBKIT, and refused by the guard above unless one project is named; CI only, because WebKit cannot be installed in every development environment): the `perm-question-video` spec in Desktop Safari, for the autoplay rejection, the waiting loop and the reduced-motion paths. Run it alone: `PLAYWRIGHT_WEBKIT=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --no-watch --project perm-question-video-webkit`.
+// Perm datasets in the engines of Safari and Firefox (OPT-IN, PLAYWRIGHT_OTHER_BROWSERS, and refused by the guard above unless one project is named), each project named after the Chromium one it repeats. `perm-question-video-webkit` is the evidence for the video player's autoplay rejection, waiting loop and reduced-motion paths. `perm-org-matching-webkit` and `perm-org-matching-firefox` run the voter's results, answers beside them, bookmarks and comparison. CI runs all three; elsewhere they need `yarn playwright install webkit firefox`, and WebKit cannot be installed in every development environment. Run one alone: `PLAYWRIGHT_OTHER_BROWSERS=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --no-watch --project perm-org-matching-webkit`.
 //
-// The setup and teardown projects point at the perm pair's own files and wait for nothing, so the run seeds one dataset instead of pulling the perm chain, and the dataset, its prefix and its teardown accounting are the perm project's. The projects are kept out of `BASE_PROJECTS`, so the terminal closed-project node never waits for them. `scripts/assert-video-webkit-wiring.mjs` keeps them behind the variable, and `infra/scripts/main-e2e-workflow.test.ts` keeps the CI job in place.
-const WEBKIT_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_WEBKIT
+// The setup projects wait for nothing, so a run seeds one dataset instead of pulling the perm chain. The projects are kept out of `BASE_PROJECTS`, so the terminal closed-project node never waits for them. `scripts/assert-video-webkit-wiring.mjs` keeps them behind the variable, and `infra/scripts/main-e2e-workflow.test.ts` keeps the CI job in place.
+const OTHER_BROWSERS_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_OTHER_BROWSERS
   ? [
-      {
-        name: 'data-setup-perm-question-video-webkit',
-        testMatch: fileMatch('perm-question-video.setup.ts'),
-        teardown: 'data-teardown-perm-question-video-webkit'
-      },
-      {
-        name: 'data-teardown-perm-question-video-webkit',
-        testMatch: fileMatch('perm-question-video.teardown.ts'),
-        // reason: as for every `dataTriad` teardown.
-        retries: 0
-      },
+      ...datasetPair({
+        dataset: 'perm-question-video',
+        setupName: 'data-setup-perm-question-video-webkit',
+        teardownName: 'data-teardown-perm-question-video-webkit'
+      }),
       {
         name: 'perm-question-video-webkit',
         testDir: './tests/specs/perm',
@@ -1539,7 +1562,30 @@ const WEBKIT_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_WEBKIT
         fullyParallel: false,
         use: { ...devices['Desktop Safari'] },
         dependencies: ['data-setup-perm-question-video-webkit']
-      }
+      },
+      ...datasetPair({
+        dataset: 'perm-org-matching',
+        setupName: 'data-setup-perm-org-matching-other-browsers',
+        teardownName: 'data-teardown-perm-org-matching-other-browsers'
+      }),
+      ...[
+        { name: 'perm-org-matching-webkit', use: { ...devices['Desktop Safari'] } },
+        {
+          name: 'perm-org-matching-firefox',
+          use: {
+            ...devices['Desktop Firefox'],
+            // Firefox has no clipboard permission to grant, and reads the clipboard for a page only in testing.
+            launchOptions: { firefoxUserPrefs: { 'dom.events.testing.asyncClipboard': true } }
+          }
+        }
+      ].map((project) => ({
+        ...project,
+        testDir: './tests/specs/perm',
+        testMatch: ORG_MATCHING_SPECS,
+        fullyParallel: false,
+        workers: 1,
+        dependencies: ['data-setup-perm-org-matching-other-browsers']
+      }))
     ]
   : [];
 
@@ -1555,8 +1601,8 @@ const WEBKIT_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_WEBKIT
  *   - specialized projects that run BY DEFAULT and are opt-OUT via env: performance (disable with PLAYWRIGHT_NO_PERF) and the two-project a11y scan family, a11y-smoke + contestant-a11y-scan (both disabled together with PLAYWRIGHT_NO_A11Y). performance and a11y-smoke depend on `data-setup-base` (e2e/base dataset); contestant-a11y-scan additionally depends on `auth-setup`, because it scans candidate `(protected)` routes, and on `data-setup-entity-selection`, because three of its entries read the two sessions that setup stores.
  *   - OPT-IN projects (excluded from the default run): · visual-regression (PLAYWRIGHT_VISUAL) — opt-in because its PNG baselines are Linux/x86_64 captures that only reproduce on the CI runner image, not because it is broken: it is a BLOCKING job in .github/workflows/main.yaml.
  *       · translation-review-shots (PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS) — phone-width screenshots of the entry flow in Finnish and Swedish and the measured label widths, for the native speakers' translation review; artefacts, not baselines. Run alone with `--project translation-review-shots`; the same variable makes the `locales:` tests of `perm-contestant-nominations` capture the nomination editor's steps.
- *       · voiceover-warmup, voiceover, voiceover-video-setup, voiceover-video-teardown, voiceover-video (PLAYWRIGHT_VOICEOVER) — the ranking question (`yarn test:e2e:voiceover`) and the video player (`yarn test:e2e:voiceover:video`) walked with the real VoiceOver in a headed WebKit, on a Mac set up with `yarn test:e2e:voiceover:setup`; the config refuses them in a run that does not name exactly one project.
- *       · data-setup-perm-question-video-webkit, data-teardown-perm-question-video-webkit, perm-question-video-webkit (PLAYWRIGHT_WEBKIT) — WebKit evidence for the video player: the `perm-question-video` spec in Desktop Safari, on a dataset seeded without the perm chain. CI only, because WebKit cannot be installed in every development environment; the `e2e-video-webkit` job in .github/workflows/main.yaml runs it with `--project perm-question-video-webkit`, and it blocks. The config refuses them in a run that does not name exactly one project.
+ *       · voiceover-warmup, voiceover, voiceover-video-setup, voiceover-video-teardown, voiceover-video, voiceover-tools-setup, voiceover-tools-teardown, voiceover-tools (PLAYWRIGHT_VOICEOVER) — the ranking question (`yarn test:e2e:voiceover`), the video player (`yarn test:e2e:voiceover:video`) and the voter's tools in the results (`yarn test:e2e:voiceover:tools`) walked with the real VoiceOver in a headed WebKit, on a Mac set up with `yarn test:e2e:voiceover:setup`; the config refuses them in a run that does not name exactly one project.
+ *       · data-setup-perm-question-video-webkit, data-teardown-perm-question-video-webkit, perm-question-video-webkit, data-setup-perm-org-matching-other-browsers, data-teardown-perm-org-matching-other-browsers, perm-org-matching-webkit, perm-org-matching-firefox (PLAYWRIGHT_OTHER_BROWSERS) — the `perm-question-video` spec in the engine of Safari and the specs of `perm-org-matching` in those of Safari and Firefox, on datasets seeded without the perm chain. The `e2e-other-browsers` job in .github/workflows/main.yaml runs the three spec projects, one a run, and it blocks. The config refuses them in a run that does not name exactly one project.
  *       · data-setup-analytics-standalone, data-teardown-analytics-standalone, analytics-default-standalone (PLAYWRIGHT_ANALYTICS_STANDALONE) — a short stand-alone form of the tail of the perm chain, for runs that must be repeated quickly and for runs in another consent mode; the config refuses them in a run that does not name its projects.
  *       · edge-host-mode (PLAYWRIGHT_EDGE_HOST_MODE) — the Edge Functions in host mode for two projects of the spec's own, checked in Mailpit and in the edge log; run alone with the functions in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project edge-host-mode`. The config refuses the variable in a run that names any other project, or none.
  *       · downstream-fixture (PLAYWRIGHT_DOWNSTREAM_FIXTURE) — the in-repository downstream fixture served as the app's overlay, driven as an admin; see the comment at the project's definition.
@@ -1656,6 +1702,6 @@ export default defineConfig({
     ...ANALYTICS_STANDALONE_PROJECTS,
     ...MODE_PROJECTS,
     ...VOICEOVER_PROJECTS,
-    ...WEBKIT_PROJECTS
+    ...OTHER_BROWSERS_PROJECTS
   ]
 });
