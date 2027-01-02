@@ -229,12 +229,6 @@ BEGIN
 END;
 $$;
 
-REVOKE
-EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb, text[])
-FROM
-  PUBLIC,
-  anon;
-
 GRANT
 EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb, text[]) TO service_role;
 

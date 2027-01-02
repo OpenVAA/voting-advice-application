@@ -1,9 +1,9 @@
 --------------------------------------------------------------------------------
 -- A second factor for connected programs, the texts they add, and a version for one locale's texts of a question
 --
--- WHAT IT ADDS. The column `second_factor` of private.program_access: whether the user allowed the program in a session that gave a second factor. private.second_factor_required, whether the caller must give one. The trigger enforce_program_ai_texts on public.questions: every argument, info section and term a program adds or rewords waits for an administrator's approval.
+-- WHAT IT ADDS. private.program_project_ids, the projects a program's token reaches, as one array. The column `second_factor` of private.program_access: whether the user allowed the program in a session that gave a second factor. private.second_factor_required, whether the caller must give one. The trigger enforce_program_ai_texts on public.questions: every argument, info section and term a program adds or rewords waits for an administrator's approval.
 --
--- WHAT IT CHANGES. A program's token is always at assurance level `aal1`, so private.second_factor_owed asks in its place whether the program was allowed with a second factor, and public.allow_program stores that. public.list_allowed_programs and public.list_program_projects say with `allow_again` that a program must be allowed again, and list_program_projects leaves out for a program a project that its user may no longer read as an administrator. private.program_request_kind also lists project_entitlements and project_allowed_features, so that a program reads what the project's plan allows. public.merge_question_custom_data_locale takes the version its caller read, and refuses a stale one with OV007.
+-- WHAT IT CHANGES. A program's token is always at assurance level `aal1`, so private.second_factor_owed asks in its place whether the program was allowed with a second factor, and public.allow_program stores that. public.list_allowed_programs and public.list_program_projects say with `allow_again` that a program must be allowed again, and list_program_projects leaves out for a program a project that its user may no longer read as an administrator. private.program_request_kind also lists project_entitlements and project_allowed_features, so that a program reads what the project's plan allows. The `program_reach` policies ask private.program_project_ids once for a query, and a project whose feature `connected_programs` is off is in none. public.merge_question_custom_data_locale takes the version its caller read, and refuses a stale one with OV007.
 --
 -- WHAT IT LEAVES. A program allowed before this migration counts as allowed with one factor: its user allows it again once they owe a second. Texts stored before it, and what an administrator writes.
 --------------------------------------------------------------------------------
@@ -305,3 +305,208 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.merge_question_custom_data_locale (uuid, text, jsonb, timestamptz) TO authenticated;
+
+CREATE OR REPLACE FUNCTION private.program_project_ids () RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(array_agg(a.project_id), '{}')
+  FROM private.program_access_projects a
+  WHERE a.user_id = (SELECT auth.uid())
+    AND a.client_id = private.current_program()
+    AND private.project_feature_enabled(a.project_id, 'connected_programs');
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.program_project_ids ()
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION private.program_project_ids () TO authenticated;
+
+DROP POLICY "program_reach" ON public.alliances;
+
+DROP POLICY "program_reach" ON public.app_settings;
+
+DROP POLICY "program_reach" ON public.candidates;
+
+DROP POLICY "program_reach" ON public.constituencies;
+
+DROP POLICY "program_reach" ON public.constituency_groups;
+
+DROP POLICY "program_reach" ON public.elections;
+
+DROP POLICY "program_reach" ON public.factions;
+
+DROP POLICY "program_reach" ON public.nominations;
+
+DROP POLICY "program_reach" ON public.organizations;
+
+DROP POLICY "program_reach" ON public.question_categories;
+
+DROP POLICY "program_reach" ON public.questions;
+
+CREATE POLICY "program_reach" ON public.alliances AS RESTRICTIVE FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        private.current_program ()
+    ) IS NULL
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
+  );
+
+CREATE POLICY "program_reach" ON public.app_settings AS RESTRICTIVE FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        private.current_program ()
+    ) IS NULL
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
+  );
+
+CREATE POLICY "program_reach" ON public.candidates AS RESTRICTIVE FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        private.current_program ()
+    ) IS NULL
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
+  );
+
+CREATE POLICY "program_reach" ON public.constituencies AS RESTRICTIVE FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        private.current_program ()
+    ) IS NULL
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
+  );
+
+CREATE POLICY "program_reach" ON public.constituency_groups AS RESTRICTIVE FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        private.current_program ()
+    ) IS NULL
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
+  );
+
+CREATE POLICY "program_reach" ON public.elections AS RESTRICTIVE FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        private.current_program ()
+    ) IS NULL
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
+  );
+
+CREATE POLICY "program_reach" ON public.factions AS RESTRICTIVE FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        private.current_program ()
+    ) IS NULL
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
+  );
+
+CREATE POLICY "program_reach" ON public.nominations AS RESTRICTIVE FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        private.current_program ()
+    ) IS NULL
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
+  );
+
+CREATE POLICY "program_reach" ON public.organizations AS RESTRICTIVE FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        private.current_program ()
+    ) IS NULL
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
+  );
+
+CREATE POLICY "program_reach" ON public.question_categories AS RESTRICTIVE FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        private.current_program ()
+    ) IS NULL
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
+  );
+
+CREATE POLICY "program_reach" ON public.questions AS RESTRICTIVE FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        private.current_program ()
+    ) IS NULL
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
+  );

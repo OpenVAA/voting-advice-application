@@ -336,7 +336,6 @@ DECLARE
   g_permissions public.grant_permission[];
   v_project_id uuid;
   v_account_id uuid;
-  v_second_factor_owed boolean := private.second_factor_owed();
 BEGIN
   IF p_scope IS NULL OR p_permission IS NULL THEN RETURN false; END IF;
 
@@ -362,9 +361,6 @@ BEGIN
     FROM public.grants gr
     WHERE gr.user_id = (SELECT auth.uid())
   LOOP
-    -- An administrative grant does not count in a session that owes a second factor.
-    CONTINUE WHEN v_second_factor_owed AND g.scope <> 'entity';
-
     -- Half 1: the verb. This is the only place user_can consults the matrix.
     g_permissions := public.grant_role_permissions(g.scope, g.role, g.target_type);
     CONTINUE WHEN g_permissions IS NULL OR NOT (p_permission = ANY (g_permissions));
@@ -431,7 +427,6 @@ SET
     SELECT 1
     FROM public.grants g
     WHERE g.user_id = (SELECT auth.uid())
-      AND NOT private.second_factor_owed()
       AND private.current_program() IS NULL
       AND (
         (g.scope = 'global' AND g.role = 'admin')
@@ -735,31 +730,9 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- program_project_ids: the projects the caller's program reaches
---
--- The projects private.within_program_reach admits for a program's token, as one array, so that a policy asks it once for the whole query. Empty without a program. SECURITY DEFINER because the choices are closed to every API role; it answers only about the caller's own.
---------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.program_project_ids () RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $$
-  SELECT COALESCE(array_agg(a.project_id), '{}')
-  FROM private.program_access_projects a
-  WHERE a.user_id = (SELECT auth.uid())
-    AND a.client_id = private.current_program();
-$$;
-
-REVOKE
-EXECUTE ON FUNCTION private.program_project_ids ()
-FROM
-  PUBLIC;
-
-GRANT
-EXECUTE ON FUNCTION private.program_project_ids () TO authenticated;
-
---------------------------------------------------------------------------------
 -- program_reach: a program reads content only in the projects its user chose for it
 --
--- One restrictive policy on each content table that private.program_request_kind lists, because the read policies of 302-rls.sql also admit the published rows of every project that is open to voters. A request without a program's token passes on the first half. Each half is asked once for the whole query, not for each row.
+-- One restrictive policy on each content table that private.program_request_kind lists, because the read policies of 302-rls.sql also admit the published rows of every project that is open to voters. A request without a program's token passes on the first half, which is asked once for the whole query.
 --------------------------------------------------------------------------------
 CREATE POLICY "program_reach" ON public.alliances AS RESTRICTIVE FOR
 SELECT
@@ -768,7 +741,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
+    OR private.within_program_reach (project_id)
   );
 
 CREATE POLICY "program_reach" ON public.app_settings AS RESTRICTIVE FOR
@@ -778,7 +751,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
+    OR private.within_program_reach (project_id)
   );
 
 CREATE POLICY "program_reach" ON public.candidates AS RESTRICTIVE FOR
@@ -788,7 +761,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
+    OR private.within_program_reach (project_id)
   );
 
 CREATE POLICY "program_reach" ON public.constituencies AS RESTRICTIVE FOR
@@ -798,7 +771,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
+    OR private.within_program_reach (project_id)
   );
 
 CREATE POLICY "program_reach" ON public.constituency_groups AS RESTRICTIVE FOR
@@ -808,7 +781,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
+    OR private.within_program_reach (project_id)
   );
 
 CREATE POLICY "program_reach" ON public.elections AS RESTRICTIVE FOR
@@ -818,7 +791,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
+    OR private.within_program_reach (project_id)
   );
 
 CREATE POLICY "program_reach" ON public.factions AS RESTRICTIVE FOR
@@ -828,7 +801,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
+    OR private.within_program_reach (project_id)
   );
 
 CREATE POLICY "program_reach" ON public.nominations AS RESTRICTIVE FOR
@@ -838,7 +811,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
+    OR private.within_program_reach (project_id)
   );
 
 CREATE POLICY "program_reach" ON public.organizations AS RESTRICTIVE FOR
@@ -848,7 +821,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
+    OR private.within_program_reach (project_id)
   );
 
 CREATE POLICY "program_reach" ON public.question_categories AS RESTRICTIVE FOR
@@ -858,7 +831,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
+    OR private.within_program_reach (project_id)
   );
 
 CREATE POLICY "program_reach" ON public.questions AS RESTRICTIVE FOR
@@ -868,7 +841,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
+    OR private.within_program_reach (project_id)
   );
 
 --------------------------------------------------------------------------------

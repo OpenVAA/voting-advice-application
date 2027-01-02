@@ -68,6 +68,16 @@ BEGIN
   -- An entity is named by its type and id together, so an entity-scope question without a type denies.
   IF p_scope = 'entity' AND p_target_type IS NULL THEN RETURN false; END IF;
 
+  IF private.current_program() IS NOT NULL THEN
+    IF p_scope NOT IN ('project', 'entity') THEN RETURN false; END IF;
+    IF p_scope = 'project' THEN
+      v_project_id := p_target_id;
+    ELSE
+      v_project_id := private.entity_project_id(p_target_type, p_target_id);
+    END IF;
+    IF NOT private.within_program_reach(v_project_id) THEN RETURN false; END IF;
+  END IF;
+
   -- The caller's own rows. A NULL caller id matches no row, so the loop does not run and the answer is false.
   FOR g IN
     SELECT gr.scope, gr.role, gr.target_type, gr.target_id
@@ -144,6 +154,7 @@ SET
     FROM public.grants g
     WHERE g.user_id = (SELECT auth.uid())
       AND NOT private.second_factor_owed()
+      AND private.current_program() IS NULL
       AND (
         (g.scope = 'global' AND g.role = 'admin')
         OR (g.scope = 'account' AND g.target_id = p_account_id)

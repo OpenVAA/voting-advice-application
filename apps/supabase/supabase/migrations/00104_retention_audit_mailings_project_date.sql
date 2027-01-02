@@ -1,6 +1,8 @@
 -- Retention of the audit log and of mailings, and a project's own deletion date
 --
--- WHAT IT ADDS. Two periods in private.retention_settings, `audit_log_days` and `mailing_days`, both unset; private.retention_close_projects, which from the date a project states at `privacy.deleteContestantDataOn` of its settings removes the project's invitations, feedback, mailings, the entity-scope grants on its entities and the sign-in accounts left with no grant. private.retention_run applies all three. private.stored_settings_schema takes the date.
+-- WHAT IT ADDS. Two periods in private.retention_settings, `audit_log_days` and `mailing_days`, both unset; private.retention_close_projects, which from the date a project states at `privacy.deleteContestantDataOn` of its settings removes the project's invitations, feedback, mailings, the entity-scope grants on its entities and the sign-in accounts left with no grant. private.retention_run applies all three.
+--
+-- WHAT IT CHANGES. private.stored_settings_schema takes the member `privacy`, at the top level and in a test variant, so that the publisher's privacy details and the deletion date can be stored.
 --
 -- WHAT IT LEAVES. Every stored row until a deployment sets a period or a project states a date. Entities and their answers are never removed by it.
 --------------------------------------------------------------------------------
@@ -211,11 +213,3 @@ SELECT $json${
   }
 }$json$::json;
 $schema$;
-
-REVOKE
-EXECUTE ON FUNCTION private.stored_settings_schema ()
-FROM
-  PUBLIC,
-  anon,
-  authenticated,
-  service_role;
