@@ -53,9 +53,9 @@ The project's questions in one table, below the headings of their categories, wi
   import { readinessMessage, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import {
     arrangementOf,
-    categoryMoves,
     moveCategory,
-    placeQuestions,
+    moveQuestions,
+    questionMoves,
     toReorderPayload
   } from '#lib/admin/questions/reorderModel.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
@@ -374,7 +374,7 @@ The project's questions in one table, below the headings of their categories, wi
         testId: `${TEST_ID}-row-duplicate`
       },
       ...moveItems(at, peers.length, `${TEST_ID}-row`, (index) =>
-        saveOrder(placeQuestions(arrangement, [id], category.id, index), () => {
+        saveOrder(moveQuestions(arrangement, [id], category.id, index), () => {
           announceQuestion(id);
           focusTableMenu(id);
         })
@@ -382,7 +382,7 @@ The project's questions in one table, below the headings of their categories, wi
       {
         label: t('adminApp.questions.actions.move'),
         icon: 'move',
-        onSelect: () => moveDialog?.open([id]),
+        onSelect: () => moveDialog?.open([id], category.id),
         testId: `${TEST_ID}-row-move`
       },
       {
@@ -515,7 +515,7 @@ The project's questions in one table, below the headings of their categories, wi
     if (!order || (pendingOrder && !confirmed)) return;
     pendingOrder = order;
     status = null;
-    const moved = categoryMoves(order, data.questions);
+    const moved = questionMoves(order, data.questions);
     const result = await commands.reorderQuestions({ order: toReorderPayload(order), moved, confirmed });
     if (result.type === 'failure' && result.data.type === 'confirm') {
       const to = order.categories.find(({ questionIds }) => questionIds.includes(moved[0]?.id));
@@ -545,7 +545,7 @@ The project's questions in one table, below the headings of their categories, wi
         count: 1
       });
     else if (drop.group !== undefined)
-      saveOrder(placeQuestions(arrangement, [drop.id], drop.group, drop.index), () => announceQuestion(drop.id));
+      saveOrder(moveQuestions(arrangement, [drop.id], drop.group, drop.index), () => announceQuestion(drop.id));
   }
 
   function announceQuestion(id: string): void {
@@ -571,11 +571,20 @@ The project's questions in one table, below the headings of their categories, wi
     );
   }
 
+  /** Ask which category to move the selected questions to. */
+  function askWhereTo(rows: ReadonlyArray<QuestionListRow>): void {
+    const [first, ...others] = rows.map(({ category }) => category.id);
+    moveDialog?.open(
+      rows.map(({ id }) => id),
+      others.every((id) => id === first) ? first : undefined
+    );
+  }
+
   /** Move questions to the end of a category. */
   function moveTo(ids: ReadonlyArray<string>, categoryId: string): void {
     const count = ids.length;
     saveOrder(
-      placeQuestions(arrangement, ids, categoryId),
+      moveQuestions(arrangement, ids, categoryId),
       () => {
         selection.clear();
         status = { text: t('adminApp.questions.move.done', { count, category: categoryName(categoryId) }) };
@@ -777,13 +786,13 @@ The project's questions in one table, below the headings of their categories, wi
   {@const ids = effectiveScope(row, column as Parameters<typeof effectiveScope>[1])}
   {#if !ids}<span aria-hidden="true">—</span><span class="sr-only">{t('adminApp.questions.scope.all')}</span>
   {:else if !ids.length}<IconText icon="warning" tone="warning" text={t('adminApp.questions.scope.none')} mode="icon" />
-  {:else}{ids
-      .map((id) =>
+  {:else}{new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' }).format(
+      ids.map((id) =>
         column === 'entity_type'
           ? t(`adminApp.questions.entityTypes.${id as (typeof SERVED_ENTITY_TYPES)[number]}`)
           : (scopeNames.get(id) ?? id)
       )
-      .join(', ')}{/if}
+    )}{/if}
 {/snippet}
 
 {#snippet countCell({ answers }: QuestionListRow, kind: string)}
@@ -824,7 +833,7 @@ The project's questions in one table, below the headings of their categories, wi
   <QuestionBulkActions
     {selection}
     onSetDraft={setDraftOfMany}
-    onMove={(rows) => moveDialog?.open(rows.map(({ id }) => id))}
+    onMove={askWhereTo}
     onDelete={(rows) => deleteDialog?.open(rows)} />
 {/snippet}
 

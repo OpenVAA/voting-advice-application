@@ -12,7 +12,11 @@ import {
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { LIST_TEST_IDS, PAGE_TEST_IDS } from '../../utils/adminContestantsData';
-import { EDITOR_TEST_IDS, LIST_TEST_IDS as QUESTION_LIST_TEST_IDS } from '../../utils/adminQuestionsData';
+import {
+  CATEGORY_PAGE_TEST_IDS,
+  EDITOR_TEST_IDS,
+  LIST_TEST_IDS as QUESTION_LIST_TEST_IDS
+} from '../../utils/adminQuestionsData';
 import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { expectDocumentLocale } from '../../utils/documentLocale';
@@ -31,9 +35,9 @@ import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 /**
  * # The Admin App's accessibility scans
  *
- * The protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core. The home, the contestant list, a contestant's page, Pending tasks, Support, the question list, a question's editor, the jobs page, question info, argument condensation and branding have two tests each. The pages of `COLLECTION_PAGES`, the lists and forms of the project's structure, entities, settings, texts, mailings, official list and project file, are scanned section by section: two tests per section, which also check that no page is wider than a 320 px screen. Then every page is opened in every supported locale but English and checked with the English-leak scan, which fails on any English catalogue string the locale translates differently.
+ * The protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core. The home, the contestant list, a contestant's page, Pending tasks, Support, the question list, a question's editor, the jobs page, question info, argument condensation and branding have two tests each. A part that a page keeps behind a tab is scanned by an entry of its own: `admin-question-editor-scope`, `admin-question-editor-settings`, `admin-question-editor-scale` (the choices of a scale), `admin-question-category-scope` and `admin-contestant-page-history`. The pages of `COLLECTION_PAGES`, the lists and forms of the project's structure, entities, settings, texts, mailings, official list and project file, are scanned section by section: two tests per section, which also check that no page is wider than a 320 px screen. Then every page is opened in every supported locale but English and checked with the English-leak scan, which fails on any English catalogue string the locale translates differently.
  *
- * The scans read and write nothing on the dataset. The contestant page scanned is that of a base-dataset candidate no other spec names, and the question editor scanned is that of a base-dataset question no other spec edits, each found by its external id. On the question-info page the scan first chooses an election and "Selected questions", so that the scrolling question list is laid out, and asserts that the list is capped at half the viewport's height.
+ * The scans read and write nothing on the dataset. The contestant page scanned is that of a base-dataset candidate no other spec names, and the question editors and the category page scanned are those of base-dataset rows no other spec edits, each found by its external id. On the question-info page the scan first chooses an election and "Selected questions", so that the scrolling question list is laid out, and asserts that the list is capped at half the viewport's height.
  *
  * The states of the official list, a mailing, the nomination dialog, the new-candidate page and the collections' import and export dialogs that show only after an action are checked by `admin-project-setup`. The setup's steps on the list of getting started, which a project with content does not show, are checked by `admin-getting-started`. The entry screens a visitor with no session meets are scanned by `admin-account-flows`, and the dialogs, banners and no-result states a page reaches only through an action by `admin-contestants`, `admin-nomination-review` and `admin-questions`, the last of which also scans the open popovers and menus of a list.
  *
@@ -53,6 +57,12 @@ const SUBJECT_EXTERNAL_ID = 'test-e2e-base-ca-ba-1';
 /** External id of the base-dataset question whose editor is scanned. */
 const QUESTION_SUBJECT_EXTERNAL_ID = 'test-e2e-base-qu-info-singleChoiceCategorical';
 
+/** External id of the base-dataset scale question whose choices are scanned: other questions share its scale, so its choices are locked. */
+const SCALE_SUBJECT_EXTERNAL_ID = 'test-e2e-base-qu-opin-opt-a-1';
+
+/** External id of the base-dataset category whose page is scanned. */
+const CATEGORY_SUBJECT_EXTERNAL_ID = 'test-e2e-base-qg-info';
+
 /** The base-dataset rows whose editors are scanned, by table: no spec edits them. */
 const EDITED_ROWS = {
   elections: 'test-e2e-base-el-reg',
@@ -65,6 +75,8 @@ let svc: SupabaseAdminClient;
 let persona: Persona;
 let subjectId = '';
 let questionSubjectId = '';
+let scaleSubjectId = '';
+let categorySubjectId = '';
 const editedIds = new Map<keyof typeof EDITED_ROWS, string>();
 
 test.beforeAll(async () => {
@@ -77,6 +89,8 @@ test.beforeAll(async () => {
   await svc.forceRegisterAdmin(persona.email, persona.password);
   subjectId = await svc.idByExternalId('candidates', SUBJECT_EXTERNAL_ID);
   questionSubjectId = await svc.idByExternalId('questions', QUESTION_SUBJECT_EXTERNAL_ID);
+  scaleSubjectId = await svc.idByExternalId('questions', SCALE_SUBJECT_EXTERNAL_ID);
+  categorySubjectId = await svc.idByExternalId('question_categories', CATEGORY_SUBJECT_EXTERNAL_ID);
   for (const [table, externalId] of Object.entries(EDITED_ROWS) as Array<[keyof typeof EDITED_ROWS, string]>)
     editedIds.set(table, await svc.idByExternalId(table, externalId));
 });
@@ -95,6 +109,23 @@ test.afterAll(async () => {
 async function signInAndOpen(page: Page, route: Route): Promise<void> {
   await signInToAdminApp(page, persona);
   await page.goto(buildRoute({ route, locale: 'en' }), { waitUntil: 'domcontentloaded' });
+}
+
+/** The address of a question's editor. */
+function questionAddress(questionId: string): string {
+  return buildRoute({ route: 'AdminAppQuestion', locale: 'en', params: { questionId } });
+}
+
+/**
+ * Sign the admin in and open one part of a page whose parts are behind tabs. axe does not judge the parts that are not shown, so each is scanned by an entry of its own.
+ *
+ * @param page - A page with no session.
+ * @param address - The page's address.
+ * @param part - The id of the part.
+ */
+async function openPart(page: Page, address: string, part: string): Promise<void> {
+  await signInToAdminApp(page, persona);
+  await page.goto(`${address}?part=${part}`, { waitUntil: 'domcontentloaded' });
 }
 
 /**
@@ -192,19 +223,74 @@ declareLightAndDarkScans({
   name: 'admin-question-editor',
   routeId: 'AdminAppQuestion',
   contentTestId: EDITOR_TEST_IDS.form,
-  open: async (page) => {
-    await signInToAdminApp(page, persona);
-    await page.goto(
-      // The part with the most kinds of control: the type, the choices and their settings.
-      `${buildRoute({ route: 'AdminAppQuestion', locale: 'en', params: { questionId: questionSubjectId } })}?part=answers`,
-      { waitUntil: 'domcontentloaded' }
-    );
-  },
+  // The type, the choices and their settings.
+  open: (page) => openPart(page, questionAddress(questionSubjectId), 'answers'),
   reach: (page) => expectShown(page, EDITOR_TEST_IDS.form),
   proveReach: async (page) => {
     await expect(page.getByTestId(`${EDITOR_TEST_IDS.namePrefix}-en`)).not.toHaveValue('');
     await expect(page.getByTestId(EDITOR_TEST_IDS.type)).toHaveValue('singleChoiceCategorical');
     await expect(page.getByTestId(EDITOR_TEST_IDS.choice).first()).toBeVisible();
+  }
+});
+
+declareLightAndDarkScans({
+  name: 'admin-question-editor-scope',
+  routeId: 'AdminAppQuestion',
+  contentTestId: `${EDITOR_TEST_IDS.panelPrefix}-scope`,
+  open: (page) => openPart(page, questionAddress(questionSubjectId), 'scope'),
+  reach: (page) => expectShown(page, `${EDITOR_TEST_IDS.panelPrefix}-scope`),
+  proveReach: async (page) => {
+    await expect(page.getByTestId(EDITOR_TEST_IDS.entityTypes)).toBeVisible();
+  }
+});
+
+declareLightAndDarkScans({
+  name: 'admin-question-editor-settings',
+  routeId: 'AdminAppQuestion',
+  contentTestId: `${EDITOR_TEST_IDS.panelPrefix}-settings`,
+  open: (page) => openPart(page, questionAddress(questionSubjectId), 'settings'),
+  reach: (page) => expectShown(page, `${EDITOR_TEST_IDS.panelPrefix}-settings`),
+  proveReach: async (page) => {
+    await expect(page.getByTestId(EDITOR_TEST_IDS.allowOpen)).toBeVisible();
+  }
+});
+
+declareLightAndDarkScans({
+  name: 'admin-question-editor-scale',
+  routeId: 'AdminAppQuestion',
+  contentTestId: `${EDITOR_TEST_IDS.panelPrefix}-answers`,
+  open: (page) => openPart(page, questionAddress(scaleSubjectId), 'answers'),
+  reach: (page) => expectShown(page, `${EDITOR_TEST_IDS.panelPrefix}-answers`),
+  proveReach: async (page) => {
+    await expect(page.getByTestId(EDITOR_TEST_IDS.type)).toHaveValue('singleChoiceOrdinal');
+    await expect(page.getByTestId(EDITOR_TEST_IDS.choice).first()).toBeVisible();
+  }
+});
+
+declareLightAndDarkScans({
+  name: 'admin-question-category-scope',
+  routeId: 'AdminAppQuestionCategory',
+  contentTestId: `${CATEGORY_PAGE_TEST_IDS.panelPrefix}-scope`,
+  open: (page) =>
+    openPart(
+      page,
+      buildRoute({ route: 'AdminAppQuestionCategory', locale: 'en', params: { categoryId: categorySubjectId } }),
+      'scope'
+    ),
+  reach: (page) => expectShown(page, `${CATEGORY_PAGE_TEST_IDS.panelPrefix}-scope`),
+  proveReach: async (page) => {
+    await expect(page.getByTestId(CATEGORY_PAGE_TEST_IDS.type)).toBeVisible();
+  }
+});
+
+declareLightAndDarkScans({
+  name: 'admin-contestant-page-history',
+  routeId: 'AdminAppContestant',
+  contentTestId: 'admin-contestant-panel-history',
+  open: (page) => openPart(page, contestantPageAddress('candidate', subjectId), 'history'),
+  reach: (page) => expectShown(page, 'admin-contestant-panel-history'),
+  proveReach: async (page) => {
+    await expect(page.getByTestId(PAGE_TEST_IDS.history)).toBeVisible();
   }
 });
 

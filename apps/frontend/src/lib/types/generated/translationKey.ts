@@ -2395,7 +2395,6 @@ export type TranslationKey =
   | 'adminApp.structure.tree.held'
   | 'adminApp.structure.tree.inside'
   | 'adminApp.structure.tree.intro'
-  | 'adminApp.structure.tree.joined'
   | 'adminApp.structure.tree.loadFailed'
   | 'adminApp.structure.tree.move.changed'
   | 'adminApp.structure.tree.move.confirm'

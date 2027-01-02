@@ -627,6 +627,24 @@ describe('moving questions to a category', () => {
     ]);
   });
 
+  it('leaves out the category the questions are all in', async () => {
+    const target = render();
+    function offered(): Array<string> {
+      return [...openDialog()!.querySelectorAll('[data-testid="admin-questions-move-category"]')].map(
+        (option) => option.textContent ?? ''
+      );
+    }
+    await choose('q1', 'move');
+    expect(offered()).toEqual([expect.stringContaining('Category cb')]);
+    teardown.pop()?.();
+    expect(target.isConnected).toBe(false);
+
+    render();
+    await tickRows('q1', 'q2');
+    await click('admin-questions-bulk-move');
+    expect(offered()).toHaveLength(2);
+  });
+
   it('adds a category of the same type on the way', async () => {
     render();
     await choose('q1', 'move');

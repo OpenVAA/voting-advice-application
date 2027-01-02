@@ -4,7 +4,7 @@
 
 The constituencies of the project as one table, by constituency group. Where the constituencies of one group lie inside those of another, the two groups are one band and the smaller ones are listed, indented, under their larger one, which folds them.
 
-- A search narrows the list by name and short name, and shows the larger one of a smaller one found.
+- A search, kept in the address, narrows the list by name and short name, and shows the larger one of a smaller one found.
 - A smaller constituency is moved to another larger one of its band from its menu, and several selected ones together.
 - A group is edited from the button after its name, and added from the page's secondary actions, which also export and import the electoral structure.
 -->
@@ -15,18 +15,20 @@ The constituencies of the project as one table, by constituency group. Where the
   import { CollectionTransferDialogs } from '#lib/admin/collections/components/index.ts';
   import { takeOutcome } from '#lib/admin/collections/components/outcomeParameter.ts';
   import { transferTools } from '#lib/admin/collections/transferTools.ts';
+  import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
-  import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { SelectionBar } from '#lib/admin/components/selection/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { moveTargets, searchTree, UNGROUPED_BAND } from '#lib/admin/structure/constituencyTree.ts';
   import { CONSTITUENCIES, STRUCTURE_TRANSFER } from '#lib/admin/structure/structure.ts';
+  import { joinWords } from '#lib/admin/utils/joinWords.ts';
+  import { defineListQuery, searchKey } from '#lib/admin/utils/listQuery.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { refreshAll } from '$app/navigation';
+  import { page } from '$app/state';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { TreeBand, TreeRow } from '#lib/admin/structure/constituencyTree.ts';
   import type { TranslationKey } from '#types/index.ts';
@@ -34,10 +36,12 @@ The constituencies of the project as one table, by constituency group. Where the
 
   let { data }: { data: PageData } = $props();
 
-  // `t`, `getRoute`, `commands` and `track` are stable references.
-  const { t, getRoute, commands, track } = getAdminContext();
+  // `t`, `getRoute`, `commands` and `track` are stable references; `locale` is a reactive accessor and is read as `admin.locale`.
+  const admin = getAdminContext();
+  const { t, getRoute, commands, track } = admin;
 
   const TEST_ID = CONSTITUENCIES.testId;
+  const QUERY = defineListQuery({ q: searchKey() });
   const REFUSAL_KEYS: Readonly<Record<string, TranslationKey>> = {
     changed: 'adminApp.structure.tree.move.changed',
     cycle: 'adminApp.structure.tree.move.cycle',
@@ -45,7 +49,6 @@ The constituencies of the project as one table, by constituency group. Where the
   };
 
   let status = $state<{ message: string; tone: 'success' | 'error' }>({ message: '', tone: 'success' });
-  let search = $state('');
   let transferDialogs = $state<CollectionTransferDialogs | undefined>();
   let moveDialog = $state<AdminDialog | undefined>();
   /** The rows being moved, and the larger constituency chosen for them. */
@@ -55,11 +58,12 @@ The constituencies of the project as one table, by constituency group. Where the
   const folded = new SvelteSet<string>();
   const selected = new SvelteSet<string>();
 
+  const query = $derived(QUERY.parse(new URLSearchParams(page.url.search)));
   const all = $derived(data.tree?.rows ?? []);
   const bands = $derived(data.tree?.bands ?? []);
   const shown = $derived(
-    searchTree(all, search).filter(
-      (row) => !row.parentId || search.trim() || !folded.has(`${row.band}/${row.parentId}`)
+    searchTree(all, query.q ?? '').filter(
+      (row) => !row.parentId || query.q || !folded.has(`${row.band}/${row.parentId}`)
     )
   );
   const chosen = $derived(all.filter((row) => selected.has(keyOf(row))));
@@ -89,10 +93,9 @@ The constituencies of the project as one table, by constituency group. Where the
 
   function bandName({ id, groups }: TreeBand): string {
     if (id === UNGROUPED_BAND) return t('adminApp.structure.tree.ungrouped');
-    const [larger, ...smaller] = groups.map(({ name }) => name || t('adminApp.structure.constituencyGroups.untitled'));
-    return smaller.reduce(
-      (joined, name) => t('adminApp.structure.tree.joined', { larger: joined, smaller: name }),
-      larger
+    return joinWords(
+      groups.map(({ name }) => name || t('adminApp.structure.constituencyGroups.untitled')),
+      admin.locale
     );
   }
 
@@ -104,7 +107,9 @@ The constituencies of the project as one table, by constituency group. Where the
         : t('adminApp.structure.tree.counts.nested', { larger, smaller });
     if (band.id === UNGROUPED_BAND) return counts;
     const held = band.elections.length
-      ? t('adminApp.structure.tree.held', { elections: band.elections.join(', ') })
+      ? t('adminApp.structure.tree.held', {
+          elections: new Intl.ListFormat(admin.locale, { style: 'short', type: 'unit' }).format(band.elections)
+        })
       : t('adminApp.structure.tree.notHeld');
     return `${counts} · ${held}`;
   }
@@ -159,7 +164,7 @@ The constituencies of the project as one table, by constituency group. Where the
       {@const parentName = all.find(({ id, band }) => id === row.parentId && band === row.band)?.name ?? ''}
       <span class="sr-only">{t('adminApp.structure.tree.inside', { name: parentName })}</span>
     {/if}
-    {#if row.children > 0 && !search.trim()}
+    {#if row.children > 0 && !query.q}
       {@const isFolded = folded.has(keyOf(row))}
       <Button
         type="button"
@@ -182,6 +187,25 @@ The constituencies of the project as one table, by constituency group. Where the
 {#snippet summary(id: string)}
   {@const band = bands.find((candidate) => candidate.id === id)}
   {#if band}<span class="small-info" data-testid="{TEST_ID}-band-summary">{bandSummary(band)}</span>{/if}
+{/snippet}
+
+{#snippet bulk()}
+  <SelectionBar
+    label={t('adminApp.structure.tree.selection.label')}
+    count={t('adminApp.structure.tree.selection.count', { count: chosen.length })}
+    onClear={() => selected.clear()}
+    testId="{TEST_ID}-selection">
+    <Button
+      type="button"
+      icon="list"
+      text={t('adminApp.structure.tree.actions.move')}
+      disabled={chosenTargets.length === 0}
+      onclick={() => askMove(chosen)}
+      data-testid="{TEST_ID}-move-selected" />
+    {#if chosenTargets.length === 0}
+      <span class="small-info">{t('adminApp.structure.tree.selection.onlySmaller')}</span>
+    {/if}
+  </SelectionBar>
 {/snippet}
 
 <AdminPage
@@ -215,98 +239,64 @@ The constituencies of the project as one table, by constituency group. Where the
 
   <div class="gap-md page-wide flex w-full flex-col">
     <StatusBanner tone={status.tone} message={status.message} dismissKey={status} data-testid="{TEST_ID}-status" />
-    {#if data.error}
-      <StatusBanner
-        mode="alert"
-        tone="error"
-        message={t('adminApp.structure.tree.loadFailed')}
-        data-testid="{TEST_ID}-load-failed" />
-    {:else if data.tree}
-      {#if chosen.length > 0}
-        <SelectionBar
-          label={t('adminApp.structure.tree.selection.label')}
-          count={t('adminApp.structure.tree.selection.count', { count: chosen.length })}
-          onClear={() => selected.clear()}
-          testId="{TEST_ID}-selection">
-          <Button
-            type="button"
-            icon="list"
-            text={t('adminApp.structure.tree.actions.move')}
-            disabled={chosenTargets.length === 0}
-            onclick={() => askMove(chosen)}
-            data-testid="{TEST_ID}-move-selected" />
-          {#if chosenTargets.length === 0}
-            <span class="small-info">{t('adminApp.structure.tree.selection.onlySmaller')}</span>
-          {/if}
-        </SelectionBar>
-      {:else}
-        <!-- bind: keep — search is a $state the list is narrowed by as it is typed -->
-        <Input
-          type="text"
-          commitOn="input"
-          label={t('adminApp.structure.tree.search')}
-          bind:value={search}
-          data-testid="{TEST_ID}-search" />
-      {/if}
-      <AdminTable
-        rows={shown}
-        rowId={keyOf}
-        rowName={(row) => row.name}
-        {columns}
-        caption={t('adminApp.structure.constituencies.title')}
-        regionLabel={t('adminApp.structure.constituencies.title')}
-        regionTestId="{TEST_ID}-scroll-region"
-        tableTestId="{TEST_ID}-table"
-        rowTestId="{TEST_ID}-row"
-        selection={{
-          selected,
-          label: (row) => row.name,
-          selectAllLabel: t('adminApp.structure.tree.selection.all'),
-          onChange: (next) => {
-            selected.clear();
-            for (const key of next) selected.add(key);
-          },
-          isSelectable: (row) => !!row.parentId
-        }}
-        actions={(row) => [
-          {
-            label: t('adminApp.structure.tree.actions.edit'),
-            icon: 'create',
-            href: getRoute.current({ route: 'AdminAppConstituency', id: row.id })
-          },
-          ...(row.parentId
-            ? [
-                {
-                  label: t('adminApp.structure.tree.actions.move'),
-                  icon: 'list' as const,
-                  onSelect: () => askMove([row]),
-                  testId: `${TEST_ID}-move`
-                }
-              ]
-            : [])
-        ]}
-        groups={{
-          items: bands.map((band) => ({ id: band.id, name: bandName(band) })),
-          of: (row) => row.band,
-          summary,
-          showEmpty: !search.trim(),
-          edit: (id) => {
-            const group = bands.find((band) => band.id === id)?.groups[0];
-            return group
-              ? {
-                  href: getRoute.current({ route: 'AdminAppConstituencyGroup', id: group.id }),
-                  label: t('adminApp.structure.tree.actions.editGroup', { name: group.name })
-                }
-              : undefined;
-          }
-        }}>
-        {#snippet empty()}
-          <EmptyState
-            message={t(search.trim() ? 'adminApp.structure.tree.noResults' : 'adminApp.structure.tree.empty')}
-            data-testid="{TEST_ID}-{search.trim() ? 'no-result' : 'empty'}" />
-        {/snippet}
-      </AdminTable>
-    {/if}
+    <CollectionList
+      testIdPrefix={TEST_ID}
+      filters={{
+        fields: [{ type: 'search', name: 'q', value: query.q, placeholder: t('adminApp.structure.tree.search') }],
+        href: (params) => QUERY.href(page.url.pathname, QUERY.parse(params))
+      }}
+      rows={data.tree ? shown : undefined}
+      loadError={data.error ? t('adminApp.structure.tree.loadFailed') : undefined}
+      rowId={keyOf}
+      rowName={(row) => row.name}
+      {columns}
+      caption={t('adminApp.structure.constituencies.title')}
+      regionLabel={t('adminApp.structure.constituencies.title')}
+      selection={{
+        selected,
+        label: (row) => row.name,
+        selectAllLabel: t('adminApp.structure.tree.selection.all'),
+        onChange: (next) => {
+          selected.clear();
+          for (const key of next) selected.add(key);
+        },
+        isSelectable: (row) => !!row.parentId
+      }}
+      actions={(row) => [
+        {
+          label: t('adminApp.structure.tree.actions.edit'),
+          icon: 'create',
+          href: getRoute.current({ route: 'AdminAppConstituency', id: row.id })
+        },
+        ...(row.parentId
+          ? [
+              {
+                label: t('adminApp.structure.tree.actions.move'),
+                icon: 'list' as const,
+                onSelect: () => askMove([row]),
+                testId: `${TEST_ID}-move`
+              }
+            ]
+          : [])
+      ]}
+      groups={{
+        items: bands.map((band) => ({ id: band.id, name: bandName(band) })),
+        of: (row) => row.band,
+        summary,
+        showEmpty: !query.q,
+        edit: (id) => {
+          const group = bands.find((band) => band.id === id)?.groups[0];
+          return group
+            ? {
+                href: getRoute.current({ route: 'AdminAppConstituencyGroup', id: group.id }),
+                label: t('adminApp.structure.tree.actions.editGroup', { name: group.name })
+              }
+            : undefined;
+        }
+      }}
+      bulk={chosen.length > 0 ? bulk : undefined}
+      emptyText={t('adminApp.structure.tree.empty')}
+      noResultsText={t('adminApp.structure.tree.noResults')} />
   </div>
 </AdminPage>
 

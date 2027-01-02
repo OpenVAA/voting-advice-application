@@ -19,7 +19,7 @@
   import { Image } from '#lib/components/image/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { unwrapEntity } from '#lib/utils/entities.ts';
+  import { isWrappedOrEntity, unwrapEntity } from '#lib/utils/entities.ts';
   import { abbreviate } from '#lib/utils/text/abbreviate.ts';
   import type { Image as ImageType } from '@openvaa/data';
   import type { AvatarProps, AvatarSubject } from './Avatar.type';
@@ -36,10 +36,10 @@
   // Parse properties and create styles
   ////////////////////////////////////////////////////////////////////
 
-  // Both start over whenever the entity's image changes, so a reused Avatar never keeps a previous image's fallback. They are deriveds that the load handlers overwrite.
   /** What is shown: the entity inside its wrappers, or the subject as given. */
-  const subject = $derived(unwrapEntity(entity as MaybeWrappedEntityVariant).entity as AvatarSubject);
+  const subject: AvatarSubject = $derived(isWrappedOrEntity(entity) ? unwrapEntity(entity).entity : entity);
   const imageUrl = $derived(subject.image?.url);
+  // Both start over whenever the entity's image changes, so a reused Avatar never keeps a previous image's fallback. They are deriveds that the load handlers overwrite.
   let imageStatus: 'error' | 'loading' | 'loaded' = $derived.by(() => {
     void imageUrl;
     return 'loading';

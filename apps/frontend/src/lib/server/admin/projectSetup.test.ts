@@ -2,6 +2,7 @@
  * The setup and the list of getting started on the server, against a writer that records: who may answer the setup and when, what each step writes and in which order, what is removed of an earlier save, and that nothing is written for refused answers or a project with content.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { isHandMarked } from '#lib/admin/setup/gettingStarted.ts';
 import { emptyElection } from '#lib/admin/setup/projectSetup.ts';
 import { loadGettingStarted, markStep, saveSetupStep, setupOffer, setupPending } from './projectSetup';
 import type { GrantPermission } from '@openvaa/app-shared';
@@ -152,7 +153,7 @@ describe('loadGettingStarted', () => {
     });
     const started = await loadGettingStarted(writer as never, ACCESS, OPTIONS);
     expect(started?.steps.filter(({ done }) => !done).map(({ step }) => step)).toEqual(['open']);
-    expect(started?.steps.find(({ step }) => step === 'look')).toMatchObject({ byHand: true });
+    expect(started?.steps.map(({ step }) => step).filter(isHandMarked)).toEqual(['look', 'try']);
   });
 
   it('answers 500 for a failed read', async () => {

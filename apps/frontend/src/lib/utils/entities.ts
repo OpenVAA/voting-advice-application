@@ -1,4 +1,4 @@
-import { isNomination } from '@openvaa/data';
+import { isEntity, isNomination } from '@openvaa/data';
 import { isMatch } from '@openvaa/matching';
 import type { Id, MaybeWrappedEntity } from '@openvaa/core';
 import type { AnyEntityVariant, AnyNominationVariant, NominationVariant } from '@openvaa/data';
@@ -12,6 +12,13 @@ export function oneNominationPerEntity<TNomination extends AnyNominationVariant>
 ): Array<TNomination> {
   const seen = new Set<TNomination['entity']>();
   return nominations.filter(({ entity }) => !seen.has(entity) && seen.add(entity));
+}
+
+/**
+ * Whether the object is an entity, a nomination or a match of either, and not a plain object with some of an entity's properties.
+ */
+export function isWrappedOrEntity(obj: unknown): obj is MaybeWrappedEntityVariant {
+  return isMatch(obj) || isNomination(obj) || isEntity(obj);
 }
 
 /**

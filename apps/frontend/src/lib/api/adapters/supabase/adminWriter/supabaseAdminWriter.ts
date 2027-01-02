@@ -393,7 +393,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
   }
 
   async listContestants({
-    tab,
+    entityType,
     q,
     page,
     filters,
@@ -402,7 +402,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
     ContestantAdminOutcome<{ page: ContestantListPage; portraits: Record<string, Image> }>
   > {
     const outcome = await invokeContestantAdmin(this, 'list', ContestantListPageSchema, {
-      entity_type: tab,
+      entity_type: entityType,
       query: q ?? null,
       filters: contestantFilterFields(filters),
       page,
@@ -418,12 +418,12 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
   }
 
   async listContestantIds({
-    tab,
+    entityType,
     q,
     filters
   }: ContestantSearch): Promise<ContestantAdminOutcome<{ ids: Array<string> }>> {
     return contestantAdminResult(this, 'matches', ContestantMatchesSchema, {
-      entity_type: tab,
+      entity_type: entityType,
       query: q ?? null,
       filters: contestantFilterFields(filters)
     });

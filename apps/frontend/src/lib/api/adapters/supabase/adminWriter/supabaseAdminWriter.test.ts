@@ -526,7 +526,7 @@ describe('SupabaseAdminWriter', () => {
         { ...row, id: 'without', image: null }
       ];
       mockSupabase.functions.invoke.mockResolvedValue({ data: { ok: true, result: { ...PAGE, rows } }, error: null });
-      const result = await writer.listContestants({ tab: 'candidate', page: 1, filters: {}, locale: 'en' });
+      const result = await writer.listContestants({ entityType: 'candidate', page: 1, filters: {}, locale: 'en' });
       expect(result.type === 'success' && Object.keys(result.portraits)).toEqual(['with']);
       expect(result.type === 'success' && result.portraits.with.url).toBe(
         'http://localhost:54321/storage/v1/object/public/public-assets/p/candidates/with/a.png'
@@ -536,7 +536,7 @@ describe('SupabaseAdminWriter', () => {
     it('lists with the project, the entity type, the filters under the function keys and the page', async () => {
       mockSupabase.functions.invoke.mockResolvedValue({ data: { ok: true, result: PAGE }, error: null });
       const result = await writer.listContestants({
-        tab: 'organization',
+        entityType: 'organization',
         q: 'Anna',
         page: 3,
         filters: {
@@ -577,7 +577,11 @@ describe('SupabaseAdminWriter', () => {
     it('asks for the ids of every match with the search and the filters alone', async () => {
       mockSupabase.functions.invoke.mockResolvedValue({ data: { ok: true, result: { ids: [ENTITY] } }, error: null });
       expect(
-        await writer.listContestantIds({ tab: 'candidate', q: 'Anna', filters: { state: 'invited', election: USER } })
+        await writer.listContestantIds({
+          entityType: 'candidate',
+          q: 'Anna',
+          filters: { state: 'invited', election: USER }
+        })
       ).toEqual({ type: 'success', ids: [ENTITY] });
       expect(invokedBody()).toEqual({
         operation: 'matches',
@@ -612,7 +616,7 @@ describe('SupabaseAdminWriter', () => {
 
     it('sends no filter the query does not set', async () => {
       mockSupabase.functions.invoke.mockResolvedValue({ data: { ok: true, result: PAGE }, error: null });
-      await writer.listContestants({ tab: 'candidate', page: 1, filters: {} });
+      await writer.listContestants({ entityType: 'candidate', page: 1, filters: {} });
       const body = invokedBody();
       expect(body.filters).toEqual({});
       expect(body.query).toBeNull();

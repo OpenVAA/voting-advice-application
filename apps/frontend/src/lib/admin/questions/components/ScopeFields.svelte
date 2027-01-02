@@ -2,20 +2,18 @@
 
 # Scope fields
 
-The filters of the Admin App's category and question forms, inside the form's own scope section: where the category or the question applies. Each is one searchable list of the shared `Input`; nothing chosen in a filter means all of them, which the field says as "No filter".
+The filters of the Admin App's category and question forms, inside the form's own scope section: where the category or the question applies. Each is a `Picker` of several; nothing chosen in a filter means all of them, which the field says as "No filter".
 
 - **Elections:** posted as `election_ids`, shown only when the project has more than one election; otherwise the stored elections are posted unchanged in hidden inputs.
 - **Constituencies:** posted as `constituency_ids`, shown only when the project has any.
 - **Who answers:** the entity types the forms offer, posted as `entity_type`.
-- A choice is told to the form around the filters as a `change` event, once its hidden inputs are written.
-- Once something is chosen, the list's first option is "No filter", which takes the others away.
-- A filter with one option has nothing to choose: its field is closed and shows the option.
+- A filter with one option has nothing to choose: its field is disabled and shows the option, and what is stored is posted unchanged.
 - With `allowed`, a filter offers only what its list names, besides what is chosen already, and `note` says why the rest is left out.
 - An `unknownScope` error is shown on the first filter shown.
 
 ### Properties
 
-- `id`: the base of the ids: `{id}-elections`, `{id}-constituencies` and `{id}-entity-types`, each field the filter's id with `-first`.
+- `id`: the base of the ids: `{id}-elections`, `{id}-constituencies` and `{id}-entity-types`, each the id of the filter's text box.
 - `elections`, `constituencies`: the project's elections and constituencies, each with its name.
 - `selectedElections`, `selectedConstituencies`, `selectedEntityTypes`: what is chosen. Bindable.
 - `initialElections`: the stored elections, posted while their filter is hidden.
@@ -34,15 +32,11 @@ The filters of the Admin App's category and question forms, inside the form's ow
 -->
 
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { Picker } from '#lib/admin/components/picker/index.ts';
   import { FORM_ENTITY_TYPES, scopeErrorGroup, scopeGroupIds } from '#lib/admin/questions/scopeFields.ts';
-  import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import type { ScopeGroup } from '#lib/admin/questions/scopeFields.ts';
   import type { ScopeFieldsProps } from './ScopeFields.type';
-
-  /** The option that clears a filter. No election, constituency or entity type has this id. */
-  const NO_FILTER = '';
 
   let {
     id,
@@ -140,16 +134,6 @@ The filters of the Admin App's category and question forms, inside the form's ow
     elections.length > 1 ? [] : initialElections.filter((election) => elections.some(({ id }) => id === election))
   );
 
-  /** Each filter's element. */
-  const elements: Partial<Record<ScopeGroup, HTMLElement>> = $state({});
-
-  /** Store a filter's choice and, once its hidden inputs are written, tell the form around it. */
-  async function choose(filter: Filter, next: Array<string>): Promise<void> {
-    filter.select(next.includes(NO_FILTER) ? [] : next);
-    await tick();
-    elements[filter.group]?.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-
   function infoOf(filter: Filter, single: boolean): string {
     return [single ? t('adminApp.questions.fields.onlyOption') : hint, filter.narrowed ? note : undefined]
       .filter(Boolean)
@@ -164,37 +148,23 @@ The filters of the Admin App's category and question forms, inside the form's ow
 {#each filters as filter (filter.group)}
   {@const single = filter.options.length < 2}
   {@const chosen = filter.selected.filter((value) => filter.options.some((option) => option.id === value))}
-  <!-- bind: keep — the filter's element, from which its change is told to the form -->
-  <div bind:this={elements[filter.group]} class="scope-filter" class:scope-filter-quiet={single || chosen.length === 0}>
-    <Input
-      type="select-multiple"
-      id="{ids[filter.group]}-first"
-      label={filter.label}
-      disabled={single}
-      placeholder={single || chosen.length > 0 ? undefined : t('adminApp.questions.fields.noFilter')}
-      options={[
-        ...(chosen.length > 0 && !single ? [{ id: NO_FILTER, label: t('adminApp.questions.fields.noFilter') }] : []),
-        ...filter.options
-      ]}
-      bind:value={
-        () => (single ? filter.options.map((option) => option.id) : chosen),
-        (next) => {
-          if (!single) choose(filter, (next ?? []) as Array<string>);
-        }
-      }
-      info={infoOf(filter, single)}
-      error={errorGroup === filter.group ? scopeError : undefined}
-      containerProps={{ 'data-testid': filter.testId }} />
+  <Picker
+    type="multiple"
+    id={ids[filter.group]}
+    label={filter.label}
+    name={filter.name}
+    options={filter.options.map(({ id, label }) => ({ value: id, label }))}
+    placeholder={t('adminApp.questions.fields.noFilter')}
+    hint={infoOf(filter, single)}
+    error={errorGroup === filter.group ? scopeError : undefined}
+    disabled={single}
+    value={single ? filter.options.map(({ id }) => id) : chosen}
+    onChange={filter.select}
+    data-testid={filter.testId} />
+  {#if single}
+    <!-- A disabled picker posts nothing. -->
     {#each filter.selected as value (value)}
       <input type="hidden" name={filter.name} {value} />
     {/each}
-  </div>
+  {/if}
 {/each}
-
-<style>
-  /* With no filter, or nothing to choose, the field itself says so. */
-  .scope-filter-quiet :global(input::placeholder) {
-    color: var(--color-base-content);
-    opacity: 1;
-  }
-</style>

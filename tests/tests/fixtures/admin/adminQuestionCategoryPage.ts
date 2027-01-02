@@ -97,7 +97,7 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       await this.typeRadio(type).check();
     },
 
-    /** Choose an option of a scope filter, by its label, in the filter's list. */
+    /** Choose an option of a scope filter, by its label, in the filter's list, and close the list, which would cover what is below it. */
     async checkScope(group: CategoryScopeGroup, label: string): Promise<void> {
       await this.showPart('scope');
       await pickOption(
@@ -105,6 +105,8 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
         page.getByRole('combobox', { name: messageOf(MESSAGES, SCOPE_LEGEND_KEYS[group]), exact: true }),
         label
       );
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
     },
 
     /** The Save button, whose label changes after a conflict. */

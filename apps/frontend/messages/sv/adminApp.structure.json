@@ -156,7 +156,6 @@
       "intro": "Var valen hålls, per valkretsgrupp. När valkretsarna i en grupp ligger inom valkretsarna i en annan visas de mindre under de större.",
       "addGroup": "Lägg till grupp",
       "search": "Sök valkretsar",
-      "joined": "{larger} och {smaller}",
       "inside": "inom {name}",
       "ungrouped": "Inte i någon grupp",
       "held": "Val: {elections}",

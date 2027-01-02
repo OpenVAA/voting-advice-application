@@ -2,7 +2,7 @@ import type { ServedEntityType } from '@openvaa/app-shared';
 
 export type ScopeFieldsProps = {
   /**
-   * The base of the ids: the groups are `{id}-elections`, `{id}-constituencies` and `{id}-entity-types`, each filter's field the group's id with `-first`.
+   * The base of the ids: the filters' text boxes are `{id}-elections`, `{id}-constituencies` and `{id}-entity-types`.
    */
   id: string;
   /**

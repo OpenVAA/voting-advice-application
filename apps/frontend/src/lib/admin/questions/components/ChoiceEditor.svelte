@@ -357,7 +357,6 @@ The choices of a choice question in the Admin App's question editor, as a table:
   ]);
 </script>
 
-<!-- bind: keep — the dialogs are $state single refs, opened from here -->
 <div
   {...concatClass(restProps, 'page-wide gap-sm @container flex max-w-[72rem] flex-col')}
   role="group"
@@ -543,6 +542,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
   </div>
 </div>
 
+<!-- bind: keep — the dialogs below are $state single refs, opened from the editor -->
 <AdminDialog bind:this={byHandDialog} title={t('adminApp.questions.editor.choices.byHand.title')}>
   <p>{t('adminApp.questions.editor.choices.byHand.body')}</p>
   {#snippet actions()}

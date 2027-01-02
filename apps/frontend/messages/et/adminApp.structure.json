@@ -156,7 +156,6 @@
       "intro": "Kus valimised toimuvad, ringkonnarühmade kaupa. Kui ühe rühma ringkonnad asuvad teise rühma ringkondade sees, näidatakse väiksemaid suuremate all.",
       "addGroup": "Lisa rühm",
       "search": "Otsi ringkondi",
-      "joined": "{larger} ja {smaller}",
       "inside": "piirkonnas {name}",
       "ungrouped": "Üheski rühmas",
       "held": "Valimised: {elections}",

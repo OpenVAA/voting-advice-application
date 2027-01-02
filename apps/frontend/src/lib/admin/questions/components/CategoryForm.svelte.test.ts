@@ -4,10 +4,16 @@
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  offeredOptions,
+  pickerInput,
+  pickOption,
+  removeChosen
+} from '#lib/admin/components/picker/picker.testUtils.ts';
+import { mockLayout } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
-import { offeredOptions, pickOption, removeSelected } from '#lib/testing/selectMultiple.testUtils.ts';
 import type * as AppShared from '@openvaa/app-shared';
 import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
 import type { CategoryFormProps } from './CategoryForm.type';
@@ -46,7 +52,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => 
 vi.mock('$app/navigation', () => ({
   beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
   goto: mocks.goto,
-  refreshAll: mocks.refreshAll
+  refreshAll: mocks.refreshAll,
+  replaceState: vi.fn()
 }));
 
 const LOCALES = ['en', 'fi', 'sv'];
@@ -99,6 +106,7 @@ let restoreRequestSubmit: () => void;
 const requestSubmit = vi.fn();
 
 beforeAll(() => {
+  mockLayout();
   restoreDialogs = polyfillDialogs();
   const original = HTMLFormElement.prototype.requestSubmit;
   HTMLFormElement.prototype.requestSubmit = requestSubmit;
@@ -149,9 +157,8 @@ function input(root: ParentNode, testId: string): HTMLInputElement {
   return byTestId(root, testId) as HTMLInputElement;
 }
 
-/** The combobox of a scope filter. */
-function combobox(root: ParentNode, filter: 'elections' | 'constituencies' | 'entity-types'): HTMLElement {
-  return byTestId(root, `admin-question-category-${filter}`)!.querySelector<HTMLElement>('[role="combobox"]')!;
+function scopeFilter(root: ParentNode, filter: 'elections' | 'constituencies' | 'entity-types'): HTMLElement {
+  return byTestId(root, `admin-question-category-${filter}`)!;
 }
 
 function legends(root: ParentNode): Array<string> {
@@ -222,7 +229,7 @@ describe('CategoryForm', () => {
     expect(legends(target)).toContain(`${Q}.fields.categoryType`);
     for (const filter of ['elections', 'constituencies', 'entity-types'])
       expect(byTestId(target, `admin-question-category-${filter}`), filter).not.toBeNull();
-    expect(offeredOptions(combobox(target, 'entity-types'))).toEqual([
+    expect(await offeredOptions(scopeFilter(target, 'entity-types'))).toEqual([
       `${Q}.entityTypes.candidate`,
       `${Q}.entityTypes.organization`
     ]);
@@ -299,7 +306,11 @@ describe('CategoryForm', () => {
     expect(byTestId(target, 'admin-question-category-elections')?.textContent).toContain(
       `${Q}.category.errors.unknownScope`
     );
+    links[2].click();
+    await settle();
+    expect(document.activeElement).toBe(pickerInput(scopeFilter(target, 'elections')));
     links[0].click();
+    await settle();
     expect(document.activeElement).toBe(nameInput);
     await expectNoAxeViolations(target);
   });
@@ -488,10 +499,10 @@ describe('CategoryForm — save row', () => {
   it('sees a scope change once the form has rendered it, and an undone one as no change', async () => {
     const target = renderEdit();
     await settle();
-    await pickOption(combobox(target, 'elections'), 'Election one');
+    await pickOption(scopeFilter(target, 'elections'), 'Election one');
     await settle();
     expect(isShown(target)).toBe(true);
-    await removeSelected(byTestId(target, 'admin-question-category-elections')!, 'Election one');
+    await removeChosen(scopeFilter(target, 'elections'), 'Election one');
     await settle();
     expect(isShown(target)).toBe(false);
   });

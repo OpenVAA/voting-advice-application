@@ -47,7 +47,7 @@ export type ImagePartProps = {
   /**
    * Called with the image as a tool has drawn it, or as it was chosen when every edit is taken back. Without a `file`, the image is the stored one. `edits` is what was done to it, and is not passed when every edit is taken back.
    */
-  onEdited?: (image: { url: string; file?: File }, edits?: ImageEdits) => void;
+  onEdited?: (image: ImageWithFile, edits?: ImageEdits) => void;
   /**
    * Called when a tool could not draw the image.
    */

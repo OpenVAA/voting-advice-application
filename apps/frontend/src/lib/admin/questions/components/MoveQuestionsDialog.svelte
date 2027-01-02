@@ -4,7 +4,7 @@
 
 Asks which category to move one or more questions to: one of the project's, or a new one named here, which is added as a draft.
 
-Open it with `open(ids)`.
+Open it with `open(ids, fromCategoryId)`. The category the questions are all in, when they are in one, is left out of the list.
 
 ### Properties
 
@@ -43,6 +43,8 @@ Open it with `open(ids)`.
 
   let dialog = $state<AdminDialog | undefined>();
   let ids = $state.raw<ReadonlyArray<string>>([]);
+  /** The category all the questions are in, if they are in one. */
+  let fromId = $state<string | undefined>();
   /** The name of the category being added, while the dialog asks for it. */
   let newName = $state<string | undefined>();
   let creating = $state(false);
@@ -51,13 +53,25 @@ Open it with `open(ids)`.
   /**
    * Open the dialog.
    * @param questionIds - The questions to move.
+   * @param fromCategoryId - The category all of them are in, which is not offered. Left out when they are in several.
    */
-  export function open(questionIds: ReadonlyArray<string>): void {
+  export function open(questionIds: ReadonlyArray<string>, fromCategoryId?: string): void {
     ids = questionIds;
+    fromId = fromCategoryId;
     newName = undefined;
     error = '';
     dialog?.openModal();
   }
+
+  const options = $derived(
+    categories
+      .filter(({ id }) => id !== fromId)
+      .map((category) => ({
+        id: category.id,
+        label: categoryTitle(category, ctx.locale, t),
+        description: t(CATEGORY_TYPE_KEYS[category.category_type])
+      }))
+  );
 
   function choose(categoryId: string): void {
     dialog?.closeModal();
@@ -90,15 +104,9 @@ Open it with `open(ids)`.
   pending={creating}
   {error}
   data-testid="admin-questions-move">
-  <OptionList
-    options={categories.map((category) => ({
-      id: category.id,
-      text: categoryTitle(category, ctx.locale, t),
-      detail: t(CATEGORY_TYPE_KEYS[category.category_type])
-    }))}
-    disabled={creating}
-    onChoose={choose}
-    itemTestId="admin-questions-move-category" />
+  {#if options.length > 0}
+    <OptionList {options} disabled={creating} onChoose={choose} itemTestId="admin-questions-move-category" />
+  {/if}
   {#if newName === undefined}
     <Button
       type="button"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gettingStartedSteps, isSetupStep, stepBefore } from './gettingStarted';
+import { gettingStartedSteps, isHandMarked, isSetupStep, stepBefore } from './gettingStarted';
 import type { StepFacts } from './gettingStarted';
 
 const NONE: StepFacts = {
@@ -35,7 +35,7 @@ describe('gettingStartedSteps', () => {
   it('follows what the project holds, and the marks only for the steps marked by hand', () => {
     const steps = gettingStartedSteps({ ...NONE, languages: true, questions: true }, ['look', 'open']);
     expect(steps.filter(({ done }) => done).map(({ step }) => step)).toEqual(['languages', 'questions', 'look']);
-    expect(steps.filter(({ byHand }) => byHand).map(({ step }) => step)).toEqual(['look', 'try']);
+    expect(steps.map(({ step }) => step).filter(isHandMarked)).toEqual(['look', 'try']);
   });
 
   it('has no step for adding constituencies when the whole area is one', () => {

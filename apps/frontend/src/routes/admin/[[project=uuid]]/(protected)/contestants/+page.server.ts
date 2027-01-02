@@ -1,4 +1,4 @@
-/** The address the contestant lists had before each type got its own: sends to the list the `tab` names, the candidates' without one, with the rest of the query. */
+/** The address of the contestant lists without a type in its path: sends to the list its `entityType` names, the candidates' without one, with the rest of the query. */
 
 import { redirect } from '@sveltejs/kit';
 import { contestantListSearch, parseContestantListQuery } from '#lib/admin/contestants/listQuery.ts';
@@ -10,7 +10,7 @@ export function load({ params, url }) {
   const query = parseContestantListQuery(url.searchParams);
   const path = buildRoute({
     route: 'AdminAppContestantList',
-    entityType: query.tab,
+    entityType: query.entityType,
     project: params.project,
     locale: getLocale()
   });

@@ -498,6 +498,9 @@ describe('AdminTable rows', () => {
     });
     const headings = [...target.querySelectorAll<HTMLElement>('[data-testid="test-row-group"]')];
     expect(headings.map((heading) => heading.textContent?.trim())).toEqual(['One', 'Two']);
+    const bodies = [...target.querySelectorAll('tbody')];
+    expect(bodies.map((body) => body.querySelectorAll('[data-testid="test-row"]').length)).toEqual([2, 1]);
+    expect(headings.map((heading) => heading.parentElement)).toEqual(bodies);
     const box = headings[0].querySelector('input')!;
     expect(box.indeterminate).toBe(true);
     box.click();

@@ -40,8 +40,6 @@ export type StepFacts = Record<Exclude<GettingStartedStep, HandMarkedStep>, bool
 export type StepState = {
   step: GettingStartedStep;
   done: boolean;
-  /** Whether it is marked as completed by hand. */
-  byHand: boolean;
 };
 
 /**
@@ -50,10 +48,10 @@ export type StepState = {
  * @param marked - The names of the steps marked as done. Only the marks made by hand are read from it.
  */
 export function gettingStartedSteps(facts: StepFacts, marked: ReadonlyArray<string>): Array<StepState> {
-  return GETTING_STARTED_STEPS.filter((step) => step !== 'districts' || !facts.singleArea).map((step) => {
-    const byHand = isHandMarked(step);
-    return { step, byHand, done: byHand ? marked.includes(step) : facts[step] };
-  });
+  return GETTING_STARTED_STEPS.filter((step) => step !== 'districts' || !facts.singleArea).map((step) => ({
+    step,
+    done: isHandMarked(step) ? marked.includes(step) : facts[step]
+  }));
 }
 
 /**
@@ -75,6 +73,7 @@ export function isSetupStep(step: GettingStartedStep): step is SetupStep {
   return (SETUP_STEPS as ReadonlyArray<string>).includes(step);
 }
 
-function isHandMarked(step: GettingStartedStep): step is HandMarkedStep {
+/** Whether a step is marked as completed by hand. */
+export function isHandMarked(step: GettingStartedStep): step is HandMarkedStep {
   return (HAND_MARKED_STEPS as ReadonlyArray<string>).includes(step);
 }

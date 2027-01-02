@@ -31,7 +31,7 @@ See `GettingStartedProps`.
   import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import SetupStepForm from './SetupStepForm.svelte';
-  import { HAND_MARKED_STEPS, isSetupStep, stepBefore } from '../gettingStarted';
+  import { isHandMarked, isSetupStep, stepBefore } from '../gettingStarted';
   import { adoptStep, isStepChanged, SETUP_STEPS } from '../projectSetup';
   import type { IconName } from '#lib/components/icon/index.ts';
   import type { LocaleRouting } from '#lib/i18n/routing.ts';
@@ -185,7 +185,7 @@ See `GettingStartedProps`.
   <StatusBanner mode="live" tone="success" {message} dismissKey={message} data-testid="getting-started-saved" />
   <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
   <ol class="gap-md m-0 flex list-none flex-col p-0" role="list">
-    {#each steps as { step, done, byHand }, index (step)}
+    {#each steps as { step, done }, index (step)}
       {@const unfolded = isOpen(step)}
       <li>
         <FoldSection
@@ -200,7 +200,7 @@ See `GettingStartedProps`.
           {#snippet lead()}
             <span
               class={[
-                'flex h-[2rem] w-[2rem] shrink-0 items-center justify-center rounded-full text-sm font-bold',
+                'flex size-32 shrink-0 items-center justify-center rounded-full text-sm font-bold',
                 done ? 'bg-success text-base-100' : 'bg-base-300'
               ]}>
               {#if done}
@@ -245,13 +245,13 @@ See `GettingStartedProps`.
                   <li><Button {href} {text} {icon} /></li>
                 {/each}
               </ul>
-              {#if byHand && (HAND_MARKED_STEPS as ReadonlyArray<string>).includes(step)}
+              {#if isHandMarked(step)}
                 <Input
                   type="boolean"
                   label={t('adminApp.setup.markCompleted')}
                   value={done}
                   disabled={marking}
-                  onChange={(value) => mark(step as HandMarkedStep, !!value)}
+                  onChange={(value) => mark(step, !!value)}
                   data-testid="getting-started-step-{step}-mark" />
               {/if}
             {/if}

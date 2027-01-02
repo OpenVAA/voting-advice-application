@@ -158,7 +158,7 @@ A question category as an admin creates or edits it, saved by the Commands `crea
       case 'category_type':
         return `${IDS.type}-${categoryType}`;
       case 'scope':
-        return `${scopeGroupIds(uid)[scopeErrorGroup({ elections, constituencies })]}-first`;
+        return scopeGroupIds(uid)[scopeErrorGroup({ elections, constituencies })];
     }
   }
 

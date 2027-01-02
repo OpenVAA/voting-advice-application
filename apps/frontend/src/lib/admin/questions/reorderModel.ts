@@ -61,7 +61,7 @@ export function moveCategory(a: Arrangement, id: string, toIndex: number): Arran
  * @param index - Their place among the category's other questions. @default the end
  * @returns The new arrangement, or `null` when the category or every question is absent or the move changes nothing.
  */
-export function placeQuestions(
+export function moveQuestions(
   a: Arrangement,
   ids: ReadonlyArray<string>,
   categoryId: string,
@@ -83,7 +83,7 @@ export function placeQuestions(
  * @param questions - The project's questions as stored.
  * @returns Each such question with the category it is stored in.
  */
-export function categoryMoves(a: Arrangement, questions: ReadonlyArray<AdminQuestionRow>): Array<QuestionMove> {
+export function questionMoves(a: Arrangement, questions: ReadonlyArray<AdminQuestionRow>): Array<QuestionMove> {
   const stored = new Map(questions.map(({ id, category_id }) => [id, category_id]));
   return a.categories.flatMap(({ id: categoryId, questionIds }) =>
     questionIds.flatMap((id) => {

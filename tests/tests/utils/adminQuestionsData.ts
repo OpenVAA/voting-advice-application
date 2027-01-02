@@ -171,6 +171,7 @@ export type QuestionListFilter = keyof typeof LIST_TEST_IDS.filter;
 /** The test ids of the category page. A localized field's id is its prefix followed by `-<locale>`. */
 export const CATEGORY_PAGE_TEST_IDS = Object.freeze({
   form: 'admin-question-category-form',
+  panelPrefix: 'admin-question-category-panel',
   back: 'admin-question-category-back',
   save: 'admin-question-category-save',
   cancel: 'admin-question-category-cancel',

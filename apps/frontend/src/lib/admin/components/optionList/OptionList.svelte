@@ -6,7 +6,7 @@ A list of things of which one is chosen by pressing it, as in a dialog that asks
 
 ### Properties
 
-- `options`: the things, each with its `id`, its `text` and an optional `detail` below it in smaller text.
+- `options`: the things, each with its `id`, its `label` and an optional `description` below it in smaller text.
 - `disabled`: whether nothing can be chosen for now. Default: `false`
 - `onChoose`: called with the `id` of the pressed one.
 - `itemTestId`: the test id of every button.
@@ -15,7 +15,7 @@ A list of things of which one is chosen by pressing it, as in a dialog that asks
 ### Usage
 
 ```tsx
-<OptionList options={categories.map(({ id, name }) => ({ id, text: name }))} onChoose={(id) => move(id)} />
+<OptionList options={categories.map(({ id, name }) => ({ id, label: name }))} onChoose={(id) => move(id)} />
 ```
 -->
 
@@ -27,7 +27,7 @@ A list of things of which one is chosen by pressing it, as in a dialog that asks
 </script>
 
 <ul {...concatClass(restProps, 'gap-xs m-0 flex list-none flex-col p-0')}>
-  {#each options as { id, text, detail } (id)}
+  {#each options as { id, label, description } (id)}
     <li>
       <button
         type="button"
@@ -35,8 +35,8 @@ A list of things of which one is chosen by pressing it, as in a dialog that asks
         {disabled}
         onclick={() => onChoose(id)}
         data-testid={itemTestId}>
-        <span class="font-bold">{text}</span>
-        {#if detail}<span class="text-secondary text-sm">{detail}</span>{/if}
+        <span class="font-bold">{label}</span>
+        {#if description}<span class="text-secondary text-sm">{description}</span>{/if}
       </button>
     </li>
   {/each}

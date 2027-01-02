@@ -156,7 +156,6 @@
       "intro": "Where the elections are held, by constituency group. Where the constituencies of one group lie inside those of another, the smaller ones are listed under the larger.",
       "addGroup": "Add group",
       "search": "Search constituencies",
-      "joined": "{larger} and {smaller}",
       "inside": "inside {name}",
       "ungrouped": "In no group",
       "held": "Elections: {elections}",

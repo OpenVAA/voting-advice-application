@@ -67,7 +67,7 @@ See `ImagePart.type.ts`.
   ////////////////////////////////////////////////////////////////////
 
   /** The image as it was chosen or is stored, which every edit is drawn from. */
-  let source = $state.raw<{ url: string; file?: File } | null>(null);
+  let source = $state.raw<ImageWithFile | null>(null);
   let edits = $state.raw<ImageEdits>(NO_EDITS);
   /** The address of the image as a tool last drew it. A value with any other address is a new image. */
   let drawn: string | undefined;
@@ -90,7 +90,7 @@ See `ImagePart.type.ts`.
   }
 
   /** The file type of the image as it was chosen: the file's own, or the one its address tells. */
-  function typeOf({ url, file }: { url: string; file?: File }): string {
+  function typeOf({ url, file }: ImageWithFile): string {
     if (file) return file.type;
     return /^data:image\/jpeg|\.jpe?g(\?|$)/i.test(url) ? 'image/jpeg' : 'image/png';
   }

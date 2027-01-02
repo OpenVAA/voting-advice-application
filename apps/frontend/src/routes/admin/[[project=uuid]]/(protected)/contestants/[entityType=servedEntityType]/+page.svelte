@@ -59,7 +59,7 @@ The project's candidates or its parties, searched, filtered and paged on the ser
     if (takeOutcome() === 'deleted') status = { text: t('adminApp.entities.contestantDeleted') };
   });
 
-  const type = $derived(data.query.tab);
+  const type = $derived(data.query.entityType);
   const title = $derived(t(`adminApp.contestants.lists.${type}.title`));
 
   const listPage = $derived(data.page);

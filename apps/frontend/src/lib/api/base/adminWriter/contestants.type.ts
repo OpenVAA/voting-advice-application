@@ -261,7 +261,7 @@ export interface ListContestantsOptions extends ContestantSearch {
 /** A search of the contestant list. */
 export interface ContestantSearch {
   /** The entity type listed. */
-  tab: ServedEntityType;
+  entityType: ServedEntityType;
   /** The search text. */
   q?: string;
   filters: ContestantListFilters;

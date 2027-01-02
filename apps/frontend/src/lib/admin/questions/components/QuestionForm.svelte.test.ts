@@ -4,12 +4,12 @@
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { offeredOptions, pickerInput, pickOption } from '#lib/admin/components/picker/picker.testUtils.ts';
 import { mockLayout, press } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { questionRefusalKey } from '#lib/admin/questions/questionRefusals.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
-import { offeredOptions, pickOption } from '#lib/testing/selectMultiple.testUtils.ts';
 import type * as AppShared from '@openvaa/app-shared';
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type { QuestionRefusal } from '#lib/admin/questions/questionRefusals.ts';
@@ -474,17 +474,14 @@ describe('QuestionForm — type and category', () => {
     );
     // The category names one election, so the question's filter has nothing to choose.
     const elections = byTestId(target, 'admin-question-editor-elections')!;
-    expect(elections.querySelector('[role="combobox"]')).toBeNull();
+    expect(pickerInput(elections).disabled).toBe(true);
     expect(elections.textContent).toContain('Election one');
     expect(elections.textContent).toContain(`${E}.scope.narrows`);
     await choose(category, CAT_INFO);
     expect(byTestId(target, 'admin-question-editor-category-scope')?.textContent?.trim()).toBe(
       `${E}.scope.categoryAll`
     );
-    expect(offeredOptions(elections.querySelector<HTMLElement>('[role="combobox"]')!)).toEqual([
-      'Election one',
-      'Election two'
-    ]);
+    expect(await offeredOptions(elections)).toEqual(['Election one', 'Election two']);
   });
 
   it('takes away what a newly chosen category does not allow, and warns of what is stored outside the category', async () => {
@@ -496,7 +493,7 @@ describe('QuestionForm — type and category', () => {
         ({ value }) => value
       );
     }
-    await pickOption(elections.querySelector<HTMLElement>('[role="combobox"]')!, 'Election two');
+    await pickOption(elections, 'Election two');
     await settle();
     expect(posted()).toEqual([EL_2]);
     await choose(category, CAT_OPINION);

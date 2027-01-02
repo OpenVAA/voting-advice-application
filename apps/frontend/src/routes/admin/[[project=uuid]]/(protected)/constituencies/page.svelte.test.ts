@@ -1,5 +1,5 @@
 /**
- * A move on the constituencies page: one that lands sends its usage event with the number moved alone and is confirmed again after an identical one was dismissed, and a refused one sends nothing.
+ * The list of the constituencies page, searched from the address and its bands named in the interface's language. A move on the page: one that lands sends its usage event with the number moved alone and is confirmed again after an identical one was dismissed, and a refused one sends nothing.
  */
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
@@ -7,12 +7,13 @@ import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { Component } from 'svelte';
 import type { AdminDialogProps } from '#lib/admin/components/dialog/index.ts';
 import type { AdminTableProps } from '#lib/admin/components/table/index.ts';
-import type { TreeRow } from '#lib/admin/structure/constituencyTree.ts';
+import type { TreeBand, TreeRow } from '#lib/admin/structure/constituencyTree.ts';
 
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
   runCommand: vi.fn(),
-  table: undefined as Pick<AdminTableProps<TreeRow>, 'actions'> | undefined,
+  page: { url: new URL('http://localhost/admin/constituencies'), state: {} },
+  table: undefined as Pick<AdminTableProps<TreeRow>, 'actions' | 'groups' | 'rows'> | undefined,
   dialog: undefined as AdminDialogProps | undefined
 }));
 function t(key: string, params?: Record<string, unknown>): string {
@@ -42,15 +43,21 @@ vi.mock('#lib/admin/components/dialog/index.ts', async (importOriginal) => ({
     return { openModal: vi.fn() };
   }
 }));
-vi.mock('#lib/admin/components/table/index.ts', () => ({
+vi.mock('#lib/admin/components/table/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   AdminTable: (_anchor: unknown, props: AdminTableProps<TreeRow>) => {
     mocks.table = props;
     return {};
   }
 }));
 vi.mock('#lib/admin/collections/components/index.ts', () => ({ CollectionTransferDialogs: () => ({}) }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn(), refreshAll: vi.fn(async () => undefined) }));
-vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/constituencies'), state: {} } }));
+vi.mock('$app/navigation', () => ({
+  afterNavigate: vi.fn(),
+  goto: vi.fn(),
+  onNavigate: vi.fn(),
+  refreshAll: vi.fn(async () => undefined)
+}));
+vi.mock('$app/state', () => ({ page: mocks.page, navigating: { to: null } }));
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -68,11 +75,14 @@ let component: ReturnType<typeof mount> | undefined;
 afterEach(() => {
   if (component) unmount(component);
   document.body.replaceChildren();
+  mocks.page.url = new URL('http://localhost/admin/constituencies');
   vi.clearAllMocks();
 });
 
-function render(): void {
-  const tree = { rows: ROWS, bands: [{ id: 'b', groups: [], elections: [], counts: [2, 1] }] };
+const BAND: TreeBand = { id: 'b', groups: [], elections: [], counts: [2, 1] };
+
+function render(band: TreeBand = BAND): void {
+  const tree = { rows: ROWS, bands: [band] };
   component = mount(Page as Component<never>, {
     target: document.body,
     props: { data: { tree, error: false } } as never
@@ -102,6 +112,21 @@ async function moveTown(): Promise<string | void> {
 function banner(): HTMLElement {
   return document.querySelector<HTMLElement>('[data-testid="admin-constituencies-status"]')!;
 }
+
+it('narrows the list by the search in the address', () => {
+  mocks.page.url.searchParams.set('q', ' town ');
+  render();
+  expect(mocks.table!.rows.map(({ id }) => id)).toEqual(['north', 'town']);
+  const input = document.querySelector<HTMLInputElement>('[data-testid="admin-constituencies-search-input"]')!;
+  expect(input.value).toBe('town');
+});
+
+it('names a band of several groups as the language joins a list', () => {
+  const groups = ['Regions', 'Districts', 'Wards'].map((name) => ({ id: name, name }));
+  render({ ...BAND, groups });
+  const [{ name }] = mocks.table!.groups!.items;
+  expect(name).toBe('Regions, Districts, and Wards');
+});
 
 it('sends the number moved of a move that lands, and nothing for a refused one', async () => {
   render();

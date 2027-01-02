@@ -422,7 +422,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       case 'category_id':
         return IDS.category;
       case 'scope':
-        return `${scopeGroupIds(uid)[scopeErrorGroup({ elections, constituencies })]}-first`;
+        return scopeGroupIds(uid)[scopeErrorGroup({ elections, constituencies })];
       default: {
         const first = model.choices[0];
         if (!first) return `${IDS.choices}-choice-add`;

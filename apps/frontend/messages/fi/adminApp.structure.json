@@ -156,7 +156,6 @@
       "intro": "Missä vaalit käydään, vaalipiiriryhmittäin. Kun yhden ryhmän vaalipiirit sijaitsevat toisen ryhmän vaalipiirien sisällä, pienemmät näytetään suurempien alla.",
       "addGroup": "Lisää ryhmä",
       "search": "Hae vaalipiirejä",
-      "joined": "{larger} ja {smaller}",
       "inside": "alueella {name}",
       "ungrouped": "Ei missään ryhmässä",
       "held": "Vaalit: {elections}",

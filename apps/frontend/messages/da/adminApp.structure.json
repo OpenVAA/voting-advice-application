@@ -156,7 +156,6 @@
       "intro": "Hvor valgene holdes, efter valgkredsgruppe. Når valgkredsene i én gruppe ligger inden for valgkredsene i en anden, vises de mindre under de større.",
       "addGroup": "Tilføj gruppe",
       "search": "Søg i valgkredse",
-      "joined": "{larger} og {smaller}",
       "inside": "inden for {name}",
       "ungrouped": "Ikke i nogen gruppe",
       "held": "Valg: {elections}",

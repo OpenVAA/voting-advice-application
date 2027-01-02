@@ -63,7 +63,7 @@ export async function loadMailing(writer: MailingWriter, access: PageAccess, id:
       'count' in group
         ? null
         : serializeContestantListQuery({
-            tab: mailing.entity_type,
+            entityType: mailing.entity_type,
             page: 1,
             filters: group.filters,
             ...(group.q && { q: group.q })

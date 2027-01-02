@@ -510,7 +510,7 @@ Multilingual features are only available if the `locales` store contains more th
   }
 
   /** Take in the image as one of the `image` kind's tools drew it, as a chosen file is. */
-  function handleEdited(image: { url: string; file?: File }, edits?: ImageEdits): void {
+  function handleEdited(image: ImageWithFile, edits?: ImageEdits): void {
     if (image.file && maxFilesize && image.file.size > maxFilesize)
       return handleError('components.input.error.oversizeFile', { maxFilesize: maxFilesizeInMB });
     // The assertion is the one the file dialog's branch makes: `value` is the union across every kind.

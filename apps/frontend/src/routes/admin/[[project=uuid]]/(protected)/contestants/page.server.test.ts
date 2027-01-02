@@ -1,5 +1,5 @@
 /**
- * The old address of the contestant lists: it sends to the list its `tab` names, with the rest of the query.
+ * The address of the contestant lists without a type in its path: it sends to the list its `entityType` names, with the rest of the query.
  *
  * @vitest-environment node
  */
@@ -21,17 +21,17 @@ function locationOf(search: string, project?: string): string | undefined {
   }
 }
 
-describe('the old address of the contestant lists', () => {
+describe('the address of the contestant lists without a type', () => {
   it.each([
     ['', '/admin/contestants/candidate'],
-    ['?tab=organization', '/admin/contestants/organization'],
-    ['?tab=organization&q=a&page=2', '/admin/contestants/organization?q=a&page=2'],
+    ['?entityType=organization', '/admin/contestants/organization'],
+    ['?entityType=organization&q=a&page=2', '/admin/contestants/organization?q=a&page=2'],
     ['?q=a', '/admin/contestants/candidate?q=a']
   ])('sends %s to %s', (search, location) => {
     expect(locationOf(search)).toBe(location);
   });
 
   it('keeps the project of the address', () => {
-    expect(locationOf('?tab=organization', 'p')).toBe('/admin/p/contestants/organization');
+    expect(locationOf('?entityType=organization', 'p')).toBe('/admin/p/contestants/organization');
   });
 });

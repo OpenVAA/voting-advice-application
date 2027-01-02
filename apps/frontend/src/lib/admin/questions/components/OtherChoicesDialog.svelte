@@ -128,8 +128,8 @@ The choices the project's other scale questions have, each different scale once 
     <OptionList
       options={offered.map(({ first, text, named, values }) => ({
         id: first.id,
-        text,
-        detail: values ? `${named} · ${values}` : named
+        label: text,
+        description: values ? `${named} · ${values}` : named
       }))}
       onChoose={(id) => choose(offered.find(({ first }) => first.id === id)!.first)}
       itemTestId="admin-question-editor-other-choices-item" />

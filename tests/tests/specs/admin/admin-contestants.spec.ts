@@ -77,7 +77,7 @@ import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fi
  * - `dataset:` the spec's users exist, and the identity-provider account carries the identifier it is matched on.
  * - `list:` the admin reaches the list from the Admin home and from the admin menu. The list of candidates shows each reserved candidate's account state, address, masked identifier and one nomination cell per election: a single nomination as its symbol, party and constituency, two in one election as their count. Each name links to that contestant's page.
  * - `menu:` in English and in Finnish, the admin menu names the jobs page by that locale's jobs title and leads there.
- * - `list:` the list of parties shows the reserved party with its alliance, the address names the list across a reload, and the old address with `tab` leads to it.
+ * - `list:` the list of parties shows the reserved party with its alliance, the address names the list across a reload, and the address without a type in its path leads to the list its `entityType` names.
  * - `search:` a name, an election symbol and a masked identifier find a contestant; a party's and a constituency's names do not.
  * - `filters:` the account state, the confirmation and the election narrow the list, the election to its own column; the address holds the search, the filters and the page, and a search keeps the filters.
  * - `refusal:` a candidate who opens the list is sent to the Contestant App's home, and an admin of another project only is refused at the login and has no session to open it with; the project's admin, as the control, is shown it.
@@ -217,7 +217,7 @@ test.describe('the contestant list', () => {
 
     // From the Admin home.
     await page.getByRole('link', { name: title, exact: true }).click();
-    await list.expectUrl({ tab: null, page: null });
+    await list.expectUrl({ entityType: null, page: null });
     await list.expectLoaded();
 
     // From the admin menu.
@@ -279,7 +279,7 @@ test.describe('the contestant list', () => {
     }
   });
 
-  test('list: the list of parties shows the reserved party with its alliance, and the old address leads to it', async ({
+  test('list: the list of parties shows the reserved party with its alliance, and the address without a type leads to it', async ({
     page,
     adminContestantsList: list
   }) => {
@@ -300,12 +300,12 @@ test.describe('the contestant list', () => {
 
     await page.reload();
     await list.expectLoaded();
-    await list.expectUrl({ tab: 'organization' });
+    await list.expectUrl({ entityType: 'organization' });
     await expect(list.row(ORGANIZATION.name)).toBeVisible();
 
-    // The address the lists had before each type got its own sends to the list it names.
-    await page.goto(`${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}?tab=organization`);
-    await list.expectUrl({ tab: 'organization' });
+    // The address without a type in its path sends to the list its search names.
+    await page.goto(`${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}?entityType=organization`);
+    await list.expectUrl({ entityType: 'organization' });
     await expect(list.row(ORGANIZATION.name)).toBeVisible();
   });
 
@@ -459,7 +459,7 @@ test.describe('the contestant list', () => {
       contentTestId: LIST_TEST_IDS.table,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
-        await createAdminContestantsList(page).open({ tab: 'organization' });
+        await createAdminContestantsList(page).open({ entityType: 'organization' });
       },
       reach: (page) => createAdminContestantsList(page).expectLoaded(),
       proveReach: async (page) => {
