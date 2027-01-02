@@ -102,8 +102,8 @@ Show a tab title bar that can be used to switch between different tabs.
       data-testid="tab-{index}"
       onclick={() => activate(tab)}>
       <span class="uc-first">{tab.label}</span>
-      {#if tab.count !== undefined}<span class="text-secondary font-normal">{tab.count}</span>{/if}
-      {#if tab.mark}
+      <!-- No white space between the two blocks: a tab's text ends with its count when it has no mark. -->
+      {#if tab.count !== undefined}<span class="text-secondary font-normal">{tab.count}</span>{/if}{#if tab.mark}
         <span class={['size-8 flex-none rounded-full', tab.mark.warning ? 'bg-warning' : 'bg-primary']}>
           <span class="sr-only">{tab.mark.label}</span>
         </span>

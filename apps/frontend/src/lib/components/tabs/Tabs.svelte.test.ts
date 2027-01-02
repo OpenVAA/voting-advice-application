@@ -66,6 +66,8 @@ describe('Tabs', () => {
     flushSync();
     const tabs = [...target.querySelectorAll('[role="tab"]')];
     expect(tabs.map((tab) => tab.textContent?.trim().replace(/\s+/g, ' '))).toEqual(['Candidates 0', 'Parties']);
+    // A count ends the tab's text: nothing, not even white space, follows it.
+    expect(tabs[0].textContent).toMatch(/0$/);
   });
 
   it('marks the tab whose id matches activeTab', () => {
