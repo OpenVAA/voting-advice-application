@@ -2,8 +2,6 @@ import { dynamicSettings, readTestConditionParam, staticSettings } from '@openva
 import { error } from '@sveltejs/kit';
 import { untrack } from 'svelte';
 import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
-import { createFeedbackWriter } from '#lib/api/feedbackWriter.ts';
-import { createSupportWriter } from '#lib/api/supportWriter.ts';
 import { FeedbackPopup } from '#lib/dynamic-components/feedback/popup/index.ts';
 import { SurveyPopup } from '#lib/dynamic-components/survey/popup/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -11,6 +9,7 @@ import { storedVoterData } from '#lib/privacy/index.ts';
 import { mergeInitialAppSettings } from '#lib/utils/settings.ts';
 import { browser } from '$app/env';
 import { page } from '$app/state';
+import { createAppCommands } from './appCommandHandlers';
 import { createGetRoute } from './getRoute.svelte';
 import { popupState } from './popup';
 import { researchSession } from './researchSession.svelte';
@@ -21,7 +20,6 @@ import { getComponentContext } from '../component';
 import { getDataContext } from '../data';
 import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
-import { requirePageProjectId } from '../utils/pageProject';
 import { writableHandle } from '../utils/writableHandle.svelte';
 import type { DynamicSettings } from '@openvaa/app-shared';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
@@ -321,15 +319,22 @@ export class AppContextProvider implements AppContext {
   // Sending feedback (arrow field — survives detach)
   ////////////////////////////////////////////////////////////////////
 
+  /** The Commands every app has. */
+  appCommands = createAppCommands();
+
   sendFeedback = async (feedback: FeedbackData): Promise<DataApiActionResult> => {
     if (!browser) error(500, 'sendFeedback() called in a non-browser environment');
-    // The guard above is what lets the `browser` arm be named here: the client is the tab's memoized one, and the writer around it exists for this submission only.
-    return createFeedbackWriter({ fetch, browser: true, projectId: requirePageProjectId() }).postFeedback(feedback);
+    const { type } = await this.appCommands.sendFeedback({
+      rating: feedback.rating,
+      description: feedback.description
+    });
+    return { type: type === 'success' ? 'success' : 'failure' };
   };
 
   fileSupportTicket = async (projectId: string, input: FileTicketInput): Promise<FileTicketOutcome> => {
     if (!browser) error(500, 'fileSupportTicket() called in a non-browser environment');
-    return createSupportWriter({ fetch, browser: true, projectId }).fileTicket(input);
+    const result = await this.appCommands.fileSupportTicket({ projectId, ...input });
+    return result.type === 'error' ? { type: 'failure' } : result.data;
   };
 
   ////////////////////////////////////////////////////////////////////

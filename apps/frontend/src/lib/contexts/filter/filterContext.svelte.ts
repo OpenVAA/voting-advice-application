@@ -1,8 +1,10 @@
 import { log } from '@openvaa/app-shared';
 import { entityTypeForPlural, parseParams } from '#lib/routes/index.ts';
+import { setFilterRules } from '#lib/utils/filterRules.ts';
 import { page } from '$app/state';
 import { defineContext } from '../utils/defineContext';
 import type { FilterGroup } from '@openvaa/filters';
+import type { FilterRules } from '#lib/utils/filterRules.ts';
 import type { FilterContext, InitFilterContextArgs } from './filterContext.type';
 
 const context = defineContext<FilterContext>('Filter');
@@ -74,11 +76,12 @@ class FilterContextProvider implements FilterContext {
     return this.#version;
   }
 
+  searchFilter = $state.raw<FilterContext['searchFilter']>();
+
   // arrow field — survives detach (`const { setFilter } = fctx`).
-  setFilter = (id: string, value: unknown): void => {
-    const f = this.#filterGroup?.filters.find((x) => x.name === id);
-    // Filter.setRule expects Partial<FilterRule<T>>; the consumer passes a pre-shaped rule. Per this is a thin pass-through — UI flows still call filter.setRule directly via the EntityFilters component; this surface is primarily for the future LLM chat integration.
-    (f as unknown as { setRule?: (v: unknown) => void } | undefined)?.setRule?.(value);
+  setFilter = (id: string, rules: FilterRules): boolean => {
+    const filter = this.#filterGroup?.filters.find((f) => f.id === id);
+    return !!filter && setFilterRules(filter, rules);
   };
 
   // arrow field — survives detach.

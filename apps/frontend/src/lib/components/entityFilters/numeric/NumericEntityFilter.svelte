@@ -6,6 +6,7 @@
 - `filter`: The filter object
 - `label`: The name of the filter, read to assistive technology as the name of the group of controls
 - `targets`: An array of target entities or rankings
+- `onSet`: Called with how the user sets the filter, in place of setting it here
 - Any valid attributes of a `<fieldset>` element
 
 ### Usage
@@ -16,12 +17,19 @@
 -->
 
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { setFilterRules } from '#lib/utils/filterRules.ts';
   import type { NumericEntityFilterProps } from './NumericEntityFilter.type';
 
-  let { filter, label, targets, ...restProps }: NumericEntityFilterProps = $props();
+  let {
+    filter,
+    label,
+    targets,
+    onSet = (rules) => setFilterRules(filter, rules),
+    ...restProps
+  }: NumericEntityFilterProps = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -51,9 +59,12 @@
   onDestroy(() => filter.onChange(updateValues, false));
 
   $effect(() => {
-    filter.min = range?.min == null || range.min === min ? undefined : min;
-    filter.max = range?.max == null || range.max === max ? undefined : max;
-    filter.excludeMissing = !includeMissing;
+    const rules = {
+      min: range?.min == null || range.min === min ? undefined : min,
+      max: range?.max == null || range.max === max ? undefined : max,
+      excludeMissing: !includeMissing
+    };
+    untrack(() => onSet(rules));
   });
 
   ////////////////////////////////////////////////////////////////////

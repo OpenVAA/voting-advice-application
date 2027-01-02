@@ -11,6 +11,7 @@ import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.
 import { ROUTE } from '#lib/routes/index.ts';
 import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
+import { withFlow } from '#lib/voterFlow/voterFlow.testUtils.svelte.ts';
 
 const root = new DataRoot();
 root.provideElectionData([
@@ -29,7 +30,7 @@ const ranked = new Match({ distance: 0.2, target: nomination });
 const box = { route: ROUTE.Bookmarks as string, entity: nomination as unknown };
 const track = vi.fn();
 
-const context = {
+const context = withFlow({
   t: (key: string) => key,
   locale: 'en',
   darkMode: false,
@@ -50,7 +51,7 @@ const context = {
   get matches() {
     return { e: { candidate: [box.entity] } };
   }
-};
+});
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => context }));

@@ -380,6 +380,7 @@ export class ContestantContextProvider implements ContestantContext {
   readonly resetAllEvents!: AppContext['resetAllEvents'];
   readonly setPageVisible!: AppContext['setPageVisible'];
   readonly analyticsPolicy!: AppContext['analyticsPolicy'];
+  readonly appCommands!: AppContext['appCommands'];
   readonly sendFeedback!: AppContext['sendFeedback'];
   readonly fileSupportTicket!: AppContext['fileSupportTicket'];
   readonly setDataConsent!: AppContext['setDataConsent'];

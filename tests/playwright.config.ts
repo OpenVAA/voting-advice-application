@@ -739,6 +739,15 @@ const BASE_PROJECTS: Array<Project> = [
     dependencies: ['data-setup-base']
   },
 
+  // voter-commands — LEAF. The walk from the front page to the results through the Voter App's Commands alone, with no click. Reads the base dataset only.
+  {
+    name: 'voter-commands',
+    testDir: './tests/specs/voter',
+    testMatch: /voter-commands\.spec\.ts/,
+    use: { ...devices['Desktop Chrome'] },
+    dependencies: ['data-setup-base']
+  },
+
   // voter-journey-mobile — LEAF. The viewport-agnostic 'max' voter walk under a mobile descriptor. The descriptor lives here at project scope (explicit 390×844 isMobile/hasTouch, matching visual-regression — NOT devices['Pixel 5']); the walk itself is unchanged.
   // Read-only on the base dataset.
   {

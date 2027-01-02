@@ -27,6 +27,10 @@ export interface FilterOptionsBase<TTarget> {
    */
   multipleValues?: boolean;
   /**
+   * Optional id by which the filter is found among others. A question filter without one goes by its question's id.
+   */
+  id?: string;
+  /**
    * Optional name for use when displaying the filter. Has no effect on it's functionality.
    */
   name?: string;

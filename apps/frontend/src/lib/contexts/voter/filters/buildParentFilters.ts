@@ -65,6 +65,7 @@ export function buildParentFilters({
           labelProperty: 'shortName',
           // All of the parent `Entity` objects
           objects: parents,
+          id: type,
           // The title of the filter
           name: names[type]
         },

@@ -60,12 +60,10 @@ function setup({
     },
     autoAdvance,
     dataRoot,
-    firstQuestionId: null as string | null,
     matches: {},
-    opinionQuestionCategories: dataRoot.questionCategories,
     questionWeights: { resetWeight: vi.fn() },
     selectedQuestionBlocks: toQuestionBlocks([questions]),
-    selectedQuestionCategoryIds: [] as Array<string>,
+    startFromQuestion: vi.fn(),
     track: vi.fn()
   };
   const flow = {
@@ -187,12 +185,10 @@ describe('a step', () => {
   });
 });
 
-it('starts the answering from the shown question with every category chosen', () => {
+it('starts the answering from the shown question', () => {
   const { state, context } = setup({ questionId: 'many' });
   state.startFromHere();
-  expect(context.selectedQuestionCategoryIds).toEqual(['category']);
-  expect(context.firstQuestionId).toBe('many');
-  expect(context.track).toHaveBeenCalledExactlyOnceWith('question_startFrom', { questionId: 'many' });
+  expect(context.startFromQuestion).toHaveBeenCalledExactlyOnceWith('many');
 });
 
 it('shows the entity of the preview until the drawer is closed', () => {

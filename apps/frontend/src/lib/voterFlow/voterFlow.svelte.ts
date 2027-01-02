@@ -19,6 +19,7 @@ import type { AnyQuestionVariant, EntityType } from '@openvaa/data';
 import type { NominationPlace } from '#lib/api/base/dataTypes.ts';
 import type { VoterContext } from '#lib/contexts/voter/index.ts';
 import type { FlowAvailability } from '#lib/flow/index.ts';
+import type { QuestionOrder } from '#lib/utils/questions/index.ts';
 import type { Resolution, ResultsPlace, Steps, Suggestion } from './controller';
 import type { QuestionFact, ResultsFact, SelectionFact, StepFact, VoterFacts } from './facts';
 import type { LinkedEntity } from './linkedEntity';
@@ -59,6 +60,13 @@ const NOT_OFFERED: ReadonlyArray<ConditionId> = ['choiceLeft', 'bookmarksOn', 'c
 /** The conditions only the browser knows, so only it can follow where they lead. */
 const BROWSER_FORWARDS: ReadonlyArray<ConditionId> = ['introShown', 'categoryIntrosShown', 'questionChosen'];
 
+/** What can be done to the comparison on the screen. */
+export type ComparisonActs = {
+  /** Takes one of the saved into the comparison or leaves it out. Answers whether there is such a one. */
+  setCompared: (nominationId: string, compared: boolean) => boolean;
+  setOrder: (order: QuestionOrder) => void;
+};
+
 export class VoterFlow {
   #ctx: FlowContext;
 
@@ -74,6 +82,9 @@ export class VoterFlow {
   visit = $state<VoterFacts['visit']>();
   /** Whether the questions and nominations of the selection are read. Set by the layout of the located views, which provides them. */
   data = $state<VoterFacts['data']>();
+
+  /** The comparison, while it is on the screen. Set by the screen, which holds who is left out for as long as it is shown. */
+  comparison = $state.raw<ComparisonActs>();
 
   /** What the address asks for; `undefined` for an address that is no view of its own. */
   intent = $derived.by(() => intentOfRoute(page.route.id, page.params));

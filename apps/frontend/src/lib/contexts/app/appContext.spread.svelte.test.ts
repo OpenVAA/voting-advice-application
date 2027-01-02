@@ -199,6 +199,7 @@ describe('AppContextProvider — own-enumerability spread guard', () => {
     'popupQueue',
     'openFeedbackModal',
     'openSupportModal',
+    'appCommands',
     'sendFeedback',
     'fileSupportTicket',
     'startFeedbackPopupCountdown',

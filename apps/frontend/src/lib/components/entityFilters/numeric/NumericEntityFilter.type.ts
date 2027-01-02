@@ -1,5 +1,6 @@
 import type { NumberFilter } from '@openvaa/filters';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { FilterRules } from '#lib/utils/filterRules.ts';
 
 export type NumericEntityFilterProps = SvelteHTMLElements['fieldset'] & {
   /**
@@ -14,4 +15,8 @@ export type NumericEntityFilterProps = SvelteHTMLElements['fieldset'] & {
    * The targets of the filter objects.
    */
   targets: Array<MaybeWrappedEntityVariant>;
+  /**
+   * Called with how the user sets the filter, in place of setting it here. The callback must set it.
+   */
+  onSet?: (rules: FilterRules) => void;
 };

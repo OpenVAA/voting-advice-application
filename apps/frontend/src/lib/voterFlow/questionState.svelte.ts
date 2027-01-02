@@ -19,12 +19,10 @@ export type QuestionContext = Pick<
   | 'answers'
   | 'autoAdvance'
   | 'dataRoot'
-  | 'firstQuestionId'
   | 'matches'
-  | 'opinionQuestionCategories'
   | 'questionWeights'
   | 'selectedQuestionBlocks'
-  | 'selectedQuestionCategoryIds'
+  | 'startFromQuestion'
   | 'track'
 >;
 
@@ -169,9 +167,7 @@ export class QuestionState {
   startFromHere = (): void => {
     const question = this.question;
     if (!question) return;
-    this.#ctx.selectedQuestionCategoryIds = this.#ctx.opinionQuestionCategories.map((c) => c.id);
-    this.#ctx.firstQuestionId = question.id;
-    this.#ctx.track('question_startFrom', { questionId: question.id });
+    this.#ctx.startFromQuestion(question.id);
   };
 
   /** The entity of the preview drawer with its present score, which changes when the voter edits their answers in the drawer; `undefined` while the drawer is closed. */

@@ -30,7 +30,7 @@ export function createComparison({
 }): Comparison {
   // The reactive accessors (appSettings, locale) are read via voterCtx.X.
   const voterCtx = getVoterContext();
-  const { answers, getOpinionQuestions, questionWeights } = voterCtx;
+  const { answers, commands, flow, getOpinionQuestions, questionWeights } = voterCtx;
 
   const leftOut = new SvelteSet<Id>();
 
@@ -69,11 +69,24 @@ export function createComparison({
     distanceMetric: () => toDistanceMetric(voterCtx.appSettings.matching.distanceMetric)
   });
 
+  // While the comparison is in view, the Commands act on it here.
+  $effect(() => {
+    if (!isComparing()) return;
+    flow.comparison = {
+      setCompared(id, isCompared) {
+        if (!comparable.some((item) => nominationOrEntityId(item) === id)) return false;
+        if (isCompared) leftOut.delete(id);
+        else leftOut.add(id);
+        return true;
+      },
+      setOrder: (order) => (pickedOrder = order)
+    };
+    return () => (flow.comparison = undefined);
+  });
+
   return {
     leftOut,
-    toggleLeftOut(id) {
-      if (!leftOut.delete(id)) leftOut.add(id);
-    },
+    toggleLeftOut: (id) => void commands.compareEntity({ nominationId: id, compared: leftOut.has(id) }),
     get comparable() {
       return comparable;
     },
@@ -84,7 +97,7 @@ export function createComparison({
       return ordering.order;
     },
     set order(value) {
-      pickedOrder = value;
+      void commands.orderQuestions({ of: 'comparison', order: value });
     },
     get orders() {
       return ordering.orders;

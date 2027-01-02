@@ -42,7 +42,7 @@ Display a general intro before starting answering the questions and possibly all
 
   // On mount start from all categories if none is selected, and clear out the possible firstQuestionId store
   onMount(() => {
-    voterCtx.firstQuestionId = null;
+    voterCtx.startFromQuestion(null);
     if (voterCtx.opinionQuestionCategories.length && !voterCtx.selectedQuestionCategoryIds.length)
       voterCtx.selectedQuestionCategoryIds = voterCtx.opinionQuestionCategories.map((c) => c.id);
   });

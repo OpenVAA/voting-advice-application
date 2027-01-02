@@ -47,11 +47,11 @@ The view controller reads these into the place within the results (`flow.results
   ////////////////////////////////////////////////////////////////////
 
   // The reactive context getters (constituenciesSelectable, currentResultsElection, currentResultsEntityType, matches, selectedConstituencies) are read via voterCtx.X.
-  // Genuinely stable members (track, t) remain destructured.
+  // Genuinely stable members (commands, track, t) remain destructured.
   //
   // dataRoot is NOT in that set. It is a bare reactive accessor that is identity-stable behind a #version bridge, so per CLAUDE.md's Context Destructuring Rule it may be neither destructured nor bound to an intermediate $derived read alias: referential equality would suppress downstream notification and the cold/direct-URL snapshot would stay empty. Read `voterCtx.dataRoot.<prop>` directly inside the consuming tracking scope — the drawer derivation below does exactly that, and must keep doing it. See CLAUDE.md "Context Destructuring Rule" and its stable-reference carve-out.
   const voterCtx = getVoterContext();
-  const { track, t } = voterCtx;
+  const { commands, track, t } = voterCtx;
   // Local alias for template readability. It is value-replacing, so a $derived read alias is safe and correct.
   const constituencies = $derived(voterCtx.selectedConstituencies);
 
@@ -184,6 +184,9 @@ The view controller reads these into the place within the results (`flow.results
           currentId={besideId}
           currentAction={listRoute}
           listId={RESULTS_LIST_ID}
+          onSetFilter={(filter, rules) => void commands.setFilter({ filter, ...rules })}
+          onResetFilters={() => void commands.resetFilters({})}
+          onSearch={(text) => void commands.searchList({ text })}
           class="mb-lg mx-10"
           data-testid="voter-results-list" />
       {/key}

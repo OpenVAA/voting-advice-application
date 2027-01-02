@@ -6,6 +6,7 @@
 - `filter`: The filter object
 - `label`: The name of the filter, read to assistive technology as the name of the group of options
 - `targets`: An array of target entities or rankings
+- `onSet`: Called with how the user sets the filter, in place of setting it here
 - Any valid attributes of a `<fieldset>` element
 
 ### Usage
@@ -17,16 +18,23 @@
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
-  import { isMissing, MISSING_FILTER_VALUE } from '@openvaa/filters';
-  import { onDestroy } from 'svelte';
+  import { isMissing } from '@openvaa/filters';
+  import { onDestroy, untrack } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { setFilterRules } from '#lib/utils/filterRules.ts';
   import type { AnyChoice, AnyEntityVariant } from '@openvaa/data';
   import type { MaybeMissing } from '@openvaa/filters';
   import type { EnumeratedEntityFilterProps } from './EnumeratedEntityFilter.type';
 
-  let { filter, label, targets, ...restProps }: EnumeratedEntityFilterProps = $props();
+  let {
+    filter,
+    label,
+    targets,
+    onSet = (rules) => setFilterRules(filter, rules),
+    ...restProps
+  }: EnumeratedEntityFilterProps = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -66,7 +74,8 @@
 
   // Update filter values when selection changes
   $effect(() => {
-    filter.include = parseSelected(selected, userActivated);
+    const include = parseSelected(selected, userActivated);
+    untrack(() => onSet({ values: include }));
   });
 
   // Update selection when filter values change.
@@ -147,10 +156,10 @@
   }
 
   /**
-   * Convert possibly missing values for passing to `filter.include`
+   * Convert possibly missing values for passing to `onSet`
    */
   function convertMissingForFilter(inputValues: typeof selected) {
-    return inputValues.map((v) => (v === missingValue ? MISSING_FILTER_VALUE : v));
+    return inputValues.map((v) => (v === missingValue ? null : v));
   }
 
   /**

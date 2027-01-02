@@ -4,6 +4,7 @@ import { closeOnNavigation, drawerHost } from '#lib/components/modal/drawerHost/
 import { getAppContext } from '#lib/contexts/app/index.ts';
 import { countActiveFilters } from './helpers';
 import type { FilterGroup } from '@openvaa/filters';
+import type { EntityFiltersPanelProps } from '#lib/components/entityFilters/index.ts';
 
 /**
  * Prepares the drawer with the filters of a list, which closes on navigation and with the component that opened it. Call it once, at component init.
@@ -12,16 +13,22 @@ import type { FilterGroup } from '@openvaa/filters';
  * @param options.getFilterGroup - A getter for the filters. The drawer does not open without them.
  * @param options.getTargets - A getter for the entities the filters are for.
  * @param options.getNumActive - A reactive getter for the number of filters in use.
+ * @param options.getOnSet - A getter for what is called with the filter the user sets and how. Left out, the filter is set here.
+ * @param options.getOnReset - A getter for what is called when the user resets the filters. Left out, they are reset here.
  * @returns An object with `open`, which opens the drawer.
  */
 export function filtersDrawer({
   getFilterGroup,
   getTargets,
-  getNumActive
+  getNumActive,
+  getOnSet,
+  getOnReset
 }: {
   getFilterGroup: () => FilterGroup<MaybeWrappedEntityVariant> | undefined;
   getTargets: () => Array<MaybeWrappedEntityVariant>;
   getNumActive: () => number;
+  getOnSet?: () => EntityFiltersPanelProps['onSet'];
+  getOnReset?: () => (() => void) | undefined;
 }): { open: () => void } {
   const { t, track } = getAppContext();
   const key = drawerHost.newKey('filters');
@@ -42,6 +49,7 @@ export function filtersDrawer({
         filterGroup,
         targets,
         numActive: getNumActive(),
+        onSet: getOnSet?.(),
         onClose: () => close(),
         onReset: reset
       }),
@@ -61,7 +69,9 @@ export function filtersDrawer({
 
   function reset(): void {
     if (!openGroup) return;
-    openGroup.reset();
+    const onReset = getOnReset?.();
+    if (onReset) onReset();
+    else openGroup.reset();
     track('filters_reset');
     close();
   }

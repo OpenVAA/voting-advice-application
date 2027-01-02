@@ -1,5 +1,6 @@
 import type { TextFilter } from '@openvaa/filters';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { FilterRules } from '#lib/utils/filterRules.ts';
 
 export type TextEntityFilterProps = SvelteHTMLElements['div'] & {
   /**
@@ -22,4 +23,8 @@ export type TextEntityFilterProps = SvelteHTMLElements['div'] & {
    * The styling variant for the text field. @default 'default'
    */
   variant?: 'default' | 'discrete';
+  /**
+   * Called with how the user sets the filter, in place of setting it here. The callback must set it.
+   */
+  onSet?: (rules: FilterRules) => void;
 };

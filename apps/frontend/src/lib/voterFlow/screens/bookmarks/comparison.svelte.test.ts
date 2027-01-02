@@ -6,6 +6,7 @@ import { DataRoot, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QUESTION_ORDER } from '#lib/utils/questions/index.ts';
+import { withFlow } from '#lib/voterFlow/voterFlow.testUtils.svelte.ts';
 import type { HasAnswers } from '@openvaa/core';
 
 const root = new DataRoot();
@@ -39,15 +40,14 @@ root.provideEntityData([
 const voter = $state<HasAnswers>({ answers: {} });
 const page = $state({ ids: ['bo', 'ada'], isComparing: true });
 
-vi.mock('#lib/contexts/voter/index.ts', () => ({
-  getVoterContext: () => ({
-    locale: 'en',
-    appSettings: { matching: { distanceMetric: 'manhattan' } },
-    answers: voter,
-    getOpinionQuestions: () => root.questions,
-    questionWeights: { enabled: false, getWeight: () => 1 }
-  })
-}));
+const context = withFlow({
+  locale: 'en',
+  appSettings: { matching: { distanceMetric: 'manhattan' } },
+  answers: voter,
+  getOpinionQuestions: () => root.questions,
+  questionWeights: { enabled: false, getWeight: () => 1 }
+});
+vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
 
 const { createComparison } = await import('./comparison.svelte');
 
@@ -124,5 +124,24 @@ describe('createComparison', () => {
   it('has no questions while the comparison is out of view', () => {
     page.isComparing = false;
     expect(create().questionIds()).toEqual([]);
+  });
+
+  it('is acted on by the Commands only while it is in view', async () => {
+    const { commands } = context;
+    const { comparison, comparedIds } = create();
+    expect(await commands.compareEntity({ nominationId: 'bo', compared: false })).toMatchObject({ type: 'success' });
+    expect(comparedIds()).toEqual(['ada']);
+    expect(await commands.compareEntity({ nominationId: 'nobody', compared: false })).toMatchObject({
+      data: { type: 'unknown' }
+    });
+    await commands.compareEntity({ nominationId: 'bo', compared: true });
+    await commands.orderQuestions({ of: 'comparison', order: 'difference' });
+    expect(comparison.order).toBe('difference');
+
+    page.isComparing = false;
+    flushSync();
+    const gone = { type: 'failure', data: { type: 'notShown' } };
+    expect(await commands.compareEntity({ nominationId: 'bo', compared: false })).toMatchObject(gone);
+    expect(await commands.orderQuestions({ of: 'comparison', order: 'category' })).toMatchObject(gone);
   });
 });

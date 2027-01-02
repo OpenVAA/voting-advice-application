@@ -1,8 +1,10 @@
 import type { ResolvedResultsPreview, VoterTools } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
+import type { VoterAppCommands } from '#lib/commands/voter/index.ts';
 import type { AnswerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
 import type { QuestionOrder } from '#lib/utils/questions/index.ts';
+import type { VoterPort } from '#lib/voterFlow/port.ts';
 import type { ChosenSelection } from '#lib/voterFlow/selectionCookie.ts';
 import type { VoterFlow } from '#lib/voterFlow/voterFlow.svelte.ts';
 import type { AppContext } from '../app';
@@ -191,7 +193,11 @@ export type VoterContext = AppContext & {
   /**
    * The first question id if not the default one. This may be set by a query parameter on the `.../[questionId]/` route.
    */
-  firstQuestionId: Id | null;
+  readonly firstQuestionId: Id | null;
+  /**
+   * Begin the answering from a question, with every category chosen; `null` begins from the first question again.
+   */
+  startFromQuestion: (questionId: Id | null) => void;
   /**
    * The `Question`s in the selected `QuestionCategory`s as well as some utility methods.
    */
@@ -213,4 +219,12 @@ export type VoterContext = AppContext & {
    * The browser's side of the Voter App's view controller: what is shown for the address, the steps from it, and what else can be opened.
    */
   readonly flow: VoterFlow;
+  /**
+   * The Commands: everything a voter can do in the app. They alone change the voter's data; the members of this context that change it, such as `answers.setAnswer`, call them.
+   */
+  readonly commands: VoterAppCommands;
+  /**
+   * The door for a program that reads and drives the app, such as a chat assistant: a guide, a description of where the voter is, and the Commands as tools.
+   */
+  readonly port: VoterPort;
 };

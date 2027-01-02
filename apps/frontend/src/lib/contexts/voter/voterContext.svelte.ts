@@ -1,4 +1,5 @@
 import {
+  DEFAULT_QUESTION_WEIGHT,
   getCustomData,
   getQuestionWeightOptions,
   log,
@@ -8,11 +9,14 @@ import {
 } from '@openvaa/app-shared';
 import { MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { untrack } from 'svelte';
+import { createCommandCallers } from '#lib/commands/index.ts';
 import { answerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
 import { voterDataState } from '#lib/privacy/voterDataState.svelte.ts';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
 import { toDistanceMetric } from '#lib/utils/matching/index.ts';
 import { QUESTION_ORDER } from '#lib/utils/questions/index.ts';
+import { voterTransport } from '#lib/voterFlow/commandHandlers.ts';
+import { createVoterPort } from '#lib/voterFlow/port.ts';
 import {
   decodeSelection,
   encodeSelection,
@@ -22,7 +26,7 @@ import {
   writeSelectionCookie
 } from '#lib/voterFlow/selectionCookie.ts';
 import { VoterFlow } from '#lib/voterFlow/voterFlow.svelte.ts';
-import { browser } from '$app/env';
+import { browser, dev } from '$app/env';
 import { invalidateAll } from '$app/navigation';
 import { page } from '$app/state';
 import { answerState } from './answerState.svelte';
@@ -43,6 +47,7 @@ import { questionWeightState } from './questionWeightState.svelte';
 import { savedSelectionState } from './savedSelectionState.svelte';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
+import { actingThrough } from '../utils/actingThrough';
 import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { toQuestionBlocks } from '../utils/questionBlocks';
@@ -50,9 +55,12 @@ import { rollUpQuestionCategories } from '../utils/questionRollup';
 import { sameRefs } from '../utils/sameRefs';
 import type { Id } from '@openvaa/core';
 import type { Answers, AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
+import type { CommandResult } from '#lib/commands/index.ts';
+import type { VoterAppCommands } from '#lib/commands/voter/index.ts';
 import type { AnswerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
 import type { Frozen } from '#lib/utils/freeze.ts';
 import type { QuestionOrder } from '#lib/utils/questions/index.ts';
+import type { VoterCommandContext } from '#lib/voterFlow/commandHandlers.ts';
 import type { ChosenSelection } from '#lib/voterFlow/selectionCookie.ts';
 import type { AppContext } from '../app';
 import type { QuestionBlocks } from '../utils/questionBlocks';
@@ -333,6 +341,68 @@ export class VoterContextProvider implements VoterContext {
   // The browser's side of the view controller. It reads this context when asked, not when built.
   #flow = new VoterFlow(this);
 
+  /** The Commands, which alone change the voter's data. What the context offers for changing it calls them. */
+  readonly commands = createCommandCallers<VoterAppCommands>(
+    voterTransport(() => this.#commandContext, this.#appContext.appCommands)
+  );
+
+  /** The door for a program that reads and drives the app. */
+  readonly port = createVoterPort(this);
+
+  #commandContext: VoterCommandContext = {
+    ctx: this,
+    states: {
+      answers: this.#answers,
+      answerSaving: this.#answerSaving,
+      bookmarks: this.#bookmarks,
+      pinnedQuestions: this.#pinnedQuestions,
+      questionWeights: this.#questionWeights,
+      keepSelection: (selection) => this.#keepSelection(selection),
+      selectCategories: (ids) => this.#categorySelection.select(ids),
+      setFirstQuestion: (id) => this.#firstQuestionId.set(id),
+      setQuestionOrder: (order) => this.#pickedQuestionOrder.set(order),
+      setResultsPreviewOpen: (open) => this.#resultsPreviewOpen.set(open),
+      clear: (options) => this.#clearData(options)
+    }
+  };
+
+  // The voter's states as the app gets them: read as they are, and changed by a Command.
+  readonly answers = actingThrough(this.#answers, {
+    setAnswer: (questionId, value) =>
+      value == null
+        ? run('deleteAnswer', this.commands.deleteAnswer({ questionId }))
+        : run('answerQuestion', this.commands.answerQuestion({ questionId, value })),
+    deleteAnswer: (questionId) => run('deleteAnswer', this.commands.deleteAnswer({ questionId })),
+    reset: () => this.resetVoterData({ keepBookmarks: true })
+  });
+  readonly answerSaving = actingThrough<AnswerSavingState>(this.#answerSaving, {
+    choose: (keep, from) => run('chooseAnswerSaving', this.commands.chooseAnswerSaving({ keep, from }))
+  });
+  readonly bookmarks = actingThrough(this.#bookmarks, {
+    toggle: (nomination) => {
+      if (!this.#bookmarks.canBookmark(nomination)) return;
+      const { entityType, entityId, electionId, constituencyId } = nomination.data as Bookmark;
+      const saved = !this.#bookmarks.isBookmarked(nomination);
+      run('saveEntity', this.commands.saveEntity({ entityType, entityId, electionId, constituencyId, saved }));
+    },
+    remove: (bookmarks) =>
+      run('removeSaved', this.commands.removeSaved(bookmarks ? { bookmarks: bookmarks.map((b) => ({ ...b })) } : {}))
+  });
+  readonly pinnedQuestions = actingThrough(this.#pinnedQuestions, {
+    toggle: (questionId) => {
+      if (!this.#pinnedQuestions.enabled) return;
+      const pinned = !this.#pinnedQuestions.isPinned(questionId);
+      run('pinQuestion', this.commands.pinQuestion({ questionId, pinned }));
+    }
+  });
+  readonly questionWeights = actingThrough(this.#questionWeights, {
+    setWeight: (questionId, weight) => run('setImportance', this.commands.setImportance({ questionId, weight })),
+    resetWeight: (questionId) => {
+      if (this.#questionWeights.getWeight(questionId) === DEFAULT_QUESTION_WEIGHT) return;
+      run('setImportance', this.commands.setImportance({ questionId, weight: DEFAULT_QUESTION_WEIGHT }));
+    }
+  });
+
   readonly appType!: AppContext['appType'];
   readonly appSettings!: AppContext['appSettings'];
   readonly appCustomization!: AppContext['appCustomization'];
@@ -355,6 +425,7 @@ export class VoterContextProvider implements VoterContext {
   readonly resetAllEvents!: AppContext['resetAllEvents'];
   readonly setPageVisible!: AppContext['setPageVisible'];
   readonly analyticsPolicy!: AppContext['analyticsPolicy'];
+  readonly appCommands!: AppContext['appCommands'];
   readonly sendFeedback!: AppContext['sendFeedback'];
   readonly fileSupportTicket!: AppContext['fileSupportTicket'];
   readonly setDataConsent!: AppContext['setDataConsent'];
@@ -365,6 +436,8 @@ export class VoterContextProvider implements VoterContext {
   readonly popupQueue!: AppContext['popupQueue'];
 
   constructor() {
+    if (browser && dev) Object.assign(window, { __voterFlow: this.port });
+
     ////////////////////////////////////////////////////////////
     // Inheritance from other Contexts
     ////////////////////////////////////////////////////////////
@@ -509,7 +582,7 @@ export class VoterContextProvider implements VoterContext {
       currentElectionId: () => this.#chosenSelection.electionId[0]
     });
 
-    this.#voterData.add('chosenSelection', () => this.chooseSelection(NO_SELECTION));
+    this.#voterData.add('chosenSelection', () => this.#keepSelection(NO_SELECTION));
 
     // A kept selection that names an election or a constituency the project does not hold, such as one kept before it was removed, is forgotten, and the loads read again.
     $effect(() => {
@@ -521,7 +594,7 @@ export class VoterContextProvider implements VoterContext {
         kept.electionId.some((id) => !dr.elections.some((e) => e.id === id)) ||
         kept.constituencyId.some((id) => !dr.constituencies.some((c) => c.id === id));
       if (!unknown) return;
-      untrack(() => this.chooseSelection(NO_SELECTION));
+      untrack(() => this.#keepSelection(NO_SELECTION));
       void invalidateAll();
     });
 
@@ -532,20 +605,42 @@ export class VoterContextProvider implements VoterContext {
   }
 
   ////////////////////////////////////////////////////////////
-  // Resetting voter data (arrow field — survives detach as onclick)
+  // What the Commands do to the states of the context itself
   ////////////////////////////////////////////////////////////
 
-  chooseSelection = (selection: Partial<ChosenSelection>): void => {
+  #keepSelection(selection: Partial<ChosenSelection>): void {
     writeSelectionCookie({ ...untrack(() => this.#chosenSelection), ...selection });
     this.#selectionVersion++;
-  };
+  }
 
-  resetVoterData = ({ keepBookmarks = false }: { keepBookmarks?: boolean } = {}): void => {
+  #clearData({ keepBookmarks }: { keepBookmarks: boolean }): void {
     const numBookmarks = this.#bookmarks.items.length;
     this.#answers.reset();
     this.#voterData.clear({ keepBookmarks: keepBookmarks && numBookmarks > 0 });
     if (numBookmarks && !keepBookmarks) this.#appContext.track('bookmarks_clear', { numBookmarks });
-  };
+  }
+
+  ////////////////////////////////////////////////////////////
+  // Changing the voter's data, each by its Command (arrow fields, which survive detach as onclick)
+  ////////////////////////////////////////////////////////////
+
+  chooseSelection = ({ electionId, constituencyId }: Partial<ChosenSelection>): void =>
+    run(
+      'chooseSelection',
+      this.commands.chooseSelection({
+        ...(electionId && { electionId: [...electionId] }),
+        ...(constituencyId && { constituencyId: [...constituencyId] })
+      })
+    );
+
+  startFromQuestion = (questionId: Id | null): void =>
+    run('startFromQuestion', this.commands.startFromQuestion({ questionId }));
+
+  setResultsPreviewOpen = (open: boolean): void =>
+    run('openResultsPreview', this.commands.openResultsPreview({ open }));
+
+  resetVoterData = ({ keepBookmarks = false }: { keepBookmarks?: boolean } = {}): void =>
+    run('clearAnswers', this.commands.clearAnswers({ keepBookmarks }));
 
   ////////////////////////////////////////////////////////////
   // Single-cell match reads (arrow fields — stable when destructured)
@@ -562,18 +657,10 @@ export class VoterContextProvider implements VoterContext {
       (q) => !getCustomData(q).hidden
     );
 
-  setResultsPreviewOpen = (open: boolean): void => this.#resultsPreviewOpen.set(open);
-
   ////////////////////////////////////////////////////////////
   // Surface members (prototype accessors)
   ////////////////////////////////////////////////////////////
 
-  get answers() {
-    return this.#answers;
-  }
-  get answerSaving(): AnswerSavingState {
-    return this.#answerSaving;
-  }
   get autoAdvance() {
     return this.#autoAdvance;
   }
@@ -588,9 +675,6 @@ export class VoterContextProvider implements VoterContext {
   }
   get electionsSelectable() {
     return this.#electionsSelectable;
-  }
-  get bookmarks() {
-    return this.#bookmarks;
   }
   get electionsWithNominations() {
     return this.#electionsWithNominations;
@@ -607,9 +691,6 @@ export class VoterContextProvider implements VoterContext {
   get firstQuestionId() {
     return this.#firstQuestionId.current;
   }
-  set firstQuestionId(v) {
-    this.#firstQuestionId.set(v);
-  }
   get matches() {
     return this.#matches.value;
   }
@@ -625,13 +706,6 @@ export class VoterContextProvider implements VoterContext {
   get opinionQuestions() {
     return this.#opinionQuestions;
   }
-  get pinnedQuestions() {
-    return this.#pinnedQuestions;
-  }
-
-  get questionWeights() {
-    return this.#questionWeights;
-  }
   get resultsPreview() {
     return this.#resultsPreview;
   }
@@ -642,7 +716,7 @@ export class VoterContextProvider implements VoterContext {
     return this.#pickedQuestionOrder.current;
   }
   set pickedQuestionOrder(v) {
-    this.#pickedQuestionOrder.set(v);
+    run('orderQuestions', this.commands.orderQuestions({ of: 'details', order: v }));
   }
   get resultsPreviewOpen() {
     return this.#resultsPreviewOpen.current;
@@ -669,7 +743,7 @@ export class VoterContextProvider implements VoterContext {
     return this.#categorySelection.selected;
   }
   set selectedQuestionCategoryIds(v) {
-    this.#categorySelection.select(v);
+    run('chooseCategories', this.commands.chooseCategories({ categoryIds: [...v] }));
   }
   get voterTools() {
     return this.#voterTools;
@@ -677,6 +751,13 @@ export class VoterContextProvider implements VoterContext {
   get flow() {
     return this.#flow;
   }
+}
+
+/** Reports a Command the app itself asked for that was not done, since the controls offer none that is refused. */
+function run(command: string, result: Promise<CommandResult<unknown, unknown>>): void {
+  void result.then((reply) => {
+    if (reply.type === 'failure') log.error('A Command of the app was refused.', { command, reply });
+  });
 }
 
 export function getVoterContext(): VoterContext {

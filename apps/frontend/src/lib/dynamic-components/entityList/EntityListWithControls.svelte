@@ -10,6 +10,7 @@
 - `itemsPerPage` / `itemsTolerance` / `scrollIntoView` / `currentId` / `currentAction`: forwarded to the
   nested `<EntityList>`.
 - `listId`: The id of the nested `<EntityList>`'s element.
+- `onSetFilter` / `onResetFilters` / `onSearch`: Called when the user sets a filter, resets them all or searches the list, in place of doing it here.
 - Any valid attributes of a `<div>` element.
 
 ### Tracking events
@@ -52,6 +53,9 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
     // Extract `data-testid` so it can be forwarded to the inner <EntityList> (the actual cards container) rather than landing on the filter-chrome wrapper below. The outer wrapper keeps its own `entity-list-with-controls` testId; consumers that pass `data-testid` to this component are semantically pointing at the cards list (see results layout's `voter-results-list` anchor), so routing the prop to the cards container is what they actually expect.
     'data-testid': dataTestId,
     listId,
+    onSetFilter,
+    onResetFilters,
+    onSearch,
     ...restProps
   }: EntityListWithControlsProps<TEntity> = $props();
 
@@ -68,6 +72,16 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
   const search = textSearch({
     getLocale: () => ctx.locale,
     getProperty: () => searchProperty as keyof AnyEntityVariant | undefined
+  });
+
+  // Whoever holds the filter context, such as a Command, can search the list while it is on the screen.
+  $effect(() => {
+    const { filter } = search;
+    fctx.searchFilter = filter;
+    return () => {
+      // The list that takes this one's place may have come first.
+      if (fctx.searchFilter === filter) fctx.searchFilter = undefined;
+    };
   });
 
   // Pure $derived — no side effects, no $effect, no callback chain.
@@ -105,7 +119,9 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
   const filters = filtersDrawer({
     getFilterGroup: () => activeFilterGroup,
     getTargets: () => entities,
-    getNumActive: () => numActiveFilters
+    getNumActive: () => numActiveFilters,
+    getOnSet: () => onSetFilter && ((filter, rules) => onSetFilter(filter.id ?? '', rules)),
+    getOnReset: () => onResetFilters
   });
 </script>
 
@@ -118,6 +134,7 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
         placeholder={t('entityList.controls.searchPlaceholder')}
         {status}
         variant="discrete"
+        onSet={onSearch && (({ text }) => onSearch(text ?? ''))}
         class="grow"
         data-testid="entity-list-search" />
     {/if}

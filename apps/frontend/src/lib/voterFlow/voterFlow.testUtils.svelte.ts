@@ -4,8 +4,13 @@
 
 import { dynamicSettings, mergeSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
+import { createCommandCallers } from '#lib/commands/index.ts';
+import { voterTransport } from './commandHandlers';
 import { NO_SELECTION } from './selectionCookie';
 import { VoterFlow } from './voterFlow.svelte';
+import type { AppCommands } from '#lib/commands/app/index.ts';
+import type { VoterAppCommands } from '#lib/commands/voter/index.ts';
+import type { VoterCommandContext, VoterStates } from './commandHandlers';
 
 type FlowContext = ConstructorParameters<typeof VoterFlow>[0];
 
@@ -48,10 +53,17 @@ export function flowOf(context: object): VoterFlow {
 }
 
 /**
- * Gives a fake voter context its `flow`.
+ * Gives a fake voter context its `flow` and its `commands`, which run their real handlers.
  * @param context - The fake context.
+ * @param states - The states the handlers change, those a test reaches.
  * @returns The same object.
  */
-export function withFlow<TContext extends object>(context: TContext): TContext & { flow: VoterFlow } {
-  return Object.assign(context, { flow: flowOf(context) });
+export function withFlow<TContext extends object>(
+  context: TContext,
+  states: Partial<VoterStates> = {}
+): TContext & { flow: VoterFlow; commands: VoterAppCommands } {
+  const commands = createCommandCallers<VoterAppCommands>(
+    voterTransport(() => ({ ctx: context, states }) as unknown as VoterCommandContext, {} as AppCommands)
+  );
+  return Object.assign(context, { flow: flowOf(context), commands });
 }
