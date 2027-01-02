@@ -52,7 +52,12 @@ vi.mock('#lib/admin/pendingTasks/components/index.ts', async (importOriginal) =>
     }
   };
 });
-vi.mock('$app/navigation', () => ({ goto: vi.fn(), refreshAll: mocks.refreshAll }));
+vi.mock('$app/navigation', () => ({
+  afterNavigate: vi.fn(),
+  goto: vi.fn(),
+  onNavigate: vi.fn(),
+  refreshAll: mocks.refreshAll
+}));
 vi.mock('$app/state', () => ({
   page: { url: new URL('http://localhost/admin/pending-tasks') },
   navigating: { to: null }

@@ -165,6 +165,7 @@ afterEach(() => {
   mocks.refreshAll.mockClear();
   mocks.downloadBlob.mockReset();
   runCommand.mockReset();
+  context.track.mockClear();
   mocks.url = new URL('http://localhost/admin/questions');
 });
 
@@ -396,6 +397,9 @@ describe('the questions list page', () => {
     await tick();
     flushSync();
     expect(statusText()).toBe(`${Q}.category.created{"category":"Category ca"}`);
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'category', action: 'create', count: 1 }]
+    ]);
     vi.runAllTimers();
     vi.useRealTimers();
     const [url, options] = mocks.goto.mock.calls[0];
@@ -438,6 +442,9 @@ describe('the menu of a question', () => {
     expect(runCommand.mock.calls).toEqual([['setQuestionDraft', { id: 'q2', draft: false }]]);
     expect(statusText()).toBe(`${Q}.publish.questionDone{"question":"Question q2"}`);
     expect(document.activeElement).toBe(menuOf('q2'));
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'publish', count: 1 }]
+    ]);
   });
 
   it('says that a question left the filtered list, and gives focus to its category or the title', async () => {
@@ -459,6 +466,7 @@ describe('the menu of a question', () => {
     await choose('q2', 'visibility');
     expect(refusal()).toContain(`${Q}.publish.refused`);
     expect(mocks.refreshAll).not.toHaveBeenCalled();
+    expect(context.track).not.toHaveBeenCalled();
   });
 
   it('duplicates it, and says when its media was left out', async () => {
@@ -467,6 +475,9 @@ describe('the menu of a question', () => {
     await choose('q1', 'duplicate');
     expect(runCommand.mock.calls).toEqual([['duplicateQuestion', { id: 'q1' }]]);
     expect(statusText()).toBe(`${Q}.duplicate.done{"question":"Question q1"} ${Q}.duplicate.media`);
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'duplicate', count: 1 }]
+    ]);
   });
 
   it('deletes it once its external id is typed, after naming its answers', async () => {
@@ -483,6 +494,9 @@ describe('the menu of a question', () => {
     expect(openDialog()).toBeUndefined();
     expect(statusText()).toBe(`${Q}.delete.questionDone{"question":"Question q1"}`);
     expect(document.activeElement).toBe(menuOf('ca'));
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'delete', count: 1 }]
+    ]);
   });
 
   it('keeps a refused delete inside the dialog, and can unpublish instead', async () => {
@@ -496,6 +510,9 @@ describe('the menu of a question', () => {
     expect(runCommand).toHaveBeenLastCalledWith('setQuestionDraft', { id: 'q1', draft: true });
     expect(openDialog()).toBeUndefined();
     expect(statusText()).toBe(`${Q}.unpublish.questionDone{"question":"Question q1"}`);
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'unpublish', count: 1 }]
+    ]);
   });
 
   it('cannot delete it while the answer counts are unknown', async () => {
@@ -540,6 +557,7 @@ describe('the order of the questions', () => {
     runCommand.mockResolvedValueOnce({ ...SUCCESS, data: { type: 'reordered' } });
     await choose('cb', 'up');
     expect(runCommand.mock.calls[0][1]).toMatchObject({ order: [{ category_id: 'cb' }, { category_id: 'ca' }] });
+    expect(context.track).not.toHaveBeenCalled();
   });
 
   it('puts the stored order back when it could not be saved', async () => {
@@ -599,6 +617,9 @@ describe('moving questions to a category', () => {
     ]);
     expect(statusText()).toBe(`${Q}.move.done{"count":2,"category":"Category ca"}`);
     expect(byTestId(document, 'admin-questions-bulk')).toBeNull();
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'move', count: 2 }]
+    ]);
   });
 
   it('adds a category of the same type on the way', async () => {
@@ -622,6 +643,23 @@ describe('moving questions to a category', () => {
       { category: { name: { en: 'Fresh' }, category_type: 'info' } }
     ]);
     expect(runCommand.mock.calls[1]).toMatchObject(['reorderQuestions', { moved: [{ id: 'q1', from: 'ca' }] }]);
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'category', action: 'create', count: 1 }],
+      ['adminQuestions_changed', { kind: 'question', action: 'move', count: 1 }]
+    ]);
+  });
+
+  it('says that the new category needs a name, and a press gives focus to the field', async () => {
+    render();
+    await choose('q1', 'move');
+    await click('admin-questions-move-new');
+    const create = byTestId(document, 'admin-questions-move-create')!;
+    expect(create.getAttribute('aria-disabled')).toBe('true');
+    expect(document.getElementById(create.getAttribute('aria-describedby')!)?.textContent).toContain(`${Q}.move.nameMissing`);
+    create.focus();
+    await click('admin-questions-move-create');
+    expect(document.activeElement).toBe(byTestId(document, 'admin-questions-move-new-name'));
+    expect(runCommand).not.toHaveBeenCalled();
   });
 
   it('asks before a move that changes what the answers are used for, and undoes it on Cancel', async () => {
@@ -644,6 +682,9 @@ describe('moving questions to a category', () => {
     await click('admin-questions-move-confirm');
     expect(runCommand.mock.lastCall?.[1]).toMatchObject({ confirmed: true, moved: [{ id: 'q3', from: 'cb' }] });
     expect(openDialog()).toBeUndefined();
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'move', count: 1 }]
+    ]);
   });
 });
 
@@ -657,6 +698,9 @@ describe('the actions on several questions', () => {
     expect(runCommand.mock.calls).toEqual([['setQuestionDraft', { id: 'q2', draft: false }]]);
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(statusText()).toBe(`${Q}.bulk.published{"count":1} ${Q}.bulk.notReady{"count":1}`);
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'publish', count: 1 }]
+    ]);
   });
 
   it('says how many could not be changed', async () => {
@@ -665,6 +709,23 @@ describe('the actions on several questions', () => {
     runCommand.mockResolvedValueOnce({ ...SUCCESS, data: { type: 'done', notice: 'unpublished', id: 'q1' } });
     await click('admin-questions-bulk-unpublish');
     expect(refusal()).toBe(`${Q}.bulk.unpublished{"count":1} ${Q}.bulk.failed{"count":1}`);
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'unpublish', count: 1 }]
+    ]);
+  });
+
+  it('says why every selected question cannot be published, or unpublished', async () => {
+    render();
+    await tickRows('q1', 'q3');
+    const publish = byTestId(document, 'admin-questions-bulk-publish')!;
+    expect(publish.getAttribute('aria-disabled')).toBe('true');
+    expect(document.getElementById(publish.getAttribute('aria-describedby')!)?.textContent).toContain(`${Q}.bulk.allPublished`);
+    await click('admin-questions-bulk-publish');
+    expect(runCommand).not.toHaveBeenCalled();
+    await tickRows('q1', 'q3', 'q2');
+    const unpublish = byTestId(document, 'admin-questions-bulk-unpublish')!;
+    expect(unpublish.getAttribute('aria-disabled')).toBe('true');
+    expect(document.getElementById(unpublish.getAttribute('aria-describedby')!)?.textContent).toContain(`${Q}.bulk.allDrafts`);
   });
 
   it('deletes them once their number is typed', async () => {
@@ -682,6 +743,9 @@ describe('the actions on several questions', () => {
       ['deleteQuestion', { id: 'q3' }]
     ]);
     expect(statusText()).toBe(`${Q}.bulk.deleted{"count":2}`);
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'delete', count: 2 }]
+    ]);
   });
 });
 
@@ -706,6 +770,9 @@ describe('the menu of a category', () => {
     expect(runCommand.mock.calls).toEqual([['setQuestionCategoryDraft', { id: 'cb', draft: true }]]);
     expect(statusText()).toBe(`${Q}.unpublish.categoryDone{"category":"Category cb"}`);
     expect(document.activeElement).toBe(menuOf('cb'));
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'category', action: 'unpublish', count: 1 }]
+    ]);
   });
 
   it('keeps a refused publish inside its dialog', async () => {
@@ -719,6 +786,21 @@ describe('the menu of a category', () => {
     await click('admin-questions-publish-category-confirm');
     expect(openDialog()?.textContent).toContain(`${Q}.publish.refused`);
     expect(openDialog()?.textContent).toContain('Question q1');
+    expect(context.track).not.toHaveBeenCalled();
+  });
+
+  it('deletes an empty one, and gives focus to the title', async () => {
+    render({ categories: [...CATEGORIES, category('cc', 3)] });
+    runCommand.mockResolvedValueOnce({ ...SUCCESS, data: { type: 'done', notice: 'categoryDeleted', id: 'cc' } });
+    await choose('cc', 'delete');
+    await expectNoAxeViolations(document.body);
+    reloadWith({});
+    await click('admin-questions-delete-category-confirm');
+    expect(statusText()).toBe(`${Q}.delete.categoryDone{"category":"Category cc"}`);
+    expect(document.activeElement?.tagName).toBe('H1');
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'category', action: 'delete', count: 1 }]
+    ]);
   });
 
   it('deletes an empty one, and explains when it gained a question meanwhile', async () => {
@@ -730,6 +812,7 @@ describe('the menu of a category', () => {
     await click('admin-questions-delete-category-confirm');
     expect(openDialog()).toBeUndefined();
     expect(refusal()).toBe(`${Q}.delete.categoryBlockedBody{"count":1}`);
+    expect(context.track).not.toHaveBeenCalled();
   });
 });
 

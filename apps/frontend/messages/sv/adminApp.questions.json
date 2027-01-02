@@ -570,6 +570,8 @@
       ],
       "selectRow": "Välj {name}",
       "selectAll": "Välj alla frågor",
+      "allPublished": "Alla valda frågor är redan publicerade.",
+      "allDrafts": "Alla valda frågor är redan utkast.",
       "published": [
         {
           "declarations": ["input count"],
@@ -648,6 +650,7 @@
       "newName": "Den nya kategorins namn",
       "newHint": "Den läggs till som ett utkast: väljarna ser inte dess frågor förrän du publicerar den.",
       "create": "Skapa och flytta",
+      "nameMissing": "Ge först den nya kategorin ett namn.",
       "done": [
         {
           "declarations": ["input count", "input category"],

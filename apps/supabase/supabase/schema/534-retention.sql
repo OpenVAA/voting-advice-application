@@ -13,7 +13,7 @@
 -- - 109-deployment-settings.sql (the `retention_*_days` periods of private.deployment_settings)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 300-auth-tables.sql (public.grants)
--- - 301-auth-functions.sql (private.contestant_data_date_reached)
+-- - 301-auth-functions.sql (private.contestant_data_date_reached, private.second_factor_owed)
 -- - 305-invitations.sql (public.invitations), 310-account-invitations.sql (private.account_invitations)
 -- - 309-user-removals.sql (private.user_is_left_over)
 -- - 400-storage.sql (private.upload_slots)
@@ -193,6 +193,8 @@ $$;
 -- Deletes the caller's account with everything that hangs on it: their grants, their stored identifiers, their terms acceptances, and the invitations that name their address. The entities they edited stay, with their answers: those belong to the project, and its administrator deletes them.
 --
 -- Refused with 42501 for an anonymous caller, and for a caller who is the last administrator of something: the only `admin` of the deployment, of an account, or of a project whose account has no admin either. Another administrator is added first, so that nothing is left without one. An editor's grants never refuse.
+--
+-- Also refused with 42501 for a caller who holds a grant wider than one entity and whose session owes a second factor (private.second_factor_owed): such a session acts as no administrator. A contestant, who holds entity grants alone, is not asked for one.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.delete_own_account () RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET
@@ -203,6 +205,11 @@ DECLARE
 BEGIN
   IF v_user IS NULL THEN
     RAISE EXCEPTION 'delete_own_account: there is no signed-in user' USING ERRCODE = '42501';
+  END IF;
+
+  IF private.second_factor_owed()
+     AND EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = v_user AND g.scope <> 'entity') THEN
+    RAISE EXCEPTION 'delete_own_account: the session owes a second factor' USING ERRCODE = '42501';
   END IF;
 
   IF EXISTS (

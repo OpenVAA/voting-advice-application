@@ -63,8 +63,8 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
     ...restProps
   }: EntityProfileFieldsProps = $props();
 
-  // `t` is a stable reference.
-  const { t } = getAppContext();
+  // `t` and `track` are stable references.
+  const { t, track } = getAppContext();
 
   const uid = $props.id();
 
@@ -166,8 +166,14 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
       info={descriptor.imageInfo ? t(descriptor.imageInfo) : undefined}
       value={image.value}
       maxFilesize={ENTITY_IMAGE_MAX_BYTES}
-      imageTools={type === 'candidate' ? ['rotate', 'crop'] : ['rotate', 'crop', 'background']}
+      imageTools={type === 'candidate' ? 'crop' : 'crop-background'}
       onChange={image.onChange}
+      onImageEdited={({ turns, crop, background }) =>
+        track('picture_edited', {
+          turned: turns % 4 !== 0,
+          cropped: crop.w < 1 || crop.h < 1,
+          backgroundRemoved: !!background
+        })}
       locked={image.locked}
       {onShadedBg}
       containerProps={{ 'data-testid': testId('profile-image-upload') }}

@@ -47,6 +47,7 @@
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import {
     hasOverlay,
+    isInPlaceNavigation,
     isOverlayNavigation,
     shouldAnimate,
     startViewTransition,
@@ -224,6 +225,8 @@
     if (!shouldAnimate(navigation.to?.url)) return;
     // Opening / closing a modal overlay (the results entity drawer) gets no document VT: named groups would be painted above the top-layer dialog. The overlay's own motion is the transition. See `#lib/utils/viewTransition.ts`.
     if (isOverlayNavigation(navigation.from, navigation.to)) return;
+    // Nor does a change of an Admin list in place, whose open column menu the named page content would be painted above.
+    if (isAdminRoute(navigation.to?.route.id ?? '') && isInPlaceNavigation(navigation.from, navigation.to)) return;
     return new Promise<void>((resolve) => {
       startViewTransition(async () => {
         resolve(); // tells SvelteKit to apply the new DOM

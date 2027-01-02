@@ -72,7 +72,12 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { addedReasons, questionReadiness } from '#lib/admin/questions/readiness.ts';
   import { readinessMessage, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import { FORM_ENTITY_TYPES, scopeErrorGroup, scopeGroupIds } from '#lib/admin/questions/scopeFields.ts';
-  import { needsConfirmation, semanticDiff, wordingChanges } from '#lib/admin/questions/semanticDiff.ts';
+  import {
+    answersTogether,
+    needsConfirmation,
+    semanticDiff,
+    wordingChanges
+  } from '#lib/admin/questions/semanticDiff.ts';
   import { joinWords } from '#lib/admin/utils/joinWords.ts';
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { redirectOnSuccess } from '#lib/commands/index.ts';
@@ -117,9 +122,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     ...restProps
   }: QuestionFormProps = $props();
 
-  // `t`, `getRoute` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `getRoute`, `commands` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute, commands } = ctx;
+  const { t, getRoute, commands, track } = ctx;
 
   const uid = $props.id();
 
@@ -562,7 +567,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     });
     const wording = wordingChanges(stored, model, LOCALE_CODES);
     const others = changes.some(({ code }) => CHOICE_CHANGES.includes(code)) ? sharedWith : [];
-    const together = countsOf([newer ? newer.counts : counts, ...others.map(({ answers }) => answers)]);
+    const together = answersTogether([newer ? newer.counts : counts, ...others.map(({ answers }) => answers)]);
     if (!needsConfirmation({ changes, wording }, totalOf(together))) return undefined;
     openConfirmation({ changes, wording, counts: together, questions: others.length + 1 });
     return 'ask';
@@ -572,14 +577,18 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   async function save(fields: FormData, { confirmed, version }: Parameters<EditorSave>[1]): ReturnType<EditorSave> {
     const contents = readQuestionForm(fields, LOCALE_CODES);
     if (!contents) return { type: 'failure', status: 400, data: { type: 'malformed' } };
-    if (question)
-      return commands.saveQuestion({
+    if (question) {
+      const result = await commands.saveQuestion({
         id: question.id,
         expectedVersion: version,
         confirmed,
         question: contents,
         shareChoicesWith: sharedWith.map(({ id, updated_at }) => ({ id, expectedVersion: updated_at }))
       });
+      if (result.type === 'success')
+        track('adminQuestions_changed', { kind: 'question', action: 'save', count: result.data.sharedCount + 1 });
+      return result;
+    }
     return redirectOnSuccess(
       await commands.createQuestion({ question: contents }),
       ({ id }) => `${getRoute.current({ route: 'AdminAppQuestion', questionId: id })}?created=1`
@@ -593,19 +602,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
   function categoryTypeOf(categoryId: string): CategoryType | undefined {
     return categories.find(({ id }) => id === categoryId)?.category_type;
-  }
-
-  /** The answers to several questions together, `null` when those of one are not known. */
-  function countsOf(all: ReadonlyArray<AnswerTotal | null>): AnswerTotal | null {
-    return all.reduce(
-      (sum, own) =>
-        sum &&
-        own && {
-          candidates: sum.candidates + own.candidates,
-          organizations: sum.organizations + own.organizations
-        },
-      { candidates: 0, organizations: 0 }
-    );
   }
 
   function totalOf(answerCounts: AnswerTotal | null): number | null {

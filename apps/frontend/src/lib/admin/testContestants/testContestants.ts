@@ -75,7 +75,7 @@ export function manyTestContestants(
       for (let place = 0; place < listSize; place++) {
         if (candidates.length >= candidateRoom) break outer;
         candidates.push({
-          ...testCandidate(source, 'all', [contest], organization && opinions(organization)),
+          ...testCandidate(source, 'all', [contest], organization?.answers),
           ...(organization ? { organization_key: organization.key } : {})
         });
       }
@@ -230,10 +230,6 @@ function shortened(text: Record<string, string>, maxLength: number | undefined):
   return Object.fromEntries(
     Object.entries(text).map(([locale, value]) => [locale, value.slice(0, Math.max(0, maxLength))])
   );
-}
-
-function opinions(organization: NewTestOrganization): Record<string, { value: unknown }> {
-  return organization.answers ?? {};
 }
 
 function pick<TItem>({ random }: TestSource, items: ReadonlyArray<TItem>): TItem {

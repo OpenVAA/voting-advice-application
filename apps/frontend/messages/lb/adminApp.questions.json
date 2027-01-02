@@ -570,6 +570,8 @@
       ],
       "selectRow": "{name} auswielen",
       "selectAll": "All Froen auswielen",
+      "allPublished": "All ausgewielte Froe si schonn publizéiert.",
+      "allDrafts": "All ausgewielte Froe si schonn Entwërf.",
       "published": [
         {
           "declarations": ["input count"],
@@ -648,6 +650,7 @@
       "newName": "Numm vun der neier Kategorie",
       "newHint": "Si gëtt als Entworf derbäigesat: d'Wieler gesinn hir Froen eréischt, wann Dir se publizéiert.",
       "create": "Uleeën a réckelen",
+      "nameMissing": "Gitt der neier Kategorie fir d’éischt en Numm.",
       "done": [
         {
           "declarations": ["input count", "input category"],

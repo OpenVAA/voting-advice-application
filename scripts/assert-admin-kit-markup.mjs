@@ -22,7 +22,7 @@
  *
  * Scope: the tracked `.svelte` and `.ts` files under `apps/frontend/src/routes/admin/` and `apps/frontend/src/lib/admin/`, and `apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte`. Markup rules apply to `.svelte` files' markup; `alert-call` applies to `.ts` files and to `.svelte` files' scripts and markup, outside `<!-- … -->` comments.
  *
- * EXEMPTIONS: the admin kit's own directories under `apps/frontend/src/lib/admin/components/` — `formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`, `emptyState`, `table`, `picker`, `dateField`, `actionMenu`, `filterBar`, `optionList` — which are where the raw elements live. `jobs/` and `languageFeatures/` are checked like pages.
+ * EXEMPTIONS: the admin kit's own directories under `apps/frontend/src/lib/admin/components/` — `formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`, `emptyState`, `table`, `picker`, `dateField`, `actionMenu`, `filterBar`, `optionList`, `foldSection` — which are where the raw elements live. `jobs/` and `languageFeatures/` are checked like pages.
  *
  * NOT SCANNED: `*.test.ts` and `*.testUtils.ts` files, and anything outside the scope above.
  *

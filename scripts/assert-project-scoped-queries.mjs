@@ -313,7 +313,7 @@ const NON_PROJECT_SCOPED_TABLES = {
  * refuses with 42501 a caller without `project.edit_entities` on it, so each is held to check 4.
  *
  * `project_open_without_preview` answers as `project_open_for_voters` without the preview, for the
- * id the adapter already holds, so it is held to check 4. `previewed_project` takes no argument and
+ * id the adapter already holds, so it is held to check 4. `preview_link_project` takes no argument and
  * answers the one project the request's own preview link opens, which the adapter compares with its
  * own. `open_preview_link` takes the project as a required argument beside a link's secret and
  * counts an opening only for a link of that project, so it is held to check 4; a secret is 244
@@ -376,6 +376,7 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `admin_save_questions` changes several questions of one project in one call, and refuses a caller
  * who does not hold `project.edit_questions` on it. It takes the project as a required argument and
  * refuses a question of another project, so it is held to check 4.
+ *
  * `list_question_ai_drafts` reads the unapproved AI drafts of one project's questions and takes the
  * project as its one required argument, so it is held to check 4. `save_question_ai_drafts` and
  * `resolve_question_ai_drafts` take a question id: each reads the project from the question's own
@@ -603,7 +604,7 @@ const PROJECT_SCOPED_RPCS = {
   set_entity_nominations: 'scoped-by-identity: entity type + entity id + RLS',
   project_open_for_voters: 'requires p_project_id',
   project_open_without_preview: 'requires p_project_id',
-  previewed_project:
+  preview_link_project:
     "scoped-by-identity: the request's own preview link; answers one project id or NULL, which the adapter compares with its own",
   open_preview_link: 'requires p_project_id',
   project_default_locale: 'requires p_project_id',

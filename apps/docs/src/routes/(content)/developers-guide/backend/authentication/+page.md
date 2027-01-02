@@ -310,7 +310,7 @@ A support ticket is a request for help a voter, a contestant or an administrator
 
 The periods ship unset, and an unset period keeps its store without limit, so that an update deletes nothing an operator has not decided. [Retention periods](/developers-guide/deployment/operations#retention-periods) in the operations guide sets them. [`security/RETENTION.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/security/RETENTION.md) is the table of every store, with what removes it.
 
-`public.delete_own_account` deletes the caller's own account with its grants, stored identifiers and invitations, leaves the entities it edited, and refuses only the last administrator: of the deployment, of an account, or of a project whose account has no administrator. The settings pages of the Contestant App and the Admin App call it and then sign the user out.
+`public.delete_own_account` deletes the caller's own account with its grants, stored identifiers and invitations, leaves the entities it edited, and refuses the last administrator: of the deployment, of an account, or of a project whose account has no administrator, and an administrator whose session owes a second factor. A contestant is not asked for one. The settings pages of the Contestant App and the Admin App call it and then sign the user out.
 
 ## Storage
 

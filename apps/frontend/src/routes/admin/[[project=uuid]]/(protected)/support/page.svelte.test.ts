@@ -42,6 +42,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 vi.mock('$app/navigation', () => ({
   afterNavigate: mocks.afterNavigate,
   goto: mocks.goto,
+  onNavigate: vi.fn(),
   refreshAll: mocks.refreshAll
 }));
 vi.mock('$app/state', () => ({

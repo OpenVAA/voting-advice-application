@@ -1,3 +1,5 @@
+export { default as CategoryDialogs } from './CategoryDialogs.svelte';
+export * from './CategoryDialogs.type';
 export { default as CategoryForm } from './CategoryForm.svelte';
 export * from './CategoryForm.type';
 export { default as ChoiceEditor } from './ChoiceEditor.svelte';

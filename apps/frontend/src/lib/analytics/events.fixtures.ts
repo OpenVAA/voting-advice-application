@@ -85,6 +85,12 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { written: 12 }
   },
+  adminQuestions_changed: {
+    name: 'adminQuestions_changed',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { kind: 'question', action: 'publish', count: 3 }
+  },
   adminQuestions_exported: {
     name: 'adminQuestions_exported',
     ago: 200,
@@ -243,6 +249,12 @@ export const VALID_EVENTS = {
   menu_open: { name: 'menu_open', ago: 2_000, visitId: SAMPLE_VISIT_ID, attributes: {} },
   nameChange_requested: { name: 'nameChange_requested', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: {} },
   notice_dismissed: { name: 'notice_dismissed', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: { kind: 'name' } },
+  picture_edited: {
+    name: 'picture_edited',
+    ago: 100,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { turned: true, cropped: false, backgroundRemoved: false }
+  },
   question_next: { name: 'question_next', ago: 400, visitId: SAMPLE_VISIT_ID, attributes: { questionIndex: 3 } },
   question_previous: {
     name: 'question_previous',

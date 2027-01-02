@@ -4,8 +4,8 @@
 --
 -- Provides:
 -- - private.entity_is_test() - whether a candidate or an organization is a test one
--- - private.test_mark_guard() - trigger: the mark is set at creation by admin_add_test_contestants alone, and never changed
--- - private.nomination_test_mark() - trigger: a nomination carries its entity's mark, and stands under a nomination of the same mark
+-- - private.enforce_test_mark() - trigger: the mark is set at creation by admin_add_test_contestants alone, and never changed
+-- - private.set_nomination_test_mark() - trigger: a nomination carries its entity's mark, and stands under a nomination of the same mark
 -- - admin_add_test_contestants() - creates test organizations and candidates with their nominations
 -- - admin_remove_test_contestants() - deletes every test contestant of a project
 --
@@ -42,11 +42,11 @@ FROM
   authenticated;
 
 --------------------------------------------------------------------------------
--- test_mark_guard: `is_test` is written by admin_add_test_contestants alone
+-- enforce_test_mark: `is_test` is written by admin_add_test_contestants alone
 --
 -- An insert may carry the mark only inside admin_add_test_contestants, which says so in `openvaa.adding_test_contestants` for the length of its own inserts. No update changes the mark, whoever makes it.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.test_mark_guard () RETURNS TRIGGER LANGUAGE plpgsql
+CREATE OR REPLACE FUNCTION private.enforce_test_mark () RETURNS TRIGGER LANGUAGE plpgsql
 SET
   search_path = '' AS $$
 BEGIN
@@ -63,22 +63,22 @@ BEGIN
 END;
 $$;
 
-CREATE TRIGGER test_mark_guard
+CREATE TRIGGER enforce_test_mark
 BEFORE INSERT OR UPDATE OF is_test ON public.candidates FOR EACH ROW
-EXECUTE FUNCTION private.test_mark_guard ();
+EXECUTE FUNCTION private.enforce_test_mark ();
 
-CREATE TRIGGER test_mark_guard
+CREATE TRIGGER enforce_test_mark
 BEFORE INSERT OR UPDATE OF is_test ON public.organizations FOR EACH ROW
-EXECUTE FUNCTION private.test_mark_guard ();
+EXECUTE FUNCTION private.enforce_test_mark ();
 
 --------------------------------------------------------------------------------
--- nomination_test_mark: a nomination carries its entity's mark
+-- set_nomination_test_mark: a nomination carries its entity's mark
 --
 -- Writes the entity's own mark over whatever the row names, so no writer chooses it. A nomination under another must carry that one's mark: a real contestant never stands under a test one, nor a test one under a real one, whoever writes the row. A parent that does not exist is validate_nomination's to refuse.
 --
 -- SECURITY DEFINER so the two reads find their rows whatever the writer reads.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.nomination_test_mark () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.set_nomination_test_mark () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
@@ -98,14 +98,14 @@ BEGIN
 END;
 $$;
 
-CREATE TRIGGER nomination_test_mark
+CREATE TRIGGER set_nomination_test_mark
 BEFORE INSERT OR UPDATE OF is_test,
 candidate_id,
 organization_id,
 faction_id,
 alliance_id,
 parent_nomination_id ON public.nominations FOR EACH ROW
-EXECUTE FUNCTION private.nomination_test_mark ();
+EXECUTE FUNCTION private.set_nomination_test_mark ();
 
 --------------------------------------------------------------------------------
 -- admin_add_test_contestants: create test organizations and candidates, with their nominations

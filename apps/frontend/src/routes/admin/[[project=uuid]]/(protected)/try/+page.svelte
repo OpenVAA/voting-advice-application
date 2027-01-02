@@ -50,7 +50,9 @@ The way into the Voter App and the Contestant App before they are open, with the
   let madeLink = $state<string | undefined>();
 
   /** Whether the project's plan leaves out what this page adds and makes. */
-  const previewsWithheld = $derived(data.withheldFeatures?.some((feature: PlanFeature) => feature === 'previews') === true);
+  const previewsWithheld = $derived(
+    data.withheldFeatures?.some((feature: PlanFeature) => feature === 'previews') === true
+  );
 
   const tests = $derived([
     ...(data.testContestants?.organizations ?? [])

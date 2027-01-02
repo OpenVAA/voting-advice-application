@@ -1,14 +1,14 @@
 -- =====================================================================
 -- An administrator deletes their own account
 --
--- delete_own_account lets an administrator go when another administrator is left: a project's admin when its account has one, an account's or the deployment's admin when there is a second. It refuses the only admin of the deployment, of an account, and of a project whose account has none. An editor is never refused.
+-- delete_own_account lets an administrator go when another administrator is left: a project's admin when its account has one, an account's or the deployment's admin when there is a second. It refuses the only admin of the deployment, of an account, and of a project whose account has none. An editor is never refused. It refuses a holder of an administrative grant whose session owes a second factor, and never asks a contestant for one.
 --
 -- Schema under test: 534-retention.sql.
 -- =====================================================================
 BEGIN;
 
 SELECT
-  plan (9);
+  plan (11);
 
 SELECT
   create_test_data ();
@@ -29,7 +29,52 @@ SELECT
     'the only administrator of the deployment is refused'
   );
 
--- A project's only admin, whose account has an admin.
+-- A project's admin with a verified factor, in a session that gave one factor.
+SELECT
+  reset_role ();
+
+INSERT INTO
+  auth.mfa_factors (
+    id,
+    user_id,
+    friendly_name,
+    factor_type,
+    status,
+    created_at,
+    updated_at,
+    secret
+  )
+VALUES
+  (
+    gen_random_uuid(),
+    test_user_id ('admin_a'),
+    'verified',
+    'totp',
+    'verified',
+    now(),
+    now(),
+    'x'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_user_grants ('admin_a')
+  );
+
+SELECT
+  test_set_aal ('aal1');
+
+SELECT
+  throws_ok (
+    $$SELECT public.delete_own_account()$$,
+    '42501',
+    'delete_own_account: the session owes a second factor',
+    'an administrator whose session owes a second factor is refused'
+  );
+
+-- A project's only admin, whose account has an admin, once the second factor is given.
 SELECT
   set_test_user (
     'authenticated',
@@ -193,6 +238,30 @@ SELECT
   lives_ok (
     $$SELECT public.delete_own_account()$$,
     'an editor deletes their account'
+  );
+
+-- A contestant where the deployment asks every administrator for a second factor.
+SELECT
+  reset_role ();
+
+UPDATE private.deployment_settings
+SET
+  admin_second_factor = 'all';
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('candidate_a2'),
+    test_user_grants ('candidate_a2')
+  );
+
+SELECT
+  test_set_aal ('aal1');
+
+SELECT
+  lives_ok (
+    $$SELECT public.delete_own_account()$$,
+    'a contestant deletes their account without a second factor'
   );
 
 SELECT

@@ -570,6 +570,8 @@
       ],
       "selectRow": "Select {name}",
       "selectAll": "Select every question",
+      "allPublished": "Every selected question is published already.",
+      "allDrafts": "Every selected question is a draft already.",
       "published": [
         {
           "declarations": ["input count"],
@@ -648,6 +650,7 @@
       "newName": "Name of the new category",
       "newHint": "It is added as a draft: voters do not see its questions until you publish it.",
       "create": "Create and move",
+      "nameMissing": "Give the new category a name first.",
       "done": [
         {
           "declarations": ["input count", "input category"],

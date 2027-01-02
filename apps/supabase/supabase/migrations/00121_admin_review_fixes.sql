@@ -1,8 +1,8 @@
--- Test contestants, preview links and the marks of getting started: functions simplified, three names changed, the opening of a link held to its project, one permission gate and test answers left out of a confirmation, one section each.
+-- Test contestants, preview links, the marks of getting started, the within-category rule and the deletion of one's own account: functions simplified, names changed, the opening of a link held to its project, one permission gate, test answers left out of a confirmation and the second factor asked before an administrator's account is deleted, one section each.
 --
--- WHAT IT CHANGES. private.nomination_test_mark reads the entity's mark through private.entity_is_test. public.project_open_to_public is renamed to public.project_open_without_preview and answers through public.project_open_for_voters; public.get_nominations and public.start_voter_session ask it under the new name. The column public.projects.marked_steps, its check constraint and public.mark_project_step are renamed to getting_started_done, projects_getting_started_done_check and public.mark_getting_started_step. public.open_preview_link takes the project and counts an opening only for a link of that project; it answers `expires_at` alone. public.mark_getting_started_step judges a step's name through private.feature_keywords_valid. private.previewing answers through public.previewed_project. The two test-contestant functions and the three admin preview-link functions ask their permissions through private.require_project_permission, so a refusal names the permission, and a project that does not exist is reported (P0002) to a caller with the permission at global scope. private.question_stored_answers also returns `is_test`, and the confirmation of a change to an answered question or to the type of its category counts the answers of real contestants alone.
+-- WHAT IT CHANGES. private.nomination_test_mark reads the entity's mark through private.entity_is_test. public.project_open_to_public is renamed to public.project_open_without_preview and answers through public.project_open_for_voters; public.get_nominations and public.start_voter_session ask it under the new name. The column public.projects.marked_steps, its check constraint and public.mark_project_step are renamed to getting_started_done, projects_getting_started_done_check and public.mark_getting_started_step. public.open_preview_link takes the project and counts an opening only for a link of that project; it answers `expires_at` alone. public.mark_getting_started_step judges a step's name through private.feature_keywords_valid. private.previewing answers through public.previewed_project. The two test-contestant functions and the three admin preview-link functions ask their permissions through private.require_project_permission, so a refusal names the permission, and a project that does not exist is reported (P0002) to a caller with the permission at global scope. private.question_stored_answers also returns `is_test`, and the confirmation of a change to an answered question or to the type of its category counts the answers of real contestants alone. private.test_mark_guard and private.nomination_test_mark, with their triggers, are renamed to enforce_test_mark and set_nomination_test_mark, and the triggers within_category_question and within_category_questions_held to enforce_question_within_category and enforce_questions_within_category, whose functions compare through the new private.question_outside_category. public.previewed_project, private.previewing, private.admit_preview and the setting `openvaa.preview_project` are renamed to public.preview_link_project, private.preview_link_admits, private.admit_preview_link and `openvaa.preview_link_project`, and a working link is admitted without asking how many times it was opened. public.delete_own_account refuses (42501) a caller who holds a grant wider than one entity and whose session owes a second factor.
 --
--- WHAT IT LEAVES. Every grant, every answer but those of open_preview_link and private.question_stored_answers, and, the refusals and the confirmation named above aside, what each function admits and refuses.
+-- WHAT IT LEAVES. Every grant, every answer but those of open_preview_link and private.question_stored_answers, and, the refusals, the confirmation and the admission of a link named above aside, what each function admits and refuses.
 
 --------------------------------------------------------------------------------
 -- nomination_test_mark: the entity's mark is read through entity_is_test
@@ -578,5 +578,299 @@ BEGIN
     PERFORM private.require_answer_change_confirmed(true);
   END IF;
   RETURN NULL;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- The test mark and the within-category rule: triggers named by what they do
+--------------------------------------------------------------------------------
+ALTER FUNCTION private.test_mark_guard ()
+RENAME TO enforce_test_mark;
+
+ALTER TRIGGER test_mark_guard ON public.candidates
+RENAME TO enforce_test_mark;
+
+ALTER TRIGGER test_mark_guard ON public.organizations
+RENAME TO enforce_test_mark;
+
+ALTER FUNCTION private.nomination_test_mark ()
+RENAME TO set_nomination_test_mark;
+
+ALTER TRIGGER nomination_test_mark ON public.nominations
+RENAME TO set_nomination_test_mark;
+
+ALTER TRIGGER within_category_question ON public.questions
+RENAME TO enforce_question_within_category;
+
+ALTER TRIGGER within_category_questions_held ON public.question_categories
+RENAME TO enforce_questions_within_category;
+
+--------------------------------------------------------------------------------
+-- question_outside_category: the comparison of a question's four lists with its category's, asked by both triggers
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.question_outside_category (
+  p_question public.questions,
+  p_category public.question_categories
+) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT private.list_outside(p_question.election_ids, p_category.election_ids)
+    OR private.list_outside(p_question.election_rounds, p_category.election_rounds)
+    OR private.list_outside(p_question.constituency_ids, p_category.constituency_ids)
+    OR private.list_outside(p_question.entity_type, p_category.entity_type);
+$$;
+
+-- The grant the private schema's blanket grant gives the functions defined before it.
+GRANT
+EXECUTE ON FUNCTION private.question_outside_category (public.questions, public.question_categories) TO anon,
+authenticated,
+service_role;
+
+CREATE OR REPLACE FUNCTION public.enforce_question_within_category () RETURNS TRIGGER SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_category public.question_categories%ROWTYPE;
+BEGIN
+  IF TG_OP = 'UPDATE'
+     AND NEW.category_id = OLD.category_id
+     AND NEW.election_ids IS NOT DISTINCT FROM OLD.election_ids
+     AND NEW.election_rounds IS NOT DISTINCT FROM OLD.election_rounds
+     AND NEW.constituency_ids IS NOT DISTINCT FROM OLD.constituency_ids
+     AND NEW.entity_type IS NOT DISTINCT FROM OLD.entity_type THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT * INTO v_category FROM public.question_categories WHERE id = NEW.category_id;
+
+  IF private.question_outside_category(NEW, v_category) THEN
+    RAISE EXCEPTION 'A question applies only where its category does'
+      USING ERRCODE = 'OV028';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION public.enforce_category_holds_questions () RETURNS TRIGGER SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.questions q
+    WHERE q.category_id = NEW.id
+      AND NOT private.question_outside_category(q, OLD)
+      AND private.question_outside_category(q, NEW)
+  ) THEN
+    RAISE EXCEPTION 'A question of the category applies outside the category''s new lists'
+      USING ERRCODE = 'OV028';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+--------------------------------------------------------------------------------
+-- Preview links: names that say `preview_link`, and a request is admitted whatever number of openings was counted
+--------------------------------------------------------------------------------
+ALTER FUNCTION public.previewed_project ()
+RENAME TO preview_link_project;
+
+ALTER FUNCTION private.previewing (uuid)
+RENAME TO preview_link_admits;
+
+ALTER FUNCTION private.admit_preview (text)
+RENAME TO admit_preview_link;
+
+CREATE OR REPLACE FUNCTION public.preview_link_project () RETURNS uuid LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT NULLIF(current_setting('openvaa.preview_link_project', true), '')::uuid;
+$$;
+
+CREATE OR REPLACE FUNCTION private.preview_link_admits (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(public.preview_link_project() = p_project_id, false);
+$$;
+
+CREATE OR REPLACE FUNCTION private.admit_preview_link (p_secret text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_project_id uuid;
+BEGIN
+  IF p_secret IS NULL OR char_length(p_secret) NOT BETWEEN 32 AND 128 THEN
+    RETURN;
+  END IF;
+  SELECT l.project_id INTO v_project_id
+  FROM private.preview_links l
+  WHERE l.secret_hash = private.preview_secret_hash(p_secret)
+    AND l.expires_at > now();
+  IF v_project_id IS NOT NULL THEN
+    PERFORM set_config('openvaa.preview_link_project', v_project_id::text, true);
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.project_open_for_voters (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    (
+      SELECT (p.open_for_voters OR private.preview_link_admits(p.id))
+        AND p.status = 'active'
+        AND NOT EXISTS (
+          SELECT 1 FROM private.project_entitlements e
+          WHERE e.project_id = p.id
+            AND e.voters_close_at <= now()
+            AND NOT private.voter_app_protected(p.id)
+        )
+      FROM public.projects p
+      WHERE p.id = p_project_id
+    ),
+    false
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION private.entity_has_confirmed_nomination (
+  p_entity_type public.entity_type,
+  p_entity_id uuid,
+  p_project_id uuid
+) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.nominations n
+    WHERE n.project_id = p_project_id
+      AND n.entity_type = p_entity_type
+      AND (
+        n.candidate_id = p_entity_id
+        OR n.organization_id = p_entity_id
+        OR n.faction_id = p_entity_id
+        OR n.alliance_id = p_entity_id
+      )
+      AND n.confirmed
+      AND (NOT n.is_test OR private.preview_link_admits(n.project_id))
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION private.nomination_entities_confirmed (p_nomination_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    (
+      SELECT CASE
+        WHEN n.candidate_id IS NOT NULL THEN EXISTS (
+          SELECT 1
+          FROM public.candidates e
+          WHERE e.id = n.candidate_id
+            AND e.confirmed
+            AND public.project_open_for_voters (e.project_id)
+            AND ((n.confirmed AND n.project_id = e.project_id) OR private.entity_has_confirmed_nomination ('candidate'::public.entity_type, e.id, e.project_id))
+        )
+        WHEN n.organization_id IS NOT NULL THEN EXISTS (
+          SELECT 1
+          FROM public.organizations e
+          WHERE e.id = n.organization_id
+            AND e.confirmed
+            AND public.project_open_for_voters (e.project_id)
+            AND ((n.confirmed AND n.project_id = e.project_id) OR private.entity_has_confirmed_nomination ('organization'::public.entity_type, e.id, e.project_id))
+        )
+        WHEN n.faction_id IS NOT NULL THEN EXISTS (
+          SELECT 1
+          FROM public.factions e
+          WHERE e.id = n.faction_id
+            AND e.confirmed
+            AND public.project_open_for_voters (e.project_id)
+            AND ((n.confirmed AND n.project_id = e.project_id) OR private.entity_has_confirmed_nomination ('faction'::public.entity_type, e.id, e.project_id))
+        )
+        WHEN n.alliance_id IS NOT NULL THEN EXISTS (
+          SELECT 1
+          FROM public.alliances e
+          WHERE e.id = n.alliance_id
+            AND e.confirmed
+            AND public.project_open_for_voters (e.project_id)
+            AND ((n.confirmed AND n.project_id = e.project_id) OR private.entity_has_confirmed_nomination ('alliance'::public.entity_type, e.id, e.project_id))
+        )
+        ELSE false
+      END
+      FROM public.nominations n
+      WHERE n.id = p_nomination_id
+        AND (NOT n.is_test OR private.preview_link_admits(n.project_id))
+    ),
+    false
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION private.pre_request () RETURNS void LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+DECLARE
+  v_preview text := NULLIF(current_setting('request.headers', true), '')::jsonb ->> 'x-openvaa-preview';
+BEGIN
+  IF v_preview IS NOT NULL THEN
+    PERFORM private.admit_preview_link(v_preview);
+  END IF;
+  IF private.current_program() IS NULL THEN RETURN; END IF;
+  IF private.admit_program_request() = 'read' THEN
+    PERFORM set_config('transaction_read_only', 'on', true);
+  END IF;
+  PERFORM set_config('role', 'authenticated', true);
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- delete_own_account: an administrator whose session owes a second factor is refused
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.delete_own_account () RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_user uuid := (SELECT auth.uid());
+  v_email text;
+BEGIN
+  IF v_user IS NULL THEN
+    RAISE EXCEPTION 'delete_own_account: there is no signed-in user' USING ERRCODE = '42501';
+  END IF;
+
+  IF private.second_factor_owed()
+     AND EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = v_user AND g.scope <> 'entity') THEN
+    RAISE EXCEPTION 'delete_own_account: the session owes a second factor' USING ERRCODE = '42501';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.grants g
+    WHERE g.user_id = v_user
+      AND g.scope <> 'entity'
+      AND g.role = 'admin'
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.grants o
+        WHERE o.user_id <> v_user
+          AND o.role = 'admin'
+          AND (
+            (o.scope = g.scope AND o.target_id IS NOT DISTINCT FROM g.target_id)
+            OR (
+              g.scope = 'project'
+              AND o.scope = 'account'
+              AND o.target_id = (SELECT p.account_id FROM public.projects p WHERE p.id = g.target_id)
+            )
+          )
+      )
+  ) THEN
+    RAISE EXCEPTION 'delete_own_account: the last administrator''s account is not deleted' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT lower(u.email) INTO v_email FROM auth.users u WHERE u.id = v_user;
+
+  DELETE FROM public.invitations i
+  WHERE i.claimed_by = v_user
+    OR (v_email IS NOT NULL AND v_email IN (i.email, i.pending_email));
+
+  DELETE FROM private.account_invitations i WHERE i.email = v_email;
+
+  DELETE FROM auth.users u WHERE u.id = v_user;
 END;
 $$;

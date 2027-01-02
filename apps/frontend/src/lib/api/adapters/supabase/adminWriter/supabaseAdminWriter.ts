@@ -1083,23 +1083,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
   }
 
   /** Only the columns of {@link QUESTION_FIELD_KEYS} are written. */
-  async saveQuestion(
-    id: string,
-    changes: AdminQuestionFields,
-    expectedVersion: string,
-    { confirmed = false }: { confirmed?: boolean } = {}
-  ): Promise<SaveQuestionOutcome> {
-    const write = this.scopedFrom('questions')
-      .update({ ...questionColumns(changes), updated_at: expectedVersion })
-      .eq('id', id)
-      .select('updated_at');
-    if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
-    const { data, error } = await write.maybeSingle();
-    if (error) return savedQuestionRefusalOf(error, 'questions.update');
-    if (data == null) return { type: 'not-found' };
-    return { type: 'saved', version: data.updated_at };
-  }
-
   async saveQuestions(
     edits: ReadonlyArray<QuestionEdit>,
     { confirmed = false }: { confirmed?: boolean } = {}

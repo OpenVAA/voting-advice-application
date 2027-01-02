@@ -124,6 +124,8 @@ Open it with `open(ids)`.
         text={t('adminApp.questions.move.create')}
         loading={creating}
         disabled={!newName.trim()}
+        disabledReason={!newName.trim() ? t('adminApp.questions.move.nameMissing') : undefined}
+        onDisabledPress={() => document.getElementById(nameId)?.focus()}
         data-testid="admin-questions-move-create" />
     </form>
   {/if}

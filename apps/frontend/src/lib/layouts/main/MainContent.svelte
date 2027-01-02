@@ -32,6 +32,7 @@ The layout varies slightly based on the presence of a video player.
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
+  import RouteTitle from './RouteTitle.svelte';
   import type { MainContentProps } from './MainContent.type';
 
   let {
@@ -52,18 +53,11 @@ The layout varies slightly based on the presence of a video player.
   }: MainContentProps = $props();
 
   const { t } = getComponentContext();
-  // `video` is a stable controller reference; `setRouteTitle` is a stable function reference — both safe to destructure per the CLAUDE.md Context Destructuring Rule.
-  const { video, setRouteTitle } = getLayoutContext();
-
-  // Surface this route's already-localized `title` to the root #route-announcer. Reading the reactive `title` prop inside this $effect re-runs the registrar when the title changes; the registrar's own $effect cleanup resets the announcer on unmount.
-  $effect(() => {
-    setRouteTitle(title);
-  });
+  // `video` is a stable controller reference, safe to destructure per the CLAUDE.md Context Destructuring Rule.
+  const { video } = getLayoutContext();
 </script>
 
-<svelte:head>
-  <title>{title} – {t('dynamic.appName')}</title>
-</svelte:head>
+<RouteTitle {title} />
 
 <div
   style:view-transition-name="main-content"

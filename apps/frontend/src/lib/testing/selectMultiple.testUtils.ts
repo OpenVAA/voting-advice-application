@@ -4,11 +4,6 @@
 
 import { flushSync, tick } from 'svelte';
 
-function optionsOf(combobox: HTMLElement): Array<HTMLElement> {
-  const list = document.getElementById(combobox.getAttribute('aria-controls') ?? '');
-  return [...(list?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
-}
-
 /**
  * Open the list of a `select-multiple` input.
  * @param combobox - The input's combobox.
@@ -53,4 +48,9 @@ export async function removeSelected(container: ParentNode, label: string): Prom
   flushSync();
   await tick();
   flushSync();
+}
+
+function optionsOf(combobox: HTMLElement): Array<HTMLElement> {
+  const list = document.getElementById(combobox.getAttribute('aria-controls') ?? '');
+  return [...(list?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
 }

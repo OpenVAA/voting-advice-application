@@ -2094,7 +2094,7 @@ export type Database = {
       };
       open_preview_link: { Args: { p_project_id: string; p_secret: string }; Returns: Json };
       plans: { Args: Record<PropertyKey, never>; Returns: Json };
-      previewed_project: { Args: Record<PropertyKey, never>; Returns: string };
+      preview_link_project: { Args: Record<PropertyKey, never>; Returns: string };
       project_admin_contact: { Args: { p_project_id: string }; Returns: Json };
       project_allowed_features: { Args: { p_project_id: string }; Returns: string[] };
       project_default_locale: { Args: { p_project_id: string }; Returns: string };

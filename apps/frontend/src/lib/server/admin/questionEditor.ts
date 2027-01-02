@@ -36,7 +36,6 @@ export type QuestionEditorWriter = Pick<
   | 'getQuestionAnswerCounts'
   | 'nextSortOrder'
   | 'createQuestion'
-  | 'saveQuestion'
   | 'saveQuestions'
 >;
 
@@ -174,10 +173,7 @@ export async function saveQuestionEdit(
     others = edits;
   }
 
-  const outcome =
-    others.length === 0
-      ? await writer.saveQuestion(id, changes, expectedVersion, { confirmed })
-      : await saveTogether(writer, { id, changes, expectedVersion }, others, confirmed);
+  const outcome = await saveTogether(writer, { id, changes, expectedVersion }, others, confirmed);
   if (outcome.type === 'unconfirmed') {
     const storedCategoryType = categoryTypeOf(categories.categories, stored.category_id);
     const targetCategoryType = categoryTypeOf(categories.categories, model.category_id);
@@ -237,7 +233,7 @@ function sharedEdits(
   return edits;
 }
 
-/** Save a question with those that share its choices, answered as the save of the one is. */
+/** Save a question with those that share its choices, if any, answered with the question's own new version. */
 async function saveTogether(
   writer: QuestionEditorWriter,
   edit: QuestionEdit,

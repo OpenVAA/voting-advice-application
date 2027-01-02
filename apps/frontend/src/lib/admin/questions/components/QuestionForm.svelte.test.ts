@@ -37,12 +37,13 @@ const mocks = vi.hoisted(() => ({
   refreshAll: vi.fn(async () => undefined),
   /** The callbacks the form registered with `beforeNavigate`. */
   navigationGuards: [] as Array<(navigation: unknown) => void>,
-  runCommand: vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined)
+  runCommand: vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined),
+  track: vi.fn()
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({
-  getAdminContext: () => ({ ...context, commands: fakeAdminCommands(mocks.runCommand) })
+  getAdminContext: () => ({ ...context, track: mocks.track, commands: fakeAdminCommands(mocks.runCommand) })
 }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
 vi.mock('$app/navigation', () => ({
@@ -163,6 +164,7 @@ afterAll(() => {
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  mocks.track.mockClear();
   mocks.runCommand.mockClear();
   mocks.navigationGuards.length = 0;
   mocks.refreshAll.mockClear();
@@ -762,9 +764,17 @@ describe('QuestionForm — choices other questions have too', () => {
     expect(openDialog()!.textContent).toContain(`${E}.confirm.sharedCounts{"questions":2,"total":8}`);
     byTestId(openDialog()!, 'admin-question-editor-confirm')!.click();
     await settle();
+    mocks.runCommand.mockResolvedValueOnce({
+      type: 'success',
+      status: 200,
+      data: { type: 'saved', version: NEWER, movedTo: null, sharedCount: 1 }
+    });
     expect(await submit()).toMatchObject({
       shareChoicesWith: [{ id: PEER.id, expectedVersion: PEER.updated_at }]
     });
+    expect(mocks.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'save', count: 2 }]
+    ]);
   });
 
   it('sends an edit for this question alone, with its own counts', async () => {

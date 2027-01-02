@@ -66,9 +66,9 @@ A question category as an admin creates or edits it, saved by the Commands `crea
     ...restProps
   }: CategoryFormProps = $props();
 
-  // `t`, `getRoute` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `getRoute`, `commands` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute, commands } = ctx;
+  const { t, getRoute, commands, track } = ctx;
 
   const uid = $props.id();
 
@@ -219,13 +219,16 @@ A question category as an admin creates or edits it, saved by the Commands `crea
   /** Save the category, or create it and return to the list, which names it. */
   async function save(fields: FormData, { confirmed, version }: Parameters<EditorSave>[1]): ReturnType<EditorSave> {
     const contents = readCategoryForm(fields, LOCALE_CODES);
-    if (category)
-      return commands.saveQuestionCategory({
+    if (category) {
+      const result = await commands.saveQuestionCategory({
         id: category.id,
         expectedVersion: version,
         confirmed,
         category: contents
       });
+      if (result.type === 'success') track('adminQuestions_changed', { kind: 'category', action: 'save', count: 1 });
+      return result;
+    }
     return redirectOnSuccess(
       await commands.createQuestionCategory({ category: contents }),
       ({ id }) => `${getRoute.current('AdminAppQuestions')}?created=${encodeURIComponent(id)}`

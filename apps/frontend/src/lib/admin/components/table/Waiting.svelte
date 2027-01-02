@@ -2,7 +2,7 @@
 
 # Waiting
 
-An area that waits for its data. The sign that it waits comes only after a moment, so that a quick answer shows none, and it fades in and out; meanwhile the content stays in place, faded and out of reach.
+An area that waits for its data. The sign that it waits comes only after a moment, so that a quick answer shows none, and it fades in and out; meanwhile the content stays in place, faded and out of the pointer's reach.
 
 ### Properties
 
@@ -28,6 +28,8 @@ An area that waits for its data. The sign that it waits comes only after a momen
   import { fade } from 'svelte/transition';
   import { Loading } from '#lib/components/loading/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { prefersReducedMotion } from '#lib/utils/motion.ts';
+  import { DELAY } from '#lib/utils/timing.ts';
   import type { WaitingProps } from './Waiting.type';
 
   let { waiting, children, ...restProps }: WaitingProps = $props();
@@ -44,12 +46,18 @@ An area that waits for its data. The sign that it waits comes only after a momen
 </script>
 
 <div {...concatClass(restProps, 'relative flex min-w-0 grow flex-col')} aria-busy={waiting}>
-  <div class={['flex min-w-0 grow flex-col transition-opacity duration-200', shown && 'opacity-40']} inert={shown}>
+  <div
+    class={[
+      'duration-sm flex min-w-0 grow flex-col transition-opacity motion-reduce:transition-none',
+      shown && 'pointer-events-none opacity-40'
+    ]}>
     {@render children?.()}
   </div>
-  <div class="pointer-events-none absolute inset-x-0 top-0 flex max-h-[60vh] min-h-96 items-center justify-center">
+  <div class="pointer-events-none absolute inset-x-0 top-0 flex max-h-[60vh] min-h-[24rem] items-center justify-center">
     {#if shown}
-      <div transition:fade={{ duration: 200 }} data-testid="waiting-sign"><Loading size="lg" /></div>
+      <div transition:fade={{ duration: prefersReducedMotion() ? 0 : DELAY.sm }} data-testid="waiting-sign">
+        <Loading size="lg" />
+      </div>
     {/if}
   </div>
 </div>

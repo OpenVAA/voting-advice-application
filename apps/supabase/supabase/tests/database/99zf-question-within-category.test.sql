@@ -196,7 +196,7 @@ SELECT
   );
 
 -- A question stored outside its category, as rows written before the rule may be.
-ALTER TABLE questions DISABLE TRIGGER within_category_question;
+ALTER TABLE questions DISABLE TRIGGER enforce_question_within_category;
 
 UPDATE questions
 SET
@@ -204,7 +204,7 @@ SET
 WHERE
   id = pg_temp.n ('QN');
 
-ALTER TABLE questions ENABLE TRIGGER within_category_question;
+ALTER TABLE questions ENABLE TRIGGER enforce_question_within_category;
 
 SELECT
   is (

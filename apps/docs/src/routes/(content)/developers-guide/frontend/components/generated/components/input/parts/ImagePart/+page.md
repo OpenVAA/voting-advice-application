@@ -1,10 +1,12 @@
 # ImagePart
 
-The image file input `Input` renders for its `image` kind: a hidden file input, the current image, a button that opens the file dialog and after it any control the caller gives. Pressing the image shows it large in a modal.
+The image file input `Input` renders for its `image` kind: a hidden file input, the current image, a button that opens the file dialog, the image's tools and after them any control the caller gives. Pressing the image shows it large in a modal.
 
-The button is the control a user operates, so it is named by the label followed by its own text, and names `describedBy` in its `aria-describedby`, as the file input does. With no image it shows its text; with one it is an icon button. The preview has an empty `alt`, because the label already names its button. The file input is marked `aria-invalid` while `invalid`.
+The button is the control a user operates, so it is named by the label followed by its own text, and names `describedBy` in its `aria-describedby`, as the file input does. With no image it shows its text; with one it is an icon button. The preview has an empty `alt`, because the label already names its button. The file input is marked `aria-invalid` while `invalid`. A polite live region tells that the image was turned once the turn button's edit is drawn.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
+
+A tool draws the image anew from the file it came from, or from the stored image, so editing again does not make it worse. The drawn image is put into the file input, so that a form posts it as it would a chosen file.
 
 ### Properties
 

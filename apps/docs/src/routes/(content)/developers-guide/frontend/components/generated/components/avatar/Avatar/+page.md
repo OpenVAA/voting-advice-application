@@ -4,7 +4,7 @@ Display either an image or a initials-based avatar for an entity. The color of t
 
 ### Properties
 
-- `entity`: The entity for which to display the avatar.
+- `entity`: The entity for which to display the avatar, or what of one the avatar shows: a name, and a short name, an image and a colour where there are any.
 - `size`: The size of the avatar. Default: `'md'`
 - `linkFullImage`: Whether to link the thumbnail to the full image. Default: `false`
 - Any valid attributes of a `<figure>` element

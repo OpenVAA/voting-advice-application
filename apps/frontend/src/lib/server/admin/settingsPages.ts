@@ -161,7 +161,9 @@ export async function saveSettings(
         : writer.saveProjectSettings(project!.expected, project!.changes),
     'saveSettings'
   );
-  return 'type' in reply && reply.type === 'changed' ? fail(409, { type: 'changed' as const, version: reply.versions[id] }) : reply;
+  return 'type' in reply && reply.type === 'changed'
+    ? fail(409, { type: 'changed' as const, version: reply.versions[id] })
+    : reply;
 }
 
 /**

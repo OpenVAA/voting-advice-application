@@ -4,7 +4,7 @@
 
 The actions on the selected questions of the Admin App's list: Publish, Unpublish, Move to a category and Delete.
 
-- Publish is disabled when every selected question is published already, and Unpublish when every one is a draft.
+- Publish is disabled, with its reason, when every selected question is published already, and Unpublish when every one is a draft.
 - Delete is disabled, with its reason, while the answer counts are unknown.
 
 ### Properties
@@ -39,6 +39,8 @@ The actions on the selected questions of the Admin App's list: Publish, Unpublis
   let writing = $state<'publish' | 'unpublish'>();
 
   const rows = $derived(selection.rows);
+  const anyDraft = $derived(rows.some(({ question }) => question.draft));
+  const anyPublished = $derived(rows.some(({ question }) => !question.draft));
   const count = $derived(t('adminApp.questions.bulk.selected', { count: rows.length }));
 
   async function setDraft(draft: boolean): Promise<void> {
@@ -58,7 +60,8 @@ The actions on the selected questions of the Admin App's list: Publish, Unpublis
     icon="show"
     text={t('adminApp.questions.publish.question')}
     loading={writing === 'publish'}
-    disabled={!!writing || !rows.some(({ question }) => question.draft)}
+    disabled={!!writing || !anyDraft}
+    disabledReason={!writing && !anyDraft ? t('adminApp.questions.bulk.allPublished') : undefined}
     onclick={() => setDraft(false)}
     data-testid="{TEST_ID}-publish" />
   <Button
@@ -66,7 +69,8 @@ The actions on the selected questions of the Admin App's list: Publish, Unpublis
     icon="hide"
     text={t('adminApp.questions.unpublish.question')}
     loading={writing === 'unpublish'}
-    disabled={!!writing || rows.every(({ question }) => question.draft)}
+    disabled={!!writing || !anyPublished}
+    disabledReason={!writing && !anyPublished ? t('adminApp.questions.bulk.allDrafts') : undefined}
     onclick={() => setDraft(true)}
     data-testid="{TEST_ID}-unpublish" />
   <Button

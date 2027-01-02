@@ -2,6 +2,7 @@ import { CHOICE_TYPES, TYPE_SETTING_KEYS } from '#lib/admin/questions/questionFo
 import { sameIdList, withUnofferedTypes } from '#lib/admin/questions/scopeFields.ts';
 import type { AdminChoice, AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type { QuestionFormModel, QuestionType } from '#lib/admin/questions/questionForm.ts';
+import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 
 /**
  * The changes to a question that alter what its stored answers mean, found by comparing the stored question with the editor's form. The browser runs the diff to decide whether a save asks first, and the server runs it again against the question it re-reads, so an answer that arrived after the page loaded still asks.
@@ -146,6 +147,23 @@ export function needsConfirmation(
  */
 export function hasOrMayHaveAnswers(answerTotal: number | null): boolean {
   return answerTotal === null || answerTotal > 0;
+}
+
+/**
+ * The answers to several questions together.
+ * @param all - The answer counts of each question, `null` where they are not known.
+ * @returns The sums, or `null` when the counts of one question are not known.
+ */
+export function answersTogether(all: ReadonlyArray<AnswerTotal | null>): AnswerTotal | null {
+  return all.reduce(
+    (sum, own) =>
+      sum &&
+      own && {
+        candidates: sum.candidates + own.candidates,
+        organizations: sum.organizations + own.organizations
+      },
+    { candidates: 0, organizations: 0 }
+  );
 }
 
 /** The label, value, removal and addition changes of a choice question, labels and values in the form's order. */

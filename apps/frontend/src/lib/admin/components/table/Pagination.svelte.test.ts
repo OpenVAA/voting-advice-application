@@ -1,5 +1,5 @@
 /**
- * `Pagination.svelte`: the labelled pager below an admin list, with Previous and Next as links or buttons, the page count between them, the caller's test ids and nothing at all on a single first page.
+ * `Pagination.svelte`: the labelled pager below an admin list, with Previous and Next as links, the pages by number between them, the caller's test ids and nothing at all on a single first page.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -17,6 +17,12 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t })
+}));
+
+const navigation = vi.hoisted(() => ({ before: () => {}, after: () => {} }));
+vi.mock('$app/navigation', () => ({
+  onNavigate: (callback: () => void) => (navigation.before = callback),
+  afterNavigate: (callback: () => void) => (navigation.after = callback)
 }));
 
 const Pagination = (await import('./Pagination.svelte')).default;
@@ -107,5 +113,28 @@ describe('Pagination', () => {
     const linked = [...many.querySelectorAll('a[data-testid^="test-pager-page-"]')].map((each) => each.textContent);
     expect(linked).toEqual(['1', '9', '11', '40']);
     await expectNoAxeViolations(many);
+  });
+
+  it('keeps the focus on navigation', async () => {
+    const target = await render({ page: 1, pageCount: 3, href, ...TEST_IDS });
+    expect(byTestId(target, 'test-pager')!.hasAttribute('data-keep-focus-on-nav')).toBe(true);
+  });
+
+  it('gives the focus of a followed page number to the current page, and takes none from elsewhere', async () => {
+    const props = $state({ page: 1, pageCount: 3, href, ...TEST_IDS });
+    const target = await render(props);
+    function goTo(page: number): void {
+      navigation.before();
+      props.page = page;
+      flushSync();
+      navigation.after();
+    }
+    byTestId(target, 'test-pager-page-2')!.focus();
+    goTo(2);
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('page');
+    expect(document.activeElement?.textContent).toBe('2');
+    (document.activeElement as HTMLElement).blur();
+    goTo(3);
+    expect(document.activeElement).toBe(document.body);
   });
 });

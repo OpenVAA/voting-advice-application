@@ -10,7 +10,7 @@ An image of an Admin form: the shared image `Input` with the stored or the chose
 - `name`: the name the chosen file is posted under; a removal is posted as `<name>.remove`.
 - `url`: the address of the stored image.
 - `hint`, `error`: shown below the control.
-- `tools`: the tools offered for the picture. Default: `['rotate', 'crop']`
+- `tools`: the tools offered for the image. Default: `crop`
 - `id`: the id of the file input.
 - `onChange`: called when Remove is pressed.
 
@@ -37,7 +37,7 @@ An image of an Admin form: the shared image `Input` with the stored or the chose
     url,
     hint,
     error,
-    tools = ['rotate', 'crop'],
+    tools = 'crop',
     id = uid,
     onChange,
     'data-testid': testId

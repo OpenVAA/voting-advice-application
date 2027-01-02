@@ -22,7 +22,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t })
 }));
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn(), onNavigate: vi.fn() }));
 
 mockLayout();
 

@@ -8,7 +8,7 @@ import { getPath, log } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { APP_SETTING_FIELDS, groupOf, keyOf } from '#lib/admin/settings/settingsFields.ts';
 import { effectiveValue, settingChanges, storedMembersOf, valuesByKey } from '#lib/admin/settings/settingsForm.ts';
-import { gettingStartedSteps } from '#lib/admin/setup/gettingStarted.ts';
+import { gettingStartedSteps, SETUP_MARKED_STEPS } from '#lib/admin/setup/gettingStarted.ts';
 import {
   initialAnswers,
   isSetupOnly,
@@ -28,7 +28,7 @@ import { importProject } from './projectContent';
 import { linkedIds } from './structureRows';
 import type { GrantPermission } from '@openvaa/app-shared';
 import type { SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
-import type { HandMarkedStep, StepState } from '#lib/admin/setup/gettingStarted.ts';
+import type { HandMarkedStep, MarkedStep, StepState } from '#lib/admin/setup/gettingStarted.ts';
 import type { SetupAnswers, SetupOptions, SetupRow, SetupStep, StoredSetup } from '#lib/admin/setup/projectSetup.ts';
 import type { AdminWriter } from '#lib/api/adminWriter.ts';
 import type { PageAccess } from './collectionPages';
@@ -52,7 +52,7 @@ type SetupStateWriter = Pick<AdminWriter, 'listCollectionRows' | 'hasRows'>;
 const LOG_PREFIX = '[Admin App project setup]';
 
 /** The mark that the languages were chosen in the setup. */
-const LANGUAGES_CHOSEN = 'languages' satisfies SetupStep;
+const [LANGUAGES_CHOSEN] = SETUP_MARKED_STEPS;
 
 /** The permissions on the project that a setup needs. */
 const SETUP_PERMISSIONS: ReadonlyArray<GrantPermission> = [
@@ -265,7 +265,7 @@ type SetupRead = {
 function storedSetup(
   { elections, constituencyGroups }: SetupRead,
   { locales, default_locale: defaultLocale }: { locales: Array<string> | null; default_locale: string },
-  marks: ReadonlyArray<string>,
+  marks: ReadonlyArray<MarkedStep>,
   { pool }: SetupOptions
 ): StoredSetup {
   const chosen = marks.includes(LANGUAGES_CHOSEN) || elections.length > 0;

@@ -330,7 +330,7 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
         name="image"
         label={t(collection.entity.imageLabel)}
         url={entity.imageUrls.image}
-        tools={collection.entity.type === 'candidate' ? undefined : ['rotate', 'crop', 'background']}
+        tools={collection.entity.type === 'candidate' ? undefined : 'crop-background'}
         error={errorOn('image')}
         onChange={() => editor?.refresh()}
         data-testid="{collection.testId}-field-image" />

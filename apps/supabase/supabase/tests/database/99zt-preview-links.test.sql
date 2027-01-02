@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Preview links
 --
--- A link is made by a holder of project.edit_entities where the plan has `previews`, opens a project closed to voters to a request that carries its secret, for reading what voters would read with the test contestants, is opened and counted in its own project alone, counts as no voter session, and stops when it runs out, is opened too often or is withdrawn. A suspended project stays closed.
+-- A link is made by a holder of project.edit_entities where the plan has `previews`, opens a project closed to voters to a request that carries its secret, for reading what voters would read with the test contestants, is opened and counted in its own project alone, counts as no voter session, and stops when it runs out or is withdrawn. After a hundred openings its address opens it no more, and that alone: a request that carries its secret is still admitted. A suspended project stays closed.
 --
 -- Project A is closed here, so each "not readable" assertion has the same read with the link beside it as its control.
 --
@@ -10,7 +10,7 @@
 BEGIN;
 
 SELECT
-  plan (29);
+  plan (30);
 
 SELECT
   create_test_data ();
@@ -25,7 +25,7 @@ anon;
 -- The request's headers as PostgREST sets them, then what it runs before the request.
 CREATE FUNCTION pg_temp.request_with (p_secret text) RETURNS void LANGUAGE plpgsql AS $fn$
 BEGIN
-  PERFORM set_config('openvaa.preview_project', '', true);
+  PERFORM set_config('openvaa.preview_link_project', '', true);
   PERFORM set_config(
     'request.headers',
     CASE WHEN p_secret IS NULL THEN '{}' ELSE jsonb_build_object('x-openvaa-preview', p_secret)::text END,
@@ -191,7 +191,7 @@ SELECT
 
 SELECT
   is (
-    public.previewed_project (),
+    public.preview_link_project (),
     NULL,
     'a secret that names no link opens nothing'
   );
@@ -208,7 +208,7 @@ SELECT
 
 SELECT
   is (
-    public.previewed_project (),
+    public.preview_link_project (),
     test_id ('project_a'),
     'with the link the request previews the project'
   );
@@ -398,6 +398,23 @@ SELECT
   );
 
 SELECT
+  pg_temp.request_with (
+    (
+      SELECT
+        secret
+      FROM
+        link
+    )
+  );
+
+SELECT
+  is (
+    public.preview_link_project (),
+    test_id ('project_a'),
+    'and a request that carries its secret is still admitted'
+  );
+
+SELECT
   reset_role ();
 
 UPDATE public.projects
@@ -454,7 +471,7 @@ SELECT
 
 SELECT
   is (
-    public.previewed_project (),
+    public.preview_link_project (),
     NULL,
     'a link that has run out opens nothing'
   );

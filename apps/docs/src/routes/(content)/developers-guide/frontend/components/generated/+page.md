@@ -140,6 +140,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { Image } from '#lib/components/image/index.ts';`
 
+- [ImageEditor](/developers-guide/frontend/components/generated/components/input/imageEditor/ImageEditor)
+
+  Internal: not exported from a barrel.
+
 - [ImagePart](/developers-guide/frontend/components/generated/components/input/parts/ImagePart)
 
   Internal: not exported from a barrel.
@@ -215,6 +219,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [OpinionQuestionInput](/developers-guide/frontend/components/generated/components/questions/OpinionQuestionInput)
 
   `import { OpinionQuestionInput } from '#lib/components/questions/index.ts';`
+
+- [PageTitle](/developers-guide/frontend/components/generated/components/pageTitle/PageTitle)
+
+  `import { PageTitle } from '#lib/components/pageTitle/index.ts';`
 
 - [PasswordSetter](/developers-guide/frontend/components/generated/components/passwordSetter/PasswordSetter)
 
@@ -626,6 +634,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { PasswordResetScreen } from '#lib/dynamic-components/accountScreens/index.ts';`
 
+- [PasswordResetSecondFactor](/developers-guide/frontend/components/generated/dynamic-components/accountScreens/PasswordResetSecondFactor)
+
+  Internal: not exported from a barrel.
+
 - [PasswordSaveForm](/developers-guide/frontend/components/generated/dynamic-components/passwordSaveForm/PasswordSaveForm)
 
   `import { PasswordSaveForm } from '#lib/dynamic-components/passwordSaveForm/index.ts';`
@@ -662,6 +674,14 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { SavedAnswersPopup } from '#lib/dynamic-components/savedAnswers/index.ts';`
 
+- [SecondFactorForm](/developers-guide/frontend/components/generated/dynamic-components/secondFactor/SecondFactorForm)
+
+  `import { SecondFactorForm } from '#lib/dynamic-components/secondFactor/index.ts';`
+
+- [SecondFactorGate](/developers-guide/frontend/components/generated/dynamic-components/gates/SecondFactorGate)
+
+  `import { SecondFactorGate } from '#lib/dynamic-components/gates/index.ts';`
+
 - [SendFallback](/developers-guide/frontend/components/generated/dynamic-components/sendFallback/SendFallback)
 
   `import { SendFallback } from '#lib/dynamic-components/sendFallback/index.ts';`
@@ -697,6 +717,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [TopMatches](/developers-guide/frontend/components/generated/dynamic-components/resultsPreview/TopMatches)
 
   `import { TopMatches } from '#lib/dynamic-components/resultsPreview/index.ts';`
+
+- [UserSettings](/developers-guide/frontend/components/generated/dynamic-components/userSettings/UserSettings)
+
+  `import { UserSettings } from '#lib/dynamic-components/userSettings/index.ts';`
 
 - [VideoTranscriptAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/VideoTranscriptAction)
 
@@ -778,4 +802,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 191 components
+Total: 197 components

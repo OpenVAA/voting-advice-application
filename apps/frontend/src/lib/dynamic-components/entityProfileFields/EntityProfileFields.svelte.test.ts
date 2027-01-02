@@ -8,8 +8,17 @@ import { ENTITY_IMAGE_MAX_BYTES } from './entityImageLimit';
 import type { Snippet } from 'svelte';
 import type { EntityProfileFieldsProps } from './EntityProfileFields.type';
 
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+
 vi.mock('#lib/contexts/app/index.ts', () => ({
-  getAppContext: () => ({ t: (key: string) => key })
+  getAppContext: () => ({ t: (key: string) => key, track })
+}));
+
+// jsdom draws no canvas: a turn gets a drawn file, and the rest of the image module is its own.
+vi.mock('#lib/components/input/imageEditor/imageEdits.ts', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  loadImage: async () => new Image(),
+  renderImage: async () => ({ blob: new Blob(['drawn'], { type: 'image/png' }), type: 'image/png' })
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -177,6 +186,22 @@ describe('EntityProfileFields — colour and image', () => {
 
     expect(target.querySelector(IMAGE)).not.toBeNull();
     expect(target.querySelector(`${IMAGE} input[type="file"]`)).not.toBeNull();
+  });
+
+  it('reports what the image tools did, and nothing when it is taken back', async () => {
+    const onChange = vi.fn();
+    const target = render({ type: 'candidate', image: { value: { url: 'https://example.test/p.png' }, onChange } });
+    for (let turns = 1; turns <= 4; turns++) {
+      target.querySelector<HTMLButtonElement>(`${IMAGE} [data-testid="input-image-turn"]`)!.click();
+      await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(turns));
+      flushSync();
+    }
+    expect(track).toHaveBeenCalledTimes(3);
+    expect(track).toHaveBeenLastCalledWith('picture_edited', {
+      turned: true,
+      cropped: false,
+      backgroundRemoved: false
+    });
   });
 
   it('refuses an image over the limit of what a save can send', async () => {

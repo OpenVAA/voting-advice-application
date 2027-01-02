@@ -451,7 +451,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   }
 
   protected async _previewsByLink(): DWReturnType<boolean> {
-    const { data, error } = await this.supabase.rpc('previewed_project');
+    const { data, error } = await this.supabase.rpc('preview_link_project');
     if (error) throw new Error(`previewsByLink: ${error.message}`);
     return data === this.projectId;
   }

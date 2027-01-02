@@ -47,6 +47,23 @@ describe('copyProject', () => {
     ]);
   });
 
+  it('leaves the test parties out', async () => {
+    const source = projectWriter({
+      rows: {
+        organizations: [
+          row('from', 'greens', { name: { en: 'Greens' }, is_test: false }),
+          row('from', 'invented', { name: { en: 'Invented' }, is_test: true })
+        ]
+      }
+    });
+    const target = projectWriter({});
+    const [{ outcome }] = await copy(source, target, 'organizations');
+    expect(outcome.type).toBe('copied');
+    const [[commit]] = target.importProject.mock.calls;
+    expect(commit.items.organizations).toMatchObject([{ external_id: 'greens' }]);
+    expect(JSON.stringify(commit)).not.toContain('is_test');
+  });
+
   it.each([
     ['changed', 'changed'],
     ['forbidden', 'forbidden'],

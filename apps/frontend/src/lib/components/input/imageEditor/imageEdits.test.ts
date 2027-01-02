@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { colorOf, hexOf, isUntouched, NO_EDITS, turnCrop, turnLeft, WHOLE_PICTURE } from './picture';
-import type { PictureCrop } from './picture';
+import { colorOf, hexOf, isUntouched, NO_EDITS, turnCrop, turnLeft, WHOLE_IMAGE } from './imageEdits';
+import type { ImageCrop } from './imageEdits';
 
 function round(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
 
-function rounded({ x, y, w, h }: PictureCrop): PictureCrop {
+function rounded({ x, y, w, h }: ImageCrop): ImageCrop {
   return { x: round(x), y: round(y), w: round(w), h: round(h) };
 }
 
 describe('the part kept through a turn', () => {
-  it('follows the picture a quarter turn to the left', () => {
-    // A part at the top right of the picture is at its top left after the turn.
+  it('follows the image a quarter turn to the left', () => {
+    // A part at the top right of the image is at its top left after the turn.
     expect(rounded(turnCrop({ x: 0.6, y: 0, w: 0.4, h: 0.2 }))).toEqual({ x: 0, y: 0, w: 0.2, h: 0.4 });
   });
 
@@ -21,12 +21,12 @@ describe('the part kept through a turn', () => {
     expect(rounded([1, 2, 3, 4].reduce(turnCrop, crop))).toEqual(crop);
   });
 
-  it('keeps the whole picture whole', () => {
-    expect(rounded(turnCrop(WHOLE_PICTURE))).toEqual(WHOLE_PICTURE);
+  it('keeps the whole image whole', () => {
+    expect(rounded(turnCrop(WHOLE_IMAGE))).toEqual(WHOLE_IMAGE);
   });
 });
 
-describe('the edits of a picture', () => {
+describe('the edits of an image', () => {
   it('count the turns to the left, and four as none', () => {
     const turned = [1, 2, 3].reduce((edits) => turnLeft(edits), NO_EDITS);
     expect(turned.turns).toBe(3);

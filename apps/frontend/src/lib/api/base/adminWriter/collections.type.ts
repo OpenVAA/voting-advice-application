@@ -143,7 +143,7 @@ export type VoterVisibilityOutcome = { type: 'success'; visibility: VoterVisibil
 
 /** What decides, besides its confirmation, whether voters see an entity. */
 export type VoterVisibility = {
-  /** Whether the project is open to voters. */
+  /** Whether the project is open to everybody, whatever preview link the request carries. */
   open: boolean;
   /**
    * Whether the entity has a nomination that voters see:

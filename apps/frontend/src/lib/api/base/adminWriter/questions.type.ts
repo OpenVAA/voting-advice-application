@@ -119,23 +119,9 @@ export interface QuestionAdminWriter {
    */
   createQuestion(fields: AdminQuestionFields, options?: { after?: string }): Promise<CreateQuestionOutcome>;
   /**
-   * Set fields of a question, while it still holds the version it was read with. The draft flag, the external id and the id are never written.
-   * @param id - The question.
-   * @param changes - The fields to set; one left out keeps its value.
-   * @param expectedVersion - The version the question was read with.
-   * @param options.confirmed - Whether the person confirmed a change that alters what stored answers mean or rewords an answered question. @default false
-   * @returns `saved` with the new version; `changed`; `answersInvalidated`; a {@link ContentPolicyRefusal}; `forbidden`; `invalid`; `not-found` when no row was updated; or a failure.
-   */
-  saveQuestion(
-    id: string,
-    changes: AdminQuestionFields,
-    expectedVersion: string,
-    options?: { confirmed?: boolean }
-  ): Promise<SaveQuestionOutcome>;
-  /**
-   * Save the edits of several questions: all of them, or none.
-   * @param edits - Each question once, with the version it was read with and the columns to write.
-   * @param options.confirmed - Whether the person confirmed changes that alter what stored answers mean. @default false
+   * Save the edits of one or more questions, each while it still holds the version it was read with: all of them, or none. The draft flag, the external id and the id are never written.
+   * @param edits - Each question once, with the version it was read with and the columns to write; one left out keeps its value.
+   * @param options.confirmed - Whether the person confirmed changes that alter what stored answers mean or reword an answered question. @default false
    * @returns `saved` with the new version of each question by its id, or why none was saved, as of the first question refused.
    */
   saveQuestions(edits: ReadonlyArray<QuestionEdit>, options?: { confirmed?: boolean }): Promise<SaveQuestionsOutcome>;
@@ -247,14 +233,13 @@ export type NextSortOrderOutcome = { type: 'success'; sortOrder: number } | { ty
 export type CreateQuestionOutcome = { type: 'created'; id: string } | AdminRefusal;
 
 /**
- * The outcome of saving a question. `changed`: the row was written since it was read. `answersInvalidated`: the change would make a stored answer invalid. `invalid`: a value the database does not take. `not-found`: no such question is visible to the caller in this project.
+ * The outcome of saving a question. `changed`: the row was written since it was read. `answersInvalidated`: the change would make a stored answer invalid. `forbidden`: the caller may not change it, or it is not a question of this project. `invalid`: a value the database does not take.
  */
 export type SaveQuestionOutcome =
   | { type: 'saved'; version: string }
   | ContentPolicyRefusal
   | { type: 'changed' }
   | { type: 'answersInvalidated' }
-  | { type: 'not-found' }
   | AdminRefusal;
 
 /** An edit of one question: the columns to write and the version it was read with. */

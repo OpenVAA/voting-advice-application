@@ -23,7 +23,7 @@ The header is marked with an arrow while the list is sorted by the column, and w
     valuesOf
   } from '../filterBar/filterFields';
   import { Picker } from '../picker';
-  import { closeOnEscape, POPUP_CLASS, POPUP_CONTENT_PROPS, popupTarget } from '../popup';
+  import { createPopup, POPUP_CLASS, POPUP_CONTENT_PROPS, POPUP_SCROLL_CLASS, popupTarget } from '../popup';
   import type { ListSort } from '#lib/admin/utils/listQuery.ts';
   import type { ColumnMenuProps } from './ColumnMenu.type';
 
@@ -40,22 +40,12 @@ The header is marked with an arrow while the list is sorted by the column, and w
   const LINK_CLASS =
     'min-h-touch px-xs hover:bg-base-200 focus-visible:outline-primary flex items-center gap-8 rounded-md no-underline focus-visible:outline-2';
 
-  let open = $state(false);
-  let trigger = $state<HTMLElement | null>(null);
-  closeOnEscape(
-    () => open,
-    () => close()
-  );
+  const popup = createPopup();
 
   const field = $derived(filter?.field);
   const options = $derived(field ? optionsOf(field, appliedValues(filter!.filters.fields)) : []);
   const values = $derived(field ? valuesOf(field) : []);
   const filtered = $derived(!!field && isFieldApplied(field));
-
-  function close(): void {
-    open = false;
-    trigger?.focus();
-  }
 
   /** The address with a value chosen, or no longer chosen. */
   function hrefOf(value: string): string {
@@ -71,16 +61,16 @@ The header is marked with an arrow while the list is sorted by the column, and w
   }
 
   function handlePick(next: string | Array<string>): void {
-    if (!field?.multiple) close();
+    if (!field?.multiple) popup.close();
     goto(hrefWith(filter!.filters, { [field!.name]: typeof next === 'string' ? next : joinValues(next) }), {
       reset: false
     });
   }
 </script>
 
-<Popover.Root bind:open>
+<Popover.Root bind:open={popup.open}>
   <Popover.Trigger
-    bind:ref={trigger}
+    bind:ref={popup.trigger}
     class={cn(
       'min-h-touch hover:bg-base-200 data-[state=open]:bg-base-300 -mx-6 inline-flex cursor-pointer items-center gap-4 rounded-md px-6 text-sm font-bold',
       (sort?.current || filtered) && 'text-primary'
@@ -94,11 +84,12 @@ The header is marked with an arrow while the list is sorted by the column, and w
     {/if}
     <Icon name="expand" size="sm" class="text-secondary" />
   </Popover.Trigger>
-  <Popover.Portal to={popupTarget(trigger)}>
+  <Popover.Portal to={popupTarget(popup.trigger)}>
     <Popover.Content
-      class="{POPUP_CLASS} p-xs flex max-h-[var(--bits-popover-content-available-height)] w-[17rem] flex-col gap-4 overflow-y-auto"
+      class="{POPUP_CLASS} {POPUP_SCROLL_CLASS} p-xs flex w-[17rem] flex-col gap-4"
       align="start"
       aria-label={header}
+      data-keep-focus-on-nav
       data-testid={testId && `${testId}-menu`}
       {...POPUP_CONTENT_PROPS}>
       {#if sort}
@@ -110,7 +101,7 @@ The header is marked with an arrow while the list is sorted by the column, and w
               data-sveltekit-reset="false"
               class={cn(LINK_CLASS, on && 'text-primary font-bold')}
               aria-current={on ? 'true' : undefined}
-              onclick={close}>
+              onclick={popup.close}>
               <Icon name={direction === 'ascending' ? 'moveUp' : 'moveDown'} size="sm" />
               {t(`${SORT_TEXTS[sort.as ?? 'text']}.${direction}`)}
             </a>
@@ -146,7 +137,7 @@ The header is marked with an arrow while the list is sorted by the column, and w
                 data-sveltekit-reset="false"
                 class={LINK_CLASS}
                 aria-current={on ? 'true' : undefined}
-                onclick={field.multiple ? undefined : close}>
+                onclick={field.multiple ? undefined : popup.close}>
                 <span
                   class={cn(
                     'flex size-20 shrink-0 items-center justify-center border',
@@ -167,7 +158,7 @@ The header is marked with an arrow while the list is sorted by the column, and w
             href={hrefWith(filter!.filters, { [field.name]: '' })}
             data-sveltekit-reset="false"
             class="{LINK_CLASS} text-primary font-bold"
-            onclick={close}>{t('adminApp.components.table.showAll')}</a>
+            onclick={popup.close}>{t('adminApp.components.table.showAll')}</a>
         {/if}
       {/if}
     </Popover.Content>

@@ -2317,6 +2317,16 @@ describe('SupabaseAdminWriter', () => {
           expect(setHeader).not.toHaveBeenCalled();
         });
 
+        it('never writes the draft flag or the external id', async () => {
+          answerWith({ data: {}, error: null });
+          const changes = { info: null, draft: false, external_id: 'mine' };
+          await writer.saveQuestions([{ id: QUESTION_ID, changes, expectedVersion: VERSION }]);
+          expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_save_questions', {
+            p_project_id: PROJECT_ID,
+            p_questions: [{ id: QUESTION_ID, info: null, updated_at: VERSION }]
+          });
+        });
+
         it('states the confirmation when the person gave it', async () => {
           const setHeader = answerWith({ data: {}, error: null });
           await writer.saveQuestions(EDITS, { confirmed: true });
@@ -2328,11 +2338,36 @@ describe('SupabaseAdminWriter', () => {
           ['OV012', 'answersInvalidated'],
           ['OV020', 'unconfirmed'],
           ['42501', 'forbidden'],
+          ['P0001', 'invalid'],
           ['23514', 'invalid'],
+          ['22023', 'invalid'],
+          ['23503', 'invalid'],
           ['XX000', 'failure']
         ])('answers %s as %s', async (code, type) => {
           answerWith({ data: null, error: { code, message: 'x' } });
           await expect(writer.saveQuestions(EDITS)).resolves.toEqual({ type });
+        });
+
+        it('answers what a published question would lack', async () => {
+          const reasons = [{ code: 'nameMissing', locales: ['fi'] }];
+          answerWith({ data: null, error: { code: 'OV021', message: 'x', details: JSON.stringify(reasons) } });
+          await expect(writer.saveQuestions(EDITS)).resolves.toEqual({ type: 'notReady', reasons });
+        });
+
+        it('logs a failure by its code, never the database text', async () => {
+          answerWith({
+            data: null,
+            error: { code: 'OV012', message: 'answers of entity 33333333-3333-4333-8333-333333333333' }
+          });
+          const answers = await withCapturedLogs(() => writer.saveQuestions(EDITS));
+          expect(answers.result).toEqual({ type: 'answersInvalidated' });
+          expect(JSON.stringify(answers.records)).not.toContain('33333333');
+          answerWith({ data: null, error: { code: 'XX000', message: 'secret text' } });
+          const { result, records } = await withCapturedLogs(() => writer.saveQuestions(EDITS));
+          expect(result).toEqual({ type: 'failure' });
+          expect(records).toHaveLength(1);
+          expect(JSON.stringify(records[0])).toContain('XX000');
+          expect(JSON.stringify(records[0])).not.toContain('secret');
         });
 
         it('answers a reply without versions as a failure', async () => {
@@ -2340,84 +2375,6 @@ describe('SupabaseAdminWriter', () => {
           await expect(withCapturedLogs(() => writer.saveQuestions(EDITS))).resolves.toMatchObject({
             result: { type: 'failure' }
           });
-        });
-      });
-
-      describe('saveQuestion', () => {
-        it('names only the changed columns and the read version byte for byte, and answers saved', async () => {
-          mockSupabase._mockResponses.questions = { data: { updated_at: NEW_VERSION }, error: null };
-          await expect(
-            writer.saveQuestion(QUESTION_ID, { name: { en: 'New' }, required: false }, VERSION)
-          ).resolves.toEqual({ type: 'saved', version: NEW_VERSION });
-          const [chain] = chainsOf('questions');
-          expect(chain.update).toHaveBeenCalledWith({ name: { en: 'New' }, required: false, updated_at: VERSION });
-          expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
-          expect(chain.eq).toHaveBeenCalledWith('id', QUESTION_ID);
-          expect(chain.select).toHaveBeenCalledWith('updated_at');
-        });
-
-        it('never writes the draft flag, the external id or the id', async () => {
-          mockSupabase._mockResponses.questions = { data: { updated_at: NEW_VERSION }, error: null };
-          const tampered = { info: null, draft: false, external_id: 'mine', id: 'x' };
-          await writer.saveQuestion(QUESTION_ID, tampered, VERSION);
-          expect(chainsOf('questions')[0].update).toHaveBeenCalledWith({ info: null, updated_at: VERSION });
-        });
-
-        it.each([
-          ['OV007', 'changed'],
-          ['OV012', 'answersInvalidated'],
-          ['42501', 'forbidden'],
-          ['P0001', 'invalid'],
-          ['23514', 'invalid'],
-          ['22023', 'invalid'],
-          ['23503', 'invalid'],
-          ['XX000', 'failure']
-        ])('answers %s as %s', async (code, type) => {
-          mockSupabase._mockResponses.questions = { data: null, error: { code, message: 'x' } };
-          await expect(writer.saveQuestion(QUESTION_ID, { required: true }, VERSION)).resolves.toEqual({ type });
-        });
-
-        it('answers what the content rules refuse, and states the confirmation only when the person gave it', async () => {
-          mockSupabase._mockResponses.questions = { data: null, error: { code: 'OV020', message: 'x' } };
-          await expect(writer.saveQuestion(QUESTION_ID, { choices: [] }, VERSION)).resolves.toEqual({
-            type: 'unconfirmed'
-          });
-          expect(chainsOf('questions')[0].setHeader).not.toHaveBeenCalled();
-
-          const reasons = [{ code: 'nameMissing', locales: ['fi'] }];
-          mockSupabase._mockResponses.questions = {
-            data: null,
-            error: { code: 'OV021', message: 'x', details: JSON.stringify(reasons) }
-          };
-          await expect(
-            writer.saveQuestion(QUESTION_ID, { choices: [] }, VERSION, { confirmed: true })
-          ).resolves.toEqual({ type: 'notReady', reasons });
-          expect(chainsOf('questions')[1].setHeader).toHaveBeenCalledWith('x-openvaa-confirm', 'answers');
-        });
-
-        it('answers not-found when no row was updated and nothing was refused', async () => {
-          mockSupabase._mockResponses.questions = { data: null, error: null };
-          await expect(writer.saveQuestion(QUESTION_ID, { required: true }, VERSION)).resolves.toEqual({
-            type: 'not-found'
-          });
-        });
-
-        it('logs a failure by its code, never the database text', async () => {
-          mockSupabase._mockResponses.questions = {
-            data: null,
-            error: { code: 'OV012', message: 'answers of entity 33333333-3333-4333-8333-333333333333' }
-          };
-          const answers = await withCapturedLogs(() => writer.saveQuestion(QUESTION_ID, { choices: [] }, VERSION));
-          expect(answers.result).toEqual({ type: 'answersInvalidated' });
-          expect(JSON.stringify(answers.records)).not.toContain('33333333');
-          mockSupabase._mockResponses.questions = { data: null, error: { code: 'XX000', message: 'secret text' } };
-          const { result, records } = await withCapturedLogs(() =>
-            writer.saveQuestion(QUESTION_ID, { required: true }, VERSION)
-          );
-          expect(result).toEqual({ type: 'failure' });
-          expect(records).toHaveLength(1);
-          expect(JSON.stringify(records[0])).toContain('XX000');
-          expect(JSON.stringify(records[0])).not.toContain('secret');
         });
       });
 

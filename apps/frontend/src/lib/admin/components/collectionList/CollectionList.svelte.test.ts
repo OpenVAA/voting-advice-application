@@ -14,7 +14,7 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t }) }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t }) }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn(), onNavigate: vi.fn() }));
 
 mockLayout();
 

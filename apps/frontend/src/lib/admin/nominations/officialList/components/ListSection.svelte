@@ -25,6 +25,7 @@ The rows of an official list that share a state, with what can be done about the
   import { isWritable, namePartsOf, partyWaits, strongSuggestionOf, waitsForParty } from '../compareList';
   import { rowNameOf } from '../listLabels';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
+  import type { IconName } from '#lib/components/icon/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { ComparedRow, RowDifference, RowStatus } from '../officialList.type';
   import type { ListSectionProps } from './ListSection.type';
@@ -39,13 +40,22 @@ The rows of an official list that share a state, with what can be done about the
   const STEP = 50;
 
   /** What the rows of a state are written as. */
-  const ACTIONS: Partial<Record<RowStatus, { button: TranslationKey; body: TranslationKey }>> = {
+  const ACTIONS: Partial<Record<RowStatus, { icon: IconName; button: TranslationKey; body: TranslationKey }>> = {
     confirmable: {
+      icon: 'check',
       button: 'adminApp.officialList.actions.confirm',
       body: 'adminApp.officialList.actions.confirmBody'
     },
-    differs: { button: 'adminApp.officialList.actions.correct', body: 'adminApp.officialList.actions.correctBody' },
-    not_nominated: { button: 'adminApp.officialList.actions.add', body: 'adminApp.officialList.actions.addBody' }
+    differs: {
+      icon: 'create',
+      button: 'adminApp.officialList.actions.correct',
+      body: 'adminApp.officialList.actions.correctBody'
+    },
+    not_nominated: {
+      icon: 'add',
+      button: 'adminApp.officialList.actions.add',
+      body: 'adminApp.officialList.actions.addBody'
+    }
   };
 
   const uid = $props.id();
@@ -200,6 +210,7 @@ The rows of an official list that share a state, with what can be done about the
       <Button
         type="button"
         variant="prominent"
+        icon={action.icon}
         text={t(action.button, { count: chosen.length })}
         disabled={busy}
         onclick={() => dialog?.openModal()}

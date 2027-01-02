@@ -247,6 +247,24 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.name'
     }
   ],
+  adminQuestions_changed: [
+    {
+      why: 'a kind outside question and category',
+      input: withAttributes('adminQuestions_changed', { kind: 'answer' }),
+      path: 'attributes.kind'
+    },
+    {
+      why: 'an action the question pages do not offer',
+      input: withAttributes('adminQuestions_changed', { action: 'export' }),
+      path: 'attributes.action'
+    },
+    { why: 'no count', input: withoutAttribute('adminQuestions_changed', 'count'), path: 'attributes.count' },
+    {
+      why: 'a question id',
+      input: withAttributes('adminQuestions_changed', { questionId: SAMPLE_ID }),
+      path: 'attributes.questionId'
+    }
+  ],
   adminQuestions_exported: [
     { why: 'no format', input: withoutAttribute('adminQuestions_exported', 'format'), path: 'attributes.format' },
     {
@@ -606,6 +624,19 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       why: "an administrator's reason",
       input: withAttributes('notice_dismissed', { reason: 'Not a legal name' }),
       path: 'attributes.reason'
+    }
+  ],
+  picture_edited: [
+    { why: 'no turn', input: withoutAttribute('picture_edited', 'turned'), path: 'attributes.turned' },
+    {
+      why: 'a number of turns',
+      input: withAttributes('picture_edited', { turned: 2 }),
+      path: 'attributes.turned'
+    },
+    {
+      why: 'a file name',
+      input: withAttributes('picture_edited', { fileName: 'portrait.jpg' }),
+      path: 'attributes.fileName'
     }
   ],
   question_next: [

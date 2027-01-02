@@ -2,6 +2,7 @@
 --
 -- Includes two validation triggers: choice-type questions must have a valid choices array, and the entity type filter of a question and of a category must be null or an array of entity types.
 -- Includes two guards on both tables: a question names a category of its own project (validate_question_category_project), and an update that names `updated_at` must name the stored one (enforce_row_version).
+-- Includes the rule that a question applies within its category (private.list_outside, private.question_outside_category, enforce_question_within_category, enforce_category_holds_questions).
 CREATE TABLE public.question_categories (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   project_id uuid NOT NULL REFERENCES public.projects (id) ON DELETE CASCADE,
@@ -315,7 +316,7 @@ EXECUTE FUNCTION public.enforce_row_version ();
 --------------------------------------------------------------------------------
 -- A question applies within its category
 --
--- A category's and a question's lists of elections, election rounds, constituencies and entity types each narrow where the question applies, and a question's list narrows its category's. private.list_outside says whether a list names something its outer list does not; a null or empty list names everything and is never outside, and nothing is outside a null or empty outer list.
+-- A category's and a question's lists of elections, election rounds, constituencies and entity types each narrow where the question applies, and a question's list narrows its category's. private.list_outside says whether a list names something its outer list does not; a null or empty list names everything and is never outside, and nothing is outside a null or empty outer list. private.question_outside_category asks it of the four pairs of lists, and both triggers judge by its answer.
 --
 -- enforce_question_within_category refuses (OV028) a question whose list names something its category's does not. It is judged on insert and when the category or one of the four lists changes, so a question stored otherwise stays editable until then. Both functions are SECURITY DEFINER, so the rule holds whatever rows the writer may read.
 --
@@ -330,6 +331,18 @@ SET
     AND NOT (p_inner <@ p_outer),
     false
   );
+$$;
+
+CREATE OR REPLACE FUNCTION private.question_outside_category (
+  p_question public.questions,
+  p_category public.question_categories
+) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT private.list_outside(p_question.election_ids, p_category.election_ids)
+    OR private.list_outside(p_question.election_rounds, p_category.election_rounds)
+    OR private.list_outside(p_question.constituency_ids, p_category.constituency_ids)
+    OR private.list_outside(p_question.entity_type, p_category.entity_type);
 $$;
 
 CREATE OR REPLACE FUNCTION public.enforce_question_within_category () RETURNS TRIGGER SECURITY DEFINER
@@ -349,10 +362,7 @@ BEGIN
 
   SELECT * INTO v_category FROM public.question_categories WHERE id = NEW.category_id;
 
-  IF private.list_outside(NEW.election_ids, v_category.election_ids)
-     OR private.list_outside(NEW.election_rounds, v_category.election_rounds)
-     OR private.list_outside(NEW.constituency_ids, v_category.constituency_ids)
-     OR private.list_outside(NEW.entity_type, v_category.entity_type) THEN
+  IF private.question_outside_category(NEW, v_category) THEN
     RAISE EXCEPTION 'A question applies only where its category does'
       USING ERRCODE = 'OV028';
   END IF;
@@ -368,8 +378,8 @@ FROM
   anon,
   authenticated;
 
--- After the row triggers that judge each list by itself, and named to follow enforce_content_rule (532-content-rules.sql), so that a list that is not one, or names what the project lacks, is refused as that.
-CREATE TRIGGER within_category_question
+-- After the row triggers that judge each list by itself; its name sorts after `enforce_content_rule` (532-content-rules.sql), so that a list that is not one, or names what the project lacks, is refused as that.
+CREATE TRIGGER enforce_question_within_category
 AFTER INSERT OR UPDATE OF category_id,
 election_ids,
 election_rounds,
@@ -385,18 +395,8 @@ BEGIN
     SELECT 1
     FROM public.questions q
     WHERE q.category_id = NEW.id
-      AND NOT (
-        private.list_outside(q.election_ids, OLD.election_ids)
-        OR private.list_outside(q.election_rounds, OLD.election_rounds)
-        OR private.list_outside(q.constituency_ids, OLD.constituency_ids)
-        OR private.list_outside(q.entity_type, OLD.entity_type)
-      )
-      AND (
-        private.list_outside(q.election_ids, NEW.election_ids)
-        OR private.list_outside(q.election_rounds, NEW.election_rounds)
-        OR private.list_outside(q.constituency_ids, NEW.constituency_ids)
-        OR private.list_outside(q.entity_type, NEW.entity_type)
-      )
+      AND NOT private.question_outside_category(q, OLD)
+      AND private.question_outside_category(q, NEW)
   ) THEN
     RAISE EXCEPTION 'A question of the category applies outside the category''s new lists'
       USING ERRCODE = 'OV028';
@@ -413,8 +413,8 @@ FROM
   anon,
   authenticated;
 
--- After the same triggers, as above.
-CREATE TRIGGER within_category_questions_held
+-- After the same triggers, by its name as above.
+CREATE TRIGGER enforce_questions_within_category
 AFTER UPDATE OF election_ids,
 election_rounds,
 constituency_ids,

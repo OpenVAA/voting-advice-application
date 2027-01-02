@@ -10,8 +10,10 @@
 -- - private.election_project_id(uuid) - resolves an election id to its project
 -- - private.constituency_group_project_id(uuid) - resolves a constituency-group id to its project
 -- - private.is_child_nominee(entity_type, uuid, entity_type, uuid) - whether an entity is nominated under a nomination of the parent
--- - previewed_project() - the project the request's preview link opens, if any
+-- - preview_link_project() - the project the request's preview link opens, if any
 -- - project_open_for_voters(uuid) - the project-level term of public visibility
+-- - private.preview_link_admits(uuid) - whether the request carries a working preview link of the project
+-- - project_open_without_preview(uuid) - project_open_for_voters without the preview
 -- - project_default_locale(uuid) - the project's default locale, readable by anon
 -- - private.entity_has_confirmed_nomination(entity_type, uuid, uuid) - the entity-level term of public visibility
 -- - private.nomination_entities_confirmed(uuid) - whether the entity a nomination links is anon-readable
@@ -377,6 +379,35 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- preview_link_project: which project does the request's preview link open?
+--
+-- NULL for a request without a working link. It alone reads the transaction's setting `openvaa.preview_link_project`, which private.admit_preview_link (537-preview-links.sql) writes.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.preview_link_project () RETURNS uuid LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT NULLIF(current_setting('openvaa.preview_link_project', true), '')::uuid;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.preview_link_project ()
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION public.preview_link_project () TO anon,
+authenticated;
+
+--------------------------------------------------------------------------------
+-- preview_link_admits: does the request carry a working preview link of this project?
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.preview_link_admits (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(public.preview_link_project() = p_project_id, false);
+$$;
+
+--------------------------------------------------------------------------------
 -- project_open_for_voters: is this project open to the anonymous reader?
 --
 -- The project-level term of public visibility, carried by every `TO anon` SELECT policy in 302-rls.sql. public.projects has RLS enabled and no anon policy, so an inline `EXISTS (SELECT 1 FROM public.projects ...)` in an anon policy returns no rows for any caller; SECURITY DEFINER is what lets the policy read the flag.
@@ -387,37 +418,14 @@ $$;
 --
 -- Denies when the project does not exist: COALESCE over a primary-key probe returns false, never NULL.
 --
--- A request that carries a valid preview link of the project (private.previewing) reads it as if `open_for_voters` were set. The status and the plan's time still close it. A rule meant for everybody, with or without a link, asks project_open_without_preview instead.
---
--- public.previewed_project is the project the request's preview link opens, or NULL. It alone reads the transaction's setting `openvaa.preview_project`, which private.admit_preview (537-preview-links.sql) writes; private.previewing compares its answer with a project.
+-- A request that carries a valid preview link of the project (private.preview_link_admits) reads it as if `open_for_voters` were set. The status and the plan's time still close it. A rule meant for everybody, with or without a link, asks project_open_without_preview instead.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.previewed_project () RETURNS uuid LANGUAGE sql STABLE
-SET
-  search_path = '' AS $$
-  SELECT NULLIF(current_setting('openvaa.preview_project', true), '')::uuid;
-$$;
-
-REVOKE
-EXECUTE ON FUNCTION public.previewed_project ()
-FROM
-  PUBLIC;
-
-GRANT
-EXECUTE ON FUNCTION public.previewed_project () TO anon,
-authenticated;
-
-CREATE OR REPLACE FUNCTION private.previewing (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
-SET
-  search_path = '' AS $$
-  SELECT COALESCE(public.previewed_project() = p_project_id, false);
-$$;
-
 CREATE OR REPLACE FUNCTION public.project_open_for_voters (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT COALESCE(
     (
-      SELECT (p.open_for_voters OR private.previewing(p.id))
+      SELECT (p.open_for_voters OR private.preview_link_admits(p.id))
         AND p.status = 'active'
         AND NOT EXISTS (
           SELECT 1 FROM private.project_entitlements e
@@ -502,7 +510,7 @@ SET
         OR n.alliance_id = p_entity_id
       )
       AND n.confirmed
-      AND (NOT n.is_test OR private.previewing(n.project_id))
+      AND (NOT n.is_test OR private.preview_link_admits(n.project_id))
   );
 $$;
 
@@ -563,7 +571,7 @@ SET
       END
       FROM public.nominations n
       WHERE n.id = p_nomination_id
-        AND (NOT n.is_test OR private.previewing(n.project_id))
+        AND (NOT n.is_test OR private.preview_link_admits(n.project_id))
     ),
     false
   );

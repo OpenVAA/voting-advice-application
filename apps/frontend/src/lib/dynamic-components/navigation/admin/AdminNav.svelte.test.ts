@@ -217,18 +217,15 @@ describe('AdminNav: the groups', () => {
   it('leave out a page whose permission the admin lacks, and a group left with none', () => {
     fake.data = { permissions: ['project.edit_entities'] };
     render();
-    expect(groups()).toEqual([
-      ['adminApp.common.groups.support', ['adminApp.pendingTasks.title', 'adminApp.mailings.title']],
-      [
-        'adminApp.common.groups.contestants',
-        [
-          'adminApp.contestants.lists.candidate.title',
-          'adminApp.contestants.lists.organization.title',
-          'adminApp.entities.alliances.title'
-        ]
-      ],
-      ['adminApp.common.groups.tools', ['adminApp.tryApps.title']]
-    ]);
+    const listed = ADMIN_FEATURE_PAGES.filter(({ unlisted }) => !unlisted);
+    const permitted = listed.filter(({ permission }) => permission === 'project.edit_entities');
+    const withheld = listed.filter(({ permission }) => permission !== 'project.edit_entities');
+    const drawn = groups();
+    const titles = drawn.flatMap(([, pages]) => pages);
+
+    expect(titles.toSorted()).toEqual(permitted.map(({ titleKey }) => titleKey).toSorted());
+    for (const { titleKey } of withheld) expect(titles).not.toContain(titleKey);
+    expect(drawn.filter(([, pages]) => pages.length === 0)).toEqual([]);
   });
 
   it('leave nothing out when the permissions could not be read', () => {

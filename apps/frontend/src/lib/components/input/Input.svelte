@@ -55,7 +55,8 @@ Multilingual features are only available if the `locales` store contains more th
 - `multilingualInfo`: Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
 - `accept`: The file types the `image` kind's file dialog offers. @default `'image/jpeg, image/png, image/gif'`
 - `imageFit`: How the `image` kind's preview fits its square, `cover` or `contain`. @default `'cover'`
-- `imageTools`: The tools the `image` kind offers for its picture: `rotate`, `crop` and `background`. @default `[]`
+- `imageTools`: The tools the `image` kind offers for its image: `crop` to turn and crop it, `crop-background` to take its background away too. @default `undefined`, none
+- `onImageEdited`: Called after `onChange` with what one of the image tools did to the image, unless every edit is taken back.
 - `imageInfo`: The sentence on the `image` kind's size limit in its info line. @default `t('components.input.imageInfo', { maxFilesize })`
 - `form`: The id of the form the `image` kind's file input belongs to; with `name`, the chosen file is posted as that form's field.
 - Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image`, whose hidden input takes `name` alone. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
@@ -119,12 +120,12 @@ Multilingual features are only available if the `locales` store contains more th
   import { checkUrl } from '#lib/utils/links.ts';
   import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
   import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
+  import { dataUrlOf } from './imageEditor/imageEdits';
   import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
   import ImagePart from './parts/ImagePart.svelte';
   import MultilingualTextPart from './parts/MultilingualTextPart.svelte';
   import MultipleTextPart from './parts/MultipleTextPart.svelte';
   import SelectMultiplePart from './parts/SelectMultiplePart.svelte';
-  import { dataUrlOf } from './picture/picture';
   import {
     cornerClass,
     END_PADDING_CLASS,
@@ -145,6 +146,7 @@ Multilingual features are only available if the `locales` store contains more th
   import type { HTMLAttributes } from 'svelte/elements';
   import type { TranslationsPayload } from '#lib/i18n/types.ts';
   import type { TranslationKey } from '#types/index.ts';
+  import type { ImageEdits } from './imageEditor/imageEdits';
   import type { InputProps } from './Input.type';
 
   // `validate` belongs to the `url` and `email` arms only, `hideLabel` to the single-line text arms, `joinedSide` to the `password` arm, and `warnUnmetConstraint` and `rangeLabels` to the `ranking` arm; widened here so that they can be destructured from every arm.
@@ -176,6 +178,7 @@ Multilingual features are only available if the `locales` store contains more th
     maxFilesize = 20 * 1024 * 1024,
     imageAction,
     imageTools,
+    onImageEdited,
     optionAction,
     accept,
     imageFit,
@@ -703,14 +706,15 @@ Multilingual features are only available if the `locales` store contains more th
   // Errors
   ////////////////////////////////////////////////////////////////////
 
-  /** Take in the picture as one of the `image` kind's tools drew it, as a chosen file is. */
-  function handleEdited(image: { url: string; file?: File }): void {
+  /** Take in the image as one of the `image` kind's tools drew it, as a chosen file is. */
+  function handleEdited(image: { url: string; file?: File }, edits?: ImageEdits): void {
     if (image.file && maxFilesize && image.file.size > maxFilesize)
       return handleError('components.input.error.oversizeFile', { maxFilesize: maxFilesizeInMB });
     // The assertion is the one the file dialog's branch makes: `value` is the union across every kind.
     value = image as typeof value;
     error = undefined;
     onChange?.(value);
+    if (edits) onImageEdited?.(edits);
   }
 
   function handleError(key: TranslationKey, payload?: TranslationsPayload): void {
@@ -861,7 +865,7 @@ Multilingual features are only available if the `locales` store contains more th
       action={imageAction}
       tools={imageTools}
       onEdited={handleEdited}
-      onEditFailed={() => handleError('components.input.picture.failed')}
+      onEditFailed={() => handleError('components.input.imageEditor.failed')}
       {accept}
       fit={imageFit}
       name={restProps.name ?? undefined}

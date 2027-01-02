@@ -24,6 +24,12 @@ export const HAND_MARKED_STEPS = ['look', 'try'] as const satisfies ReadonlyArra
 /** One of {@link HAND_MARKED_STEPS}. */
 export type HandMarkedStep = (typeof HAND_MARKED_STEPS)[number];
 
+/** The setup's steps that the setup marks when it saves them, because what it stores does not tell that they were answered: a project that offers every language stores no list. */
+export const SETUP_MARKED_STEPS = ['languages'] as const satisfies ReadonlyArray<SetupStep>;
+
+/** A step whose mark is stored: one marked by hand, or one marked by the setup. */
+export type MarkedStep = HandMarkedStep | (typeof SETUP_MARKED_STEPS)[number];
+
 /** What the project holds, as far as the steps are told from it. */
 export type StepFacts = Record<Exclude<GettingStartedStep, HandMarkedStep>, boolean> & {
   /** Whether the whole area is one constituency, so that there are none to add. */
@@ -41,7 +47,7 @@ export type StepState = {
 /**
  * The steps of a project and where each stands. A project whose whole area is one constituency has no step for adding constituencies.
  * @param facts - What the project holds.
- * @param marked - The names of the steps marked as completed by hand.
+ * @param marked - The names of the steps marked as done. Only the marks made by hand are read from it.
  */
 export function gettingStartedSteps(facts: StepFacts, marked: ReadonlyArray<string>): Array<StepState> {
   return GETTING_STARTED_STEPS.filter((step) => step !== 'districts' || !facts.singleArea).map((step) => {
@@ -57,6 +63,11 @@ export function gettingStartedSteps(facts: StepFacts, marked: ReadonlyArray<stri
  */
 export function stepBefore(step: SetupStep, settled: Record<SetupStep, boolean>): SetupStep | undefined {
   return SETUP_STEPS.slice(0, SETUP_STEPS.indexOf(step)).find((earlier) => !settled[earlier]);
+}
+
+/** Whether a stored name is a step whose mark is stored. */
+export function isMarkedStep(name: string): name is MarkedStep {
+  return ([...HAND_MARKED_STEPS, ...SETUP_MARKED_STEPS] as ReadonlyArray<string>).includes(name);
 }
 
 /** Whether a step is one of the setup's. */

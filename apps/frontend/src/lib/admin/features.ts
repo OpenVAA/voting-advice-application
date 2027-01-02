@@ -260,19 +260,6 @@ export function pageSection(
 }
 
 /**
- * The icon of the section a page of the Admin App belongs to.
- * @param routeId - The page's route id, as `page.route.id` gives it.
- * @param params - The page's params.
- * @returns The `icon` of the page's section; `undefined` for a page of no section.
- */
-export function pageIcon(
-  routeId: string | null | undefined,
-  params?: Record<string, string | undefined>
-): IconName | undefined {
-  return pageSection(routeId, params)?.icon;
-}
-
-/**
  * The page above a page of the Admin App.
  * @param routeId - The page's route id, as `page.route.id` gives it.
  * @param params - The page's params.

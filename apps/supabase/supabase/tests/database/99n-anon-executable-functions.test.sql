@@ -43,7 +43,7 @@ SELECT
       'nomination_requests_parent',
       'nomination_shape_rule',
       'open_preview_link',
-      'previewed_project',
+      'preview_link_project',
       'project_admin_contact',
       'project_allowed_features',
       'project_default_locale',

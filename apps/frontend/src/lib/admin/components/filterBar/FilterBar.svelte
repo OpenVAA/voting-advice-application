@@ -56,7 +56,7 @@ The row above an Admin App list: how many rows there are and the search at the e
     optionsOf,
     valuesOf
   } from './filterFields';
-  import { closeOnEscape, POPUP_CLASS, POPUP_CONTENT_PROPS, popupTarget } from '../popup';
+  import { createPopup, POPUP_CLASS, POPUP_CONTENT_PROPS, POPUP_SCROLL_CLASS, popupTarget } from '../popup';
   import type { FilterBarProps, SearchFilterField, SelectFilterField } from './FilterBar.type';
 
   /** How long after the last key the search is applied, in milliseconds. */
@@ -92,17 +92,7 @@ The row above an Admin App list: how many rows there are and the search at the e
   const clearHref = $derived(hrefWith(filters, Object.fromEntries(selects.map(({ name }) => [name, '']))));
   const hasButton = $derived(selects.some(({ name }) => !inColumns.includes(name)));
 
-  let open = $state(false);
-  let trigger = $state<HTMLElement | null>(null);
-  closeOnEscape(
-    () => open,
-    () => close()
-  );
-
-  function close(): void {
-    open = false;
-    trigger?.focus();
-  }
+  const popup = createPopup();
 
   function choose(name: string, value: string): void {
     chosen = { ...chosen, [name]: value };
@@ -111,7 +101,7 @@ The row above an Admin App list: how many rows there are and the search at the e
   function handleSubmit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
     event.preventDefault();
     const given = searchParamsOf(event.currentTarget);
-    close();
+    popup.close();
     goto(hrefWith(filters, Object.fromEntries(selects.map(({ name }) => [name, joinValues(given.getAll(name))]))), {
       reset: false
     });
@@ -205,18 +195,18 @@ The row above an Admin App list: how many rows there are and the search at the e
         {count}
       </p>
       {#if hasButton}
-        <Popover.Root bind:open>
+        <Popover.Root bind:open={popup.open}>
           <Popover.Trigger
-            bind:ref={trigger}
+            bind:ref={popup.trigger}
             class="btn btn-ghost min-h-touch text-primary data-[state=open]:bg-base-300 relative h-auto flex-nowrap gap-6"
             data-testid="{testIdPrefix}-filters-open">
             <Icon name="filter" size="sm" />
             {t('adminApp.common.filters.label')}
             {#if active.length}<InfoBadge text={active.length} />{/if}
           </Popover.Trigger>
-          <Popover.Portal to={popupTarget(trigger)}>
+          <Popover.Portal to={popupTarget(popup.trigger)}>
             <Popover.Content
-              class="{POPUP_CLASS} p-md max-h-[var(--bits-popover-content-available-height)] w-[22rem] overflow-y-auto"
+              class="{POPUP_CLASS} {POPUP_SCROLL_CLASS} p-md w-[22rem]"
               align="end"
               aria-label={t('adminApp.common.filters.label')}
               {...POPUP_CONTENT_PROPS}>

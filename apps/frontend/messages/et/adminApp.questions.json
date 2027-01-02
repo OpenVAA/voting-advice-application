@@ -570,6 +570,8 @@
       ],
       "selectRow": "Vali {name}",
       "selectAll": "Vali kõik küsimused",
+      "allPublished": "Kõik valitud küsimused on juba avaldatud.",
+      "allDrafts": "Kõik valitud küsimused on juba mustandid.",
       "published": [
         {
           "declarations": ["input count"],
@@ -648,6 +650,7 @@
       "newName": "Uue teema nimi",
       "newHint": "See lisatakse mustandina: valijad ei näe selle küsimusi enne, kui selle avaldad.",
       "create": "Loo ja vii",
+      "nameMissing": "Anna uuele teemale kõigepealt nimi.",
       "done": [
         {
           "declarations": ["input count", "input category"],

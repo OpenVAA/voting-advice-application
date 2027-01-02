@@ -11,7 +11,7 @@ The frame of every protected Admin page: a link back at the start, then the titl
 ### Properties
 
 - `title`: the page's title.
-- `icon`: the icon before the title. By default that of the section the page's route belongs to (`pageIcon`); `null` for none.
+- `icon`: the icon before the title. By default that of the section the page's route belongs to (`pageSection`); `null` for none.
 - `back`: the page above this one, `{ href, label, testId }`, linked above the title. By default Home for a section's own page and the section for a page below it; `null` for no link.
 - `ingress`: optional prose below the title.
 - `actions`: optional main actions, below the title.
@@ -38,11 +38,11 @@ The frame of every protected Admin page: a link back at the start, then the titl
 -->
 
 <script lang="ts">
-  import { pageAbove, pageIcon } from '#lib/admin/features.ts';
+  import { RouteTitle } from '#layouts/main/index.ts';
+  import { pageAbove, pageSection } from '#lib/admin/features.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { PageTitle } from '#lib/components/pageTitle/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { page } from '$app/state';
   import { ActionMenu } from '../actionMenu';
@@ -51,25 +51,17 @@ The frame of every protected Admin page: a link back at the start, then the titl
   let { title, icon, back, ingress, actions, tools, children, ...restProps }: AdminPageProps = $props();
 
   const { t, getRoute } = getAppContext();
-  const { setRouteTitle } = getLayoutContext();
 
-  const titleIcon = $derived(icon === undefined ? pageIcon(page.route?.id, page.params) : icon);
+  const titleIcon = $derived(icon === undefined ? pageSection(page.route?.id, page.params)?.icon : icon);
   const above = $derived.by(() => {
     if (back !== undefined) return back;
     const found = pageAbove(page.route?.id, page.params);
     return found && { href: getRoute.current(found.route), label: t(found.titleKey), testId: 'admin-page-back' };
   });
   const hasWordedTool = $derived(!!tools?.some(({ worded }) => worded));
-
-  // The registrar runs again when the title changes; its own cleanup resets the announcer on unmount.
-  $effect(() => {
-    setRouteTitle(title);
-  });
 </script>
 
-<svelte:head>
-  <title>{title} – {t('dynamic.appName')}</title>
-</svelte:head>
+<RouteTitle {title} />
 
 <div
   style:view-transition-name="main-content"

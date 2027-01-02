@@ -31,14 +31,15 @@ Open it with `open(rows)`.
   import { getDefaultLocale, translate } from '#lib/i18n/index.ts';
   import DeleteQuestionBody from './DeleteQuestionBody.svelte';
   import { questionTitle } from '../labels.ts';
+  import { answersTogether } from '../semanticDiff.ts';
   import type { QuestionListRow } from '../listModel.ts';
   import type { DeleteQuestionsDialogProps } from './DeleteQuestionsDialog.type';
 
   let { onDone, onFailed, onClose }: DeleteQuestionsDialogProps = $props();
 
-  // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `commands` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, commands } = ctx;
+  const { t, commands, track } = ctx;
 
   const uid = $props.id();
   const reasonId = `${uid}-counts-unknown`;
@@ -56,14 +57,7 @@ Open it with `open(rows)`.
       ? t('adminApp.questions.delete.questionTitle', { question: name })
       : t('adminApp.questions.bulk.deleteTitle', { count: rows.length })
   );
-  const counts = $derived(
-    rows.some(({ answers }) => !answers)
-      ? null
-      : {
-          candidates: rows.reduce((sum, { answers }) => sum + answers!.candidates, 0),
-          organizations: rows.reduce((sum, { answers }) => sum + answers!.organizations, 0)
-        }
-  );
+  const counts = $derived(answersTogether(rows.map(({ answers }) => answers)));
   const phrase = $derived(
     single
       ? single.external_id || translate(single.name, getDefaultLocale()) || t('adminApp.questions.question.untitled')
@@ -88,6 +82,8 @@ Open it with `open(rows)`.
       : t('adminApp.questions.bulk.deleted', { count: asked.length });
     let failed = 0;
     for (const { id } of asked) if ((await commands.deleteQuestion({ id })).type !== 'success') failed++;
+    const count = asked.length - failed;
+    if (count) track('adminQuestions_changed', { kind: 'question', action: 'delete', count });
     if (!failed) return onDone(doneText);
     if (failed === asked.length) return t('adminApp.questions.errors.writeFailed');
     return onFailed(t('adminApp.questions.bulk.failed', { count: failed }));
@@ -99,8 +95,10 @@ Open it with `open(rows)`.
     error = '';
     const doneText = t('adminApp.questions.unpublish.questionDone', { question: name });
     const result = await commands.setQuestionDraft({ id: single.id, draft: true });
-    if (result.type === 'success') await onDone(doneText);
-    else error = t('adminApp.questions.errors.writeFailed');
+    if (result.type === 'success') {
+      track('adminQuestions_changed', { kind: 'question', action: 'unpublish', count: 1 });
+      await onDone(doneText);
+    } else error = t('adminApp.questions.errors.writeFailed');
     unpublishing = false;
     if (error) return;
     await tick();

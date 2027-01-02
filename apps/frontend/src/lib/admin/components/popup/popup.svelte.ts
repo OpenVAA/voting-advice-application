@@ -6,6 +6,9 @@
 export const POPUP_CLASS =
   'vaa-control-edge rounded-lg bg-base-100 text-base-content z-50 max-w-[calc(100vw-2rem)] shadow-lg';
 
+/** Keeps the surface of a popover within the window's height, its content scrolling inside it. */
+export const POPUP_SCROLL_CLASS = 'max-h-[var(--bits-popover-content-available-height)] overflow-y-auto';
+
 /** The look of an item that the arrow keys move to. The outline marks the active one, since the fill alone has too little contrast. */
 export const POPUP_ITEM_CLASS =
   'gap-sm px-sm py-xs min-h-touch flex cursor-pointer items-center rounded-md outline-none data-highlighted:bg-base-300 data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-primary data-highlighted:outline-solid';
@@ -53,4 +56,24 @@ export function closeOnEscape(isOpen: () => boolean, close: () => void): void {
       document.removeEventListener('keydown', handleKeydown, { capture: true });
     };
   });
+}
+
+class Popup {
+  open = $state(false);
+  trigger = $state<HTMLElement | null>(null);
+  close = (): void => {
+    this.open = false;
+    this.trigger?.focus();
+  };
+}
+
+/**
+ * The state of a popup that closes on Escape. Call it once while the component initialises, and bind `open` and `trigger` to the popup's root and trigger.
+ *
+ * @returns Whether the popup is `open`, its `trigger`, and `close`, which closes it and gives focus back to the trigger.
+ */
+export function createPopup(): { open: boolean; trigger: HTMLElement | null; close: () => void } {
+  const popup = new Popup();
+  closeOnEscape(() => popup.open, popup.close);
+  return popup;
 }

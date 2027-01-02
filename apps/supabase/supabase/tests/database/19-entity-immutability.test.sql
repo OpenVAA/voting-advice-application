@@ -1458,8 +1458,8 @@ candidates.enforce_entity_immutability
 candidates.enforce_external_id_immutability
 candidates.enforce_row_version
 candidates.enforce_terms_of_use_accepted
+candidates.enforce_test_mark
 candidates.set_updated_at
-candidates.test_mark_guard
 candidates.validate_answers_before_insert_or_update
 candidates.validate_entity_color
 candidates.validate_entity_size
@@ -1481,8 +1481,8 @@ organizations.enforce_entity_immutability
 organizations.enforce_external_id_immutability
 organizations.enforce_row_version
 organizations.enforce_terms_of_use_accepted
+organizations.enforce_test_mark
 organizations.set_updated_at
-organizations.test_mark_guard
 organizations.validate_answers_before_insert_or_update
 organizations.validate_entity_color
 organizations.validate_entity_size

@@ -34,12 +34,13 @@ const mocks = vi.hoisted(() => ({
   goto: vi.fn(async (_url: unknown) => undefined),
   /** The callbacks the form registered with `beforeNavigate`. */
   navigationGuards: [] as Array<(navigation: unknown) => void>,
-  runCommand: vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined)
+  runCommand: vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined),
+  track: vi.fn()
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({
-  getAdminContext: () => ({ ...context, commands: fakeAdminCommands(mocks.runCommand) })
+  getAdminContext: () => ({ ...context, track: mocks.track, commands: fakeAdminCommands(mocks.runCommand) })
 }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
 vi.mock('$app/navigation', () => ({
@@ -112,6 +113,7 @@ afterAll(() => {
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  mocks.track.mockClear();
   mocks.runCommand.mockClear();
   mocks.navigationGuards.length = 0;
   mocks.refreshAll.mockClear();
@@ -342,6 +344,17 @@ describe('CategoryForm', () => {
     mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 400, data: { type: 'malformed' } });
     expect(await submit()).toMatchObject({ id: CATEGORY.id, expectedVersion: VERSION, confirmed: false });
     expect(name.value).toBe('Economy and work');
+    expect(mocks.track).not.toHaveBeenCalled();
+  });
+
+  it('reports a save that landed to the analytics', async () => {
+    const target = render({ mode: 'edit', category: CATEGORY, answerTotal: 4 });
+    await typeInto(input(target, 'admin-question-category-name-en'), 'Economy and work');
+    mocks.runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'saved' } });
+    await submit();
+    expect(mocks.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'category', action: 'save', count: 1 }]
+    ]);
   });
 
   it('asks before changing the type of an answered category, naming the total; Cancel sends nothing, Change type submits', async () => {

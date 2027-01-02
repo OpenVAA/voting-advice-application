@@ -248,11 +248,11 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 
 vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
 
-// jsdom draws no canvas: a turn gets a drawn file, and the rest of the picture module is its own.
-vi.mock('#lib/components/input/picture/picture.ts', async (importOriginal) => ({
+// jsdom draws no canvas: a turn gets a drawn file, and the rest of the image module is its own.
+vi.mock('#lib/components/input/imageEditor/imageEdits.ts', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  loadPicture: async () => new Image(),
-  renderPicture: async () => ({ blob: new Blob(['drawn'], { type: 'image/png' }), type: 'image/png' })
+  loadImage: async () => new Image(),
+  renderImage: async () => ({ blob: new Blob(['drawn'], { type: 'image/png' }), type: 'image/png' })
 }));
 
 const { getNotices, requestNameChange, dismissNotice } = vi.hoisted(() => ({

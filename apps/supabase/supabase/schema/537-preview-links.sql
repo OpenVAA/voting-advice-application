@@ -1,20 +1,22 @@
 -- Preview links: letting a visitor without an account read a project that is closed to voters
 --
--- A link is a secret in a request's `x-openvaa-preview` header. private.pre_request shows it to private.admit_preview, which writes the link's project into the transaction's setting `openvaa.preview_project`; public.previewed_project and private.previewing (301-auth-functions.sql) read that setting, and through it public.project_open_for_voters and the two helpers of public visibility admit the request as they admit the public of an open project. A link therefore reads what voters would read, with the project's test contestants, and writes nothing more than a voter could. A suspended or archived project, and one whose plan's time has run out, stay closed.
+-- A link is a secret in a request's `x-openvaa-preview` header. private.pre_request shows it to private.admit_preview_link, which writes the link's project into the transaction's setting `openvaa.preview_link_project`; public.preview_link_project and private.preview_link_admits (301-auth-functions.sql) read that setting, and through it public.project_open_for_voters and the two helpers of public visibility admit the request as they admit the public of an open project. A link therefore reads what voters would read, with the project's test contestants, and writes nothing more than a voter could. A suspended or archived project, and one whose plan's time has run out, stay closed.
+--
+-- A link's address sets a visitor up at most 100 times (open_preview_link). That bounds no reading: a visitor so set up reads until the link runs out, and a request that carries the secret is admitted whether or not it was counted.
 --
 -- Only the hash of a secret is stored. The secret is answered once, when the link is made.
 --
 -- Provides:
 -- - private.preview_links - the links
 -- - private.preview_secret_hash() - the stored form of a secret
--- - private.admit_preview() - what pre_request asks with the header's value
+-- - private.admit_preview_link() - what pre_request asks with the header's value
 -- - open_preview_link() - counts one opening of a link of the project
 -- - admin_create_preview_link(), admin_list_preview_links(), admin_remove_preview_link()
 --
 -- Depends on:
 -- - 100-tenancy.sql (public.projects)
 -- - 114-entitlements.sql (private.feature_allowed)
--- - 301-auth-functions.sql (previewed_project, private.previewing)
+-- - 301-auth-functions.sql (preview_link_project, private.preview_link_admits)
 -- - 510-tenancy-rpcs.sql (private.require_project_permission)
 --------------------------------------------------------------------------------
 -- Closed to every API role: no policy, and no privilege on the schema's tables.
@@ -49,11 +51,11 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- admit_preview: tell the transaction which project the request's preview link opens
+-- admit_preview_link: tell the transaction which project the request's preview link opens
 --
--- Does nothing for a secret that names no link, and for a link that has run out or has been opened more than 100 times. Never raises, so a stale header fails no request.
+-- Does nothing for a secret that names no link, and for a link that has run out. It does not ask how many times the link was opened: a request that carries the secret is admitted whether or not open_preview_link counted it. Never raises, so a stale header fails no request.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.admit_preview (p_secret text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.admit_preview_link (p_secret text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
@@ -65,29 +67,30 @@ BEGIN
   SELECT l.project_id INTO v_project_id
   FROM private.preview_links l
   WHERE l.secret_hash = private.preview_secret_hash(p_secret)
-    AND l.expires_at > now()
-    AND l.opened <= 100;
+    AND l.expires_at > now();
   IF v_project_id IS NOT NULL THEN
-    PERFORM set_config('openvaa.preview_project', v_project_id::text, true);
+    PERFORM set_config('openvaa.preview_link_project', v_project_id::text, true);
   END IF;
 END;
 $$;
 
 REVOKE
 EXECUTE ON FUNCTION private.preview_secret_hash (text),
-private.admit_preview (text)
+private.admit_preview_link (text)
 FROM
   PUBLIC;
 
 -- Every role a request can run as asks it from pre_request.
 GRANT
-EXECUTE ON FUNCTION private.admit_preview (text) TO anon,
+EXECUTE ON FUNCTION private.admit_preview_link (text) TO anon,
 authenticated,
 service_role,
 connected_program;
 
 --------------------------------------------------------------------------------
 -- open_preview_link: count one opening of a link of the project
+--
+-- An opening is one visitor set up by the link's address, at most 100 of them for a link; that visitor then reads until the link runs out.
 --
 -- Answers `{"expires_at"}`, or NULL and no count for a secret that names no link of the project, a link of another project included, and for a link that has run out or has been opened 100 times.
 --------------------------------------------------------------------------------

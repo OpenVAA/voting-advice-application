@@ -56,6 +56,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `multilingualInfo`: Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
 - `accept`: The file types the `image` kind's file dialog offers. @default `'image/jpeg, image/png, image/gif'`
 - `imageFit`: How the `image` kind's preview fits its square, `cover` or `contain`. @default `'cover'`
+- `imageTools`: The tools the `image` kind offers for its image: `rotate`, `crop` and `background`. @default `[]`
 - `imageInfo`: The sentence on the `image` kind's size limit in its info line. @default `t('components.input.imageInfo', { maxFilesize })`
 - `form`: The id of the form the `image` kind's file input belongs to; with `name`, the chosen file is posted as that form's field.
 - Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image`, whose hidden input takes `name` alone. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
@@ -63,6 +64,7 @@ Multilingual features are only available if the `locales` store contains more th
 ### Snippets
 
 - `imageAction`: A control for the `image` kind's row, rendered after the button that opens the file dialog, as that button's sibling.
+- `optionAction`: A control at the end of each selected row of a `select-multiple` input, before the row's own buttons, given the row's option.
 
 ### Functions
 

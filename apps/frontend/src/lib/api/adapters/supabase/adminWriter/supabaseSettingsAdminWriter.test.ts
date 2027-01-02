@@ -191,8 +191,8 @@ describe('the marked steps of getting started', () => {
     return { writer, eq };
   }
 
-  it('reads the marks of the project', async () => {
-    const { writer, eq } = writerReading({ getting_started_done: ['languages', 'look'] });
+  it('reads the marks of the project, without a name that is no marked step', async () => {
+    const { writer, eq } = writerReading({ getting_started_done: ['languages', 'look', 'retired'] });
     expect(await writer.getMarkedSteps()).toEqual({ type: 'success', steps: ['languages', 'look'] });
     expect(eq).toHaveBeenCalledWith('id', TEST_PROJECT_ID);
   });

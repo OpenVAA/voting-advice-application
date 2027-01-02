@@ -29,6 +29,7 @@ The project's questions in one table, below the headings of their categories, wi
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { focusTableMenu } from '#lib/admin/components/table/index.ts';
   import {
+    CategoryDialogs,
     DeleteQuestionsDialog,
     MoveQuestionsDialog,
     QuestionBulkActions
@@ -58,7 +59,6 @@ The project's questions in one table, below the headings of their categories, wi
     toReorderPayload
   } from '#lib/admin/questions/reorderModel.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
-  import { refusalReason } from '#lib/admin/utils/actionRefusal.ts';
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
@@ -72,6 +72,7 @@ The project's questions in one table, below the headings of their categories, wi
   import type { FilterField } from '#lib/admin/components/filterBar/index.ts';
   import type { PageTool } from '#lib/admin/components/page/index.ts';
   import type { AdminColumn, AdminTableDrop } from '#lib/admin/components/table/index.ts';
+  import type { CategoryDialogKind } from '#lib/admin/questions/components/index.ts';
   import type { ExportOutcome } from '#lib/admin/questions/import/components/index.ts';
   import type { QuestionListRow } from '#lib/admin/questions/listModel.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
@@ -82,9 +83,9 @@ The project's questions in one table, below the headings of their categories, wi
 
   let { data }: { data: PageData } = $props();
 
-  // `t`, `getRoute` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `getRoute`, `commands` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute, commands } = ctx;
+  const { t, getRoute, commands, track } = ctx;
 
   const TEST_ID = 'admin-questions';
   const locales = projectLocales();
@@ -286,8 +287,10 @@ The project's questions in one table, below the headings of their categories, wi
     const url = new URL(page.url.href);
     const id = url.searchParams.get('created');
     if (id === null) return;
-    if (categoryById.has(id))
+    if (categoryById.has(id)) {
+      track('adminQuestions_changed', { kind: 'category', action: 'create', count: 1 });
       status = { text: t('adminApp.questions.category.created', { category: categoryName(id) }) };
+    }
     url.searchParams.delete('created');
     // A task, not a microtask: on a page loaded with the parameter, the router starts only after the first mount.
     setTimeout(() => goto(url, { replace: true, shallow: true, state: page.state }));
@@ -312,7 +315,7 @@ The project's questions in one table, below the headings of their categories, wi
 
   /** Give focus to the menu of a question, else to its category's, else to the page's title. */
   function focusQuestion(id: string, categoryId: string): void {
-    if (!focusTableMenu(id) && !focusTableMenu(categoryId, 'group')) focusTitle();
+    if (!focusTableMenu(id)) focusCategory(categoryId);
   }
 
   function focusTitle(): void {
@@ -401,6 +404,11 @@ The project's questions in one table, below the headings of their categories, wi
       status = { text: refusalOf(result, name), error: true };
       return;
     }
+    track('adminQuestions_changed', {
+      kind: 'question',
+      action: question.draft ? 'publish' : 'unpublish',
+      count: 1
+    });
     await reportDone(t(NOTICE_KEYS[result.data.notice], { question: name }), id);
     focusQuestion(id, category.id);
   }
@@ -412,6 +420,7 @@ The project's questions in one table, below the headings of their categories, wi
       status = { text: t('adminApp.questions.errors.writeFailed'), error: true };
       return;
     }
+    track('adminQuestions_changed', { kind: 'question', action: 'duplicate', count: 1 });
     const text = t('adminApp.questions.duplicate.done', { question: nameOf(row) });
     await reportDone(
       result.data.isMediaLeftOut ? `${text} ${t('adminApp.questions.duplicate.media')}` : text,
@@ -427,6 +436,8 @@ The project's questions in one table, below the headings of their categories, wi
     let failed = 0;
     for (const { id } of ready) if ((await commands.setQuestionDraft({ id, draft })).type !== 'success') failed++;
     const done = ready.length - failed;
+    if (done)
+      track('adminQuestions_changed', { kind: 'question', action: draft ? 'unpublish' : 'publish', count: done });
     const texts = [
       done && t(draft ? 'adminApp.questions.bulk.unpublished' : 'adminApp.questions.bulk.published', { count: done }),
       asked.length > ready.length && t('adminApp.questions.bulk.notReady', { count: asked.length - ready.length }),
@@ -506,7 +517,10 @@ The project's questions in one table, below the headings of their categories, wi
       moveConfirm?.openModal();
       return;
     }
-    if (result.type === 'success') await reload();
+    if (result.type === 'success') {
+      if (moved.length) track('adminQuestions_changed', { kind: 'question', action: 'move', count: moved.length });
+      await reload();
+    }
     pendingOrder = null;
     await tick();
     if (result.type === 'success') return onSaved();
@@ -569,6 +583,7 @@ The project's questions in one table, below the headings of their categories, wi
       }
     });
     if (result.type !== 'success') return { error: t('adminApp.questions.errors.writeFailed') };
+    track('adminQuestions_changed', { kind: 'category', action: 'create', count: 1 });
     await reload();
     return { id: result.data.id };
   }
@@ -577,14 +592,7 @@ The project's questions in one table, below the headings of their categories, wi
   // Categories
   ////////////////////////////////////////////////////////////////////
 
-  /** The category whose dialog is open. */
-  let askedCategory = $state.raw<{ id: string; name: string; draft: boolean; count: number; drafts: number } | null>(
-    null
-  );
-  /** The message namespace and test id part of what the visibility dialog asks. */
-  const visibilityKey = $derived(askedCategory?.draft ? 'publish' : 'unpublish');
-  let visibilityDialog = $state<ConfirmDialog | undefined>();
-  let deleteCategoryDialog = $state<ConfirmDialog | undefined>();
+  let categoryDialogs = $state<CategoryDialogs | undefined>();
 
   const groups = $derived({
     items: list.categories.map((category) => ({ id: category.id, name: categoryTitle(category, ctx.locale, t) })),
@@ -628,7 +636,7 @@ The project's questions in one table, below the headings of their categories, wi
         icon: category.draft ? 'show' : 'hide',
         disabled: lack.length > 0,
         disabledReason: readinessMessage(lack, readinessOptions),
-        onSelect: () => askCategory(id, visibilityDialog),
+        onSelect: () => askCategory(id, category.draft ? 'publish' : 'unpublish'),
         testId: `${testId}-visibility`
       },
       ...moveItems(at, arrangement.categories.length, testId, (index) =>
@@ -644,56 +652,27 @@ The project's questions in one table, below the headings of their categories, wi
         separated: true,
         disabled: !isEmpty,
         disabledReason: t('adminApp.questions.category.notEmpty'),
-        onSelect: () => askCategory(id, deleteCategoryDialog),
+        onSelect: () => askCategory(id, 'delete'),
         testId: `${testId}-delete`
       }
     ];
   }
 
-  async function askCategory(id: string, dialog: ConfirmDialog | undefined): Promise<void> {
-    const questions = questionsByCategory.get(id) ?? [];
-    const count = questions.filter((question) => !question.draft).length;
-    askedCategory = {
-      id,
-      name: categoryName(id),
-      draft: !!categoryById.get(id)?.draft,
-      count,
-      drafts: questions.length - count
-    };
+  function askCategory(id: string, kind: CategoryDialogKind): void {
     status = null;
-    await tick();
-    dialog?.openModal();
+    categoryDialogs?.open(id, kind);
   }
 
-  /** Publish or unpublish the category of the open dialog. A refusal is returned, which keeps the dialog open and shows it. */
-  async function confirmCategory(publish: boolean): Promise<string | void> {
-    if (!askedCategory) return;
-    const { id, name } = askedCategory;
-    const result = await commands.setQuestionCategoryDraft({ id, draft: !publish });
-    if (result.type !== 'success') return refusalOf(result, name);
-    await reportDone(
-      publish
-        ? t('adminApp.questions.publish.categoryDone', { category: name, count: result.data.count })
-        : t('adminApp.questions.unpublish.categoryDone', { category: name })
-    );
+  /** Once a category to delete was found in use: reload the list and say how many questions it has. */
+  async function reportCategoryInUse(id: string): Promise<void> {
+    await reload();
+    const count = questionsByCategory.get(id)?.length ?? 0;
+    status = { text: t('adminApp.questions.delete.categoryBlockedBody', { count }), error: true };
   }
 
-  /** Delete the category of the open dialog. That it is in use closes the dialog and is said in the alert; any other refusal is shown inside it. */
-  async function confirmCategoryDelete(): Promise<string | void> {
-    if (!askedCategory) return;
-    const { id, name } = askedCategory;
-    const result = await commands.deleteQuestionCategory({ id });
-    if (refusalReason(result) === 'inUse') {
-      await reload();
-      const count = questionsByCategory.get(id)?.length ?? 0;
-      status = { text: t('adminApp.questions.delete.categoryBlockedBody', { count }), error: true };
-    } else if (result.type !== 'success') return t('adminApp.questions.errors.writeFailed');
-    else await reportDone(t('adminApp.questions.delete.categoryDone', { category: name }));
-  }
-
-  /** Once a category's dialog has closed: focus its menu, or the page's title when it is gone. */
-  function handleCategoryDialogClose(): void {
-    if (askedCategory && !focusTableMenu(askedCategory.id, 'group')) focusTitle();
+  /** Give focus to the menu of a category, or to the page's title when it is gone. */
+  function focusCategory(id: string): void {
+    if (!focusTableMenu(id, 'group')) focusTitle();
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -962,37 +941,15 @@ The project's questions in one table, below the headings of their categories, wi
   </p>
 </ConfirmDialog>
 
-<!-- bind: keep — visibilityDialog is a $state single ref; opened from a category's menu -->
-<ConfirmDialog
-  bind:this={visibilityDialog}
-  title={t(`adminApp.questions.${visibilityKey}.categoryTitle`, {
-    category: askedCategory?.name ?? ''
-  })}
-  confirmLabel={t(`adminApp.questions.${visibilityKey}.categoryConfirm`)}
-  onConfirm={() => confirmCategory(!!askedCategory?.draft)}
-  onClose={handleCategoryDialogClose}
-  confirmTestId="{TEST_ID}-{visibilityKey}-category-confirm">
-  <p>
-    {t(`adminApp.questions.${visibilityKey}.categoryBody`, {
-      count: askedCategory?.count ?? 0
-    })}
-  </p>
-  {#if askedCategory?.draft && askedCategory.drafts}
-    <p>{t('adminApp.questions.publish.categoryDraftsStay', { drafts: askedCategory.drafts })}</p>
-  {/if}
-</ConfirmDialog>
-
-<!-- bind: keep — deleteCategoryDialog is a $state single ref; opened from an empty category's menu -->
-<ConfirmDialog
-  bind:this={deleteCategoryDialog}
-  destructive
-  title={t('adminApp.questions.delete.categoryTitle', { category: askedCategory?.name ?? '' })}
-  confirmLabel={t('adminApp.questions.delete.categoryConfirm')}
-  onConfirm={confirmCategoryDelete}
-  onClose={handleCategoryDialogClose}
-  confirmTestId="{TEST_ID}-delete-category-confirm">
-  <p>{t('adminApp.questions.delete.categoryBody')}</p>
-</ConfirmDialog>
+<!-- bind: keep — categoryDialogs is a $state single ref; opened from a category's menu -->
+<CategoryDialogs
+  bind:this={categoryDialogs}
+  {questionsByCategory}
+  {categoryName}
+  {refusalOf}
+  onDone={reportDone}
+  onInUse={reportCategoryInUse}
+  onClose={focusCategory} />
 
 <!-- bind: keep — importDialog is a $state single ref; the page's Import opens it -->
 <ImportDialog

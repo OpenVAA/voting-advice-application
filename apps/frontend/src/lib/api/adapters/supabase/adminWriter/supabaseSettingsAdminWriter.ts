@@ -1,11 +1,13 @@
 import { fetchAllRows } from '@openvaa/app-shared';
 import { z } from 'zod';
+import { isMarkedStep } from '#lib/admin/setup/gettingStarted.ts';
 import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
 import { SupabaseImportAdminWriter } from './supabaseImportAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import type { ResultsSection } from '@openvaa/app-shared';
 import type { Json } from '@openvaa/supabase-types';
 import type { StoredMember } from '#lib/admin/settings/settingsForm.ts';
+import type { MarkedStep } from '#lib/admin/setup/gettingStarted.ts';
 import type { AdminRefusal } from '#lib/api/base/adminWriter/outcomes.type.ts';
 import type {
   ProjectSettings,
@@ -156,7 +158,7 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter imple
     return saveOutcome('admin_save_settings', error, ['contestantLimit']);
   }
 
-  async getMarkedSteps(): Promise<{ type: 'success'; steps: Array<string> } | { type: 'failure' }> {
+  async getMarkedSteps(): Promise<{ type: 'success'; steps: Array<MarkedStep> } | { type: 'failure' }> {
     const { data, error } = await this.supabase
       .from('projects')
       .select('getting_started_done')
@@ -168,11 +170,11 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter imple
     }
     const parsed = z.object({ getting_started_done: z.array(z.string()) }).safeParse(data);
     return parsed.success
-      ? { type: 'success', steps: parsed.data.getting_started_done }
+      ? { type: 'success', steps: parsed.data.getting_started_done.filter(isMarkedStep) }
       : reportAnswerFailure('projects.select', parsed.error);
   }
 
-  async markStep(step: string, done: boolean): Promise<{ type: 'saved' } | AdminRefusal> {
+  async markStep(step: MarkedStep, done: boolean): Promise<{ type: 'saved' } | AdminRefusal> {
     const { error } = await this.supabase.rpc('mark_getting_started_step', {
       p_project_id: this.projectId,
       p_step: step,

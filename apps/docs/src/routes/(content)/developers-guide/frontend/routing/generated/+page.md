@@ -60,6 +60,7 @@ This is an automatically generated map of the route directories under `apps/fron
     │           ├── factions/
     │           │   ├── new/
     │           │   └── [id=uuid]/
+    │           ├── getting-started/
     │           ├── jobs/
     │           ├── mailings/
     │           │   └── [id=uuid]/
@@ -79,8 +80,10 @@ This is an automatically generated map of the route directories under `apps/fron
     │           │   └── [group]/
     │           ├── setup/
     │           ├── support/
-    │           └── texts/
-    │               └── [textKey]/
+    │           ├── texts/
+    │           │   └── [textKey]/
+    │           ├── try/
+    │           └── your-settings/
     ├── api/
     │   ├── admin/
     │   │   └── [[project=uuid]]/
@@ -114,33 +117,35 @@ This is an automatically generated map of the route directories under `apps/fron
     │   └── voter-session/
     ├── auth/
     │   └── confirm/
-    └── contestant/
-        ├── (protected)/
-        │   ├── settings/
-        │   ├── [...page=contestantEntityPage]/
-        │   └── [entityType=servedEntityType]/
-        │       └── [entityId=uuid]/
-        │           ├── (nominated)/
-        │           │   ├── preview/
-        │           │   ├── profile/
-        │           │   └── questions/
-        │           │       └── [questionId]/
-        │           └── nominations/
-        │               └── (edit)/
-        │                   ├── constituencies/
-        │                   ├── details/
-        │                   └── elections/
-        ├── email-sent/
-        ├── forgot-password/
-        ├── help/
-        ├── login/
-        │   └── email/
-        ├── password-reset/
-        ├── privacy/
-        └── register/
-            ├── code/
-            │   ├── email/
-            │   └── sign-in/
-            └── identity-provider/
-                └── error/
+    ├── contestant/
+    │   ├── (protected)/
+    │   │   ├── settings/
+    │   │   ├── [...page=contestantEntityPage]/
+    │   │   └── [entityType=servedEntityType]/
+    │   │       └── [entityId=uuid]/
+    │   │           ├── (nominated)/
+    │   │           │   ├── preview/
+    │   │           │   ├── profile/
+    │   │           │   └── questions/
+    │   │           │       └── [questionId]/
+    │   │           └── nominations/
+    │   │               └── (edit)/
+    │   │                   ├── constituencies/
+    │   │                   ├── details/
+    │   │                   └── elections/
+    │   ├── email-sent/
+    │   ├── forgot-password/
+    │   ├── help/
+    │   ├── login/
+    │   │   └── email/
+    │   ├── password-reset/
+    │   ├── privacy/
+    │   └── register/
+    │       ├── code/
+    │       │   ├── email/
+    │       │   └── sign-in/
+    │       └── identity-provider/
+    │           └── error/
+    └── preview/
+        └── [secret]/
 ```

@@ -570,6 +570,8 @@
       ],
       "selectRow": "Valitse {name}",
       "selectAll": "Valitse kaikki kysymykset",
+      "allPublished": "Kaikki valitut kysymykset on jo julkaistu.",
+      "allDrafts": "Kaikki valitut kysymykset ovat jo luonnoksia.",
       "published": [
         {
           "declarations": ["input count"],
@@ -648,6 +650,7 @@
       "newName": "Uuden teeman nimi",
       "newHint": "Se lisätään luonnoksena: äänestäjät eivät näe sen kysymyksiä ennen kuin julkaiset sen.",
       "create": "Luo ja siirrä",
+      "nameMissing": "Anna uudelle teemalle ensin nimi.",
       "done": [
         {
           "declarations": ["input count", "input category"],

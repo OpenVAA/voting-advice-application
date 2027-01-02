@@ -1,11 +1,11 @@
 <!--
-@component The image file input `Input` renders for its `image` kind: a hidden file input, the current image, a button that opens the file dialog, the picture's tools and after them any control the caller gives. Pressing the image shows it large in a modal.
+@component The image file input `Input` renders for its `image` kind: a hidden file input, the current image, a button that opens the file dialog, the image's tools and after them any control the caller gives. Pressing the image shows it large in a modal.
 
-The button is the control a user operates, so it is named by the label followed by its own text, and names `describedBy` in its `aria-describedby`, as the file input does. With no image it shows its text; with one it is an icon button. The preview has an empty `alt`, because the label already names its button. The file input is marked `aria-invalid` while `invalid`. A polite live region tells that the picture was turned once the turn button's edit is drawn.
+The button is the control a user operates, so it is named by the label followed by its own text, and names `describedBy` in its `aria-describedby`, as the file input does. With no image it shows its text; with one it is an icon button. The preview has an empty `alt`, because the label already names its button. The file input is marked `aria-invalid` while `invalid`. A polite live region tells that the image was turned once the turn button's edit is drawn.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
-A tool draws the picture anew from the file it came from, or from the stored image, so editing again does not make it worse. The drawn picture is put into the file input, so that a form posts it as it would a chosen file.
+A tool draws the image anew from the file it came from, or from the stored image, so editing again does not make it worse. The drawn image is put into the file input, so that a form posts it as it would a chosen file.
 
 ### Properties
 See `ImagePart.type.ts`.
@@ -20,10 +20,10 @@ See `ImagePart.type.ts`.
   import { Loading } from '#lib/components/loading/index.ts';
   import { ModalContainer } from '#lib/components/modal/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import ImageEditor from '../imageEditor/ImageEditor.svelte';
+  import { dataUrlOf, isUntouched, loadImage, NO_EDITS, renderImage, turnLeft } from '../imageEditor/imageEdits';
   import { createLiveAnnouncer } from '../liveAnnouncer.svelte';
-  import { dataUrlOf, isUntouched, loadPicture, NO_EDITS, renderPicture, turnLeft } from '../picture/picture';
-  import PictureEditor from '../picture/PictureEditor.svelte';
-  import type { PictureEdits } from '../picture/picture';
+  import type { ImageEdits } from '../imageEditor/imageEdits';
   import type { ImagePartProps } from './ImagePart.type';
 
   let {
@@ -35,7 +35,7 @@ See `ImagePart.type.ts`.
     describedBy,
     invalid,
     action,
-    tools = [],
+    tools,
     onEdited,
     onEditFailed,
     accept = 'image/jpeg, image/png, image/gif',
@@ -61,19 +61,18 @@ See `ImagePart.type.ts`.
   let fileInput: HTMLInputElement | undefined = $state();
 
   ////////////////////////////////////////////////////////////////////
-  // The picture's tools
+  // The image's tools
   ////////////////////////////////////////////////////////////////////
 
-  /** The picture as it was chosen or is stored, which every edit is drawn from. */
+  /** The image as it was chosen or is stored, which every edit is drawn from. */
   let source = $state.raw<{ url: string; file?: File } | null>(null);
-  let edits = $state.raw<PictureEdits>(NO_EDITS);
-  /** The address of the picture as a tool last drew it. A value with any other address is a new picture. */
+  let edits = $state.raw<ImageEdits>(NO_EDITS);
+  /** The address of the image as a tool last drew it. A value with any other address is a new image. */
   let drawn: string | undefined;
   let editing = $state(false);
-  let editor: PictureEditor | undefined = $state();
+  let editor: ImageEditor | undefined = $state();
 
-  const hasEditor = $derived(tools.includes('crop') || tools.includes('background'));
-  /** A drawing made of shapes is not edited, because the tools would make a picture of points of it. */
+  /** A drawing made of shapes is not edited, because the tools would make an image of points of it. */
   const editable = $derived(!!source && !/^data:image\/svg|\.svg(\?|$)/i.test(source.url));
 
   $effect.pre(() => {
@@ -88,7 +87,7 @@ See `ImagePart.type.ts`.
     return file instanceof File ? file : undefined;
   }
 
-  /** The file type of the picture as it was chosen: the file's own, or the one its address tells. */
+  /** The file type of the image as it was chosen: the file's own, or the one its address tells. */
   function typeOf({ url, file }: { url: string; file?: File }): string {
     if (file) return file.type;
     return /^data:image\/jpeg|\.jpe?g(\?|$)/i.test(url) ? 'image/jpeg' : 'image/png';
@@ -103,14 +102,14 @@ See `ImagePart.type.ts`.
   }
 
   async function turn(): Promise<void> {
-    if (await applyEdits(turnLeft(edits))) announcer.announce(t('components.input.picture.turned'));
+    if (await applyEdits(turnLeft(edits))) announcer.announce(t('components.input.imageEditor.turned'));
   }
 
   /**
-   * Draw the picture with the edits and hand it on as the chosen file.
+   * Draw the image with the edits and hand it on as the chosen file.
    * @returns Whether the edits were made.
    */
-  async function applyEdits(next: PictureEdits): Promise<boolean> {
+  async function applyEdits(next: ImageEdits): Promise<boolean> {
     if (!source || editing) return false;
     if (isUntouched(next)) {
       edits = NO_EDITS;
@@ -121,14 +120,14 @@ See `ImagePart.type.ts`.
     }
     editing = true;
     try {
-      const { blob, type } = await renderPicture(await loadPicture(source.url), next, typeOf(source));
+      const { blob, type } = await renderImage(await loadImage(source.url), next, typeOf(source));
       const name = (source.file?.name ?? 'image').replace(/\.[^.]*$/, '');
       const file = new File([blob], `${name}.${type === 'image/png' ? 'png' : 'jpg'}`, { type });
       const edited = await dataUrlOf(blob);
       edits = next;
       drawn = edited;
       setFile(file);
-      onEdited?.({ url: edited, file });
+      onEdited?.({ url: edited, file }, next);
       return true;
     } catch {
       onEditFailed?.();
@@ -137,12 +136,12 @@ See `ImagePart.type.ts`.
       editing = false;
     }
   }
-  /** Shows the picture large. */
+  /** Shows the image large. */
   let lightbox: ModalContainer | undefined = $state();
 </script>
 
 <div class="flex flex-wrap items-center">
-  <!-- The picture opens larger, also in a locked field. An empty field has only a dotted outline. -->
+  <!-- The image opens larger, also in a locked field. An empty field has only a dotted outline. -->
   {#if url && !isLoading && !editing}
     <button
       type="button"
@@ -195,44 +194,40 @@ See `ImagePart.type.ts`.
   {:else if !url}
     <span id="{id}-image-label" class="text-secondary px-sm">{t('components.input.noImage')}</span>
   {/if}
-  {#if url && source && editable && !disabled}
-    {#if tools.includes('rotate')}
-      <Button
-        type="button"
-        variant="icon"
-        icon="rotateLeft"
-        tight
-        disabled={editing}
-        aria-labelledby="{id}-label {id}-image-turn"
-        id="{id}-image-turn"
-        text={t('components.input.picture.turnButton')}
-        onclick={turn}
-        data-testid="input-image-turn" />
-    {/if}
-    {#if hasEditor}
-      <Button
-        type="button"
-        variant="icon"
-        icon="crop"
-        tight
-        disabled={editing}
-        aria-haspopup="dialog"
-        aria-labelledby="{id}-label {id}-image-edit"
-        id="{id}-image-edit"
-        text={t(
-          tools.includes('background')
-            ? 'components.input.picture.editButtonBackground'
-            : 'components.input.picture.editButton'
-        )}
-        onclick={() => editor?.open().catch(() => onEditFailed?.())}
-        data-testid="input-image-edit" />
-      <PictureEditor
-        bind:this={editor}
-        source={source.url}
-        {edits}
-        background={tools.includes('background')}
-        onDone={applyEdits} />
-    {/if}
+  {#if tools && url && source && editable && !disabled}
+    <Button
+      type="button"
+      variant="icon"
+      icon="turnLeft"
+      tight
+      disabled={editing}
+      aria-labelledby="{id}-label {id}-image-turn"
+      id="{id}-image-turn"
+      text={t('components.input.imageEditor.turnButton')}
+      onclick={turn}
+      data-testid="input-image-turn" />
+    <Button
+      type="button"
+      variant="icon"
+      icon="crop"
+      tight
+      disabled={editing}
+      aria-haspopup="dialog"
+      aria-labelledby="{id}-label {id}-image-edit"
+      id="{id}-image-edit"
+      text={t(
+        tools === 'crop-background'
+          ? 'components.input.imageEditor.editButtonBackground'
+          : 'components.input.imageEditor.editButton'
+      )}
+      onclick={() => editor?.open().catch(() => onEditFailed?.())}
+      data-testid="input-image-edit" />
+    <ImageEditor
+      bind:this={editor}
+      source={source.url}
+      {edits}
+      background={tools === 'crop-background'}
+      onDone={applyEdits} />
   {/if}
   {@render action?.()}
   <p class="sr-only" aria-live="polite">{announcer.message}</p>

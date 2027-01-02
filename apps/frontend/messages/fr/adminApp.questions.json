@@ -570,6 +570,8 @@
       ],
       "selectRow": "Sélectionner {name}",
       "selectAll": "Sélectionner toutes les questions",
+      "allPublished": "Toutes les questions sélectionnées sont déjà publiées.",
+      "allDrafts": "Toutes les questions sélectionnées sont déjà des brouillons.",
       "published": [
         {
           "declarations": ["input count"],
@@ -648,6 +650,7 @@
       "newName": "Nom de la nouvelle catégorie",
       "newHint": "Elle est ajoutée comme brouillon : les électeurs ne voient pas ses questions tant que vous ne la publiez pas.",
       "create": "Créer et déplacer",
+      "nameMissing": "Donnez d’abord un nom à la nouvelle catégorie.",
       "done": [
         {
           "declarations": ["input count", "input category"],

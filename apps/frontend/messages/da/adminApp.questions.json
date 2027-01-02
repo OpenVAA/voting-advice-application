@@ -570,6 +570,8 @@
       ],
       "selectRow": "Vælg {name}",
       "selectAll": "Vælg alle spørgsmål",
+      "allPublished": "Alle valgte spørgsmål er allerede udgivet.",
+      "allDrafts": "Alle valgte spørgsmål er allerede kladder.",
       "published": [
         {
           "declarations": ["input count"],
@@ -648,6 +650,7 @@
       "newName": "Den nye kategoris navn",
       "newHint": "Den tilføjes som en kladde: vælgerne ser ikke dens spørgsmål, før du udgiver den.",
       "create": "Opret og flyt",
+      "nameMissing": "Giv først den nye kategori et navn.",
       "done": [
         {
           "declarations": ["input count", "input category"],

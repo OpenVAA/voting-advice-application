@@ -97,6 +97,7 @@ The stored nominations that no row of an official list is of. They stay as they 
       onClear={selection.rows.length ? selection.clear : undefined}>
       <Button
         type="button"
+        icon="close"
         color="warning"
         text={t('adminApp.officialList.absent.unconfirm')}
         disabled={!selection.rows.length || busy}

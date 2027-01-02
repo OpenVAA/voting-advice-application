@@ -108,7 +108,7 @@ One light or dark image of a branding form: an image input that previews the ima
       {form}
       {accept}
       imageFit="contain"
-      imageTools={['rotate', 'crop', 'background']}
+      imageTools="crop-background"
       {maxFilesize}
       imageInfo={needsImage ? `${needsImage} ${sizeText}` : sizeText}
       {required}

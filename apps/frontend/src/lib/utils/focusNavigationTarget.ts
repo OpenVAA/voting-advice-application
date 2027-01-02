@@ -9,7 +9,7 @@
  *
  * It never takes focus from the user: a focus move or a pointer press after the call, whether before the first lookup or while the target is pending, cancels it. The first lookup can come well after the call, because a document View Transition holds back animation frames until it has captured the new page.
  *
- * Focus on a tab inside a tablist is left where it is, because a tab's activation changes its panel in place. So is focus inside a `[data-keep-focus-on-nav]` element, such as the search and the column headers of a list, whose navigations change the list in place.
+ * Focus on a tab inside a tablist is left where it is, because a tab's activation changes its panel in place. So is focus inside a `[data-keep-focus-on-nav]` element, such as the search, the column headers, an open column menu and the pager of a list, whose navigations change the list in place.
  */
 
 /** How long a navigation waits for its focus target to render before giving up, in milliseconds. */

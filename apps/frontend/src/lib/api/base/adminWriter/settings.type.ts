@@ -1,5 +1,6 @@
 import type { ProjectStatus, ResultsSection } from '@openvaa/app-shared';
 import type { StoredMember } from '#lib/admin/settings/settingsForm.ts';
+import type { MarkedStep } from '#lib/admin/setup/gettingStarted.ts';
 import type { AdminRefusal } from './outcomes.type';
 
 /** Reading and saving the settings and the texts of this writer's project. A save names the values it was made against, and only the changed ones are written. */
@@ -50,16 +51,16 @@ export interface SettingsAdminWriter {
     project: { expected: Record<string, unknown>; changes: Record<string, unknown> } | null
   ): Promise<SaveAppSettingsOutcome>;
   /**
-   * Read the steps of getting started that were marked as completed by hand.
-   * @returns Their names, or a failure.
+   * Read the steps of getting started that are marked as done, by hand or by the setup.
+   * @returns Them, without a stored name that is no such step, or a failure.
    */
-  getMarkedSteps(): Promise<{ type: 'success'; steps: Array<string> } | { type: 'failure' }>;
+  getMarkedSteps(): Promise<{ type: 'success'; steps: Array<MarkedStep> } | { type: 'failure' }>;
   /**
-   * Mark a step of getting started as completed by hand, or take the mark away.
-   * @param step - The step's name.
+   * Mark a step of getting started as done, or take the mark away. The user marks a step by hand, and the setup marks its own when it saves it.
+   * @param step - The step.
    * @param done - Whether it is marked.
    */
-  markStep(step: string, done: boolean): Promise<{ type: 'saved' } | AdminRefusal>;
+  markStep(step: MarkedStep, done: boolean): Promise<{ type: 'saved' } | AdminRefusal>;
 }
 
 /** A project's own settings, and its status, which an account's administrator sets. */

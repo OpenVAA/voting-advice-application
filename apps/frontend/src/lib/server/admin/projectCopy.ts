@@ -28,7 +28,7 @@ import type { StoredRead } from './storedRows';
 /**
  * The copy of a project's set-up into another project, for server code of any kind. Each part is written on its own and as a whole, under the caller's own permissions in both projects. Rows are matched by external id and nothing is deleted, so a copy can be made again: it then changes only what differs from the source.
  *
- * Of the entities only the organizations can be copied, as they are in themselves: candidates, nominations, answers, invitations and accounts are never copied. Neither are images, the branding, and the settings and texts that belong to the source alone ({@link OWN_SETTINGS}).
+ * Of the entities only the organizations can be copied, as they are in themselves and without the test ones: candidates, nominations, answers, invitations and accounts are never copied. Neither are images, the branding, and the settings and texts that belong to the source alone ({@link OWN_SETTINGS}).
  */
 
 /** What can be copied, in the order it is: the questions name the elections, the settings name both, and the settings decide whether the organizations count against the contestant limit. */
@@ -119,6 +119,7 @@ export const SOURCE_READS = {
   organizations: (source, locales) =>
     readStoredRows(ORGANIZATION_FORMAT, source, locales, {
       virtual: ENTITY_PLANNER_KEYS,
+      omitTest: true,
       complete: () => ({ type: 'success' })
     })
 } satisfies Partial<

@@ -1,0 +1,42 @@
+# UserSettings
+
+# User settings
+
+The signed-in user's own settings, the same in the Contestant App and the Admin App: the account's address, which cannot be edited here, the form that changes the password, and the deletion of the account. The page around it gives the title, the sentences that differ between the apps and the functions that store the changes.
+
+### The password
+
+- The form asks for the current password, which is not needed when the session began from a mailed link.
+- The auth service refuses a new password until the session has given the account's second factor. While `secondFactorNeeded` says so, a form for the authenticator app's code stands in place of the password fields; a right code calls `onSecondFactorGiven`, and focus moves to the first of the fields.
+
+### Deleting the account
+
+- "Delete my account" shows a second button that confirms it, which takes focus, and Cancel. Cancel returns focus to Delete my account. A confirmed deletion calls `onDeleted`; a refusal and a deletion that failed are each announced as an alert in their own words, and the buttons stay.
+
+### Properties
+
+- `texts`: the sentences that differ between the apps.
+- `email`: the address shown in the locked field.
+- `username`: the address given to a password manager with the new password.
+- `emailExtra`: rendered below the address.
+- `secondFactorNeeded`, `onSecondFactorGiven`: see above.
+- `setPassword`, `deleteAccount`, `onDeleted`: the functions that store the changes.
+- `supportHref`: where support is asked.
+- `sections`: sections rendered between the password and the deletion.
+- `onShadedBg`: set on a dark background. @default false
+
+### Accessibility
+
+- A current password that is missing or wrong is said on its own field, which takes focus.
+- The message that the password could not be changed is an alert, and the line that it was changed a status message; both regions are always rendered.
+
+### Usage
+
+```tsx
+<UserSettings {texts} email={user.email} secondFactorNeeded={data.secondFactorNeeded} onSecondFactorGiven={refreshAll} {setPassword} {deleteAccount} onDeleted={logout} />
+```
+
+## Source
+
+- Component: [apps/frontend/src/lib/dynamic-components/userSettings/UserSettings.svelte](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/dynamic-components/userSettings/UserSettings.svelte)
+- Types: [apps/frontend/src/lib/dynamic-components/userSettings/UserSettings.type.ts](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/dynamic-components/userSettings/UserSettings.type.ts)

@@ -26,9 +26,9 @@ One question's editor: its texts in every project locale, its type, choices and 
 
   let { data, form }: { data: PageData; form: Reply } = $props();
 
-  // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `getRoute` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute } = ctx;
+  const { t, getRoute, track } = ctx;
 
   /** The elections and constituencies the scope is chosen from, the root layout's; null when they could not be read. */
   const scopeChoices = $derived(scopeChoicesOf(data.electionData, data.constituencyData));
@@ -48,6 +48,7 @@ One question's editor: its texts in every project locale, its type, choices and 
     const url = new URL(page.url.href);
     if (url.searchParams.get('created') !== '1') return;
     created = true;
+    track('adminQuestions_changed', { kind: 'question', action: 'create', count: 1 });
     url.searchParams.delete('created');
     // A task, not a microtask: on a page loaded with the parameter, the router starts only after the first mount.
     setTimeout(() => goto(url, { replace: true, shallow: true, state: page.state }));

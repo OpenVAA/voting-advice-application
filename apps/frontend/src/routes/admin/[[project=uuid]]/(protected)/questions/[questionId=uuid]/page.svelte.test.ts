@@ -21,6 +21,7 @@ const runCommand = vi.fn();
 const context = {
   t,
   commands: fakeAdminCommands(runCommand),
+  track: vi.fn(),
   getRoute: { current: (route: string) => `/route/${route}` },
   get locale() {
     return 'en';
@@ -123,6 +124,7 @@ beforeAll(() => {
 afterAll(() => restoreDialogs());
 
 afterEach(() => {
+  context.track.mockClear();
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   runCommand.mockReset();
@@ -198,6 +200,9 @@ describe('the question editor page', () => {
     expect(byTestId(target, 'admin-question-editor-status')?.textContent?.trim()).toBe(
       `${E}.created{"question":"Taxes should rise"}`
     );
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'create', count: 1 }]
+    ]);
     expect(mocks.goto).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledTimes(1));
     const [url, options] = mocks.goto.mock.calls[0] as unknown as [URL, Record<string, unknown>];

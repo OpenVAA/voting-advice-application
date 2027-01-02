@@ -1,21 +1,21 @@
 <!--
-@component The dialog in which the picture of an `image` input is cropped, turned and, for a logo, freed of its background colour. Nothing is changed before "Use the picture" is pressed.
+@component The dialog in which the image of an `image` input is cropped, turned and, for a logo, freed of its background colour. Nothing is changed before "Use the image" is pressed.
 
 Internal to the `input` package — not exported from its barrel.
 
 ### Properties
 
-See `PictureEditor.type.ts`.
+See `ImageEditor.type.ts`.
 
 ### Bindable functions
 
-- `open`: loads the picture and opens the dialog with the edits so far.
+- `open`: loads the image and opens the dialog with the edits so far.
 
 ### Accessibility
 
 - The part kept is moved and sized with the pointer, and each corner is a button that the arrow keys move, by a tenth with Shift.
-- A polite live region tells the size of the part kept after a corner is moved with the keys, and that the picture was turned.
-- The colour to take away is found along the edges, and is shown in a colour field, where another is typed or picked with the platform's colour picker. Pressing a colour in the picture chooses it too, with a pointer only: the layer that takes the press is not in the tab order and ignores a key press.
+- A polite live region tells the size of the part kept after a corner is moved with the keys, and that the image was turned.
+- The colour to take away is found along the edges, and is shown in a colour field, where another is typed or picked with the platform's colour picker. Pressing a colour in the image chooses it too, with a pointer only: the layer that takes the press is not in the tab order and ignores a key press.
 - "Choose another colour" is a toggle button whose text stays the same; what to do while it is pressed is told in a sentence below it.
 -->
 
@@ -29,22 +29,22 @@ See `PictureEditor.type.ts`.
     DEFAULT_TOLERANCE,
     edgeColor,
     hexOf,
-    loadPicture,
+    loadImage,
     NO_EDITS,
     PREVIEW_SIDE,
     removeBackground,
-    turnedPicture,
+    turnedImage,
     turnLeft,
-    WHOLE_PICTURE
-  } from './picture';
+    WHOLE_IMAGE
+  } from './imageEdits';
   import Input from '../Input.svelte';
   import { createLiveAnnouncer } from '../liveAnnouncer.svelte';
-  import type { PictureBackground, PictureColor, PictureCrop, PictureEdits } from './picture';
-  import type { PictureEditorProps } from './PictureEditor.type';
+  import type { ImageEditorProps } from './ImageEditor.type';
+  import type { ImageBackground, ImageColor, ImageCrop, ImageEdits } from './imageEdits';
 
   type Side = { x: 'left' | 'right'; y: 'top' | 'bottom' };
 
-  let { source, edits, background = false, onDone }: PictureEditorProps = $props();
+  let { source, edits, background = false, onDone }: ImageEditorProps = $props();
 
   const { t } = getComponentContext();
   const announcer = createLiveAnnouncer();
@@ -67,56 +67,53 @@ See `PictureEditor.type.ts`.
   const uid = $props.id();
   let modal: Modal | undefined = $state();
   let image = $state.raw<HTMLImageElement>();
-  let draft = $state<PictureEdits>(structuredClone(NO_EDITS));
+  let draft = $state<ImageEdits>(structuredClone(NO_EDITS));
   let canvas: HTMLCanvasElement | undefined = $state();
-  /** Whether the next press in the picture chooses the colour to take away. */
+  /** Whether the next press in the image chooses the colour to take away. */
   let picking = $state(false);
   /** The colour found along the edges, for a background not chosen by hand. */
-  let found: PictureColor = [255, 255, 255];
+  let found: ImageColor = [255, 255, 255];
 
   const cropped = $derived(draft.crop.w < 1 || draft.crop.h < 1);
 
-  /** Load the picture and open the dialog with the edits so far. */
+  /** Load the image and open the dialog with the edits so far. */
   export async function open(): Promise<void> {
     draft = structuredClone($state.snapshot(edits));
     picking = false;
-    image = await loadPicture(source);
-    found = edgeColor(turnedPicture(image, 0, PREVIEW_SIDE / 2));
+    image = await loadImage(source);
+    found = edgeColor(turnedImage(image, 0, PREVIEW_SIDE / 2));
     modal?.openModal();
   }
 
   $effect(() => {
     if (!canvas || !image) return;
-    const picture = turnedPicture(image, draft.turns, PREVIEW_SIDE);
-    if (draft.background) removeBackground(picture, $state.snapshot(draft.background));
-    canvas.width = picture.width;
-    canvas.height = picture.height;
-    canvas.getContext('2d')!.drawImage(picture, 0, 0);
+    const turned = turnedImage(image, draft.turns, PREVIEW_SIDE);
+    if (draft.background) removeBackground(turned, $state.snapshot(draft.background));
+    canvas.width = turned.width;
+    canvas.height = turned.height;
+    canvas.getContext('2d')!.drawImage(turned, 0, 0);
   });
 
-  function defaultBackground(): PictureBackground {
+  function defaultBackground(): ImageBackground {
     return { color: found, tolerance: DEFAULT_TOLERANCE, enclosed: false };
   }
 
   function turn(): void {
     draft = turnLeft($state.snapshot(draft));
-    announcer.announce(t('components.input.picture.turned'));
+    announcer.announce(t('components.input.imageEditor.turned'));
   }
 
   function trim(): void {
     if (image)
-      draft.crop = contentCrop(
-        turnedPicture(image, draft.turns, PREVIEW_SIDE),
-        draft.background ?? defaultBackground()
-      );
+      draft.crop = contentCrop(turnedImage(image, draft.turns, PREVIEW_SIDE), draft.background ?? defaultBackground());
   }
 
   function within(value: number, low: number, high: number): number {
     return Math.min(high, Math.max(low, value));
   }
 
-  /** Move the part kept, or one corner of it, by shares of the picture's sides. */
-  function move(side: Side | undefined, start: PictureCrop, dx: number, dy: number): void {
+  /** Move the part kept, or one corner of it, by shares of the image's sides. */
+  function move(side: Side | undefined, start: ImageCrop, dx: number, dy: number): void {
     if (!side) {
       draft.crop = { ...start, x: within(start.x + dx, 0, 1 - start.w), y: within(start.y + dy, 0, 1 - start.h) };
       return;
@@ -152,23 +149,23 @@ See `PictureEditor.type.ts`.
     const step = event.shiftKey ? 0.1 : 0.01;
     move(side, $state.snapshot(draft.crop), by[0] * step, by[1] * step);
     announcer.announce(
-      t('components.input.picture.keptPart', {
+      t('components.input.imageEditor.keptPart', {
         width: Math.round(draft.crop.w * 100),
         height: Math.round(draft.crop.h * 100)
       })
     );
   }
 
-  /** Choose the colour pressed in the picture. A key press, whose `detail` is 0, names no place in it. */
+  /** Choose the colour pressed in the image. A key press, whose `detail` is 0, names no place in it. */
   function pick(event: MouseEvent): void {
     if (event.detail === 0 || !canvas || !image || !draft.background) return;
     const box = canvas.getBoundingClientRect();
-    const picture = turnedPicture(image, draft.turns, PREVIEW_SIDE);
-    const [r, g, b] = picture
+    const turned = turnedImage(image, draft.turns, PREVIEW_SIDE);
+    const [r, g, b] = turned
       .getContext('2d')!
       .getImageData(
-        ((event.clientX - box.left) / box.width) * picture.width,
-        ((event.clientY - box.top) / box.height) * picture.height,
+        ((event.clientX - box.left) / box.width) * turned.width,
+        ((event.clientY - box.top) / box.height) * turned.height,
         1,
         1
       ).data;
@@ -182,20 +179,21 @@ See `PictureEditor.type.ts`.
   }
 </script>
 
-<Modal bind:this={modal} title={t('components.input.picture.editTitle')} data-testid="input-picture-editor">
+<Modal bind:this={modal} title={t('components.input.imageEditor.editTitle')} data-testid="input-image-editor">
   <div class="gap-md flex flex-col">
     <div class="bg-base-200 p-md grid place-items-center rounded-lg">
       <div
         class="relative overflow-hidden bg-[repeating-conic-gradient(var(--color-base-300)_0_25%,var(--color-base-100)_0_50%)] bg-[length:16px_16px] leading-[0]">
-        <div role="img" aria-label={t('components.input.picture.canvas')}>
-          <canvas bind:this={canvas} class="block max-h-[42dvh] max-w-full" data-testid="input-picture-canvas"></canvas>
+        <div role="img" aria-label={t('components.input.imageEditor.canvas')}>
+          <canvas bind:this={canvas} class="block max-h-[42dvh] max-w-full" data-testid="input-image-editor-canvas"
+          ></canvas>
         </div>
         {#if picking}
           <button
             type="button"
             class="absolute inset-0 cursor-crosshair"
             tabindex="-1"
-            aria-label={t('components.input.picture.pickColor')}
+            aria-label={t('components.input.imageEditor.pickColor')}
             onclick={pick}></button>
         {:else}
           <div
@@ -206,7 +204,7 @@ See `PictureEditor.type.ts`.
             style:height="{draft.crop.h * 100}%"
             onpointerdown={(event) => drag(event)}
             role="presentation"
-            data-testid="input-picture-crop">
+            data-testid="input-image-editor-crop">
             {#each CORNERS as side (side.x + side.y)}
               <button
                 type="button"
@@ -216,72 +214,72 @@ See `PictureEditor.type.ts`.
                   side.y === 'top' ? 'border-t-xl top-0' : 'border-b-xl bottom-0',
                   (side.x === 'left') === (side.y === 'top') ? 'cursor-nwse-resize' : 'cursor-nesw-resize'
                 ]}
-                aria-label={t(`components.input.picture.corner.${side.y}${side.x === 'left' ? 'Left' : 'Right'}`)}
+                aria-label={t(`components.input.imageEditor.corner.${side.y}${side.x === 'left' ? 'Left' : 'Right'}`)}
                 aria-describedby="{uid}-keys"
                 onpointerdown={(event) => drag(event, side)}
                 onkeydown={(event) => handleKey(event, side)}
-                data-testid="input-picture-corner-{side.y}-{side.x}"></button>
+                data-testid="input-image-editor-corner-{side.y}-{side.x}"></button>
             {/each}
           </div>
         {/if}
       </div>
     </div>
-    <p id="{uid}-keys" class="small-info">{t('components.input.picture.cropHint')}</p>
+    <p id="{uid}-keys" class="small-info">{t('components.input.imageEditor.cropHint')}</p>
     <p class="sr-only" aria-live="polite">{announcer.message}</p>
     <div class="flex flex-wrap">
       <Button
         type="button"
-        icon="rotateLeft"
+        icon="turnLeft"
         iconPos="start"
-        text={t('components.input.picture.turn')}
+        text={t('components.input.imageEditor.turn')}
         onclick={turn}
-        data-testid="input-picture-turn" />
+        data-testid="input-image-editor-turn" />
       <Button
         type="button"
         icon="crop"
         iconPos="start"
-        text={t('components.input.picture.trim')}
+        text={t('components.input.imageEditor.trim')}
         onclick={trim}
-        data-testid="input-picture-trim" />
+        data-testid="input-image-editor-trim" />
       {#if cropped}
         <Button
           type="button"
-          text={t('components.input.picture.whole')}
-          onclick={() => (draft.crop = { ...WHOLE_PICTURE })}
-          data-testid="input-picture-whole" />
+          text={t('components.input.imageEditor.whole')}
+          onclick={() => (draft.crop = { ...WHOLE_IMAGE })}
+          data-testid="input-image-editor-whole" />
       {/if}
     </div>
     {#if background}
       <div class="gap-sm flex flex-col">
         <Input
           type="boolean"
-          label={t('components.input.picture.removeBackground')}
+          label={t('components.input.imageEditor.removeBackground')}
           value={!!draft.background}
           onChange={(value) => {
             draft.background = value ? defaultBackground() : undefined;
             picking = false;
           }}
-          data-testid="input-picture-background" />
+          data-testid="input-image-editor-background" />
         {#if draft.background}
           <Input
             type="color"
-            label={t('components.input.picture.color')}
+            label={t('components.input.imageEditor.color')}
             value={hexOf(draft.background.color)}
             onChange={(value) => {
               if (draft.background && typeof value === 'string' && value) draft.background.color = colorOf(value);
             }}
-            data-testid="input-picture-color" />
+            data-testid="input-image-editor-color" />
           <Button
             type="button"
-            text={t('components.input.picture.otherColor')}
+            text={t('components.input.imageEditor.otherColor')}
             aria-pressed={picking}
             onclick={() => (picking = !picking)}
-            data-testid="input-picture-pick" />
+            data-testid="input-image-editor-pick" />
           {#if picking}
-            <p class="small-info">{t('components.input.picture.pressColor')}</p>
+            <p class="small-info">{t('components.input.imageEditor.pressColor')}</p>
           {/if}
           <div class="gap-xs flex w-full min-w-0 flex-col">
-            <label for="{uid}-tolerance" class="font-bold">{t('components.input.picture.tolerance')}</label>
+            <label for="{uid}-tolerance" class="font-bold">{t('components.input.imageEditor.tolerance')}</label>
             <input
               id="{uid}-tolerance"
               type="range"
@@ -289,16 +287,16 @@ See `PictureEditor.type.ts`.
               min="2"
               max="60"
               bind:value={draft.background.tolerance}
-              data-testid="input-picture-tolerance" />
+              data-testid="input-image-editor-tolerance" />
           </div>
           <Input
             type="boolean"
-            label={t('components.input.picture.enclosed')}
+            label={t('components.input.imageEditor.enclosed')}
             value={draft.background.enclosed}
             onChange={(value) => {
               if (draft.background) draft.background.enclosed = !!value;
             }}
-            data-testid="input-picture-enclosed" />
+            data-testid="input-image-editor-enclosed" />
         {/if}
       </div>
     {/if}
@@ -308,15 +306,15 @@ See `PictureEditor.type.ts`.
       <Button
         type="button"
         variant="main"
-        text={t('components.input.picture.use')}
+        text={t('components.input.imageEditor.use')}
         onclick={finish}
-        data-testid="input-picture-use" />
+        data-testid="input-image-editor-use" />
       <Button
         type="button"
         color="warning"
         text={t('common.cancel')}
         onclick={() => modal?.closeModal()}
-        data-testid="input-picture-cancel" />
+        data-testid="input-image-editor-cancel" />
     </div>
   {/snippet}
 </Modal>

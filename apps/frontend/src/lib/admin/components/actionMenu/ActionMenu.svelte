@@ -31,26 +31,18 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
   import { tick } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
   import { cn } from '#lib/utils/components.ts';
-  import { closeOnEscape, POPUP_CLASS, POPUP_CONTENT_PROPS, POPUP_ITEM_CLASS, popupTarget } from '../popup';
+  import { createPopup, POPUP_CLASS, POPUP_CONTENT_PROPS, POPUP_ITEM_CLASS, popupTarget } from '../popup';
   import type { ActionItem, ActionMenuProps } from './ActionMenu.type';
 
   let { label, items, worded = false, id, 'data-testid': testId }: ActionMenuProps = $props();
 
-  let open = $state(false);
-  let trigger = $state<HTMLElement | null>(null);
-  closeOnEscape(
-    () => open,
-    () => {
-      open = false;
-      trigger?.focus();
-    }
-  );
+  const popup = createPopup();
 
   /** Close the menu and give the focus back before the action runs: a dialog it opens returns the focus to where it was. */
   async function run(onSelect: () => void): Promise<void> {
-    open = false;
+    popup.open = false;
     await tick();
-    trigger?.focus();
+    popup.trigger?.focus();
     onSelect();
   }
 </script>
@@ -65,9 +57,9 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
   </span>
 {/snippet}
 
-<DropdownMenu.Root bind:open>
+<DropdownMenu.Root bind:open={popup.open}>
   <DropdownMenu.Trigger
-    bind:ref={trigger}
+    bind:ref={popup.trigger}
     {id}
     type="button"
     class={cn(
@@ -79,7 +71,7 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
     data-testid={testId}>
     {#if worded}{label}<Icon name="expand" size="sm" />{:else}<Icon name="more" />{/if}
   </DropdownMenu.Trigger>
-  <DropdownMenu.Portal to={popupTarget(trigger)}>
+  <DropdownMenu.Portal to={popupTarget(popup.trigger)}>
     <DropdownMenu.Content class="{POPUP_CLASS} p-xs min-w-[12rem]" align="end" {...POPUP_CONTENT_PROPS}>
       {#each items as item (item.label)}
         {#if item.separated}<DropdownMenu.Separator class="bg-base-300 my-xs mx-sm h-px" />{/if}
