@@ -29,7 +29,7 @@ resource "aws_ecs_task_definition" "app" {
       essential    = true
       portMappings = [{ containerPort = local.container_port, protocol = "tcp" }]
       stopTimeout  = var.stop_timeout_seconds
-      environment  = concat(local.container_environment, local.llm_environment)
+      environment  = local.container_environment
       secrets      = local.container_secrets
 
       # The server writes no file, so nothing that runs in the container can change the image's contents.
