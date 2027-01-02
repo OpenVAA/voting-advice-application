@@ -45,11 +45,11 @@
 import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test as base } from '@playwright/test';
-import { kitDismissButton, kitSaveRow } from './adminKit.fixture';
+import { kitSaveRow, openFilters, openMenu, showPagePart } from './adminKit.fixture';
 import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { createNominationsPanel } from './adminNominationsPanel.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
-import { TIMEOUTS } from '../../helpers';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import {
   accountFieldTestId,
   ADMIN_CONTESTANTS_ADDRESS_PREFIX,
@@ -61,7 +61,6 @@ import {
   IDENTITY_MATCH_VALUE,
   IDENTITY_PLACEHOLDER_EMAIL,
   IDENTITY_PROVIDER,
-  LIST_TAB_INDEX,
   LIST_TEST_IDS,
   ORGANIZATION,
   OTHER_PROJECT_ID,
@@ -78,6 +77,7 @@ import { questionId, readRows } from '../../utils/permStateSteps';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
+import { testIds } from '../../utils/testIds';
 import { createEmailBucket } from '../shared/emailBucket.fixture';
 import { createMultilingualTextField } from '../shared/multilingualTextFieldFixture.fixture';
 import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
@@ -478,9 +478,10 @@ export function createAdminContestantsList(page: Page) {
   const rows = page.getByTestId(LIST_TEST_IDS.row);
 
   return {
-    /** Open the list at the address with these search parameters. What the address then shows is the caller's to assert. */
+    /** Open the list at the address with these search parameters, and wait until the page has hydrated. What the address then shows is the caller's to assert. */
     async open(params: Record<string, string> = {}): Promise<void> {
       await page.goto(contestantListAddress(params), { waitUntil: 'domcontentloaded' });
+      await waitForNavigationFocusReset(page);
     },
 
     /** Wait until the list shows its total, which it does whenever it has read a page. */
@@ -488,21 +489,22 @@ export function createAdminContestantsList(page: Page) {
       await expect(page.getByTestId(LIST_TEST_IDS.total)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
-    /** Activate the tab of an entity type and wait until the address names it. */
-    async tab(type: keyof typeof LIST_TAB_INDEX): Promise<void> {
-      await page.getByTestId(LIST_TEST_IDS.tabs).getByTestId(`tab-${LIST_TAB_INDEX[type]}`).click();
-      await this.expectUrl({ tab: type === 'candidate' ? null : type });
+    /** Open the list of an entity type, by its own address, and wait until the address names it. */
+    async openList(type: 'candidate' | 'organization'): Promise<void> {
+      await this.open({ entityType: type });
+      await this.expectUrl({ entityType: type });
     },
 
     /** Search for the text and wait until the address holds it. */
     async search(text: string): Promise<void> {
       await page.getByTestId(LIST_TEST_IDS.searchInput).fill(text);
-      await page.getByTestId(LIST_TEST_IDS.filtersApply).click();
+      await page.getByTestId(LIST_TEST_IDS.searchInput).press('Enter');
       await this.expectUrl({ q: text.trim() });
     },
 
-    /** Choose an option of a filter, by its value or its label. The filter applies when {@link applyFilters} is pressed. */
+    /** Open Filters and choose an option of a filter, by its value or its label. The filter applies when {@link applyFilters} is pressed. */
     async filter(name: ContestantListFilter, option: { value: string } | { label: string }): Promise<void> {
+      await openFilters(page, 'admin-contestants');
       await page.getByTestId(FILTER_TEST_IDS[name]).selectOption(option);
     },
 
@@ -524,6 +526,15 @@ export function createAdminContestantsList(page: Page) {
     /** A row's cell in a field column. */
     fieldCell(rowName: string, column: ContestantFieldColumn): Locator {
       return this.row(rowName).getByTestId(fieldCellTestId(column));
+    },
+
+    /** Switch on columns the table does not show until the admin asks for them. */
+    async showColumns(...columns: Array<ContestantFieldColumn>): Promise<void> {
+      const picker = page.getByTestId(`${LIST_TEST_IDS.table}-columns`);
+      await openMenu(picker);
+      for (const column of columns) await page.getByTestId(`${LIST_TEST_IDS.table}-columns-${column}`).check();
+      await page.keyboard.press('Escape');
+      await expect(picker).toHaveAttribute('aria-expanded', 'false');
     },
 
     /** The link of a row's name. */
@@ -559,9 +570,13 @@ export function createAdminContestantsList(page: Page) {
       await page.getByTestId(LIST_TEST_IDS.next).click();
     },
 
-    /** Select every contestant that matches the list and wait until the selection bar counts them. */
+    /** Select every contestant on the list's page and wait until the selection bar counts them. */
     async selectAll(count: number): Promise<void> {
-      await page.getByTestId(LIST_TEST_IDS.bulkAll).click();
+      await page
+        .getByTestId(LIST_TEST_IDS.table)
+        .getByRole('columnheader')
+        .getByRole('checkbox')
+        .check({ timeout: TIMEOUTS.slowPage });
       await expect(page.getByTestId(LIST_TEST_IDS.bulkCount)).toContainText(String(count));
     },
 
@@ -595,16 +610,20 @@ export function createAdminContestantsList(page: Page) {
     },
 
     /**
-     * Wait until the address is the list's and its search parameters match: a string or pattern for a parameter that must hold one, `null` for one that must be absent. Parameters not named are not read.
+     * Wait until the address is a list's and its search parameters match: a string or pattern for a parameter that must hold one, `null` for one that must be absent. `entityType` names the list the path must be of, the candidates' for `null`; without it either list will do. Parameters not named are not read.
      */
-    async expectUrl(params: Record<string, string | RegExp | null>): Promise<void> {
-      const path = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+    async expectUrl({
+      entityType,
+      ...params
+    }: { entityType?: string | null } & Record<string, string | RegExp | null | undefined>): Promise<void> {
+      const types = entityType === undefined ? ['candidate', 'organization'] : [entityType ?? 'candidate'];
       await expect(page).toHaveURL(
         (url) =>
-          url.pathname === path &&
+          types.some((type) => url.pathname === contestantListAddress({ entityType: type })) &&
+          url.searchParams.get('entityType') === null &&
           Object.entries(params).every(([key, expected]) => {
             const actual = url.searchParams.get(key);
-            if (expected === null) return actual === null;
+            if (expected === null || expected === undefined) return actual === null;
             return typeof expected === 'string' ? actual === expected : actual !== null && expected.test(actual);
           }),
         { timeout: TIMEOUTS.slowPage }
@@ -627,13 +646,13 @@ const FILTER_TEST_IDS: Record<ContestantListFilter, string> = {
 };
 
 /**
- * The address of the contestant list with the given search parameters.
+ * The address of a contestant list with the given search parameters.
  *
- * @param params - The search parameters, written as the list writes them.
+ * @param params - The search parameters, written as the list writes them. `entityType` names the list, the candidates' without it, and is part of the path.
  */
-export function contestantListAddress(params: Record<string, string> = {}): string {
+export function contestantListAddress({ entityType = 'candidate', ...params }: Record<string, string> = {}): string {
   const search = new URLSearchParams(params).toString();
-  const path = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+  const path = buildRoute({ route: 'AdminAppContestantList', locale: 'en', params: { entityType } });
   return search ? `${path}?${search}` : path;
 }
 
@@ -652,9 +671,15 @@ export function createAdminContestantPage(page: Page) {
   }
 
   return {
-    /** Open a contestant's page by its address and wait until its details are shown. */
+    /** Show a part of the page, by its tab, when another is shown. */
+    async showPart(part: 'details' | 'nominations' | 'accounts' | 'history'): Promise<void> {
+      await showPagePart(page, 'admin-contestant', part);
+    },
+
+    /** Open a contestant's page by its address and wait until it has hydrated and its details are shown. */
     async open(type: 'candidate' | 'organization', id: string): Promise<void> {
       await page.goto(contestantPageAddress(type, id), { waitUntil: 'domcontentloaded' });
+      await waitForNavigationFocusReset(page);
       await this.expectLoaded();
     },
 
@@ -690,11 +715,13 @@ export function createAdminContestantPage(page: Page) {
 
     /** Show every locale's input of a localized name. */
     async openFieldTranslations(column: 'name' | 'short_name'): Promise<void> {
+      await this.showPart('details');
       await multilingual.openTranslations(fieldOf(column));
     },
 
     /** Enter a text into an input of the fields form and leave it, which hands the text to the form. */
     async fillField(column: ContestantPageFieldColumn, value: string, locale?: string): Promise<void> {
+      await this.showPart('details');
       const field = this.field(column, locale);
       await field.fill(value);
       await field.blur();
@@ -702,6 +729,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** Press the fields form's save button. */
     async saveFields(): Promise<void> {
+      await this.showPart('details');
       await page.getByTestId(PAGE_TEST_IDS.fieldsSave).click();
     },
 
@@ -720,11 +748,6 @@ export function createAdminContestantPage(page: Page) {
       return page.getByTestId(PAGE_TEST_IDS.fieldsStatus);
     },
 
-    /** The Dismiss message button of the latest result of a fields save. */
-    fieldsStatusDismiss(): Locator {
-      return kitDismissButton(page, PAGE_TEST_IDS.fieldsStatus);
-    },
-
     /** The message the fields form shows after a save over a newer row. */
     fieldsChanged(): Locator {
       return page.getByTestId(PAGE_TEST_IDS.fieldsChanged);
@@ -732,23 +755,26 @@ export function createAdminContestantPage(page: Page) {
 
     /** The portrait the page shows. */
     image(): Locator {
-      return page.getByTestId(PAGE_TEST_IDS.image);
+      return page.getByTestId(PAGE_TEST_IDS.imageField).getByTestId(testIds.shared.inputImagePreview);
     },
 
-    /** Choose a file for the portrait and press upload. */
+    /** Choose a file for the portrait and save the fields form, which holds it. */
     async uploadImage(path: string): Promise<void> {
-      await page.getByTestId(PAGE_TEST_IDS.imageInput).setInputFiles(path);
-      await page.getByTestId(PAGE_TEST_IDS.imageUpload).click();
+      await this.showPart('details');
+      await page.getByTestId(PAGE_TEST_IDS.imageField).getByTestId(testIds.shared.inputImageFile).setInputFiles(path);
+      await this.saveFields();
     },
 
-    /** The text that says whether the contestant is confirmed. */
+    /** The switch that says whether the contestant is confirmed, a part of the fields form's draft. */
     confirmed(): Locator {
       return page.getByTestId(PAGE_TEST_IDS.confirmed);
     },
 
-    /** Press the button that confirms the contestant or clears the confirmation, which opens its dialog. */
-    async openConfirmDialog(): Promise<Locator> {
-      await page.getByTestId(PAGE_TEST_IDS.confirm).click();
+    /** Turn the Confirmed switch off, on first when it is off, which opens its question. Nothing is saved. */
+    async openUnconfirmDialog(): Promise<Locator> {
+      await this.showPart('details');
+      if (!(await this.confirmed().isChecked())) await this.confirmed().click();
+      await this.confirmed().click();
       const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(PAGE_TEST_IDS.confirmBody) });
       await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
       return dialog;
@@ -771,6 +797,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** Change an account's address, confirming in the prompt that replaces the button. */
     async changeAddress(account: Locator, email: string): Promise<void> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.changeAddressInput).fill(email);
       await account.getByTestId(PAGE_TEST_IDS.changeAddress).click();
       await account.getByTestId(`${PAGE_TEST_IDS.changeAddress}-confirm`).click();
@@ -778,6 +805,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** Open an account's copy-link dialog, which first shows its warning. */
     async openCopyLinkDialog(account: Locator): Promise<Locator> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.copyLink).click();
       const dialog = page.getByTestId(`${PAGE_TEST_IDS.copyLink}-dialog`);
       await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
@@ -800,11 +828,13 @@ export function createAdminContestantPage(page: Page) {
 
     /** Press an account's send-link button. */
     async sendLink(account: Locator): Promise<void> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.sendLink).click();
     },
 
     /** Press an account's reveal button. */
     async reveal(account: Locator): Promise<void> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.reveal).click();
     },
 
@@ -815,6 +845,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** Press an account's button that removes its second factor, which shows its prompt in place of the button, and return the prompt. */
     async openSecondFactorPrompt(account: Locator): Promise<Locator> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.removeSecondFactor).click();
       const prompt = account.getByTestId(`${PAGE_TEST_IDS.removeSecondFactor}-prompt`);
       await expect(prompt).toBeVisible({ timeout: TIMEOUTS.page });
@@ -823,11 +854,13 @@ export function createAdminContestantPage(page: Page) {
 
     /** In an account's open second-factor prompt, confirm removing the factor. */
     async confirmSecondFactorRemoval(account: Locator): Promise<void> {
+      await this.showPart('accounts');
       await account.getByTestId(`${PAGE_TEST_IDS.removeSecondFactor}-confirm`).click();
     },
 
     /** Press an account's detach button, which shows its prompt in place of the button, and return the prompt. */
     async openDetachPrompt(account: Locator): Promise<Locator> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.detach).click();
       const prompt = account.getByTestId(`${PAGE_TEST_IDS.detach}-prompt`);
       await expect(prompt).toBeVisible({ timeout: TIMEOUTS.page });
@@ -836,6 +869,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** In an account's open detach prompt, confirm removing its access. */
     async confirmDetach(account: Locator): Promise<void> {
+      await this.showPart('accounts');
       await account.getByTestId(`${PAGE_TEST_IDS.detach}-confirm`).click();
     },
 
@@ -851,15 +885,18 @@ export function createAdminContestantPage(page: Page) {
 
     /** Invite an address to edit the contestant. */
     async invite(email: string): Promise<void> {
+      await this.showPart('accounts');
       await this.inviteInput().fill(email);
       await page.getByTestId(PAGE_TEST_IDS.createInvitation).click();
     },
 
-    /** Reissue an invitation, to a changed address when one is given, confirming in the prompt that replaces the button. */
+    /** Reissue an invitation, to a changed address when one is given, confirming in the dialog opened from its row's menu. */
     async replaceInvitation(invitation: Locator, email?: string): Promise<void> {
-      if (email !== undefined) await invitation.getByTestId(PAGE_TEST_IDS.replaceInvitationInput).fill(email);
-      await invitation.getByTestId(PAGE_TEST_IDS.replaceInvitation).click();
-      await invitation.getByTestId(`${PAGE_TEST_IDS.replaceInvitation}-confirm`).click();
+      await this.showPart('accounts');
+      await openMenu(invitation.getByTestId(PAGE_TEST_IDS.invitationActions));
+      await page.getByTestId(PAGE_TEST_IDS.replaceInvitation).click();
+      if (email !== undefined) await page.getByTestId(PAGE_TEST_IDS.replaceInvitationInput).fill(email);
+      await page.getByTestId(`${PAGE_TEST_IDS.replaceInvitation}-confirm`).click();
     },
 
     /** Every history entry the page shows, newest first. */
@@ -891,7 +928,7 @@ export type AdminContestantPageFixture = ReturnType<typeof createAdminContestant
  * @param id - The entity's id.
  */
 export function contestantPageAddress(type: 'candidate' | 'organization', id: string): string {
-  return `${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}/${type}/${id}`;
+  return buildRoute({ route: 'AdminAppContestant', locale: 'en', params: { entityType: type, entityId: id } });
 }
 
 /**

@@ -54,6 +54,8 @@
  *  - expectPersonNameRowsFit()                    — the same, for the rows of a candidate's two name inputs.
  *  - uploadLogo(path) / expectLogo()              — choose an image file, and the thumbnail that shows one.
  *  - openImageLarge()                            — press the thumbnail and wait for the dialog that shows the image large.
+ *  - openImageEditor()                           — press the button that edits the image and wait for the image editor's dialog.
+ *  - takeImageBackgroundAway()                   — in the open image editor of a logo, turn on the switch that takes the background away, and wait for the controls it shows.
  *  - shownImageUrl()                             — the address of the image the image field shows.
  *  - expectRemoveBesideThumbnail()                — the button that removes the image is in the image field's row, wholly to the right of the thumbnail and level with it, and a pointer target of full size.
  *  - removeImage() / expectNoImage()              — press the image's Remove, and the field with no image and no Remove.
@@ -472,6 +474,24 @@ export function createContestantProfilePage(page: Page) {
     async openImageLarge(): Promise<void> {
       await imageField.getByTestId(testIds.shared.inputImageOpen).click();
       await expect(imageField.getByRole('dialog').getByRole('img')).toBeVisible({ timeout: TIMEOUTS.page });
+    },
+
+    /**
+     * Press the button that edits the image field's image, and wait for the image editor's dialog.
+     */
+    async openImageEditor(): Promise<void> {
+      await imageField.getByTestId(testIds.shared.inputImageEdit).click();
+      await expect(imageField.getByTestId(testIds.shared.inputImageEditor)).toBeVisible({ timeout: TIMEOUTS.page });
+    },
+
+    /**
+     * In the open image editor of a logo, turn on the switch that takes the background away, and wait for the controls it shows.
+     */
+    async takeImageBackgroundAway(): Promise<void> {
+      await imageField.getByTestId(testIds.shared.inputImageEditorBackground).check();
+      await expect(imageField.getByTestId(testIds.shared.inputImageEditorEnclosed)).toBeVisible({
+        timeout: TIMEOUTS.page
+      });
     },
 
     /**

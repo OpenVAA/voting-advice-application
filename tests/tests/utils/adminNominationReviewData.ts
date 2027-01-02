@@ -184,6 +184,9 @@ export const PANEL_TEST_IDS = Object.freeze({
   confirmAll: 'admin-contestant-nominations-confirm-all',
   confirmAllBody: 'admin-contestant-nominations-confirm-all-body',
   row: 'admin-contestant-nomination',
+  rowActions: 'admin-contestant-nomination-actions',
+  symbol: 'admin-contestant-nomination-symbol-value',
+  symbolOpen: 'admin-contestant-nomination-symbol-open',
   status: 'admin-contestant-nomination-status',
   confirmed: 'admin-contestant-nomination-confirmed',
   symbolInput: 'admin-contestant-nomination-symbol-input',
@@ -192,7 +195,6 @@ export const PANEL_TEST_IDS = Object.freeze({
   confirmPrompt: 'admin-contestant-nomination-confirm-prompt',
   confirmConfirm: 'admin-contestant-nomination-confirm-confirm',
   requested: 'admin-contestant-nomination-requested',
-  editNominations: 'admin-contestant-edit-nominations',
   pageStatus: 'admin-contestant-status',
   historyAction: 'admin-contestant-history-action'
 });

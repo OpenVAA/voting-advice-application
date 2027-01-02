@@ -64,6 +64,7 @@ const PAGE_LEAVE_MARKER_DURATION = 987_600;
 const PAGE_LEAVE_BATCH: RelayBatch = {
   routeId: ROUTE.Home,
   locale: 'en',
+  usage: 'public',
   events: [{ name: 'pageview', ago: 0, attributes: { params: {}, duration: PAGE_LEAVE_MARKER_DURATION } }]
 };
 

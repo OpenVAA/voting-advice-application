@@ -3,7 +3,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { kitSaveRow } from './adminKit.fixture';
+import { fillLocalizedField, kitSaveRow, pickOption, showPagePart } from './adminKit.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { CATEGORY_PAGE_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
@@ -15,7 +15,7 @@ import type { CategoryPageField, CategoryScopeGroup } from '../../utils/adminQue
 /** The catalogue file of the question pages. */
 const MESSAGES = 'adminApp.questions';
 
-/** The legend of each scope group of the category page, by its `fields.*` message key. */
+/** The label of each scope filter of the category page, by its `fields.*` message key. */
 const SCOPE_LEGEND_KEYS: Readonly<Record<CategoryScopeGroup, string>> = {
   elections: 'fields.elections',
   constituencies: 'fields.constituencies',
@@ -49,7 +49,7 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       return localePath(locale) + buildRoute({ route: 'AdminAppQuestionCategory', locale, params: { categoryId: id } });
     },
 
-    /** Open the new-category page and wait until it has hydrated: text typed earlier is read as the form's starting point, so Save category would stay idle. */
+    /** Open the new-category page and wait until it has hydrated: text typed earlier is read as the form's starting point, so Save category would stay out of sight. */
     async gotoNew(): Promise<void> {
       await page.goto(this.newPath(), { waitUntil: 'domcontentloaded' });
       await this.expectLoaded();
@@ -63,9 +63,9 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       await waitForNavigationFocusReset(page);
     },
 
-    /** Wait until the page shows its form's Save button. */
+    /** Wait until the page shows its form. */
     async expectLoaded(): Promise<void> {
-      await expect(save).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(page.getByTestId(CATEGORY_PAGE_TEST_IDS.form)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /** The input of a localized field in one locale. */
@@ -73,9 +73,15 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       return page.getByTestId(`${FIELD_PREFIXES[field]}-${code}`);
     },
 
-    /** Write texts into a localized field's inputs, by locale code; the other locales' inputs are left as they are. */
+    /** Show a part of the form, by its tab, when the other is shown. */
+    async showPart(part: 'names' | 'scope'): Promise<void> {
+      await showPagePart(page, 'admin-question-category', part);
+    },
+
+    /** Write texts into a localized field's inputs, by locale code, showing its translations first when one of them is not shown; the other locales' inputs are left as they are. */
     async fillLocalized(field: CategoryPageField, values: Readonly<Record<string, string>>): Promise<void> {
-      for (const [code, text] of Object.entries(values)) await this.input(field, code).fill(text);
+      await this.showPart('names');
+      await fillLocalizedField(page, FIELD_PREFIXES[field], values);
     },
 
     /** The radio of a category type. */
@@ -87,19 +93,20 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
 
     /** Choose a category type. */
     async chooseType(type: 'opinion' | 'info'): Promise<void> {
+      await this.showPart('scope');
       await this.typeRadio(type).check();
     },
 
-    /** The checkbox of a scope group's option, by its label. */
-    scopeOption(group: CategoryScopeGroup, label: string): Locator {
-      return page
-        .getByRole('group', { name: messageOf(MESSAGES, SCOPE_LEGEND_KEYS[group]), exact: true })
-        .getByRole('checkbox', { name: label, exact: true });
-    },
-
-    /** Check a scope group's option, by its label. */
+    /** Choose an option of a scope filter, by its label, in the filter's list, and close the list, which would cover what is below it. */
     async checkScope(group: CategoryScopeGroup, label: string): Promise<void> {
-      await this.scopeOption(group, label).check();
+      await this.showPart('scope');
+      await pickOption(
+        page,
+        page.getByRole('combobox', { name: messageOf(MESSAGES, SCOPE_LEGEND_KEYS[group]), exact: true }),
+        label
+      );
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
     },
 
     /** The Save button, whose label changes after a conflict. */
@@ -122,7 +129,7 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       return page.getByTestId(CATEGORY_PAGE_TEST_IDS.conflict);
     },
 
-    /** The page's outcome message, shown above Save category where it can be dismissed. */
+    /** The page's outcome message, shown above Save category. */
     banner(): Locator {
       return page.getByTestId(CATEGORY_PAGE_TEST_IDS.status);
     },

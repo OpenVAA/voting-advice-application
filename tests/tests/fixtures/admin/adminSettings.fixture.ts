@@ -35,9 +35,12 @@ export function createAdminSettings(page: Page) {
   }
 
   return {
-    /** Open the page of a group of settings. */
+    /** Open the settings with a group unfolded. */
     async openGroup(group: string): Promise<void> {
-      await openAdminPage(page, 'AdminAppSettingsGroup', { group });
+      await openAdminPage(page, 'AdminAppSettings', {}, { group });
+      await expect(page.getByTestId(`admin-settings-group-${group}-toggle`)).toHaveAttribute('aria-expanded', 'true', {
+        timeout: TIMEOUTS.slowPage
+      });
     },
 
     /** The control of a setting, by the path or the column it is stored in. */
@@ -45,20 +48,20 @@ export function createAdminSettings(page: Page) {
       return page.getByTestId(`${SETTINGS_TEST_IDS.setting}${path}`);
     },
 
-    /** Save the open group and wait until the page says that it was saved. */
+    /** Save the settings and wait until the page says that it was saved. */
     async save(): Promise<void> {
       await saveButton.click();
       await expectSaved();
     },
 
-    /** Save the open group, agree to what the save leads to, and wait until the page says that it was saved. */
+    /** Save the settings, agree to what the save leads to, and wait until the page says that it was saved. */
     async saveWithEffects(): Promise<void> {
       await saveButton.click();
       await page.getByTestId(SETTINGS_TEST_IDS.effectsConfirm).click();
       await expectSaved();
     },
 
-    /** Save the open group and wait until the page says that somebody else has changed it. */
+    /** Save the settings and wait until the page says that somebody else has changed it. */
     async saveExpectingConflict(): Promise<void> {
       await saveButton.click();
       await expect(page.getByTestId(SETTINGS_TEST_IDS.conflict)).toBeVisible({ timeout: TIMEOUTS.slowPage });

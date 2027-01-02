@@ -132,7 +132,7 @@ const TOO_MANY_REQUESTS_ANSWER = Object.freeze({
   body: JSON.stringify({ error: 'too-many-requests' }),
   headers: {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-openvaa-preview',
     'Access-Control-Expose-Headers': 'Retry-After'
   }
 });

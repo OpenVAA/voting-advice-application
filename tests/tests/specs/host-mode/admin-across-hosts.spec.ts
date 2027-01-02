@@ -4,12 +4,12 @@ import { expect, test } from '@playwright/test';
 import { createAdminForgotPasswordPage, setUpSecondFactor } from '../../fixtures/admin/admin-account-flows';
 import { createAdminContestantPage } from '../../fixtures/admin/adminContestants.fixture';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
-import { createNominationsPanel } from '../../fixtures/admin/adminNominationsPanel.fixture';
 import { createAdminSetPasswordGate } from '../../fixtures/admin/adminSetPasswordGate.fixture';
 import { createContestantActAsBanner } from '../../fixtures/contestant/contestantActAsBanner.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { expectHostModeRun, setAdminSecondFactor, theOneCentralLink } from '../../fixtures/host-mode/hostMode.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
+import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { rpcAs, signInWithSecondFactor } from '../../utils/authApi';
 import { assertAxeScan } from '../../utils/axeScan';
@@ -26,6 +26,7 @@ import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAd
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
+import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { Page } from '@playwright/test';
 import type { AdminSecondFactor } from '../../fixtures/host-mode/hostMode.fixture';
 
@@ -36,21 +37,21 @@ import type { AdminSecondFactor } from '../../fixtures/host-mode/hostMode.fixtur
  *
  * 0. The central host serves the Admin App's sign-in page, with no link to a Voter App, and answers 404 at its `/`; the project host does not serve the Admin App.
  * 1. An administrator opens a contestant on the central host, follows "Open in Contestant App", signs in once on the project host, acts as that contestant and exits to the contestant's page on the central host.
- * 2. The administrator's "Edit nominations" leads to that contestant's nominations on the project host.
- * 3. An administrator who signs in on the project host with no contestant to act as is led to the central host's contestants.
- * 4. A person with no account, invited as a project admin, asks for a mail on the central host, opens its link, sets a password and is in the Admin App; the invitation is their grant.
- * 5. A person with an account and no grant, invited as a project editor, signs in on the central host with their password and is in the Admin App.
- * 6. An address whose one invitation is a candidate's is shown the same "email sent" page and is mailed nothing.
- * 7. While the Contestant App is closed, an administrator still signs in on the project host from a contestant's link and acts as the contestant, and a visitor who opens the sign-in page there is shown the maintenance page.
- * 8. An administrator signed in on the project host who opens a contestant that does not exist is led to the central host's contestants.
- * 9. A person invited to administer an account that has no project asks for a mail on the central host, opens its link and is asked for the account's first project; creating it leads to the set-password gate of that project's Admin App, and then to its home.
- * 10. While the deployment asks every administrator for a second factor, an account's administrator with no project and no factor is shown the set-up in place of the start page, also when opening the start page's address, and reaches the start page once the code is given.
+ * 2. An administrator who signs in on the project host with no contestant to act as is led to the central host's contestants.
+ * 3. A person with no account, invited as a project admin, asks for a mail on the central host, opens its link, sets a password and is in the Admin App; the invitation is their grant.
+ * 4. A person with an account and no grant, invited as a project editor, signs in on the central host with their password and is in the Admin App.
+ * 5. An address whose one invitation is a candidate's is shown the same "email sent" page and is mailed nothing.
+ * 6. While the Contestant App is closed, an administrator still signs in on the project host from a contestant's link and acts as the contestant, and a visitor who opens the sign-in page there is shown the maintenance page.
+ * 7. An administrator signed in on the project host who opens a contestant that does not exist is led to the central host's contestants.
+ * 8. A person invited to administer an account that has no project asks for a mail on the central host, opens its link and is asked for the account's first project; creating it leads to the set-password gate of that project's Admin App, and then to its home.
+ * 9. While the deployment asks every administrator for a second factor, an account's administrator with no project and no factor is shown the set-up in place of the start page, also when opening the start page's address, and reaches the start page once the code is given.
+ * 10. An administrator of two projects unfolds the menu's project chooser, which offers both and has no accessibility violation in the light or the dark theme.
  *
  * Each test makes the user it needs, so none depends on another's outcome. Whether a request sent a mail is read from the request's completion witness, never from a fixed wait.
  *
  * ## What it writes
  *
- * Users and invitations under the spec's address prefix, removed before and after with their grants; `afterAll` asserts that nothing is left. It reads one candidate of the base dataset and changes nothing of it. Tests 9 and 10 each make an account named after the prefix, test 9 with the project created in it, and both are removed. Test 10 sets the deployment's `admin_second_factor` to `all` and puts the value it replaced back in the test's own hook. Test 7 closes the Contestant App in the project's settings and opens it again, in the test's own hook and once more in `afterAll`.
+ * Users and invitations under the spec's address prefix, removed before and after with their grants; `afterAll` asserts that nothing is left. It reads one candidate of the base dataset and changes nothing of it. Tests 8 and 9 each make an account named after the prefix, test 8 with the project created in it, and test 10 makes one with an archived project; all three are removed. Test 9 sets the deployment's `admin_second_factor` to `all` and puts the value it replaced back in the test's own hook. Test 6 closes the Contestant App in the project's settings and opens it again, in the test's own hook and once more in `afterAll`.
  *
  * Rigidity contract: hard assertions only, none soft, none inside a try-catch or a swallowed promise. No token, link or password is logged.
  */
@@ -77,14 +78,18 @@ const START_LABEL = 'admin-start';
 /** The account of the second-factor test, which gets no project. */
 const SECOND_FACTOR_ACCOUNT_NAME = `${ADDRESS_PREFIX}second-factor-account`;
 
+/** The account of the project chooser's test, and its one project. */
+const CHOOSER_ACCOUNT_NAME = `${ADDRESS_PREFIX}chooser-account`;
+const CHOOSER_PROJECT_NAME = 'Another project';
+
 const service = createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
 
-/** Remove the spec's two accounts with every project in them. */
+/** Remove the spec's accounts with every project in them. */
 async function removeAccount(): Promise<void> {
   const { data, error } = await service
     .from('accounts')
     .select('id')
-    .in('name', [ACCOUNT_NAME, SECOND_FACTOR_ACCOUNT_NAME]);
+    .in('name', [ACCOUNT_NAME, SECOND_FACTOR_ACCOUNT_NAME, CHOOSER_ACCOUNT_NAME]);
   if (error) throw new Error(`reading the test accounts failed: ${error.message}`);
   for (const { id } of data) {
     const projects = await service.from('projects').delete().eq('account_id', id);
@@ -205,21 +210,6 @@ test('admin across hosts: an administrator acts as a contestant on the project h
   await banner.exit();
   await expectAt(page, centralOrigin, adminContestantPath(admin.candidateId), "the contestant's page after Exit");
   await createAdminContestantPage(page).expectLoaded();
-});
-
-test('admin across hosts: Edit nominations leads to the contestant’s nominations on the project host', async ({
-  page
-}) => {
-  const admin = await adminOnCandidatePage(page);
-  await createNominationsPanel(page).editNominations();
-  await signInOnProjectHost(page, admin);
-  await expectAt(
-    page,
-    projectOrigin,
-    `/contestant/candidate/${admin.candidateId}/nominations`,
-    "the contestant's nominations"
-  );
-  await createContestantActAsBanner(page).expectBanner(/\S/);
 });
 
 test('admin across hosts: an administrator with no contestant to act as is led from the project host to the Admin App', async ({
@@ -414,5 +404,54 @@ test.describe('admin across hosts: the deployment asks every administrator for a
     await setUpSecondFactor(page);
     await expect(startPage).toBeVisible({ timeout: TIMEOUTS.slowPage });
     await expectAt(page, centralOrigin, '/admin/start', 'the start page');
+  });
+});
+
+test.describe('admin across hosts: an administrator of two projects', () => {
+  const admin = { email: flow.freshAddress(), password: freshPassword() };
+
+  test.beforeAll(async () => {
+    // Archived, so that the sign-in leads to the suite project and the chooser shows a status.
+    const { data: project, error } = await service
+      .from('projects')
+      .insert({
+        account_id: await createAccount(CHOOSER_ACCOUNT_NAME),
+        name: CHOOSER_PROJECT_NAME,
+        status: 'archived'
+      })
+      .select('id')
+      .single();
+    if (error) throw new Error(`creating the second project failed: ${error.message}`);
+    const client = new SupabaseAdminClient();
+    await client.forceRegisterAdmin(admin.email, admin.password);
+    const user = await client.getAuthUserByEmail(admin.email);
+    const granted = await service
+      .from('grants')
+      .insert({ user_id: String(user?.id), scope: 'project', role: 'admin', target_type: null, target_id: project.id });
+    if (granted.error) throw new Error(`the grant on the second project failed: ${granted.error.message}`);
+  });
+
+  declareLightAndDarkScans({
+    name: 'admin-project-chooser',
+    routeId: 'AdminAppHome',
+    contentTestId: 'admin-project-link',
+    open: async (page) => {
+      const loginPage = createAdminLoginPage(page);
+      await loginPage.goToPage(LOCALE);
+      await loginPage.login(admin.email, admin.password);
+      await loginPage.expectProjectHome(ADMIN_HOME);
+    },
+    reach: async (page) => {
+      await createNavMenu(page).openMobileNav();
+      await page.getByTestId('admin-project-change').click();
+    },
+    proveReach: async (page) => {
+      const links = page.getByTestId('admin-project-link');
+      await expect(links).toHaveCount(2);
+      await expect(links.first()).toBeVisible();
+      await expect(links.filter({ hasText: CHOOSER_PROJECT_NAME })).toContainText(
+        messageOf('adminApp.common', 'access.archived', LOCALE)
+      );
+    }
   });
 });

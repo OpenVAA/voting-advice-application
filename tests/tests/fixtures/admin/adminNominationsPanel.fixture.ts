@@ -6,13 +6,14 @@
  * Surface:
  *   - `NominationPlace` — where a nomination stands, as the panel's confirm prompts name it.
  *   - `NOMINATIONS_PANEL_COPY` — the panel's statuses, confirmation texts, history actions and prompts, read from the catalogue.
- *   - `createNominationsPanel(page)` — the steps of the panel; a write waits until the page has drawn the panel afresh.
+ *   - `createNominationsPanel(page)` — the steps of the panel; a write waits until the page has announced it, which it does once it shows what was written.
  *   - `NominationsPanelFixture` — the type of those steps.
  *
- * Private to the file: `contestantsMessage(key)`, a message of the Admin App's contestant pages, and `PANEL_MARK`, the property a write sets on the nomination to see it drawn afresh.
+ * Private to the file: `contestantsMessage(key)`, a message of the Admin App's contestant pages.
  */
 
 import { expect } from '@playwright/test';
+import { openMenu, showPagePart } from './adminKit.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { PANEL_TEST_IDS } from '../../utils/adminNominationReviewData';
 import { fillMessage, messageOf } from '../../utils/messages';
@@ -60,7 +61,7 @@ function contestantsMessage(key: string): string {
 }
 
 /**
- * The steps of the Nominations panel on a contestant's page. A write waits until the page has drawn the nomination afresh, so a control a later step presses is the new row's.
+ * The steps of the Nominations panel on a contestant's page. What can be done to a nomination is in its row's menu, and each write but Confirm all is asked in a dialog opened from there.
  *
  * @param page - The page, on a contestant's page.
  */
@@ -72,27 +73,18 @@ export function createNominationsPanel(page: Page) {
     await expect(page.getByTestId(PANEL_TEST_IDS.pageStatus)).toHaveText(text, { timeout: TIMEOUTS.slowPage });
   }
 
-  /**
-   * Make a write in the panel, which lists one nomination, and wait until the page has drawn that nomination afresh, which it does whenever its version changes. A control pressed before that is gone with what it was in.
-   */
-  async function write(action: () => Promise<void>, notice: string): Promise<void> {
-    const drawn = panel.getByTestId(PANEL_TEST_IDS.confirmed);
-    await drawn.evaluate((element, mark) => Reflect.set(element, mark, true), PANEL_MARK);
-    await action();
-    await expectStatus(notice);
-    await expect
-      .poll(() => drawn.evaluate((element, mark) => Reflect.get(element, mark) === true, PANEL_MARK), {
-        message: 'the nomination is drawn afresh',
-        timeout: TIMEOUTS.slowPage
-      })
-      .toBe(false);
+  /** Choose an action in a row's menu. */
+  async function choose(row: Locator, action: string): Promise<void> {
+    await showPagePart(page, 'admin-contestant', 'nominations');
+    await openMenu(row.getByTestId(PANEL_TEST_IDS.rowActions));
+    await page.getByTestId(action).click();
   }
 
-  /** Press a row's confirm button, check that its prompt says `prompt`, and confirm. */
+  /** Choose Confirm or Remove confirmation in a row's menu, check that the dialog says `prompt`, and confirm. */
   async function answerConfirmPrompt(row: Locator, prompt: string): Promise<void> {
-    await row.getByTestId(PANEL_TEST_IDS.confirm).click();
-    await expect(row.getByTestId(PANEL_TEST_IDS.confirmPrompt)).toContainText(prompt);
-    await row.getByTestId(PANEL_TEST_IDS.confirmConfirm).click();
+    await choose(row, PANEL_TEST_IDS.confirm);
+    await expect(page.getByTestId(PANEL_TEST_IDS.confirmPrompt)).toContainText(prompt);
+    await page.getByTestId(PANEL_TEST_IDS.confirmConfirm).click();
   }
 
   return {
@@ -103,6 +95,7 @@ export function createNominationsPanel(page: Page) {
 
     /** Wait until the panel lists exactly one nomination, and answer its row. */
     async onlyRow(): Promise<Locator> {
+      await showPagePart(page, 'admin-contestant', 'nominations');
       const row = panel.getByTestId(PANEL_TEST_IDS.row);
       await expect(row).toHaveCount(1, { timeout: TIMEOUTS.slowPage });
       return row;
@@ -118,14 +111,24 @@ export function createNominationsPanel(page: Page) {
       return row.getByTestId(PANEL_TEST_IDS.confirmed);
     },
 
-    /** The symbol field of a row, or of every row when none is named. */
-    symbolInput(row?: Locator): Locator {
-      return (row ?? page).getByTestId(PANEL_TEST_IDS.symbolInput);
+    /** The symbol a row shows. */
+    symbol(row: Locator): Locator {
+      return row.getByTestId(PANEL_TEST_IDS.symbol);
     },
 
-    /** The confirm button of a row, or of every row when none is named. */
-    confirmButton(row?: Locator): Locator {
-      return (row ?? page).getByTestId(PANEL_TEST_IDS.confirm);
+    /** Open a row's menu, whose actions are then found by the steps below. */
+    async openActions(row: Locator): Promise<void> {
+      await openMenu(row.getByTestId(PANEL_TEST_IDS.rowActions));
+    },
+
+    /** The action of the open menu that gives the nomination its symbol. */
+    symbolAction(): Locator {
+      return page.getByTestId(PANEL_TEST_IDS.symbolOpen);
+    },
+
+    /** The action of the open menu that confirms the nomination or removes its confirmation. */
+    confirmAction(): Locator {
+      return page.getByTestId(PANEL_TEST_IDS.confirm);
     },
 
     /** The line of a row that says its party request waits for a review, or of every row when none is named. */
@@ -143,64 +146,52 @@ export function createNominationsPanel(page: Page) {
       return panel.getByTestId(PANEL_TEST_IDS.add);
     },
 
-    /** A row's button that edits the nomination in a dialog. */
-    editButton(row: Locator): Locator {
-      return row.getByTestId(PANEL_TEST_IDS.edit);
+    /** The action of the open menu that edits the nomination in a dialog. */
+    editAction(): Locator {
+      return page.getByTestId(PANEL_TEST_IDS.edit);
     },
 
-    /** The confirm prompt a row's confirm button opened. */
+    /** The dialog that a row's confirm action opened. */
     confirmPrompt(): Locator {
       return page.getByTestId(PANEL_TEST_IDS.confirmPrompt);
     },
 
-    /** Press a row's confirm button, which shows its prompt. */
+    /** Choose a row's confirm action, which opens its dialog. */
     async openConfirmPrompt(row: Locator): Promise<void> {
-      await row.getByTestId(PANEL_TEST_IDS.confirm).click();
+      await choose(row, PANEL_TEST_IDS.confirm);
     },
 
-    /** Save a symbol in a row and wait for the panel to be drawn afresh. */
+    /** Save a symbol in the dialog of a row, and wait until the page says so. */
     async saveSymbol(row: Locator, symbol: string): Promise<void> {
-      await write(async () => {
-        await row.getByTestId(PANEL_TEST_IDS.symbolInput).fill(symbol);
-        await row.getByTestId(PANEL_TEST_IDS.symbolSave).click();
-      }, contestantsMessage('nominations.notices.symbolSaved'));
+      await choose(row, PANEL_TEST_IDS.symbolOpen);
+      await page.getByTestId(PANEL_TEST_IDS.symbolInput).fill(symbol);
+      await page.getByTestId(PANEL_TEST_IDS.symbolSave).click();
+      await expectStatus(contestantsMessage('nominations.notices.symbolSaved'));
     },
 
-    /** Confirm a row's nomination through its prompt, which says `prompt`, and wait for the panel to be drawn afresh. */
+    /** Confirm a row's nomination through its dialog, which says `prompt`, and wait until the page says so. */
     async confirm(row: Locator, prompt: string): Promise<void> {
-      await write(
-        () => answerConfirmPrompt(row, prompt),
-        contestantsMessage('nominations.notices.nominationConfirmed')
-      );
+      await answerConfirmPrompt(row, prompt);
+      await expectStatus(contestantsMessage('nominations.notices.nominationConfirmed'));
     },
 
-    /** Remove the confirmation of a row's nomination through its prompt, which says `prompt`, and wait for the panel to be drawn afresh. */
+    /** Remove the confirmation of a row's nomination through its dialog, which says `prompt`, and wait until the page says so. */
     async unconfirm(row: Locator, prompt: string): Promise<void> {
-      await write(
-        () => answerConfirmPrompt(row, prompt),
-        contestantsMessage('nominations.notices.nominationUnconfirmed')
-      );
+      await answerConfirmPrompt(row, prompt);
+      await expectStatus(contestantsMessage('nominations.notices.nominationUnconfirmed'));
     },
 
-    /** Press Confirm all, check that its dialog says `body`, confirm, and wait for the panel to be drawn afresh. */
+    /** Press Confirm all, check that its dialog says `body`, confirm, and wait until the page says so. */
     async confirmAll(body: string): Promise<void> {
-      await write(async () => {
-        await page.getByTestId(PANEL_TEST_IDS.confirmAll).click();
-        const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(PANEL_TEST_IDS.confirmAllBody) });
-        await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
-        await expect(dialog.getByTestId(PANEL_TEST_IDS.confirmAllBody)).toContainText(body);
-        await dialog.getByRole('button', { name: contestantsMessage('nominations.actions.confirmAll') }).click();
-      }, contestantsMessage('nominations.notices.nominationsConfirmed'));
-    },
-
-    /** Press Edit nominations, which opens the contestant's nominations in the Contestant App. */
-    async editNominations(): Promise<void> {
-      await page.getByTestId(PANEL_TEST_IDS.editNominations).click();
+      await showPagePart(page, 'admin-contestant', 'nominations');
+      await page.getByTestId(PANEL_TEST_IDS.confirmAll).click();
+      const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(PANEL_TEST_IDS.confirmAllBody) });
+      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+      await expect(dialog.getByTestId(PANEL_TEST_IDS.confirmAllBody)).toContainText(body);
+      await dialog.getByRole('button', { name: contestantsMessage('nominations.actions.confirmAll') }).click();
+      await expectStatus(contestantsMessage('nominations.notices.nominationsConfirmed'));
     }
   };
 }
 
 export type NominationsPanelFixture = ReturnType<typeof createNominationsPanel>;
-
-/** The property {@link createNominationsPanel} sets on the nomination before a write, to see afterwards that the page has drawn it afresh. */
-const PANEL_MARK = 'e2eBeforeWrite';

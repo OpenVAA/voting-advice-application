@@ -7,6 +7,7 @@
  */
 
 import { expect } from '@playwright/test';
+import { pickOption } from './adminKit.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { messageOf } from '../../utils/messages';
@@ -31,7 +32,7 @@ export const ADMIN_COLLECTIONS = Object.freeze({
   },
   constituencyGroups: {
     testId: 'admin-constituency-groups',
-    list: 'AdminAppConstituencyGroups',
+    list: 'AdminAppConstituencies',
     create: 'AdminAppConstituencyGroupNew',
     edit: 'AdminAppConstituencyGroup'
   },
@@ -61,23 +62,17 @@ export const ADMIN_COLLECTIONS = Object.freeze({
  * @param page - The page, signed in as an admin.
  * @param route - The page's route.
  * @param params - The route's params.
+ * @param search - The search parameters of the address.
  */
-export async function openAdminPage(page: Page, route: Route, params: Record<string, string> = {}): Promise<void> {
-  await page.goto(buildRoute({ route, locale: 'en', params }), { waitUntil: 'domcontentloaded' });
+export async function openAdminPage(
+  page: Page,
+  route: Route,
+  params: Record<string, string> = {},
+  search: Record<string, string> = {}
+): Promise<void> {
+  const query = Object.keys(search).length ? `?${new URLSearchParams(search)}` : '';
+  await page.goto(`${buildRoute({ route, locale: 'en', params })}${query}`, { waitUntil: 'domcontentloaded' });
   await waitForNavigationFocusReset(page);
-}
-
-/**
- * Search a searchable picker for an option and choose it. The options of a picker that takes several stay open.
- *
- * @param page - The page.
- * @param picker - The picker's input.
- * @param option - The option's text.
- */
-export async function pickOption(page: Page, picker: Locator, option: string): Promise<void> {
-  await picker.click();
-  await picker.fill(option);
-  await page.getByRole('option', { name: option }).first().click();
 }
 
 /**
@@ -97,7 +92,7 @@ export function createAdminCollectionEditor(page: Page, testId: string) {
 
     /** Choose an option in a searchable picker. */
     async pick(name: string, option: string): Promise<void> {
-      await pickOption(page, this.field(name), option);
+      await pickOption(page, this.field(name), option, { exact: false });
       await page.keyboard.press('Escape');
     },
 

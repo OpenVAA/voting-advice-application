@@ -28,7 +28,7 @@ export interface AdminPageLayout {
   readonly rem: number;
   readonly content: number;
   readonly ingress: number;
-  /** The width of the block holding the page's level-1 heading. */
+  /** The width of the page's level-1 heading. */
   readonly title: number;
 }
 
@@ -53,7 +53,7 @@ export function measureAdminPageLayout(page: Page): Promise<AdminPageLayout> {
       rem: parseFloat(getComputedStyle(root).fontSize),
       content: width(column),
       ingress: width(document.querySelector(`[data-testid="${testIds.ingress}"]`)),
-      title: width(document.querySelector('main h1')?.parentElement)
+      title: width(document.querySelector('main h1'))
     };
   }, ADMIN_PAGE_TEST_IDS);
 }
