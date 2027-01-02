@@ -129,7 +129,20 @@ describe('ButtonWithConfirmation — inline', () => {
     await settle();
 
     expect(target.querySelector(PROMPT)).toBeNull();
-    expect(one(target, TRIGGER)).toBeDefined();
+    expect(document.activeElement).toBe(one(target, TRIGGER));
+  });
+
+  it('leaves focus where the action put it', async () => {
+    const other = document.createElement('button');
+    document.body.appendChild(other);
+    teardown.push(() => other.remove());
+    const target = render({ onConfirm: async () => other.focus() });
+
+    await press(target, TRIGGER);
+    await press(target, CONFIRM);
+
+    expect(target.querySelector(PROMPT)).toBeNull();
+    expect(document.activeElement).toBe(other);
   });
 
   it('follows a bound open', () => {

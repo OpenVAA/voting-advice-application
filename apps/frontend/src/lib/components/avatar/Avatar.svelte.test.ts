@@ -2,6 +2,8 @@
  * `Avatar.svelte` asks for the thumbnail rendition first, falls back once to the original image when the rendition fails to load, and shows initials only when the original fails too.
  */
 
+import { OBJECT_TYPE } from '@openvaa/data';
+import { Match } from '@openvaa/matching';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Image as ImageObject } from '@openvaa/data';
@@ -61,6 +63,20 @@ function fire(type: 'error' | 'load'): void {
 }
 
 describe('Avatar', () => {
+  it('shows a plain subject that is no entity object', () => {
+    render({ entity: { name: 'Alice Example', image: { url: ORIGINAL } } });
+    expect(img()?.getAttribute('src')).toBe(ORIGINAL);
+    fire('error');
+    expect(target.textContent?.trim()).toBe('AE');
+  });
+
+  it('shows the entity inside its nomination and match', () => {
+    const entity = { objectType: OBJECT_TYPE.Candidate, name: 'Alice Example' };
+    const nomination = { objectType: OBJECT_TYPE.CandidateNomination, name: 'Nomination', entity };
+    render({ entity: new Match({ target: nomination as never, distance: 0 }) as never });
+    expect(target.textContent?.trim()).toBe('AE');
+  });
+
   it('asks for the thumbnail rendition first', () => {
     render({ entity: entityWith(WITH_THUMBNAIL) });
     expect(img()?.getAttribute('src')).toBe(THUMBNAIL);

@@ -29,7 +29,7 @@
       "category_type": "opinion",
       "elections": ["fx-el-2027", "fx-el-2031"],
       "constituencies": ["fx-co-north", "fx-co-south"],
-      "election_rounds": [1]
+      "election_rounds": [1, 2]
     },
     {
       "external_id": "fx-cat-other",

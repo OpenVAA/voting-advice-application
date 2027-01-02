@@ -66,6 +66,38 @@ describe('Tabs', () => {
     flushSync();
     const tabs = [...target.querySelectorAll('[role="tab"]')];
     expect(tabs.map((tab) => tab.textContent?.trim().replace(/\s+/g, ' '))).toEqual(['Candidates 0', 'Parties']);
+    // A count ends the tab's text: nothing, not even white space, follows it.
+    expect(tabs[0].textContent).toMatch(/0$/);
+  });
+
+  it('shows a mark as a dot, and a warning mark as an icon, each with its label as tooltip and text', () => {
+    target = document.body.appendChild(document.createElement('div'));
+    component = mount(Tabs, {
+      target,
+      props: {
+        tabs: [
+          { label: 'Text', mark: { label: 'Unsaved changes' } },
+          { label: 'Answers', mark: { label: 'Something to fix', warning: true } },
+          { label: 'Scope' }
+        ]
+      }
+    });
+    flushSync();
+    const marks = [...target.querySelectorAll('[role="tab"]')].map((tab) => tab.querySelector('[title]'));
+    expect(marks.map((mark) => mark?.getAttribute('title'))).toEqual([
+      'Unsaved changes',
+      'Something to fix',
+      undefined
+    ]);
+    expect(marks.map((mark) => mark?.querySelector('.sr-only')?.textContent)).toEqual([
+      'Unsaved changes',
+      'Something to fix',
+      undefined
+    ]);
+    expect(marks[0]!.classList.contains('rounded-full')).toBe(true);
+    expect(marks[0]!.querySelector('svg')).toBeNull();
+    expect(marks[1]!.classList.contains('rounded-full')).toBe(false);
+    expect(marks[1]!.querySelector('svg')).not.toBeNull();
   });
 
   it('marks the tab whose id matches activeTab', () => {

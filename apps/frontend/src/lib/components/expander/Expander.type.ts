@@ -35,6 +35,23 @@ export type ExpanderProps = Omit<SvelteHTMLElements['div'], 'title'> & {
    */
   defaultExpanded?: boolean;
   /**
+   * Whether the expander is expanded. Bindable, for a caller that holds the state.
+   *
+   * @default defaultExpanded
+   */
+  expanded?: boolean;
+  /**
+   * The level of the heading that the toggle button is wrapped in. Without it, the button is in no heading.
+   */
+  headingLevel?: 2 | 3 | 4 | 5 | 6;
+  /**
+   * Attributes of the toggle button, such as its `id`. The type, the state, the class and the click handler are the expander's own.
+   */
+  buttonProps?: Omit<
+    SvelteHTMLElements['button'],
+    'type' | 'aria-expanded' | 'aria-controls' | 'onclick' | 'class' | 'children'
+  >;
+  /**
    * Variable used to define a variant for the expander.
    */
   variant?: 'read-more' | 'category' | 'question' | 'question-help';

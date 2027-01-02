@@ -63,8 +63,8 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
     ...restProps
   }: EntityProfileFieldsProps = $props();
 
-  // `t` is a stable reference.
-  const { t } = getAppContext();
+  // `t` and `track` are stable references.
+  const { t, track } = getAppContext();
 
   const uid = $props.id();
 
@@ -157,7 +157,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
 {/snippet}
 
 {#snippet editableFields()}
-  <!-- Image upload: a candidate's portrait or an organization's logo. Its error surface is the Input's own, which carries the shared `input-error` test id; the container's test id tells this Input from the others on a page. The caller's control is in the thumbnail's row, after the upload button. -->
+  <!-- Image upload: a candidate's portrait or an organization's logo, with the tools that turn and crop it, and for a logo take its background away. Its error surface is the Input's own, which carries the shared `input-error` test id; the container's test id tells this Input from the others on a page. The caller's control is in the thumbnail's row, after the upload button. -->
   {#if image}
     <Input
       type="image"
@@ -166,7 +166,14 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
       info={descriptor.imageInfo ? t(descriptor.imageInfo) : undefined}
       value={image.value}
       maxFilesize={ENTITY_IMAGE_MAX_BYTES}
+      imageTools={type === 'candidate' ? 'crop' : 'crop-background'}
       onChange={image.onChange}
+      onImageEdited={({ turns, crop, background }) =>
+        track('image_edited', {
+          turned: turns % 4 !== 0,
+          cropped: crop.w < 1 || crop.h < 1,
+          backgroundRemoved: !!background
+        })}
       locked={image.locked}
       {onShadedBg}
       containerProps={{ 'data-testid': testId('profile-image-upload') }}
