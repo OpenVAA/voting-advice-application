@@ -8,6 +8,10 @@ Closed 2027-01-02.
 - Full browser suite, run `p369-full`: 967 passed, 1 failed (`perm-voter-tools.spec.ts:506`, a tab's text ended in a space after its count; from 95bd7c1eb), fixed in 48c425bed with a unit assertion. Run `p369-full-2` on 48c425bed: 1,501 passed, exit 0.
 - One draft pull request against `akita-ship-wip` for v2.28 and v2.28.1 together.
 
-## Open: migration numbers
+## Migration numbers, settled 2027-01-02
 
-This branch keeps its 00001-00107 as applied on one hosted database, so against the base it renames 00086-00112 and changes eight of them. Another hosted database has the base's 00001-00093. Before the merge one numbering has to win and the other database's migration history has to be repaired. Asked the operator.
+The operator ruled that the base's numbers win and that the other hosted database's list is repaired. The base then took 00113-00121 (#1048), so this branch's migrations are 00122-00130, with the review's database fixes in 00130. A database that applied this branch's earlier numbering needs its list renumbered before its next push; the script for it is written and was tried on a copy, which ended equal to a fresh database apart from one column's position.
+
+## The review and its fixes
+
+The branch was reviewed as the stack #1053 to #1061: 294 findings. All were fixed as recommended, with the operator's own choices for six, and the fixed tree was reviewed again (15 small findings, fixed). The source branch keeps one `fix:` commit per wave; the slices are re-cut from it, one commit each.
