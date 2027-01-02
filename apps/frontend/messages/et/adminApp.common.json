@@ -67,7 +67,16 @@
       "open": "Avatud projekt",
       "change": "Vaheta projekti",
       "search": "Otsi projekte",
-      "found": "Leiti {count} projekti",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Leiti 1 projekt",
+            "count=*": "Leiti {count} projekti"
+          }
+        }
+      ],
       "none": "Ühelgi projektil pole sellist nime.",
       "list": "Sinu projektid"
     }

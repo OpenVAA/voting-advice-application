@@ -2,12 +2,17 @@
 
 # User settings
 
-The signed-in user's own settings, the same in the Contestant App and the Admin App: the account's address, which cannot be edited here, the form that changes the password, and the deletion of the account. The page around it gives the title, the sentences that differ between the apps and the functions that store the changes.
+The signed-in user's own settings, the same in the Contestant App and the Admin App: the account's address, which cannot be edited here, the form that changes the password, and the deletion of the account. The page around it gives the title, the sentences that differ between the apps and what follows a deletion.
+
+### Dynamic component
+
+- Accesses the `AuthContext` to store the password and delete the account.
+- Reruns the loads once the second factor is given.
 
 ### The password
 
 - The form asks for the current password, which is not needed when the session began from a mailed link.
-- The auth service refuses a new password until the session has given the account's second factor. While `secondFactorNeeded` says so, a form for the authenticator app's code stands in place of the password fields; a right code calls `onSecondFactorGiven`, and focus moves to the first of the fields.
+- The auth service refuses a new password until the session has given the account's second factor. While `secondFactorNeeded` says so, a form for the authenticator app's code stands in place of the password fields; a right code reruns the loads, and focus moves to the first of the fields.
 
 ### Deleting the account
 
@@ -19,8 +24,8 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 - `email`: the address shown in the locked field.
 - `username`: the address given to a password manager with the new password.
 - `emailExtra`: rendered below the address.
-- `secondFactorNeeded`, `onSecondFactorGiven`: see above.
-- `setPassword`, `deleteAccount`, `onDeleted`: the functions that store the changes.
+- `secondFactorNeeded`: see above.
+- `onDeleted`: called after the account is deleted, to sign the user out.
 - `supportHref`: where support is asked.
 - `sections`: sections rendered between the password and the deletion.
 - `onShadedBg`: set on a dark background. @default false
@@ -33,7 +38,7 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 ### Usage
 
 ```tsx
-<UserSettings {texts} email={user.email} secondFactorNeeded={data.secondFactorNeeded} onSecondFactorGiven={refreshAll} {setPassword} {deleteAccount} onDeleted={logout} />
+<UserSettings {texts} email={user.email} secondFactorNeeded={data.secondFactorNeeded} onDeleted={logout} />
 ```
 -->
 
@@ -45,8 +50,10 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
   import { Input } from '#lib/components/input/index.ts';
   import { PasswordSetter } from '#lib/components/passwordSetter/index.ts';
   import SuccessMessage from '#lib/components/successMessage/SuccessMessage.svelte';
+  import { getAuthContext } from '#lib/contexts/auth/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { SecondFactorForm } from '#lib/dynamic-components/secondFactor/index.ts';
+  import { refreshAll } from '$app/navigation';
   import type { UserSettingsProps } from './UserSettings.type';
 
   let {
@@ -55,17 +62,15 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
     username,
     emailExtra,
     secondFactorNeeded,
-    onSecondFactorGiven,
-    setPassword,
-    deleteAccount,
     onDeleted,
     supportHref,
     sections,
     onShadedBg = false
   }: UserSettingsProps = $props();
 
-  // `t` is a stable reference.
+  // `t`, `setPassword` and `deleteAccount` are stable references.
   const { t } = getComponentContext();
+  const { setPassword, deleteAccount } = getAuthContext();
 
   const uid = $props.id();
   const currentPasswordId = `${uid}-current-password`;
@@ -99,8 +104,11 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 
     if (result?.type === 'refused') {
       status = 'idle';
-      currentPasswordError =
-        result.reason === 'current-password-wrong' ? texts.password.currentWrong : texts.password.currentRequired;
+      currentPasswordError = t(
+        result.reason === 'current-password-wrong'
+          ? 'common.account.settings.password.currentWrong'
+          : 'common.account.settings.password.currentRequired'
+      );
       await tick();
       document.getElementById(currentPasswordId)?.focus();
       return;
@@ -115,7 +123,7 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
   }
 
   async function handleSecondFactorGiven(): Promise<void> {
-    await onSecondFactorGiven();
+    await refreshAll();
     await tick();
     document.getElementById(currentPasswordId)?.focus();
   }
@@ -170,7 +178,7 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 </section>
 
 <section class="self-stretch">
-  <h2 class={subheadingClass}>{texts.password.update}</h2>
+  <h2 class={subheadingClass}>{t('common.account.settings.password.update')}</h2>
 
   {#if secondFactorNeeded}
     <div class="gap-md flex flex-col items-center" data-testid="settings-password-second-factor">
@@ -185,8 +193,8 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
         bind:error={currentPasswordError}
         type="password"
         id={currentPasswordId}
-        label={texts.password.current}
-        info={texts.password.currentInfo}
+        label={t('common.account.settings.password.current')}
+        info={t('common.account.settings.password.currentInfo')}
         name="current-password"
         autocomplete="current-password"
         {onShadedBg}
@@ -210,7 +218,7 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
       </div>
       <div role="status" data-testid="settings-password-updated">
         {#if status === 'success'}
-          <SuccessMessage inline message={texts.password.updated} class="mb-lg mt-md" />
+          <SuccessMessage inline message={t('common.account.settings.password.updated')} class="mb-lg mt-md" />
         {/if}
       </div>
 
@@ -218,7 +226,7 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
         onclick={handleSubmit}
         disabled={!canSubmit}
         variant="main"
-        text={validationError || texts.password.update}
+        text={validationError || t('common.account.settings.password.update')}
         data-testid="settings-update-password" />
 
       {#if supportHref}
@@ -235,15 +243,15 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 {@render sections?.()}
 
 <section class="mt-lg self-stretch" data-testid="settings-delete-account">
-  <h2 class={subheadingClass}>{texts.deleteAccount.title}</h2>
-  <p class="mx-md">{texts.deleteAccount.info}</p>
+  <h2 class={subheadingClass}>{t('common.account.settings.deleteAccount.title')}</h2>
+  <p class="mx-md">{texts.deleteAccountInfo}</p>
   <div class="mt-md flex flex-col items-center">
     {#if deleteStatus === 'idle'}
       <Button
         id={deleteStartId}
         onclick={handleStartDelete}
         color="warning"
-        text={texts.deleteAccount.start}
+        text={t('common.account.settings.deleteAccount.start')}
         data-testid="settings-delete-account-start" />
     {:else}
       <Button
@@ -251,7 +259,7 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
         onclick={handleDelete}
         variant="main"
         color="warning"
-        text={texts.deleteAccount.confirm}
+        text={t('common.account.settings.deleteAccount.confirm')}
         loading={deleteStatus === 'deleting'}
         data-testid="settings-delete-account-confirm" />
       <Button
@@ -263,9 +271,9 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
     <LiveErrorMessage
       class="my-md"
       message={deleteStatus === 'refused'
-        ? texts.deleteAccount.refused
+        ? texts.deleteAccountRefused
         : deleteStatus === 'failed'
-          ? texts.deleteAccount.error
+          ? t('common.account.settings.deleteAccount.error')
           : undefined}
       data-testid="settings-delete-account-error" />
   </div>

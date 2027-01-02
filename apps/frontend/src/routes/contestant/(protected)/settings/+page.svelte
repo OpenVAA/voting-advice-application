@@ -49,7 +49,7 @@ The auth service refuses a new password until the session has given the account'
   ////////////////////////////////////////////////////////////////////
 
   const contestantCtx = getContestantContext();
-  const { deleteAccount, getRoute, logout, registerIdentityProviderAccount, setPassword, t, track } = contestantCtx;
+  const { getRoute, logout, registerIdentityProviderAccount, t, track } = contestantCtx;
   const { pageStyles } = getLayoutContext();
 
   ////////////////////////////////////////////////////////////////////
@@ -120,22 +120,8 @@ The auth service refuses a new password until the session has given the account'
       ? t('contestantApp.settings.emailPendingInfo')
       : t('contestantApp.settings.emailDescription'),
     mailLanguage: t('contestantApp.settings.mailLanguage'),
-    password: {
-      update: t('contestantApp.settings.password.update'),
-      current: t('contestantApp.settings.password.current'),
-      currentInfo: t('contestantApp.settings.password.currentInfo'),
-      currentRequired: t('contestantApp.settings.password.currentRequired'),
-      currentWrong: t('contestantApp.settings.password.currentWrong'),
-      updated: t('contestantApp.settings.password.updated')
-    },
-    deleteAccount: {
-      title: t('contestantApp.settings.deleteAccount.title'),
-      info: t('contestantApp.settings.deleteAccount.info'),
-      start: t('contestantApp.settings.deleteAccount.start'),
-      confirm: t('contestantApp.settings.deleteAccount.confirm'),
-      refused: t('contestantApp.settings.deleteAccount.refused'),
-      error: t('contestantApp.settings.deleteAccount.error')
-    }
+    deleteAccountInfo: t('contestantApp.settings.deleteAccount.info'),
+    deleteAccountRefused: t('contestantApp.settings.deleteAccount.refused')
   });
 
   async function handleDeleted(): Promise<void> {
@@ -199,9 +185,6 @@ The auth service refuses a new password until the session has given the account'
     username={contestantCtx.user?.address.state === 'proved' ? contestantCtx.user.email : undefined}
     emailExtra={pendingAddress}
     secondFactorNeeded={data.secondFactorNeeded}
-    onSecondFactorGiven={refreshAll}
-    {setPassword}
-    {deleteAccount}
     onDeleted={handleDeleted}
     supportHref={getRoute.current('ContestantAppHelp')}
     onShadedBg />

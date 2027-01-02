@@ -12,7 +12,7 @@ The words of the apps, searched by what they say or by key. Each text links to t
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { CollectionTransferActions, takeOutcome } from '#lib/admin/collections/components/index.ts';
+  import { CollectionTransferDialogs, takeOutcome } from '#lib/admin/collections/components/index.ts';
   import { transferTools } from '#lib/admin/collections/transferTools.ts';
   import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
@@ -39,7 +39,7 @@ The words of the apps, searched by what they say or by key. Each text links to t
   const { t, getRoute, track, commands } = ctx;
 
   let status = $state.raw({ text: '' });
-  let transferDialogs = $state<CollectionTransferActions | undefined>();
+  let transferDialogs = $state<CollectionTransferDialogs | undefined>();
   let removeDialog = $state<ConfirmDialog | undefined>();
 
   const list = $derived(data.page);
@@ -105,7 +105,7 @@ The words of the apps, searched by what they say or by key. Each text links to t
 
 <AdminPage
   title={t('adminApp.texts.title')}
-  tools={list ? transferTools({ t, testId: 'admin-texts', dialogs: () => transferDialogs }) : undefined}>
+  secondaryActions={list ? transferTools({ t, testId: 'admin-texts', dialogs: () => transferDialogs }) : undefined}>
   {#snippet ingress()}
     <p>{t('adminApp.texts.intro')}</p>
   {/snippet}
@@ -188,10 +188,9 @@ The words of the apps, searched by what they say or by key. Each text links to t
   </div>
 </AdminPage>
 
-<!-- bind: keep — transferDialogs is a $state single ref; the page's tools open it -->
-<CollectionTransferActions
+<!-- bind: keep — transferDialogs is a $state single ref; the page's secondary actions open it -->
+<CollectionTransferDialogs
   bind:this={transferDialogs}
-  dialogsOnly
   transfer={TEXT_TRANSFER}
   testId="admin-texts"
   onDone={(text) => (status = { text })} />

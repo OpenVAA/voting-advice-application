@@ -100,6 +100,15 @@ describe('FormField', () => {
     for (const target of [text, select, textarea]) await expectNoAxeViolations(target);
   });
 
+  it.each([
+    { type: 'text', filled: { value: 'Aino' } },
+    { type: 'checkbox', filled: { checked: true } }
+  ] as const)('gives the label of a required $type the warning colour while it is empty', ({ type, filled }) => {
+    const label = { label: 'Name', required: true };
+    expect(render({ type, ...label }).querySelector('label')!.classList).toContain('text-warning');
+    expect(render({ type, ...label, ...filled }).querySelector('label')!.classList).not.toContain('text-warning');
+  });
+
   it.each(['text', 'email', 'search', 'date', 'number'] as const)('renders an input of type %s', async (type) => {
     const target = render({ type, label: 'Field' });
     const input = target.querySelector('input')!;

@@ -81,7 +81,16 @@ export type AdminTableSort = {
 /**
  * A group of rows, as its heading shows it.
  */
-export type AdminTableGroup = { id: string; name: string };
+export type AdminTableGroup = {
+  /**
+   * The group's id, unique among the groups.
+   */
+  id: string;
+  /**
+   * The group's name, shown in its heading.
+   */
+  name: string;
+};
 
 /**
  * The groups that the rows of an `AdminTable` are listed in.
@@ -233,7 +242,7 @@ export type AdminTableProps<TRow> = SvelteHTMLElements['div'] & {
    */
   pagination?: PaginationProps;
   /**
-   * Rendered in place of the table when there are no rows and no empty group to show.
+   * Rendered in one row below the column headers when there are no rows and no empty group to show.
    */
   empty?: Snippet;
 };

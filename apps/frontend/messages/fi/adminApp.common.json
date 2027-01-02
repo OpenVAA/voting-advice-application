@@ -67,7 +67,16 @@
       "open": "Avoin projekti",
       "change": "Vaihda projektia",
       "search": "Hae projekteja",
-      "found": "{count} projektia löytyi",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 projekti löytyi",
+            "count=*": "{count} projektia löytyi"
+          }
+        }
+      ],
       "none": "Yhdelläkään projektilla ei ole tätä nimeä.",
       "list": "Projektisi"
     }

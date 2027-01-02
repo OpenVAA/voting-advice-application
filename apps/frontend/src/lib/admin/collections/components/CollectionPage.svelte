@@ -41,7 +41,7 @@ The list page of a described collection: its title, its rows with a search, sort
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { page } from '$app/state';
-  import CollectionTransferActions from './CollectionTransferActions.svelte';
+  import CollectionTransferDialogs from './CollectionTransferDialogs.svelte';
   import { takeOutcome } from './outcomeParameter';
   import { cellText, rowName } from '../cellText';
   import { transferTools } from '../transferTools';
@@ -59,7 +59,7 @@ The list page of a described collection: its title, its rows with a search, sort
 
   /** The latest outcome, as the page banner shows it. */
   let status = $state('');
-  let transferDialogs = $state<CollectionTransferActions | undefined>();
+  let transferDialogs = $state<CollectionTransferDialogs | undefined>();
 
   const cellContext = $derived<CellContext>({ t, locale: ctx.locale, names: data.page?.names ?? {} });
 
@@ -105,7 +105,7 @@ The list page of a described collection: its title, its rows with a search, sort
 <AdminPage
   {...restProps}
   title={t(collection.texts.title)}
-  tools={data.page && transfer
+  secondaryActions={data.page && transfer
     ? transferTools({ t, testId: collection.testId, dialogs: () => transferDialogs })
     : undefined}>
   {#snippet ingress()}
@@ -164,10 +164,9 @@ The list page of a described collection: its title, its rows with a search, sort
 </AdminPage>
 
 {#if transfer}
-  <!-- bind: keep — transferDialogs is a $state single ref; the page's tools open it -->
-  <CollectionTransferActions
+  <!-- bind: keep — transferDialogs is a $state single ref; the page's secondary actions open it -->
+  <CollectionTransferDialogs
     bind:this={transferDialogs}
-    dialogsOnly
     {transfer}
     testId={collection.testId}
     onDone={(message) => (status = message)} />

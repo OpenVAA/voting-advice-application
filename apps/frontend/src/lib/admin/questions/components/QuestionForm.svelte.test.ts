@@ -519,7 +519,7 @@ describe('QuestionForm — validation', () => {
     expect(document.activeElement).toBe(summary);
     // The tab of each part with something to fix is marked.
     const marked = [...target.querySelectorAll('[role="tab"]')].filter((tab) =>
-      tab.textContent?.includes('adminApp.components.sectionTabs.problem')
+      tab.textContent?.includes('adminApp.components.partTabs.problem')
     );
     expect(marked.map((tab) => tab.textContent?.trim().split(/\s/)[0])).toContain(`${E}.sections.text`);
     openErrors(summary);

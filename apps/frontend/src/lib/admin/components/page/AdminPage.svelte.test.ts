@@ -1,5 +1,5 @@
 /**
- * `AdminPage.svelte`, mounted against a fake layout context: the title as the page's heading and its registration, the ingress, the content, the link back, the actions and the tools as buttons and as a menu.
+ * `AdminPage.svelte`, mounted against a fake layout context: the title as the page's heading and its registration, the ingress, the content, the link back, the main actions and the secondary ones as buttons and as a menu.
  */
 
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
@@ -94,8 +94,8 @@ describe('AdminPage', () => {
     const onSelect = vi.fn();
     const target = await render({
       title: 'Questions',
-      tools: [
-        { label: 'Add category', icon: 'add', worded: true, href: '/new', testId: 'add' },
+      secondaryActions: [
+        { label: 'Add category', icon: 'add', showLabel: true, href: '/new', testId: 'add' },
         { label: 'Export', icon: 'download', onSelect, testId: 'export' }
       ]
     });
@@ -104,7 +104,7 @@ describe('AdminPage', () => {
     expect(button.getAttribute('aria-label')).toBe('Export');
     button.click();
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(target.querySelector('[data-testid="admin-page-tools"]')!.getAttribute('aria-label')).toBe(
+    expect(target.querySelector('[data-testid="admin-page-secondary-actions"]')!.getAttribute('aria-label')).toBe(
       'adminApp.components.actionMenu.more'
     );
   });

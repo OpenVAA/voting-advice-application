@@ -432,7 +432,7 @@
           "edit": "Muuda valikuid",
           "change": "Muuda",
           "title": "Kas muuta valikuid kõigis küsimustes, millel need on?",
-          "answered": "Neist {count} on juba vastuseid saanud.",
+          "answered": "Juba vastatud: {count}.",
           "show": "Näita küsimusi",
           "changeAll": "Muuda kõiki {count} küsimust",
           "changeThis": "Ainult see küsimus"

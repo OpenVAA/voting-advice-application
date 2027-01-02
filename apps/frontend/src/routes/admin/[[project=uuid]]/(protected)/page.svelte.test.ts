@@ -6,6 +6,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_FEATURE_PAGES } from '#lib/admin/features.ts';
 import type { GrantPermission } from '@openvaa/app-shared';
+import type { PageData } from './$types';
 
 const fake = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
 
@@ -38,12 +39,16 @@ afterEach(() => {
 
 /**
  * Mount the page and read its links.
- * @param data - The page data.
+ * @param data - The page data. The values of the page's own load are given as its `data` prop, which that load always fills.
  * @returns The `href` of each link, in order.
  */
 function linksWith(data: Record<string, unknown>): Array<string | null> {
   fake.data = data;
-  component = mount(Page, { target: document.body });
+  const { setupPending = false, projectAccess = null, voterAppHref = null } = data;
+  component = mount(Page, {
+    target: document.body,
+    props: { data: { setupPending, projectAccess, voterAppHref } as PageData }
+  });
   flushSync();
   return [...document.querySelectorAll('a')].map((a) => a.getAttribute('href'));
 }

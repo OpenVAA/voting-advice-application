@@ -4,7 +4,7 @@
 
 One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab. When no address was found for the project's Contestant App, it is disabled, with the reason as its description, and so are the buttons that send or copy a link, which point to a sentence at the top of the page that says why.
 
-The parts are the tabs of one `SectionTabs`, so one is shown at a time:
+The parts are the tabs of one `PartTabs`, so one is shown at a time:
 
 - **Details**: the names, edited per locale for a localized name, and the portrait or logo, saved together; and whether the contestant is confirmed, a switch of the same draft that asks before it is turned off and says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
 - **Nominations**: each nomination with its parent's status, symbol and confirmation, added, edited and removed by an admin who may; a nomination whose parent is requested links to the Pending tasks queue narrowed to that request. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor confirms nothing. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
@@ -24,7 +24,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
 <script lang="ts">
   import { untrack } from 'svelte';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
-  import { SectionTabs } from '#lib/admin/components/sectionTabs/index.ts';
+  import { PartTabs } from '#lib/admin/components/partTabs/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import {
     AccountSummary,
@@ -68,7 +68,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
 
   /** What is said once each write has landed, for those whose form gives no announcement. */
   const NOTICE_KEYS: Readonly<Partial<Record<ContestantWrite, TranslationKey>>> = {
-    saveNames: 'adminApp.contestants.notices.saved',
+    saveFields: 'adminApp.contestants.notices.saved',
     detach: 'adminApp.contestants.notices.detached',
     invite: 'adminApp.contestants.notices.invitationCreated'
   };
@@ -90,9 +90,9 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   /** The latest result: its text, whether it is an error, the write it answers, and whether it is a refusal over a newer row. */
   let status = $state<{ text: string; error: boolean; source: string; conflict?: boolean } | null>(null);
   /** The latest result when a fields save made it and the fields' save row shows it, not the page-top banner; a refusal over a newer row is shown by the row's own static message instead. */
-  const fieldsStatus = $derived(status?.source === 'saveNames' && !status.conflict ? status : null);
+  const fieldsStatus = $derived(status?.source === 'saveFields' && !status.conflict ? status : null);
   /** The latest result when another write made it, shown at the top of the page. */
-  const pageStatus = $derived(status?.source === 'saveNames' ? null : status);
+  const pageStatus = $derived(status?.source === 'saveFields' ? null : status);
   /** The registration code last made, kept until it is dismissed. */
   let issuedCode = $state<string | null>(null);
   /** The full identifiers revealed, by account. */
@@ -161,9 +161,9 @@ Every form calls a Command: a write that landed reloads the page's data, and its
             const announcement = onDone ? onDone(result.data) : noticeOf(write);
             if (announcement?.reload === false) return announce(write, announcement);
             if (NOMINATION_WRITES.has(write)) nominationsChanged = false;
-            if (write === 'saveNames') fieldsChanged = false;
+            if (write === 'saveFields') fieldsChanged = false;
             try {
-              await update({ reset: write !== 'saveNames' && write !== 'saveSymbol' });
+              await update({ reset: write !== 'saveFields' && write !== 'saveSymbol' });
             } finally {
               if (announcement) announce(write, announcement);
             }
@@ -178,7 +178,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
             try {
               await refreshAll();
             } finally {
-              fieldsChanged = write === 'saveNames';
+              fieldsChanged = write === 'saveFields';
               nominationsChanged = NOMINATION_WRITES.has(write);
               const key = nominationsChanged
                 ? 'adminApp.contestants.nominations.changed'
@@ -215,15 +215,12 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   /** Whether the project's Contestant App has no address to link to. */
   const noContestantApp = $derived(data.contestantAppOrigin === null);
 
-  /**
-   * The address of one of the contestant's pages in the Contestant App, on the host that serves it.
-   * @param route - The page.
-   */
-  function contestantAppHref(route: 'ContestantAppEntityHome'): string | undefined {
-    if (!contestant || noContestantApp) return undefined;
-    const { entityType, id: entityId } = contestant.entity;
-    return `${data.contestantAppOrigin ?? ''}${getRoute.current({ route, entityType, entityId })}`;
-  }
+  /** The address of the contestant's home in the Contestant App, on the host that serves it. */
+  const contestantAppHref = $derived(
+    !contestant || data.contestantAppOrigin === null
+      ? undefined
+      : `${data.contestantAppOrigin ?? ''}${getRoute.current({ route: 'ContestantAppEntityHome', entityType: contestant.entity.entityType, entityId: contestant.entity.id })}`
+  );
 </script>
 
 {#snippet detailsPart()}
@@ -327,13 +324,13 @@ Every form calls a Command: a write that landed reloads the page's data, and its
 <AdminPage
   title={contestant ? contestantName : t('adminApp.contestants.title')}
   back={{ href: backHref, label: t('adminApp.contestants.page.back'), testId: 'admin-contestant-back' }}
-  tools={contestant
+  secondaryActions={contestant
     ? [
         {
           label: t('adminApp.contestants.page.openInContestantApp'),
           icon: 'previewProfile',
-          worded: true,
-          href: contestantAppHref('ContestantAppEntityHome'),
+          showLabel: true,
+          href: contestantAppHref,
           disabled: noContestantApp,
           disabledReason: t('adminApp.contestants.page.noContestantAppHost'),
           testId: 'admin-contestant-open-in-contestant-app'
@@ -382,7 +379,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
         message={t('adminApp.contestants.page.loadFailed')}
         data-testid="admin-contestant-load-failed" />
     {:else}
-      <SectionTabs
+      <PartTabs
         label={t('adminApp.contestants.page.parts')}
         testIdPrefix="admin-contestant"
         tabs={[

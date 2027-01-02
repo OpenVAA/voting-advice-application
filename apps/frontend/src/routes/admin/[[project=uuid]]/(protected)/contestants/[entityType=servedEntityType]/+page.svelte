@@ -17,7 +17,7 @@ The project's candidates or its parties, searched, filtered and paged on the ser
 <script lang="ts">
   import { CONTESTANT_ACCOUNT_STATES, CONTESTANT_LAST_SIGN_INS, CONTESTANT_UNANSWERED } from '@openvaa/app-shared';
   import { onMount } from 'svelte';
-  import { CollectionTransferActions, takeOutcome } from '#lib/admin/collections/components/index.ts';
+  import { CollectionTransferDialogs, takeOutcome } from '#lib/admin/collections/components/index.ts';
   import { transferTools } from '#lib/admin/collections/transferTools.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { createRowSelection } from '#lib/admin/components/selection/index.ts';
@@ -54,7 +54,7 @@ The project's candidates or its parties, searched, filtered and paged on the ser
 
   /** What was done on the page, or that a contestant was deleted just before it was opened. */
   let status = $state.raw({ text: '' });
-  let transferDialogs = $state<CollectionTransferActions | undefined>();
+  let transferDialogs = $state<CollectionTransferDialogs | undefined>();
   onMount(() => {
     if (takeOutcome() === 'deleted') status = { text: t('adminApp.entities.contestantDeleted') };
   });
@@ -196,8 +196,8 @@ The project's candidates or its parties, searched, filtered and paged on the ser
     return hrefOf(page.url.pathname, contestantListSearch(query));
   }
 
-  // The page's tools: export and import, and for whoever may confirm nominations the comparison with the official list.
-  const pageTools = $derived([
+  // The page's secondary actions: export and import, and for whoever may confirm nominations the comparison with the official list.
+  const secondaryActions = $derived([
     ...transferTools({ t, testId: 'admin-contestants', dialogs: () => transferDialogs }),
     ...(!data.permissions || data.permissions.includes('nomination.confirm')
       ? [
@@ -222,7 +222,7 @@ The project's candidates or its parties, searched, filtered and paged on the ser
     onDone={handleBulkDone} />
 {/snippet}
 
-<AdminPage {title} tools={listPage ? pageTools : undefined}>
+<AdminPage {title} secondaryActions={listPage ? secondaryActions : undefined}>
   {#snippet ingress()}
     <p>{t(`adminApp.contestants.lists.${type}.intro`)}</p>
   {/snippet}
@@ -267,10 +267,9 @@ The project's candidates or its parties, searched, filtered and paged on the ser
   </div>
 </AdminPage>
 
-<!-- bind: keep — transferDialogs is a $state single ref; the page's tools open it -->
-<CollectionTransferActions
+<!-- bind: keep — transferDialogs is a $state single ref; the page's secondary actions open it -->
+<CollectionTransferDialogs
   bind:this={transferDialogs}
-  dialogsOnly
   transfer={ENTITY_TRANSFER}
   testId="admin-contestants"
   onDone={(text) => (status = { text })} />

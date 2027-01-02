@@ -1,14 +1,12 @@
-import type { PageTool } from '#lib/admin/components/page/index.ts';
+import type { PageAction } from '#lib/admin/components/page/index.ts';
 import type { TranslationKey } from '#types/index.ts';
-
-/** What opens the dialogs of an export and an import, as `CollectionTransferActions` does. */
-type TransferDialogs = { openImport: () => void; openExport: () => void };
+import type CollectionTransferDialogs from './components/CollectionTransferDialogs.svelte';
 
 /**
- * Export and Import as tools of an `AdminPage`.
+ * Export and Import as secondary actions of an `AdminPage`.
  *
  * @param options.testId - The start of the `data-testid`s.
- * @param options.dialogs - The mounted `CollectionTransferActions`, read when a tool is chosen.
+ * @param options.dialogs - The mounted `CollectionTransferDialogs`, read when one is chosen.
  */
 export function transferTools({
   t,
@@ -17,8 +15,8 @@ export function transferTools({
 }: {
   t: (key: TranslationKey) => string;
   testId: string;
-  dialogs: () => TransferDialogs | undefined;
-}): Array<PageTool> {
+  dialogs: () => CollectionTransferDialogs | undefined;
+}): Array<PageAction> {
   return [
     {
       label: t('adminApp.collections.list.export'),

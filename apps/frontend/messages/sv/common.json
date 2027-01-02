@@ -42,6 +42,22 @@
         "title": "Välj ett lösenord",
         "why": "Ditt konto har inget lösenord ännu. Välj ett så att du kan logga in med din e-postadress och ditt lösenord."
       },
+      "settings": {
+        "deleteAccount": {
+          "confirm": "Ja, ta bort mitt konto",
+          "error": "Ditt konto kunde inte tas bort. Försök igen eller kontakta supporten.",
+          "start": "Ta bort mitt konto",
+          "title": "Ta bort ditt konto"
+        },
+        "password": {
+          "current": "Nuvarande lösenord",
+          "currentInfo": "Behövs inte om du loggade in med en länk som vi skickade per e-post.",
+          "currentRequired": "Ange ditt nuvarande lösenord för att byta det.",
+          "currentWrong": "Det nuvarande lösenordet stämmer inte.",
+          "update": "Uppdatera lösenord",
+          "updated": "Lösenordet har uppdaterats!"
+        }
+      },
       "signedInAs": "Inloggad som",
       "tooManyAttempts": [
         {

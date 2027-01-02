@@ -67,7 +67,16 @@
       "open": "Åbent projekt",
       "change": "Skift projekt",
       "search": "Søg i projekter",
-      "found": "{count} projekter fundet",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 projekt fundet",
+            "count=*": "{count} projekter fundet"
+          }
+        }
+      ],
       "none": "Intet projekt har det navn.",
       "list": "Dine projekter"
     }

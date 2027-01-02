@@ -9,7 +9,8 @@
 import { log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
-import { PREVIEW_COOKIE, PREVIEW_SECRET_PATTERN } from '#lib/preview/preview.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { PREVIEW_SECRET_PATTERN } from '#lib/preview/preview.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import type { RequestEvent } from './$types';
 
@@ -28,7 +29,7 @@ export async function GET({ cookies, fetch, locals, params, url }: RequestEvent)
     }
     if (expires) {
       // Scripts read the cookie: the browser's own requests to the database carry the secret too.
-      cookies.set(PREVIEW_COOKIE, secret, {
+      cookies.set(COOKIE.preview, secret, {
         path: '/',
         expires,
         httpOnly: false,

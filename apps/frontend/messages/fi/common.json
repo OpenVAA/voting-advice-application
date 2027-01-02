@@ -42,6 +42,22 @@
         "title": "Valitse salasana",
         "why": "Tililläsi ei ole vielä salasanaa. Valitse salasana, niin voit kirjautua sähköpostiosoitteellasi ja salasanallasi."
       },
+      "settings": {
+        "deleteAccount": {
+          "confirm": "Kyllä, poista tilini",
+          "error": "Tiliäsi ei voitu poistaa. Yritä uudelleen tai ota yhteyttä tukeen.",
+          "start": "Poista tilini",
+          "title": "Poista tilisi"
+        },
+        "password": {
+          "current": "Nykyinen salasana",
+          "currentInfo": "Ei tarvita, jos kirjauduit sähköpostiin lähettämällämme linkillä.",
+          "currentRequired": "Anna nykyinen salasanasi vaihtaaksesi sen.",
+          "currentWrong": "Nykyinen salasana ei ole oikein.",
+          "update": "Päivitä salasana",
+          "updated": "Salasana on päivitetty!"
+        }
+      },
       "signedInAs": "Kirjautuneena osoitteella",
       "tooManyAttempts": [
         {

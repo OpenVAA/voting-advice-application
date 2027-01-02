@@ -6,6 +6,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { previewPlace } from './previewPlace.svelte';
+import type { Preview } from '#lib/preview/preview.ts';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
@@ -23,7 +24,7 @@ let component: ReturnType<typeof mount> | undefined;
 
 function render(
   _component: unknown,
-  props: { reason: 'closed' | 'maintenance'; app: 'voter' | 'contestant'; adminHref?: string }
+  props: { reason: 'closed' | 'maintenance'; app: 'voter' | 'contestant'; preview: Preview }
 ): void {
   component = mount(PreviewButton, { target: document.body, props });
   flushSync();
@@ -51,7 +52,11 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const PROPS = { reason: 'closed', app: 'voter', adminHref: '/admin' } as const;
+const PROPS = {
+  reason: 'closed',
+  app: 'voter',
+  preview: { by: 'grant', voterAppOpenWithoutPreview: false, adminHref: '/admin' }
+} as const;
 
 beforeEach(() => {
   previewPlace.side = 'end';
@@ -72,6 +77,7 @@ describe('PreviewButton', () => {
     expect(card.hidden).toBe(false);
     expect(card.textContent).toContain('preview.title.voter');
     expect(card.textContent).toContain('preview.others.closed');
+    expect(card.textContent).toContain('preview.why.grant');
     expect(byTestId('preview-leave').getAttribute('href')).toBe('/admin');
   });
 
@@ -82,8 +88,8 @@ describe('PreviewButton', () => {
     await expectNoAxeViolations(document.body);
   });
 
-  it('says a link let the visitor in, and leads nowhere, without the Admin App address', () => {
-    render(PreviewButton, { reason: 'closed', app: 'voter' });
+  it('says a link let the visitor in, and leads nowhere, for a preview by a link', () => {
+    render(PreviewButton, { ...PROPS, preview: { by: 'link', voterAppOpenWithoutPreview: false } });
     click(byTestId('preview-button'));
     expect(byTestId('preview-card').textContent).toContain('preview.why.link');
     expect(document.querySelector('[data-testid="preview-leave"]')).toBeNull();

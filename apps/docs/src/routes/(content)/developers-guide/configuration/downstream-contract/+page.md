@@ -766,8 +766,8 @@ props AdminPageProps.back?: null | undefined | { href: string; label: string; te
 props AdminPageProps.children?: Snippet<[]> | undefined
 props AdminPageProps.icon?: "add" | "alliance" | "bookmark" | "bookmarked" | "bookmarks" | "calendar" | "candidate" | "candidates" | "check" | "checkAll" | "checkCircle" | "close" | "collapse" | "compare" | "constituency" | "copy" | "create" | "crop" | "download" | "dragHandle" | "editAnswers" | "election" | "expand" | "feedback" | "filter" | "fullscreen" | "fullscreenExit" | "help" | "hide" | "home" | "important" | "info" | "language" | "list" | "locked" | "login" | "logout" | "mail" | "menu" | "missingIcon" | "more" | "move" | "moveDown" | "moveUp" | "next" | "opinion" | "organization" | "pause" | "photo" | "pin" | "pinned" | "play" | "previewProfile" | "previous" | "privacy" | "profile" | "removeFromList" | "replay" | "required" | "research" | "results" | "save" | "saveOff" | "search" | "settings" | "share" | "show" | "skip" | "skipNext" | "skipPrevious" | "sort" | "soundOff" | "soundOn" | "subtitlesOff" | "subtitlesOn" | "sync" | "text" | "tip" | "trash" | "turnLeft" | "uncheckAll" | "upload" | "videoOff" | "videoOn" | "warning" | null | undefined
 props AdminPageProps.ingress?: Snippet<[]> | undefined
+props AdminPageProps.secondaryActions?: readonly PageAction[] | undefined
 props AdminPageProps.title: string
-props AdminPageProps.tools?: readonly PageTool[] | undefined
 props AdminTableProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
 props AdminTableProps.actions?: ((row: TRow) => ReadonlyArray<ActionItem>) | undefined
 props AdminTableProps.caption: string

@@ -42,6 +42,22 @@
         "title": "Wielt e Passwuert",
         "why": "Äre Kont huet nach kee Passwuert. Wielt eent, fir datt Dir Iech mat Ärer E-Mail-Adress an Ärem Passwuert umelle kënnt."
       },
+      "settings": {
+        "deleteAccount": {
+          "confirm": "Jo, mäi Kont läschen",
+          "error": "Äre Kont konnt net geläscht ginn. Probéiert nach eng Kéier oder kontaktéiert de Support.",
+          "start": "Mäi Kont läschen",
+          "title": "Äre Kont läschen"
+        },
+        "password": {
+          "current": "Aktuellt Passwuert",
+          "currentInfo": "Net néideg, wann Dir Iech mat engem Link ageloggt hutt, dee mir Iech per E-Mail geschéckt hunn.",
+          "currentRequired": "Gitt Äert aktuellt Passwuert an, fir et z’änneren.",
+          "currentWrong": "Dat aktuellt Passwuert ass net richteg.",
+          "update": "Passwuert aktualiséieren",
+          "updated": "Passwuert gouf aktualiséiert!"
+        }
+      },
       "signedInAs": "Ageloggt als",
       "tooManyAttempts": [
         {

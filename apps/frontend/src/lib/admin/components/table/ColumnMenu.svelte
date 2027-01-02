@@ -5,6 +5,20 @@
 A column's header as a button that opens what can be done with the column: the two directions to sort by, and the values to show only. Each is a link to the list as it would then be, and the one in use leads back.
 
 The header is marked with an arrow while the list is sorted by the column, and with a funnel while it is filtered by it. A filter with more than 20 options is a `Picker`.
+
+### Properties
+
+See `ColumnMenu.type.ts`.
+
+### Usage
+
+```tsx
+<ColumnMenu
+  header={column.header}
+  sort={{ current: 'ascending', as: 'text', href: (direction) => hrefOf(direction) }}
+  filter={{ field, filters }}
+  testId="admin-elections-name-open" />
+```
 -->
 
 <script lang="ts">

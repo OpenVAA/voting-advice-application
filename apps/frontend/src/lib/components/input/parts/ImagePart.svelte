@@ -12,6 +12,8 @@ See `ImagePart.type.ts`.
 
 ### Callbacks
 - `onChange`: triggered when a file is chosen, with the originating change event.
+- `onEdited`: triggered when a tool drew the image anew, or its edits were undone.
+- `onEditFailed`: triggered when the image could not be read or drawn.
 -->
 
 <script lang="ts">

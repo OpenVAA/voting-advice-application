@@ -6,12 +6,12 @@ import type { ActionItem } from '../actionMenu';
 /**
  * An action of the page beside its main ones.
  */
-export type PageTool = ActionItem & {
+export type PageAction = ActionItem & {
   icon: IconName;
   /**
    * Whether the button shows its label, not the icon alone. @default false
    */
-  worded?: boolean;
+  showLabel?: boolean;
 };
 
 export type AdminPageProps = Omit<SvelteHTMLElements['div'], 'title' | 'children'> & {
@@ -38,7 +38,7 @@ export type AdminPageProps = Omit<SvelteHTMLElements['div'], 'title' | 'children
   /**
    * Further actions of the page, after `actions`: buttons where the page is wide, else a “…” menu.
    */
-  tools?: ReadonlyArray<PageTool>;
+  secondaryActions?: ReadonlyArray<PageAction>;
   /**
    * The page's content. An element marked `page-wide`, such as a table, spans the page; everything else keeps the reading width.
    */

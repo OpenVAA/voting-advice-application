@@ -1,7 +1,7 @@
 import type { IconName } from '#lib/components/icon/index.ts';
 
 /**
- * An action of a menu, or of a page's tools: a link with `href`, else a button calling `onSelect`.
+ * An action of a menu, or one of a page's secondary actions: a link with `href`, else a button calling `onSelect`.
  */
 export type ActionItem = {
   /**
@@ -54,7 +54,7 @@ export type ActionMenuProps = {
   /**
    * Whether the button shows its label instead of the “…”. @default false
    */
-  worded?: boolean;
+  showLabel?: boolean;
   /**
    * The id of the button that opens the menu.
    */

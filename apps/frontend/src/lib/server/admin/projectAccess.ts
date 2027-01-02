@@ -14,10 +14,15 @@ import type { AdminWriter } from '#lib/api/adminWriter.ts';
 export async function readProjectAccess(
   writer: Pick<AdminWriter, 'getProjectSettings' | 'getStoredSettings'>
 ): Promise<ProjectAccess | null> {
-  const [project, settings] = await Promise.all([writer.getProjectSettings(), writer.getStoredSettings()]).catch(
-    () => [undefined, undefined] as const
-  );
-  if (project?.type !== 'success' || settings?.type !== 'success') {
+  let answers;
+  try {
+    answers = await Promise.all([writer.getProjectSettings(), writer.getStoredSettings()]);
+  } catch (err) {
+    log.error('[Admin App home] The access of the project could not be read.', { err });
+    return null;
+  }
+  const [project, settings] = answers;
+  if (project.type !== 'success' || settings.type !== 'success') {
     log.error('[Admin App home] The access of the project could not be read.');
     return null;
   }

@@ -333,6 +333,18 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.updated'
     }
   ],
+  adminConstituencies_moved: [
+    {
+      why: 'a negative count',
+      input: withAttributes('adminConstituencies_moved', { moved: -1 }),
+      path: 'attributes.moved'
+    },
+    {
+      why: 'the id of a constituency',
+      input: withAttributes('adminConstituencies_moved', { parent: SAMPLE_ID }),
+      path: 'attributes.parent'
+    }
+  ],
   adminProject_setUp: [
     {
       why: 'an arrangement the wizard does not offer',

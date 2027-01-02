@@ -45,7 +45,7 @@ declare global {
       /** The request's project, from the root server load; `null` on a deployment-host request that names no project, for which the root universal load built no adapter and its data members are empty. Every universal load builds its adapters for it. */
       projectId?: string | null;
       /** Why the visitor sees the project's apps while the public may not, from the root server load; `null` for everybody else. */
-      preview?: Preview;
+      preview?: Preview | null;
 
       // Voter App
       nominationData?: DPReturnType['nominations'] | Promise<Error>;
@@ -76,7 +76,7 @@ declare global {
       projectStatus?: UserProject['status'] | null;
       /** Whether the deployment lets programs act for administrators, from the protected load; the Admin App links to the page of their programs only then. */
       connectedProgramsEnabled?: boolean;
-      /** The projects the Admin App's project selection offers, from the protected load while a selection is registered, or `null` when they could not be read. */
+      /** The projects the Admin App's project chooser, or a downstream's project selection, offers, from the protected load for a request that names a project, or `null` when they could not be read. */
       projectChoices?: ReadonlyArray<ProjectChoice> | null;
     }
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type

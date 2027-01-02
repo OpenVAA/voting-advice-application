@@ -111,7 +111,7 @@
       "dragOff": "Järjekorra muutmiseks tühista sordimine ja filtrid",
       "clearSelection": "Tühista"
     },
-    "sectionTabs": {
+    "partTabs": {
       "changed": "salvestamata muudatused",
       "problem": "midagi parandada"
     },

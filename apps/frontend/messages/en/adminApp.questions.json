@@ -432,7 +432,7 @@
           "edit": "Edit choices",
           "change": "Change",
           "title": "Change the choices of every question that has them?",
-          "answered": "{count} of them already have answers.",
+          "answered": "Already answered: {count}.",
           "show": "Show the questions",
           "changeAll": "Change all {count} questions",
           "changeThis": "Only this question"

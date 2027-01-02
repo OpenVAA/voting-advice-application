@@ -48,7 +48,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { IconText } from '#lib/admin/components/iconText/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
-  import { SectionTabs } from '#lib/admin/components/sectionTabs/index.ts';
+  import { PartTabs } from '#lib/admin/components/partTabs/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { newChoiceId } from '#lib/admin/questions/choiceId.ts';
   import { sameChoices } from '#lib/admin/questions/choiceScale.ts';
@@ -850,7 +850,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     reply={form}
     {status}
     {check}>
-    <SectionTabs
+    <PartTabs
       label={t('adminApp.questions.editor.sections.label')}
       testIdPrefix="admin-question-editor"
       tabs={[

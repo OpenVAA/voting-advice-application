@@ -375,7 +375,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
         data-testid="admin-question-editor-choice-unlock" />
     {:else if type === 'singleChoiceOrdinal' || type === 'singleChoiceCategorical'}
       <ActionMenu
-        worded
+        showLabel
         label={t('adminApp.questions.editor.choices.sets.use')}
         items={readyMade}
         data-testid="admin-question-editor-choice-sets" />
@@ -447,7 +447,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
               name="choices.{row.key}.label"
               locales={languages}
               values={row.label}
-              headed
+              hasHeaderRow
               required
               readonly={locked}
               invalid={!!labelError}

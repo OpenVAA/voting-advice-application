@@ -10,11 +10,11 @@
  * 5. **A failed read signs nobody out.** A read that answers nothing, of the user-level data or of the second factor, or user-level data that does not say as a boolean whether the account has a password, asks the request's client whether a session is left: none redirects to the login page with `loginFailed`; one left ends on a 503 in the reader's language.
  * 6. **The preferred locale.** An admitted user whose stored preferred locale differs from the request's is stored the request's, before the gate; one whose stored locale is the request's is written nothing, and nobody is while the project's locales are not known.
  * 7. **The load reads `params.project` and no other part of the URL.** It reads the param first, so SvelteKit reruns it when the URL names another project and not on a navigation within one; the event's getters for `url` and `route`, and for any other param, throw in every case.
- * 8. **The project choices.** The caller's projects are read for an admitted caller alone: the permissions on the request's project are answered as `permissions`, `null` when the read failed. The projects are answered as `projectChoices`, with or without a downstream's project selection registered: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line.
+ * 8. **The project choices.** The caller's projects are read for an admitted caller alone: the permissions on the request's project are answered as `permissions`, `null` when the read failed. The projects are answered as `projectChoices`: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line.
  * 9. **Three admins of two projects in `host` mode** each see only their own Admin App projects: an admin of A who is a candidate editor in B is offered A alone, an admin of B is offered B alone, and an admin of both is offered both, the request's project marked `current` whichever it is.
  * 10. **The disabled features.** An admitted answer names each feature keyword answered `disabled` for the project, and none that is enabled or whose state could not be read. A refused caller's are not asked for.
  *
- * `#lib/api/dataWriter`, `#lib/api/sessionWriter`, `listCallerProjects`, `featureEnabled`, `projectResolution` and the admin-extension server registry are replaced, so no Supabase client is built; the session check is the session writer's. The grant reading is the real one, running on the fake event's session.
+ * `#lib/api/dataWriter`, `#lib/api/sessionWriter`, `listCallerProjects`, `featureEnabled` and `projectResolution` are replaced, so no Supabase client is built; the session check is the session writer's. The grant reading is the real one, running on the fake event's session.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -37,7 +37,6 @@ const {
   listAccounts,
   listCallerProjects,
   projectResolution,
-  registry,
   featureEnabled,
   getAllowedFeatures,
   privateEnv
@@ -52,7 +51,6 @@ const {
   listAccounts: vi.fn(),
   listCallerProjects: vi.fn(),
   projectResolution: vi.fn(),
-  registry: { hasProjectSelection: false },
   featureEnabled: vi.fn(),
   getAllowedFeatures: vi.fn(),
   privateEnv: {} as Record<string, string | undefined>
@@ -69,13 +67,6 @@ vi.mock('#lib/api/adminWriter.ts', () => ({
 }));
 vi.mock('#lib/server/admin/requireFeature.ts', () => ({ featureEnabled }));
 vi.mock('#lib/server/project/resolution.ts', () => ({ projectResolution }));
-vi.mock('virtual:openvaa/admin-extension-server', () => ({
-  pages: Object.freeze(Object.create(null)),
-  actionNames: Object.freeze([]),
-  get hasProjectSelection() {
-    return registry.hasProjectSelection;
-  }
-}));
 
 const LOGIN_FAILED_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en', errorMessage: 'loginFailed' });
 
@@ -225,7 +216,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.resetAllMocks();
-  registry.hasProjectSelection = false;
 });
 
 describe("the Admin App's protected server load", () => {
@@ -735,19 +725,15 @@ describe("the Admin App's protected server load: the project choices", () => {
     getBasicUserData.mockResolvedValue(adminWith(true));
   }
 
-  it('answers the choices whether or not a downstream registers a project selection', async () => {
+  it('answers the choices of the projects the caller can administer', async () => {
     listCallerProjects.mockResolvedValue({ type: 'success', projects: PROJECTS });
     admitted();
-    for (const registered of [false, true]) {
-      registry.hasProjectSelection = registered;
-      await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('projectChoices', [
-        { id: 'proj-1', name: 'Alpha', status: 'active', current: true }
-      ]);
-    }
+    await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('projectChoices', [
+      { id: 'proj-1', name: 'Alpha', status: 'active', current: true }
+    ]);
   });
 
   it("answers in host mode every admin-shaped project, archived ones marked, by name then id, the request's current", async () => {
-    registry.hasProjectSelection = true;
     projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
     listCallerProjects.mockResolvedValue({ type: 'success', projects: PROJECTS });
     admitted();
@@ -775,7 +761,6 @@ describe("the Admin App's protected server load: the project choices", () => {
   });
 
   it("answers in single mode only the request's project", async () => {
-    registry.hasProjectSelection = true;
     projectResolution.mockReturnValue({ mode: 'single', pinnedProjectId: 'proj-1' });
     listCallerProjects.mockResolvedValue({ type: 'success', projects: PROJECTS });
     admitted();
@@ -790,7 +775,6 @@ describe("the Admin App's protected server load: the project choices", () => {
     ['a read that throws', () => listCallerProjects.mockRejectedValue(new Error('The read failed.'))]
   ])('answers null and logs one line for %s', async (_label, arrange) => {
     const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    registry.hasProjectSelection = true;
     projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
     arrange();
     admitted();
@@ -800,7 +784,6 @@ describe("the Admin App's protected server load: the project choices", () => {
   });
 
   it('reads nothing for a refused caller or a request that names no project', async () => {
-    registry.hasProjectSelection = true;
     createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
 
     await expect(runLoad(makeEvent([ADMIN_GRANT], []))).resolves.toEqual({ admitted: false });
@@ -830,7 +813,7 @@ describe("the Admin App's protected server load: the project choices of three ad
   }
 
   /**
-   * Run the load in host mode, with a project selection registered, for a caller whose projects are `rows`, on a request for `projectId`.
+   * Run the load in host mode, for a caller whose projects are `rows`, on a request for `projectId`.
    * @param rows - The caller's projects, as `listCallerProjects` answers them.
    * @param tokenGrants - The grant shapes of the caller's token.
    * @param projectId - The request's project.
@@ -841,7 +824,6 @@ describe("the Admin App's protected server load: the project choices of three ad
     tokenGrants: ReadonlyArray<GrantShape>,
     projectId: string
   ): Promise<unknown> {
-    registry.hasProjectSelection = true;
     projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
     listCallerProjects.mockReset();
     listCallerProjects.mockResolvedValue({ type: 'success', projects: rows });

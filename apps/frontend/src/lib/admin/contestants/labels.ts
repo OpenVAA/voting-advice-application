@@ -51,7 +51,7 @@ export const ACCOUNT_STATE_KEYS: Readonly<Record<ContestantAccountState, Transla
 };
 
 /** The icon of each account state. */
-export const STATE_ICONS: Readonly<Record<ContestantAccountState, IconName>> = {
+export const ACCOUNT_STATE_ICONS: Readonly<Record<ContestantAccountState, IconName>> = {
   none: 'uncheckAll',
   invited: 'mail',
   email: 'profile',

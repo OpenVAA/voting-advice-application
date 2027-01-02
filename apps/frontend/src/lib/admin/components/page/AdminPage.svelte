@@ -6,7 +6,7 @@ The frame of every protected Admin page: a link back at the start, then the titl
 
 - **Width:** the page spans the window. Texts and forms stand in a centred column of the reading width; an element with the class `page-wide`, such as `AdminTable`, takes the whole width wherever it is in the content.
 - **Title:** the page's `h1`, its document title and its route announcement, which takes focus after a navigation. It carries the icon of the page's section.
-- **Actions:** the main ones are given as `actions`, the others as `tools`, which fold into a “…” menu where the page is narrow. Tools without a main action beside them stand in the page's corner, unless one of them shows its label.
+- **Actions:** the main ones are given as `actions`, the others as `secondaryActions`, which fold into a “…” menu where the page is narrow. Secondary actions without a main one beside them stand in the page's corner, unless one of them shows its label.
 
 ### Properties
 
@@ -15,7 +15,7 @@ The frame of every protected Admin page: a link back at the start, then the titl
 - `back`: the page above this one, `{ href, label, testId }`, linked above the title. By default Home for a section's own page and the section for a page below it; `null` for no link.
 - `ingress`: optional prose below the title.
 - `actions`: optional main actions, below the title.
-- `tools`: further actions, as `PageTool`: an `ActionItem` with an `icon`, and `worded` when the button shows its label.
+- `secondaryActions`: further actions, as `PageAction`: an `ActionItem` with an `icon`, and `showLabel` when the button shows its label.
 - `children`: the page's content.
 - Any valid attributes of a `<div>` element.
 
@@ -24,7 +24,7 @@ The frame of every protected Admin page: a link back at the start, then the titl
 ```tsx
 <AdminPage
   title={t('adminApp.questions.title')}
-  tools={[{ label: t('adminApp.import.actions.export'), icon: 'download', onSelect: openExport }]}
+  secondaryActions={[{ label: t('adminApp.import.actions.export'), icon: 'download', onSelect: openExport }]}
   data-testid="admin-questions">
   {#snippet ingress()}
     <p>{t('adminApp.questions.intro')}</p>
@@ -48,7 +48,7 @@ The frame of every protected Admin page: a link back at the start, then the titl
   import { ActionMenu } from '../actionMenu';
   import type { AdminPageProps } from './AdminPage.type';
 
-  let { title, icon, back, ingress, actions, tools, children, ...restProps }: AdminPageProps = $props();
+  let { title, icon, back, ingress, actions, secondaryActions, children, ...restProps }: AdminPageProps = $props();
 
   const { t, getRoute } = getAppContext();
 
@@ -58,7 +58,7 @@ The frame of every protected Admin page: a link back at the start, then the titl
     const found = pageAbove(page.route?.id, page.params);
     return found && { href: getRoute.current(found.route), label: t(found.titleKey), testId: 'admin-page-back' };
   });
-  const hasWordedTool = $derived(!!tools?.some(({ worded }) => worded));
+  const hasLabelledAction = $derived(!!secondaryActions?.some(({ showLabel }) => showLabel));
 </script>
 
 <RouteTitle {title} />
@@ -81,22 +81,22 @@ The frame of every protected Admin page: a link back at the start, then the titl
         {@render ingress()}
       </div>
     {/if}
-    {#if actions || tools?.length}
+    {#if actions || secondaryActions?.length}
       <div
         class={[
           'gap-sm flex max-w-full flex-wrap items-center justify-center',
           !actions && 'absolute end-0 top-0',
-          !actions && hasWordedTool && '@min-[34rem]/page:static'
+          !actions && hasLabelledAction && '@min-[34rem]/page:static'
         ]}
         data-testid="admin-page-actions">
         {@render actions?.()}
-        {#if tools?.length}
+        {#if secondaryActions?.length}
           <div class="flex items-center @max-[34rem]/page:hidden">
-            {#each tools as { label, icon, worded, danger, href, onSelect, disabled, disabledReason, testId } (label)}
+            {#each secondaryActions as { label, icon, showLabel, danger, href, onSelect, disabled, disabledReason, testId } (label)}
               <Button
                 type={href ? undefined : 'button'}
-                variant={worded ? 'normal' : 'icon'}
-                tight={!worded}
+                variant={showLabel ? 'normal' : 'icon'}
+                tight={!showLabel}
                 {icon}
                 color={danger ? 'warning' : 'primary'}
                 text={label}
@@ -111,8 +111,11 @@ The frame of every protected Admin page: a link back at the start, then the titl
           <div class="@min-[34rem]/page:hidden">
             <ActionMenu
               label={t('adminApp.components.actionMenu.more')}
-              items={tools.map((tool) => ({ ...tool, testId: tool.testId && `${tool.testId}-menu-item` }))}
-              data-testid="admin-page-tools" />
+              items={secondaryActions.map((action) => ({
+                ...action,
+                testId: action.testId && `${action.testId}-menu-item`
+              }))}
+              data-testid="admin-page-secondary-actions" />
           </div>
         {/if}
       </div>

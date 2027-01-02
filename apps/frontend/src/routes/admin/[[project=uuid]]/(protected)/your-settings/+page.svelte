@@ -12,32 +12,17 @@ A deleted account is signed out. The last administrator of an account, of a proj
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { UserSettings } from '#lib/dynamic-components/userSettings/index.ts';
-  import { refreshAll } from '$app/navigation';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
-  const { deleteAccount, logout, setPassword, t, track } = getAdminContext();
+  const { logout, t, track } = getAdminContext();
 
   const texts = $derived({
     emailInfo: t('adminApp.userSettings.emailInfo'),
     mailLanguage: t('adminApp.common.mailLanguage'),
-    password: {
-      update: t('adminApp.userSettings.password.update'),
-      current: t('adminApp.userSettings.password.current'),
-      currentInfo: t('adminApp.userSettings.password.currentInfo'),
-      currentRequired: t('adminApp.userSettings.password.currentRequired'),
-      currentWrong: t('adminApp.userSettings.password.currentWrong'),
-      updated: t('adminApp.userSettings.password.updated')
-    },
-    deleteAccount: {
-      title: t('adminApp.userSettings.deleteAccount.title'),
-      info: t('adminApp.userSettings.deleteAccount.info'),
-      start: t('adminApp.userSettings.deleteAccount.start'),
-      confirm: t('adminApp.userSettings.deleteAccount.confirm'),
-      refused: t('adminApp.userSettings.deleteAccount.refused'),
-      error: t('adminApp.userSettings.deleteAccount.error')
-    }
+    deleteAccountInfo: t('adminApp.userSettings.deleteAccount.info'),
+    deleteAccountRefused: t('adminApp.userSettings.deleteAccount.refused')
   });
 
   async function handleDeleted(): Promise<void> {
@@ -61,9 +46,6 @@ A deleted account is signed out. The last administrator of an account, of a proj
     email={data.email ?? undefined}
     username={data.email ?? undefined}
     secondFactorNeeded={data.secondFactorNeeded}
-    onSecondFactorGiven={refreshAll}
-    {setPassword}
-    {deleteAccount}
     onDeleted={handleDeleted}
     sections={twoStep} />
 </AdminPage>

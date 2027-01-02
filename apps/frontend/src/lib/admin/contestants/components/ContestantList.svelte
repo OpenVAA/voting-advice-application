@@ -27,7 +27,7 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
   import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
   import { IconText } from '#lib/admin/components/iconText/index.ts';
   import { contestantRowName } from '#lib/admin/contestants/contestantDisplayName.ts';
-  import { ACCOUNT_STATE_KEYS, STATE_ICONS } from '#lib/admin/contestants/labels.ts';
+  import { ACCOUNT_STATE_ICONS, ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
   import { Avatar } from '#lib/components/avatar/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
@@ -153,7 +153,7 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
 
 {#snippet stateCell(row: ContestantListRow)}
   <IconText
-    icon={STATE_ICONS[row.account_state]}
+    icon={ACCOUNT_STATE_ICONS[row.account_state]}
     text={t(ACCOUNT_STATE_KEYS[row.account_state])}
     tone={row.account_state === 'none' ? 'secondary' : 'primary'} />
 {/snippet}

@@ -4,9 +4,9 @@
  * Surface:
  *  - `kitSaveRow(scope)` — the save row a `FormActions` renders inside the scope: a group named by the kit's `formActions.label`.
  *  - `fillLocalizedField(page, prefix, values)` — writes texts into a `LocalizedField`, showing its translations when it must.
- *  - `showSectionPart(page, prefix, part)` — shows a part of a `SectionTabs`, by its tab, when another is shown.
+ *  - `showPagePart(page, prefix, part)` — shows a part of a `PartTabs`, by its tab, when another is shown.
  *  - `openMenu(trigger)` — opens an `ActionMenu`, whose items are then found by their test ids on the page.
- *  - `pressPageTool(page, testId)` — presses one of an `AdminPage`'s tools, in its menu where the page is narrow.
+ *  - `pressPageAction(page, testId)` — presses one of an `AdminPage`'s secondary actions, in its menu where the page is narrow.
  *  - `openFilters(page, prefix)`, `pickOption(page, input, label)` — a `FilterBar`'s popover, and an option of one of its `Picker`s.
  */
 
@@ -56,14 +56,14 @@ export async function openMenu(trigger: Locator): Promise<void> {
 }
 
 /**
- * Press one of a page's tools: its button, or its item in the “…” menu that a narrow page has in the buttons' place.
+ * Press one of a page's secondary actions: its button, or its item in the “…” menu that a narrow page has in the buttons' place.
  *
  * @param page - The page.
- * @param testId - The tool's test id.
+ * @param testId - The action's test id.
  */
-export async function pressPageTool(page: Page, testId: string): Promise<void> {
+export async function pressPageAction(page: Page, testId: string): Promise<void> {
   const button = page.getByTestId(testId);
-  const menu = page.getByTestId('admin-page-tools');
+  const menu = page.getByTestId('admin-page-secondary-actions');
   await expect(button.or(menu).filter({ visible: true }).first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
   if (await button.isVisible()) return button.click();
   await openMenu(menu);
@@ -94,21 +94,21 @@ export async function pickOption(page: Page, input: Locator, label: string): Pro
 }
 
 /**
- * Show a part of a `SectionTabs` by pressing its tab, when another part is shown. A control in a part that is not shown cannot be found by its role or pressed.
+ * Show a part of a `PartTabs` by pressing its tab, when another part is shown. A control in a part that is not shown cannot be found by its role or pressed.
  *
  * @param page - The page.
  * @param prefix - The test-id prefix of the tabs.
  * @param part - The id of the part.
  */
-export async function showSectionPart(page: Page, prefix: string, part: string): Promise<void> {
+export async function showPagePart(page: Page, prefix: string, part: string): Promise<void> {
   const panel = page.getByTestId(`${prefix}-panel-${part}`);
   await expect(panel).toBeAttached({ timeout: TIMEOUTS.slowPage });
   if (await panel.isHidden()) {
     const { tabs, index } = await panel.evaluate((element) => ({
-      tabs: element.getAttribute('data-section-tabs'),
-      index: [
-        ...document.querySelectorAll(`[data-section-tabs="${element.getAttribute('data-section-tabs')}"]`)
-      ].indexOf(element)
+      tabs: element.getAttribute('data-part-tabs'),
+      index: [...document.querySelectorAll(`[data-part-tabs="${element.getAttribute('data-part-tabs')}"]`)].indexOf(
+        element
+      )
     }));
     // reason: a tab carries no test id of its part; its id is the tabs' id and its position, which reads no translated string.
     // eslint-disable-next-line playwright/no-restricted-locators

@@ -118,29 +118,62 @@ export type StoredSetup = {
  * @param options - See {@link SetupOptions}.
  */
 export function setupErrors(answers: SetupAnswers, { pool }: SetupOptions): Array<SetupError> {
-  const { locales, defaultLocale, elections, arrangement, groupNames } = answers;
+  return [...languageErrors(answers, pool), ...electionErrors(answers), ...constituencyErrors(answers)];
+}
+
+/**
+ * Tell what is wrong with the answers of the languages step.
+ * @param answers - The answers.
+ * @param pool - Every locale a project can offer.
+ */
+export function languageErrors(
+  { locales, defaultLocale }: SetupAnswers,
+  pool: SetupOptions['pool']
+): Array<SetupError> {
+  const step = 'languages';
   const errors: Array<SetupError> = [];
-
-  function addNameError(step: SetupStep, field: string, name: LocalizedString | undefined): void {
-    if (missingRequiredLocale(name, defaultLocale)) errors.push({ step, field, code: 'missingLanguage' });
-    else if (locales.some((locale) => (name?.[locale]?.trim().length ?? 0) > MAX_NAME_LENGTH))
-      errors.push({ step, field, code: 'tooLong' });
-  }
-
-  if (locales.length === 0) errors.push({ step: 'languages', field: setupField.locales, code: 'missing' });
+  if (locales.length === 0) errors.push({ step, field: setupField.locales, code: 'missing' });
   else if (!locales.every((locale) => pool.includes(locale)))
-    errors.push({ step: 'languages', field: setupField.locales, code: 'invalid' });
+    errors.push({ step, field: setupField.locales, code: 'invalid' });
   if (locales.length > 0 && !locales.includes(defaultLocale))
-    errors.push({ step: 'languages', field: setupField.defaultLocale, code: 'missing' });
-
-  if (elections.length === 0) errors.push({ step: 'elections', field: setupField.elections, code: 'missing' });
-  elections.forEach(({ name }, index) => addNameError('elections', setupField.electionName(index), name));
-
-  if (!arrangement || !offeredArrangements(elections.length).includes(arrangement))
-    errors.push({ step: 'constituencies', field: setupField.arrangement, code: 'missing' });
-  else for (const id of groupIdsOf(answers)) addNameError('constituencies', setupField.groupName(id), groupNames[id]);
-
+    errors.push({ step, field: setupField.defaultLocale, code: 'missing' });
   return errors;
+}
+
+/**
+ * Tell what is wrong with the answers of the elections step.
+ * @param answers - The answers.
+ */
+export function electionErrors(answers: SetupAnswers): Array<SetupError> {
+  const step = 'elections';
+  const { elections } = answers;
+  if (elections.length === 0) return [{ step, field: setupField.elections, code: 'missing' }];
+  return elections.flatMap(({ name }, index) => nameErrors(answers, step, setupField.electionName(index), name));
+}
+
+/**
+ * Tell what is wrong with the answers of the constituencies step.
+ * @param answers - The answers.
+ */
+export function constituencyErrors(answers: SetupAnswers): Array<SetupError> {
+  const step = 'constituencies';
+  const { arrangement, elections, groupNames } = answers;
+  if (!arrangement || !offeredArrangements(elections.length).includes(arrangement))
+    return [{ step, field: setupField.arrangement, code: 'missing' }];
+  return groupIdsOf(answers).flatMap((id) => nameErrors(answers, step, setupField.groupName(id), groupNames[id]));
+}
+
+/** What is wrong with a name: it is missing in the default language, or too long in one of them. */
+function nameErrors(
+  { locales, defaultLocale }: SetupAnswers,
+  step: SetupStep,
+  field: string,
+  name: LocalizedString | undefined
+): Array<SetupError> {
+  if (missingRequiredLocale(name, defaultLocale)) return [{ step, field, code: 'missingLanguage' }];
+  if (locales.some((locale) => (name?.[locale]?.trim().length ?? 0) > MAX_NAME_LENGTH))
+    return [{ step, field, code: 'tooLong' }];
+  return [];
 }
 
 /**
@@ -150,11 +183,7 @@ export function setupErrors(answers: SetupAnswers, { pool }: SetupOptions): Arra
 export function setupDocument(answers: SetupAnswers) {
   const { elections, groupNames } = answers;
   const locales = setupLocales(answers);
-  const wrong = new Set(
-    setupErrors(answers, { pool: answers.locales })
-      .filter(({ step }) => step === 'constituencies')
-      .map(({ field }) => field)
-  );
+  const wrong = new Set(constituencyErrors(answers).map(({ field }) => field));
   const groupIds = wrong.has(setupField.arrangement)
     ? []
     : groupIdsOf(answers).filter((id) => !wrong.has(setupField.groupName(id)));
@@ -202,7 +231,7 @@ export function savedSteps(stored: StoredSetup, answers: SetupAnswers): Record<S
   const arranged =
     stored.elections.length > 0 &&
     stored.elections.every((row) => groupIdsHeldIn(row).length > 0) &&
-    !setupErrors(answers, { pool: answers.locales }).some(({ step }) => step === 'constituencies');
+    constituencyErrors(answers).length === 0;
   return { languages: stored.locales !== null, elections: stored.elections.length > 0, constituencies: arranged };
 }
 

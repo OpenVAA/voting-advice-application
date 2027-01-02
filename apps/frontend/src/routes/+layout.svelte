@@ -164,9 +164,7 @@
     if (!data.preview || staysOpen || 'error' in validity) return undefined;
     const app = isContestantRoute(page.route.id ?? '') ? 'contestant' : 'voter';
     const reason = previewReason(data.preview, app, appSettings);
-    return (
-      reason && ({ app, reason, adminHref: data.preview.by === 'grant' ? data.preview.adminHref : undefined } as const)
-    );
+    return reason && ({ app, reason, preview: data.preview } as const);
   });
 
   // Document title: application name ALWAYS, with the maintenance state appended as a suffix rather than replacing the name (a maintenance window should not make the tab stop identifying the application).

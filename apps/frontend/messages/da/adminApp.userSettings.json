@@ -3,19 +3,7 @@
     "title": "Dine indstillinger",
     "intro": "Disse indstillinger er dine egne og følger dig i alle projekter.",
     "emailInfo": "Du logger ind med denne adresse, og e-mail til dig sendes til den.",
-    "password": {
-      "current": "Nuværende adgangskode",
-      "currentInfo": "Ikke nødvendig, hvis du loggede ind med et link, vi sendte dig på e-mail.",
-      "currentRequired": "Indtast din nuværende adgangskode for at ændre den.",
-      "currentWrong": "Den nuværende adgangskode er ikke rigtig.",
-      "update": "Opdater adgangskode",
-      "updated": "Adgangskoden er opdateret!"
-    },
     "deleteAccount": {
-      "title": "Slet din konto",
-      "start": "Slet min konto",
-      "confirm": "Ja, slet min konto",
-      "error": "Din konto kunne ikke slettes. Prøv igen, eller kontakt support.",
       "info": "Dette fjerner din loginkonto og dine rettigheder i alle projekter og konti. Det, du har lavet i projekterne, bliver. Dette kan ikke fortrydes.",
       "refused": "Du er den eneste administrator af en konto eller et projekt. Tilføj først en anden administrator, og slet derefter din konto."
     }

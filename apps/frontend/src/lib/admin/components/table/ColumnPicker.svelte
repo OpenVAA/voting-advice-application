@@ -3,6 +3,21 @@
 # Column picker
 
 The button at the end of a table's header row that opens the choice of the columns to show. It carries the number of columns whose choice differs from the table's own.
+
+### Properties
+
+See `ColumnPicker.type.ts`.
+
+### Usage
+
+```tsx
+<ColumnPicker
+  columns={[{ id: 'name', header: t('common.name'), on: true }]}
+  changes={0}
+  onPick={(id, on) => (choice[id] = on)}
+  onReset={() => (choice = {})}
+  testId="admin-elections-columns" />
+```
 -->
 
 <script lang="ts">

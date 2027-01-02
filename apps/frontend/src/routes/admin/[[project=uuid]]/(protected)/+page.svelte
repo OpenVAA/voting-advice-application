@@ -14,18 +14,21 @@ The Admin App's landing page: who the project's apps are open to, the way to the
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { page } from '$app/state';
   import type { ProjectAccess } from '#lib/admin/projectAccess.ts';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
 
   const { t, getRoute } = getAppContext();
 
   const TONE_CLASS = {
     plain: 'bg-base-300 text-neutral',
-    open: 'bg-base-300 text-neutral [&_svg]:text-success',
+    open: 'bg-base-300 text-neutral',
     stopped: 'bg-warning text-warning-content'
   } as const;
 
-  const access = $derived(page.data.projectAccess as ProjectAccess | null | undefined);
+  const access = $derived(data.projectAccess);
   /** Whether the setup's steps are not all saved, which keeps the other pages closed. */
-  const setupPending = $derived(page.data.setupPending === true);
+  const setupPending = $derived(data.setupPending);
 
   /** The pages that are open before the project is set up: its settings hold the access, and the file sets everything up at once. */
   const EARLY: ReadonlyArray<string> = ['AdminAppSettings', 'AdminAppProjectFile'];
@@ -33,7 +36,10 @@ The Admin App's landing page: who the project's apps are open to, the way to the
 </script>
 
 {#snippet accessBadge(access: ProjectAccess)}
-  <Icon name={PROJECT_ACCESS[access].icon} size="sm" />{t(projectAccessKey(access))}
+  <Icon
+    name={PROJECT_ACCESS[access].icon}
+    size="sm"
+    color={PROJECT_ACCESS[access].tone === 'open' ? 'success' : 'current'} />{t(projectAccessKey(access))}
 {/snippet}
 
 <AdminPage title={t('adminApp.common.home')}>
@@ -57,12 +63,12 @@ The Admin App's landing page: who the project's apps are open to, the way to the
           >{@render accessBadge(access)}</span>
       {/if}
     {/if}
-    {#if page.data.voterAppHref && (access === 'closed' || access === 'contestants' || access === 'maintenance')}
+    {#if data.voterAppHref && (access === 'closed' || access === 'contestants' || access === 'maintenance')}
       <div class="gap-xs flex flex-col items-center">
         <!-- Another document: the address may be on the project's own host, and the entry redirects. -->
         <Button
           class="w-auto"
-          href={page.data.voterAppHref}
+          href={data.voterAppHref}
           data-sveltekit-reload
           text={t('adminApp.common.access.openVoterApp')}
           icon="show"

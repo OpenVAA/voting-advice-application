@@ -111,7 +111,7 @@
       "dragOff": "Poista järjestys ja suodattimet, jotta voit muuttaa järjestystä",
       "clearSelection": "Tyhjennä"
     },
-    "sectionTabs": {
+    "partTabs": {
       "changed": "tallentamattomia muutoksia",
       "problem": "korjattavaa"
     },

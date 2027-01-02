@@ -147,7 +147,7 @@ function render(): { target: HTMLElement; props: { data: ReturnType<typeof pageD
 
 /** What finds the form of each write that a test makes. */
 const FORMS = {
-  saveNames: '[data-testid="admin-contestant-fields-form"]',
+  saveFields: '[data-testid="admin-contestant-fields-form"]',
   replaceInvitation: '[data-testid="admin-contestant-invitation"] form',
   createCode: 'form:has([data-testid="admin-contestant-create-code"])',
   sendSignInLink: 'form:has([data-testid="admin-contestant-invitation-send-link"])',
@@ -283,7 +283,7 @@ describe('the contestant page', () => {
       expect(announcer.getAttribute('aria-live')).toBe('polite');
       const formBefore = byTestId(target, 'admin-contestant-fields-form');
 
-      await answer('saveNames', { type: 'success', status: 200, data: { type: 'saved' } }, () => {
+      await answer('saveFields', { type: 'success', status: 200, data: { type: 'saved' } }, () => {
         props.data = pageData(NEXT_VERSION);
       });
 
@@ -298,7 +298,7 @@ describe('the contestant page', () => {
 
     it('shows a fields refusal above Save', async () => {
       const { target } = render();
-      await answer('saveNames', { type: 'failure', status: 400, data: { type: 'invalid', errors: [] } });
+      await answer('saveFields', { type: 'failure', status: 400, data: { type: 'invalid', errors: [] } });
       expect(byTestId(target, 'admin-contestant-announcer')!.textContent).toContain(
         'adminApp.contestants.refusals.invalid'
       );
@@ -310,7 +310,7 @@ describe('the contestant page', () => {
 
     it('says a fields save over a newer row once, in the static message above Save, and announces it', async () => {
       const { target } = render();
-      await answer('saveNames', { type: 'failure', status: 409, data: { type: 'changed' } });
+      await answer('saveFields', { type: 'failure', status: 409, data: { type: 'changed' } });
       expect(byTestId(target, 'admin-contestant-announcer')!.textContent).toContain('adminApp.contestants.changed');
       expect(byTestId(target, 'admin-contestant-fields-changed')!.textContent).toContain(
         'adminApp.contestants.changed'

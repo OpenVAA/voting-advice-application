@@ -11,7 +11,7 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
 
 - `label`: the name of the button, unique on the page where there are several menus, such as `t('…', { question })`.
 - `items`: the actions, as `ActionItem`: `label`, `icon`, `href` or `onSelect`, `disabled`, `disabledReason`, `danger`, `separated` and `testId`.
-- `worded`: whether the button shows its label instead of the “…”. Default: `false`
+- `showLabel`: whether the button shows its label instead of the “…”. Default: `false`
 - `id`, `data-testid`: set on the button.
 
 ### Usage
@@ -34,7 +34,7 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
   import { createPopup, POPUP_CLASS, POPUP_CONTENT_PROPS, POPUP_ITEM_CLASS, popupTarget } from '../popup';
   import type { ActionItem, ActionMenuProps } from './ActionMenu.type';
 
-  let { label, items, worded = false, id, 'data-testid': testId }: ActionMenuProps = $props();
+  let { label, items, showLabel = false, id, 'data-testid': testId }: ActionMenuProps = $props();
 
   const popup = createPopup();
 
@@ -64,12 +64,12 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
     type="button"
     class={cn(
       'btn btn-ghost min-h-touch min-w-touch data-[state=open]:bg-base-300 h-auto shrink-0',
-      worded ? 'text-primary flex-nowrap gap-6' : 'text-neutral w-touch px-0'
+      showLabel ? 'text-primary flex-nowrap gap-6' : 'text-neutral w-touch px-0'
     )}
-    aria-label={worded ? undefined : label}
-    title={worded ? undefined : label}
+    aria-label={showLabel ? undefined : label}
+    title={showLabel ? undefined : label}
     data-testid={testId}>
-    {#if worded}{label}<Icon name="expand" size="sm" />{:else}<Icon name="more" />{/if}
+    {#if showLabel}{label}<Icon name="expand" size="sm" />{:else}<Icon name="more" />{/if}
   </DropdownMenu.Trigger>
   <DropdownMenu.Portal to={popupTarget(popup.trigger)}>
     <DropdownMenu.Content class="{POPUP_CLASS} p-xs min-w-[12rem]" align="end" {...POPUP_CONTENT_PROPS}>

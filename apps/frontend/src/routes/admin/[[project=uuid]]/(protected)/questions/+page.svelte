@@ -70,7 +70,7 @@ The project's questions in one table, below the headings of their categories, wi
   import type { ImportResult } from '#lib/admin/collections/import/importSession.svelte.ts';
   import type { ActionItem } from '#lib/admin/components/actionMenu/index.ts';
   import type { FilterField } from '#lib/admin/components/filterBar/index.ts';
-  import type { PageTool } from '#lib/admin/components/page/index.ts';
+  import type { PageAction } from '#lib/admin/components/page/index.ts';
   import type { AdminColumn, AdminTableDrop } from '#lib/admin/components/table/index.ts';
   import type { CategoryDialogKind } from '#lib/admin/questions/components/index.ts';
   import type { ExportOutcome } from '#lib/admin/questions/import/components/index.ts';
@@ -682,7 +682,7 @@ The project's questions in one table, below the headings of their categories, wi
   let importDialog = $state<ImportDialog | undefined>();
   let exportDialog = $state<ExportDialog | undefined>();
 
-  const tools = $derived.by((): Array<PageTool> => {
+  const secondaryActions = $derived.by((): Array<PageAction> => {
     const isEmpty = data.categories.length === 0;
     return [
       ...(isEmpty
@@ -691,7 +691,7 @@ The project's questions in one table, below the headings of their categories, wi
             {
               label: t('adminApp.questions.actions.addCategory'),
               icon: 'add' as const,
-              worded: true,
+              showLabel: true,
               href: getRoute.current('AdminAppQuestionCategoryNew'),
               testId: `${TEST_ID}-add-category`
             }
@@ -829,7 +829,7 @@ The project's questions in one table, below the headings of their categories, wi
 
 <AdminPage
   title={t('adminApp.questions.title')}
-  tools={data.error ? undefined : tools}
+  secondaryActions={data.error ? undefined : secondaryActions}
   actions={data.error || !data.categories.length ? undefined : addQuestion}>
   {#snippet ingress()}
     <p>{t('adminApp.questions.intro')}</p>

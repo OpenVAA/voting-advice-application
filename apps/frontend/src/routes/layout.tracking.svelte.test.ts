@@ -16,7 +16,7 @@
  *
  * It also holds that a project open to voters with no elections shows the error screen everywhere but in the Admin App, where they are added, in the Contestant App and on the confirm page of mailed links.
  *
- * It also holds that maintenance closes every page but those of the Admin App, where it is ended, and the confirm page.
+ * It also holds that maintenance closes every page but those of the Admin App, where it is ended, the confirm page and the sign-in page an administrator uses on the project's own host, and that a visitor with a preview passes it and sees the Preview button.
  *
  * It also holds that the error screen, shown in place of the page when the app's data could not be read, offers the support form.
  */
@@ -356,6 +356,23 @@ describe('the error screen', () => {
 });
 
 describe('maintenance', () => {
+  /**
+   * Mount the layout of a project under maintenance in place of the mounted one.
+   * @param data - The loader data beside the project's.
+   * @returns The element the layout is mounted in.
+   */
+  function mountUnderMaintenance(data: Record<string, unknown> = {}): HTMLElement {
+    teardown?.();
+    (appContextHolder.current as { appSettings: object }).appSettings = {
+      projectClosed: true,
+      access: { underMaintenance: true },
+      header: { background: 'base-300' }
+    };
+    const mounted = mountLayout({ ...LAYOUT_DATA, ...data });
+    teardown = mounted.teardown;
+    return mounted.target;
+  }
+
   it.each([
     [ROUTE.AdminAppSettings, true],
     [ROUTE.AdminAppLogin, true],
@@ -363,15 +380,29 @@ describe('maintenance', () => {
     [ROUTE.Home, false],
     [ROUTE.ContestantAppHome, false]
   ])('on %s, a project under maintenance shows the page: %s', (routeId, shown) => {
-    teardown?.();
-    (appContextHolder.current as { appSettings: object }).appSettings = {
-      projectClosed: true,
-      access: { underMaintenance: true },
-      header: { background: 'base-300' }
-    };
     setPage(routeId, {}, '/');
-    const mounted = mountLayout(LAYOUT_DATA);
-    teardown = mounted.teardown;
-    expect(mounted.target.querySelector('[data-testid="page"]') !== null).toBe(shown);
+    const target = mountUnderMaintenance();
+    expect(target.querySelector('[data-testid="page"]') !== null).toBe(shown);
+  });
+
+  it('shows the page and the Preview button to a visitor with a preview', () => {
+    setPage(ROUTE.Home, {}, '/');
+    const target = mountUnderMaintenance({ preview: { by: 'link', voterAppOpenWithoutPreview: true } });
+    expect(target.querySelector('[data-testid="page"]')).not.toBeNull();
+    expect(target.querySelector('[data-testid="preview"]')).not.toBeNull();
+  });
+
+  it('shows neither the page nor the Preview button to a visitor with no preview', () => {
+    setPage(ROUTE.Home, {}, '/');
+    const target = mountUnderMaintenance({ preview: null });
+    expect(target.querySelector('[data-testid="page"]')).toBeNull();
+    expect(target.querySelector('[data-testid="preview"]')).toBeNull();
+  });
+
+  it('shows the sign-in page an administrator uses on the project\u2019s own host', () => {
+    setPage(ROUTE.ContestantAppLogin, {}, '/contestant/login?redirectTo=preview');
+    page.data = { adminsSignInHere: true };
+    const target = mountUnderMaintenance();
+    expect(target.querySelector('[data-testid="page"]')).not.toBeNull();
   });
 });

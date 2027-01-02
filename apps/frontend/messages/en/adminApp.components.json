@@ -111,7 +111,7 @@
       "dragOff": "Clear the sorting and the filters to change the order",
       "clearSelection": "Clear"
     },
-    "sectionTabs": {
+    "partTabs": {
       "changed": "unsaved changes",
       "problem": "something to fix"
     },

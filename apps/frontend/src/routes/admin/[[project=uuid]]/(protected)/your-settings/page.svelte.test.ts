@@ -10,9 +10,7 @@ import type { PageData } from './$types';
 
 const admin = vi.hoisted(() => ({
   t: (key: string) => key,
-  deleteAccount: vi.fn(),
   logout: vi.fn(async () => undefined),
-  setPassword: vi.fn(),
   removeSecondFactor: vi.fn(),
   track: vi.fn()
 }));
@@ -39,6 +37,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 }));
 
 const auth = vi.hoisted(() => ({
+  deleteAccount: vi.fn(),
+  setPassword: vi.fn(),
   enrollSecondFactor: vi.fn(() => new Promise<never>(() => undefined)),
   verifySecondFactor: vi.fn()
 }));
@@ -136,7 +136,7 @@ describe("the Admin App's own-settings page", () => {
   });
 
   it('tracks a confirmed deletion and signs out', async () => {
-    admin.deleteAccount.mockResolvedValue({ type: 'success' });
+    auth.deleteAccount.mockResolvedValue({ type: 'success' });
     show();
     await confirmDeletion();
     await vi.waitFor(() => expect(admin.logout).toHaveBeenCalledTimes(1));
@@ -144,7 +144,7 @@ describe("the Admin App's own-settings page", () => {
   });
 
   it('tells the last administrator that the deletion was refused, and stays signed in', async () => {
-    admin.deleteAccount.mockResolvedValue({ type: 'failure' });
+    auth.deleteAccount.mockResolvedValue({ type: 'failure' });
     show();
     await confirmDeletion();
     await vi.waitFor(() =>
@@ -157,12 +157,12 @@ describe("the Admin App's own-settings page", () => {
   });
 
   it('tells of a deletion that failed', async () => {
-    admin.deleteAccount.mockRejectedValue(new Error('offline'));
+    auth.deleteAccount.mockRejectedValue(new Error('offline'));
     show();
     await confirmDeletion();
     await vi.waitFor(() =>
       expect(byTestId('settings-delete-account-error')?.textContent).toContain(
-        'adminApp.userSettings.deleteAccount.error'
+        'common.account.settings.deleteAccount.error'
       )
     );
     expect(admin.logout).not.toHaveBeenCalled();

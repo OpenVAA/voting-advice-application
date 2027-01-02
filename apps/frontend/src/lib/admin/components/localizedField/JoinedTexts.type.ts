@@ -32,14 +32,26 @@ export type JoinedTextsProps = {
   /**
    * Whether a header row above names the languages while they are side by side, so that the inputs need not. @default false
    */
-  headed?: boolean;
+  hasHeaderRow?: boolean;
   /**
    * Whether the first locale's input must be filled. @default false
    */
   required?: boolean;
+  /**
+   * Whether the texts can be read but not changed. @default false
+   */
   readonly?: boolean;
+  /**
+   * Whether the inputs are marked invalid, for an error shown elsewhere. @default false
+   */
   invalid?: boolean;
+  /**
+   * The maximum length of each text.
+   */
   maxlength?: number;
+  /**
+   * The text shown in each input while it is empty.
+   */
   placeholder?: string;
   /**
    * The ids of the texts that describe the inputs.
@@ -49,8 +61,20 @@ export type JoinedTextsProps = {
    * The prefix of each input's `data-testid`, `{testIdPrefix}-{locale code}`.
    */
   testIdPrefix?: string;
+  /**
+   * Called on every input with the locale's code and its new text.
+   */
   onInput?: (code: string, text: string) => void;
+  /**
+   * Called when a key is pressed in a single-line input, with the index of its locale.
+   */
   onKeydown?: (event: KeyboardEvent, index: number) => void;
+  /**
+   * Called when something is pasted into a single-line input, with the index of its locale.
+   */
   onPaste?: (event: ClipboardEvent, index: number) => void;
+  /**
+   * Called when an input is clicked.
+   */
   onclick?: () => void;
 };

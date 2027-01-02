@@ -432,7 +432,7 @@
           "edit": "Rediger valgmuligheder",
           "change": "Skift",
           "title": "Vil du ændre valgmulighederne i alle de spørgsmål, der har dem?",
-          "answered": "{count} af dem har allerede svar.",
+          "answered": "Allerede besvaret: {count}.",
           "show": "Vis spørgsmålene",
           "changeAll": "Skift alle {count} spørgsmål",
           "changeThis": "Kun dette spørgsmål"

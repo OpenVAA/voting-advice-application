@@ -6,13 +6,13 @@ The constituencies of the project as one table, by constituency group. Where the
 
 - A search narrows the list by name and short name, and shows the larger one of a smaller one found.
 - A smaller constituency is moved to another larger one of its band from its menu, and several selected ones together.
-- A group is edited from the button after its name, and added from the page's tools, which also export and import the electoral structure.
+- A group is edited from the button after its name, and added from the page's secondary actions, which also export and import the electoral structure.
 -->
 
 <script lang="ts">
   import { onMount } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { CollectionTransferActions } from '#lib/admin/collections/components/index.ts';
+  import { CollectionTransferDialogs } from '#lib/admin/collections/components/index.ts';
   import { takeOutcome } from '#lib/admin/collections/components/outcomeParameter.ts';
   import { transferTools } from '#lib/admin/collections/transferTools.ts';
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
@@ -34,8 +34,8 @@ The constituencies of the project as one table, by constituency group. Where the
 
   let { data }: { data: PageData } = $props();
 
-  // `t`, `getRoute` and `commands` are stable references.
-  const { t, getRoute, commands } = getAdminContext();
+  // `t`, `getRoute`, `commands` and `track` are stable references.
+  const { t, getRoute, commands, track } = getAdminContext();
 
   const TEST_ID = CONSTITUENCIES.testId;
   const REFUSAL_KEYS: Readonly<Record<string, TranslationKey>> = {
@@ -46,7 +46,7 @@ The constituencies of the project as one table, by constituency group. Where the
 
   let status = $state<{ message: string; tone: 'success' | 'error' }>({ message: '', tone: 'success' });
   let search = $state('');
-  let transferDialogs = $state<CollectionTransferActions | undefined>();
+  let transferDialogs = $state<CollectionTransferDialogs | undefined>();
   let moveDialog = $state<AdminDialog | undefined>();
   /** The rows being moved, and the larger constituency chosen for them. */
   let moving = $state<Array<TreeRow>>([]);
@@ -134,6 +134,7 @@ The constituencies of the project as one table, by constituency group. Where the
     });
     await refreshAll();
     if (result.type === 'success') {
+      track('adminConstituencies_moved', { moved: result.data.moved });
       selected.clear();
       status = {
         message: t('adminApp.structure.tree.move.done', { parent: parent.name, count: result.data.moved }),
@@ -185,12 +186,12 @@ The constituencies of the project as one table, by constituency group. Where the
 
 <AdminPage
   title={t('adminApp.structure.constituencies.title')}
-  tools={data.tree
+  secondaryActions={data.tree
     ? [
         {
           label: t('adminApp.structure.tree.addGroup'),
           icon: 'add',
-          worded: true,
+          showLabel: true,
           href: getRoute.current('AdminAppConstituencyGroupNew'),
           testId: 'admin-constituency-groups-add'
         },
@@ -213,7 +214,7 @@ The constituencies of the project as one table, by constituency group. Where the
   {/snippet}
 
   <div class="gap-md page-wide flex w-full flex-col">
-    <StatusBanner tone={status.tone} message={status.message} data-testid="{TEST_ID}-status" />
+    <StatusBanner tone={status.tone} message={status.message} dismissKey={status} data-testid="{TEST_ID}-status" />
     {#if data.error}
       <StatusBanner
         mode="alert"
@@ -310,9 +311,8 @@ The constituencies of the project as one table, by constituency group. Where the
 </AdminPage>
 
 <!-- bind: keep — the dialogs are $state single refs, opened from the page -->
-<CollectionTransferActions
+<CollectionTransferDialogs
   bind:this={transferDialogs}
-  dialogsOnly
   transfer={STRUCTURE_TRANSFER}
   testId={TEST_ID}
   onDone={(message) => (status = { message, tone: 'success' })} />

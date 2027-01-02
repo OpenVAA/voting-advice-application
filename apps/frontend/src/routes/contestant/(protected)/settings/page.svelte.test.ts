@@ -21,7 +21,9 @@ import { fakeContestantContext } from '#lib/contexts/contestant/contestantContex
 import type { BasicUserData, DataWriter } from '#lib/api/base/dataWriter.type.ts';
 import type { PageData } from './$types';
 
-const { refreshAll, register, verifySecondFactor } = vi.hoisted(() => ({
+const { deleteAccount, refreshAll, register, setPassword, verifySecondFactor } = vi.hoisted(() => ({
+  setPassword: vi.fn(),
+  deleteAccount: vi.fn(),
   verifySecondFactor: vi.fn(),
   refreshAll: vi.fn(),
   register: vi.fn<DataWriter['registerIdentityProviderAccount']>()
@@ -35,8 +37,6 @@ function t(key: string, payload?: Record<string, unknown>): string {
 // The box's `user` is the user-level data the fake context answers with, reactive as the real accessor is.
 const { context, box } = fakeContestantContext({ user: undefined as BasicUserData | undefined }, () => ({
   t,
-  setPassword: vi.fn(),
-  deleteAccount: vi.fn(),
   track: vi.fn(),
   logout: vi.fn(async () => undefined),
   registerIdentityProviderAccount: register
@@ -60,7 +60,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 }));
 
 vi.mock('#lib/contexts/auth/index.ts', () => ({
-  getAuthContext: () => ({ enrollSecondFactor: vi.fn(), verifySecondFactor })
+  getAuthContext: () => ({ enrollSecondFactor: vi.fn(), verifySecondFactor, setPassword, deleteAccount })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
@@ -480,7 +480,7 @@ describe('the settings page — a password change', () => {
     updated: '[data-testid="settings-password-updated"]'
   };
   const CHANGE_FAILED = 'common.account.setPassword.error';
-  const UPDATED = 'contestantApp.settings.password.updated';
+  const UPDATED = 'common.account.settings.password.updated';
 
   /** Type a valid new password into both fields and let the rule list judge it. */
   function typeNewPassword(target: HTMLElement): void {
@@ -510,21 +510,21 @@ describe('the settings page — a password change', () => {
   });
 
   it('puts a failed change into the alert region rendered before the press', async () => {
-    context.setPassword.mockResolvedValue({ type: 'failure' });
+    setPassword.mockResolvedValue({ type: 'failure' });
     const target = render(PROVED_USER);
     const { error, updated } = regionsOf(target);
     typeNewPassword(target);
 
     await press(target, PASSWORD.submit);
 
-    expect(context.setPassword).toHaveBeenCalledWith({ password: NEW_PASSWORD, currentPassword: undefined });
+    expect(setPassword).toHaveBeenCalledWith({ password: NEW_PASSWORD, currentPassword: undefined });
     expect(one(target, PASSWORD.error)).toBe(error);
     expect(error.textContent).toContain(CHANGE_FAILED);
     expect(updated.textContent?.trim()).toBe('');
   });
 
   it('puts a stored change into the status region rendered before the press', async () => {
-    context.setPassword.mockResolvedValue({ type: 'success' });
+    setPassword.mockResolvedValue({ type: 'success' });
     const target = render(PROVED_USER);
     const { error, updated } = regionsOf(target);
     typeNewPassword(target);
@@ -537,10 +537,10 @@ describe('the settings page — a password change', () => {
   });
 
   it.each([
-    ['current-password-required', 'contestantApp.settings.password.currentRequired'],
-    ['current-password-wrong', 'contestantApp.settings.password.currentWrong']
+    ['current-password-required', 'common.account.settings.password.currentRequired'],
+    ['current-password-wrong', 'common.account.settings.password.currentWrong']
   ] as const)('sends the current password, and says %s on its field, with focus there', async (reason, message) => {
-    context.setPassword.mockResolvedValue({ type: 'refused', reason });
+    setPassword.mockResolvedValue({ type: 'refused', reason });
     const target = render(PROVED_USER);
     const { error } = regionsOf(target);
     const current = one<HTMLInputElement>(target, 'input[autocomplete="current-password"]');
@@ -549,7 +549,7 @@ describe('the settings page — a password change', () => {
 
     await press(target, PASSWORD.submit);
 
-    expect(context.setPassword).toHaveBeenCalledWith({ password: NEW_PASSWORD, currentPassword: 'old-password' });
+    expect(setPassword).toHaveBeenCalledWith({ password: NEW_PASSWORD, currentPassword: 'old-password' });
     expect(one(target, '[data-testid="settings-current-password-error"]').textContent).toContain(message);
     expect(document.activeElement).toBe(current);
     expect(error.textContent?.trim()).toBe('');
@@ -606,24 +606,24 @@ describe('deleting the account', () => {
 
     await press(target, CANCEL);
 
-    expect(context.deleteAccount).not.toHaveBeenCalled();
+    expect(deleteAccount).not.toHaveBeenCalled();
     expect(target.querySelector(CONFIRM)).toBeNull();
     expect(document.activeElement).toBe(one(target, START));
   });
 
   it('deletes the account once confirmed and then signs the user out', async () => {
-    context.deleteAccount.mockResolvedValue({ type: 'success' });
+    deleteAccount.mockResolvedValue({ type: 'success' });
     const target = render(PROVED_USER);
     await press(target, START);
     await press(target, CONFIRM);
 
-    expect(context.deleteAccount).toHaveBeenCalledTimes(1);
+    expect(deleteAccount).toHaveBeenCalledTimes(1);
     expect(context.track).toHaveBeenCalledWith('contestantAccount_deleted');
     expect(context.logout).toHaveBeenCalledTimes(1);
   });
 
   it('says a refusal as an alert in its own words, keeps the buttons and does not sign out', async () => {
-    context.deleteAccount.mockResolvedValue({ type: 'failure' });
+    deleteAccount.mockResolvedValue({ type: 'failure' });
     const target = render(PROVED_USER);
     await press(target, START);
     await press(target, CONFIRM);
@@ -635,12 +635,12 @@ describe('deleting the account', () => {
   });
 
   it('says a deletion that threw as a failure, and does not sign out', async () => {
-    context.deleteAccount.mockRejectedValue(new Error('network'));
+    deleteAccount.mockRejectedValue(new Error('network'));
     const target = render(PROVED_USER);
     await press(target, START);
     await press(target, CONFIRM);
 
-    expect(one(target, ERROR).textContent).toContain('contestantApp.settings.deleteAccount.error');
+    expect(one(target, ERROR).textContent).toContain('common.account.settings.deleteAccount.error');
     expect(context.logout).not.toHaveBeenCalled();
   });
 });

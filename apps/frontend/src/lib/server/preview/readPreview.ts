@@ -2,7 +2,8 @@ import { log } from '@openvaa/app-shared';
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { ADMIN_GRANTS, hasAnyGrant } from '#lib/auth/index.ts';
-import { PREVIEW_COOKIE, PREVIEW_SECRET_PATTERN } from '#lib/preview/preview.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { PREVIEW_SECRET_PATTERN } from '#lib/preview/preview.ts';
 import { adminAppHost, adminAppHref } from '#lib/server/project/appOrigins.ts';
 import type { ServerLoadEvent } from '@sveltejs/kit';
 import type { Preview } from '#lib/preview/preview.ts';
@@ -21,11 +22,11 @@ export async function readPreview({
   locals,
   untrack,
   url
-}: Pick<ServerLoadEvent, 'cookies' | 'fetch' | 'locals' | 'untrack' | 'url'>): Promise<Preview> {
+}: Pick<ServerLoadEvent, 'cookies' | 'fetch' | 'locals' | 'untrack' | 'url'>): Promise<Preview | null> {
   if (locals.projectId === undefined) return null;
   const all = cookies.getAll();
   const hasSession = all.some(({ name }) => name.startsWith(SUPABASE_COOKIE_PREFIX));
-  const hasLink = all.some(({ name, value }) => name === PREVIEW_COOKIE && PREVIEW_SECRET_PATTERN.test(value));
+  const hasLink = all.some(({ name, value }) => name === COOKIE.preview && PREVIEW_SECRET_PATTERN.test(value));
   if (!hasSession && !hasLink) return null;
   try {
     const writer = createDataWriter({ fetch, locals });

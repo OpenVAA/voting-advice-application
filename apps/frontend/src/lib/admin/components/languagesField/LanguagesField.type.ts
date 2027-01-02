@@ -20,10 +20,6 @@ export type LanguagesFieldProps = {
    */
   defaultLocale: string;
   /**
-   * Called after a change of either value.
-   */
-  onChange?: (value: { locales: Array<string>; defaultLocale: string }) => void;
-  /**
    * The field's error.
    */
   error?: string;
@@ -35,8 +31,4 @@ export type LanguagesFieldProps = {
    * The test id of the combobox. A language's Default radio has it with `-default-{code}`.
    */
   testId?: string;
-  /**
-   * Whether the field is on a shaded background. @default false
-   */
-  onShadedBg?: boolean;
 };

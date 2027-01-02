@@ -3,19 +3,7 @@
     "title": "Omat asetukset",
     "intro": "Nämä asetukset ovat omiasi ja seuraavat sinua jokaisessa projektissa.",
     "emailInfo": "Kirjaudut tällä osoitteella, ja sinulle lähetettävät viestit tulevat siihen.",
-    "password": {
-      "current": "Nykyinen salasana",
-      "currentInfo": "Ei tarvita, jos kirjauduit sähköpostiin lähettämällämme linkillä.",
-      "currentRequired": "Anna nykyinen salasanasi vaihtaaksesi sen.",
-      "currentWrong": "Nykyinen salasana ei ole oikein.",
-      "update": "Päivitä salasana",
-      "updated": "Salasana on päivitetty!"
-    },
     "deleteAccount": {
-      "title": "Poista tilisi",
-      "start": "Poista tilini",
-      "confirm": "Kyllä, poista tilini",
-      "error": "Tiliäsi ei voitu poistaa. Yritä uudelleen tai ota yhteyttä tukeen.",
       "info": "Tämä poistaa kirjautumistilisi ja oikeutesi kaikissa projekteissa ja tileissä. Projekteissa tekemäsi työ säilyy. Tätä ei voi perua.",
       "refused": "Olet tilin tai projektin ainoa ylläpitäjä. Lisää ensin toinen ylläpitäjä ja poista tilisi sitten."
     }

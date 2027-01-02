@@ -84,7 +84,7 @@ describe('Toggle', () => {
     expect(control.checked).toBe(false);
   });
 
-  it('asks nothing when turned on with only a question for turning off', async () => {
+  it('asks nothing when turned on', async () => {
     const { control } = render({ checked: false, confirmOff: QUESTION });
     await press(control);
     expect(control.checked).toBe(true);

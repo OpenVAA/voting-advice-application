@@ -1,25 +1,13 @@
 {
   "contestantApp.settings": {
     "deleteAccount": {
-      "confirm": "Yes, delete my account",
-      "error": "Your account could not be deleted. Please try again or contact support.",
       "info": "This removes your sign-in account and everything stored with it. Your public profile and answers stay until the publisher of this voting advice application removes them: ask them through Contact support. This cannot be undone.",
-      "refused": "This account also administers this service, so it cannot be deleted here. Contact support.",
-      "start": "Delete my account",
-      "title": "Delete your account"
+      "refused": "This account also administers this service, so it cannot be deleted here. Contact support."
     },
     "emailDescription": "We use this email to connect to you and for password reset. It will not be shown on your public profile.",
     "emailPendingInfo": "This address has not been confirmed yet. Until you open the link we sent to it, sign in with Bank ID.",
     "ingress": "These settings only affect the way you use this app. Any information you enter here will not be shown to the public.",
     "mailLanguage": "Emails to you are sent in the language you last used this app in.",
-    "password": {
-      "current": "Current password",
-      "currentInfo": "Not needed if you signed in with a link we emailed you.",
-      "currentRequired": "Enter your current password to change it.",
-      "currentWrong": "The current password is not right.",
-      "update": "Update Password",
-      "updated": "The password has been updated!"
-    },
     "saveEmail": "Save email address",
     "title": "Settings"
   }

@@ -1,5 +1,4 @@
 import type { Snippet } from 'svelte';
-import type { AuthContext } from '#lib/contexts/auth/index.ts';
 
 /** The sentences of the settings that differ between the apps. */
 export type UserSettingsTexts = {
@@ -7,25 +6,10 @@ export type UserSettingsTexts = {
   emailInfo: string;
   /** Which language mail to the user is sent in. */
   mailLanguage: string;
-  password: {
-    /** The section's heading and the text of its button. */
-    update: string;
-    current: string;
-    currentInfo: string;
-    currentRequired: string;
-    currentWrong: string;
-    updated: string;
-  };
-  deleteAccount: {
-    title: string;
-    info: string;
-    start: string;
-    confirm: string;
-    /** Said when the account may not be deleted. */
-    refused: string;
-    /** Said when the deletion failed. */
-    error: string;
-  };
+  /** What the deletion removes and what stays. */
+  deleteAccountInfo: string;
+  /** Said when the account may not be deleted. */
+  deleteAccountRefused: string;
 };
 
 export type UserSettingsProps = {
@@ -46,21 +30,9 @@ export type UserSettingsProps = {
    */
   emailExtra?: Snippet;
   /**
-   * Whether the session must give the account's second factor before a new password is taken.
+   * Whether the session must give the account's second factor before a new password is taken. The loads are rerun once it is given, so that this is read again.
    */
   secondFactorNeeded: boolean;
-  /**
-   * Called after the second factor is given; it reruns the loads, so that `secondFactorNeeded` is read again.
-   */
-  onSecondFactorGiven: () => Promise<void>;
-  /**
-   * Stores the new password.
-   */
-  setPassword: AuthContext['setPassword'];
-  /**
-   * Deletes the user's account.
-   */
-  deleteAccount: AuthContext['deleteAccount'];
   /**
    * Called after the account is deleted, to sign the user out.
    */

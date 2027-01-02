@@ -1,8 +1,16 @@
 import { log } from '@openvaa/app-shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSupabaseCookieAdapter } from './server';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { PREVIEW_HEADER } from '#lib/preview/preview.ts';
+import { createSupabaseCookieAdapter, createSupabaseServerClient } from './server';
 import { resolveSupabaseCookiePrefix } from './universal';
 import type { RequestEvent } from '@sveltejs/kit';
+
+const { createServerClient } = vi.hoisted(() => ({
+  createServerClient: vi.fn((_url: string, _key: string, _options: { global: { headers: object } }) => ({}))
+}));
+vi.mock('@supabase/ssr', () => ({ createServerClient }));
+vi.mock('./publishableKey', () => ({ resolvePublishableKey: () => 'the-publishable-key' }));
 
 /**
  * The two halves of the SSR-payload safety property.
@@ -240,5 +248,21 @@ describe('resolveSupabaseCookiePrefix — the filter is the storage key, not `sb
   it('never throws on an unparseable URL, because both callers evaluate it at module scope', () => {
     expect(resolveSupabaseCookiePrefix('')).toBe('sb-');
     expect(resolveSupabaseCookiePrefix('not a url')).toBe('sb-');
+  });
+});
+
+describe('createSupabaseServerClient — the secret of an opened preview link reaches the database', () => {
+  const SECRET = 'a'.repeat(64);
+
+  it.each([
+    ['sends the header for a request that carries the cookie', [{ name: COOKIE.preview, value: SECRET }], SECRET],
+    ['sends none for a request without it', [{ name: 'sb-127-auth-token', value: 'the-session' }], undefined]
+  ])('%s', (_label, cookies, expected) => {
+    createServerClient.mockClear();
+    createSupabaseServerClient({ cookies: { getAll: () => cookies } } as unknown as RequestEvent);
+
+    expect(createServerClient).toHaveBeenCalledTimes(1);
+    const { headers } = createServerClient.mock.calls[0][2].global;
+    expect(headers).toEqual(expected ? { [PREVIEW_HEADER]: expected } : {});
   });
 });

@@ -2,13 +2,13 @@
 
 # Joined texts
 
-The inputs of one text in several languages, joined as in the shared `Input`: side by side where the closest `@container` has room for them all, and one below the other where not. Each has its language's name inside, unless `headed` and side by side.
+The inputs of one text in several languages, joined as in the shared `Input`: side by side where the closest `@container` has room for them all, and one below the other where not. Each has its language's name inside, unless `hasHeaderRow` and side by side.
 
 ### Properties
 
 - `id`, `label`, `name`, `locales`, `values`: what the inputs are of and named after.
 - `shown`: how many of the languages are shown; the inputs of the others are hidden, and posted. Default: all
-- `multiline`, `headed`, `required`, `readonly`, `invalid`, `maxlength`, `placeholder`, `describedBy`, `testIdPrefix`: see `JoinedTexts.type.ts`.
+- `multiline`, `hasHeaderRow`, `required`, `readonly`, `invalid`, `maxlength`, `placeholder`, `describedBy`, `testIdPrefix`: see `JoinedTexts.type.ts`.
 - `onInput`, `onKeydown`, `onPaste`, `onclick`: called for any of the inputs.
 
 ### Usage
@@ -35,7 +35,7 @@ The inputs of one text in several languages, joined as in the shared `Input`: si
     values,
     shown = locales.length,
     multiline = false,
-    headed = false,
+    hasHeaderRow = false,
     required = false,
     readonly,
     invalid = false,
@@ -63,7 +63,7 @@ The inputs of one text in several languages, joined as in the shared `Input`: si
   }
 </script>
 
-<div class={cn('flex flex-wrap', besideClass(shown, headed))}>
+<div class={cn('flex flex-wrap', besideClass(shown, hasHeaderRow))}>
   {#each locales as locale, index (locale.code)}
     {@const shared = {
       id: `${id}-${locale.code}`,
@@ -86,7 +86,7 @@ The inputs of one text in several languages, joined as in the shared `Input`: si
     {@const corners = besideCornerClass(index, shown)}
     <div class={BESIDE_CELL_CLASS} hidden={index >= shown}>
       {#if labelled}
-        <span class={cn(insideLabelClass, headed && 'opacity-[calc(1_-_var(--beside))]')} aria-hidden="true"
+        <span class={cn(insideLabelClass, hasHeaderRow && 'opacity-[calc(1_-_var(--beside))]')} aria-hidden="true"
           >{locale.name}</span>
       {/if}
       {#if multiline}
@@ -105,7 +105,7 @@ The inputs of one text in several languages, joined as in the shared `Input`: si
             corners,
             onclick && 'cursor-pointer',
             'placeholder:text-warning',
-            labelled && (headed ? HEADED_CLASS : tallFieldClass)
+            labelled && (hasHeaderRow ? HEADED_CLASS : tallFieldClass)
           )}
           value={textOf(locale.code)}
           oninput={({ currentTarget }) => onInput?.(locale.code, currentTarget.value)}

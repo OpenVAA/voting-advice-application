@@ -432,7 +432,7 @@
           "edit": "Muokkaa vaihtoehtoja",
           "change": "Vaihda",
           "title": "Muutetaanko vaihtoehdot kaikissa kysymyksissä, joilla ne ovat?",
-          "answered": "Niistä {count} on jo saanut vastauksia.",
+          "answered": "Vastauksia jo saaneita: {count}.",
           "show": "Näytä kysymykset",
           "changeAll": "Muuta kaikki {count} kysymystä",
           "changeThis": "Vain tämä kysymys"

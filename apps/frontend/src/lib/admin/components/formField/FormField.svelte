@@ -107,7 +107,13 @@ One labelled control of an Admin form: the label, the control, an optional hint 
 
 <div {...concatClass(containerProps, 'flex flex-col')}>
   {#if type === 'checkbox'}
-    <label for={id} class={cn('label min-h-touch gap-sm mx-md cursor-pointer justify-start', labelClass)}>
+    <label
+      for={id}
+      class={cn(
+        'label min-h-touch gap-sm mx-md cursor-pointer justify-start',
+        isMissing && 'text-warning',
+        labelClass
+      )}>
       <input
         {...concatClass(restProps, 'checkbox checkbox-primary')}
         {...controlAria}

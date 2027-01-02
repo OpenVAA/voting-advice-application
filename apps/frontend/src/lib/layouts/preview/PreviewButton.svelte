@@ -11,12 +11,15 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
 
 - `reason`: Why the public does not see the app.
 - `app`: The app the page belongs to.
-- `adminHref`: The address of the Admin App, for a visitor who administers the project. Without it the visitor is one who opened a preview link.
+- `preview`: What lets the visitor in: a grant, with the address of the Admin App the card leads back to, or a preview link.
 
 ## Usage
 
 ```svelte
-<PreviewButton reason="closed" app="voter" adminHref="/admin" />
+<PreviewButton
+  reason="closed"
+  app="voter"
+  preview={{ by: 'grant', voterAppOpenWithoutPreview: false, adminHref: '/admin' }} />
 ```
 -->
 <script lang="ts">
@@ -26,9 +29,9 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
   import { clamp } from '#lib/utils/clamp.ts';
   import { DRAG_THRESHOLD } from '#lib/utils/pointerSortable.svelte.ts';
   import { placeAfterKey, previewPlace } from './previewPlace.svelte';
-  import type { PreviewedApp, PreviewReason } from '#lib/preview/preview.ts';
+  import type { Preview, PreviewedApp, PreviewReason } from '#lib/preview/preview.ts';
 
-  let { reason, app, adminHref }: { reason: PreviewReason; app: PreviewedApp; adminHref?: string } = $props();
+  let { reason, app, preview }: { reason: PreviewReason; app: PreviewedApp; preview: Preview } = $props();
 
   const { t } = getComponentContext();
   const id = $props.id();
@@ -145,10 +148,15 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
     data-testid="preview-card">
     <h2 class="mb-sm text-md text-start font-bold">{title}</h2>
     <p class="mb-md text-sm">{t(`preview.others.${reason}`)}</p>
-    <p class="mb-md text-sm">{t(adminHref ? 'preview.why.grant' : 'preview.why.link')}</p>
+    <p class="mb-md text-sm">{t(`preview.why.${preview.by}`)}</p>
     <div class="gap-sm grid">
-      {#if adminHref}
-        <Button variant="main" icon="previous" href={adminHref} text={t('preview.leave')} data-testid="preview-leave" />
+      {#if preview.by === 'grant'}
+        <Button
+          variant="main"
+          icon="previous"
+          href={preview.adminHref}
+          text={t('preview.leave')}
+          data-testid="preview-leave" />
       {/if}
       <Button text={t('preview.moveSide')} onclick={moveToOtherSide} data-testid="preview-move" />
     </div>

@@ -67,7 +67,16 @@
       "open": "Öppet projekt",
       "change": "Byt projekt",
       "search": "Sök projekt",
-      "found": "{count} projekt hittades",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 projekt hittades",
+            "count=*": "{count} projekt hittades"
+          }
+        }
+      ],
       "none": "Inget projekt har det namnet.",
       "list": "Dina projekt"
     }

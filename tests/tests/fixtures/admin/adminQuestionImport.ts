@@ -8,7 +8,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { pressPageTool } from './adminKit.fixture';
+import { pressPageAction } from './adminKit.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { EXPORT_TEST_IDS, IMPORT_TEST_IDS } from '../../utils/adminQuestionsData';
 import { messageOf } from '../../utils/messages';
@@ -63,7 +63,7 @@ export function createAdminExportDialog(page: Page, ids: DialogTestIds = EXPORT_
 
     /** Press the button that opens the export and wait for the dialog with its Download button. */
     async open(): Promise<void> {
-      await pressPageTool(page, ids.open);
+      await pressPageAction(page, ids.open);
       await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
       await expect(dialog.getByTestId(EXPORT_TEST_IDS.download)).toBeEnabled({ timeout: TIMEOUTS.page });
     },
@@ -133,7 +133,7 @@ export function createAdminImportDialog(page: Page, ids: DialogTestIds = IMPORT_
 
     /** Press the button that opens the import and wait for the dialog with its file field. */
     async open(): Promise<void> {
-      await pressPageTool(page, ids.open);
+      await pressPageAction(page, ids.open);
       await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
       await expect(dialog.getByTestId(IMPORT_TEST_IDS.file)).toBeVisible();
     },

@@ -158,7 +158,7 @@ The names, the portrait or logo and the confirmation of a contestant as an admin
 
 <form
   method="POST"
-  use:commandForm={send('saveNames', save)}
+  use:commandForm={send('saveFields', save)}
   {...concatClass(restProps, 'gap-md flex flex-col')}
   data-testid="admin-contestant-fields-form">
   <EntityProfileFields

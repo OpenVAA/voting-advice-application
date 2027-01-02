@@ -59,7 +59,7 @@ export type FormFieldProps = Omit<
    */
   invalid?: boolean;
   /**
-   * Whether the field must be filled. The control gets the native `required`, and the label a visible marker. @default false
+   * Whether the field must be filled. The control gets the native `required`, and the label a visible marker while the field is empty. @default false
    */
   required?: boolean;
   /**

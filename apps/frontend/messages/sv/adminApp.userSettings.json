@@ -3,19 +3,7 @@
     "title": "Dina inställningar",
     "intro": "De här inställningarna är dina egna och följer dig i alla projekt.",
     "emailInfo": "Du loggar in med den här adressen, och e-post till dig skickas till den.",
-    "password": {
-      "current": "Nuvarande lösenord",
-      "currentInfo": "Behövs inte om du loggade in med en länk som vi skickade per e-post.",
-      "currentRequired": "Ange ditt nuvarande lösenord för att byta det.",
-      "currentWrong": "Det nuvarande lösenordet stämmer inte.",
-      "update": "Uppdatera lösenord",
-      "updated": "Lösenordet har uppdaterats!"
-    },
     "deleteAccount": {
-      "title": "Ta bort ditt konto",
-      "start": "Ta bort mitt konto",
-      "confirm": "Ja, ta bort mitt konto",
-      "error": "Ditt konto kunde inte tas bort. Försök igen eller kontakta supporten.",
       "info": "Detta tar bort ditt inloggningskonto och dina rättigheter i alla projekt och konton. Det du har gjort i projekten finns kvar. Detta kan inte ångras.",
       "refused": "Du är den enda administratören för ett konto eller ett projekt. Lägg först till en annan administratör och ta sedan bort ditt konto."
     }

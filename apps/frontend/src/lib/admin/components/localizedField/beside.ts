@@ -23,10 +23,10 @@ const FIELDS: Readonly<Record<number, string>> = {
 /**
  * The class of the element that holds the languages.
  * @param count - The number of languages shown.
- * @param headed - Whether they are the columns of a table.
+ * @param hasHeaderRow - Whether they are the columns of a table.
  */
-export function besideClass(count: number, headed: boolean): string {
-  return `[--beside:0] ${(headed ? COLUMNS : FIELDS)[count] ?? ''}`;
+export function besideClass(count: number, hasHeaderRow: boolean): string {
+  return `[--beside:0] ${(hasHeaderRow ? COLUMNS : FIELDS)[count] ?? ''}`;
 }
 
 /** The class of each language: as wide as the others beside it, or as wide as the container. The lines of neighbours overlap. */

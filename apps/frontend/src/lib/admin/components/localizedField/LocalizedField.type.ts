@@ -46,7 +46,7 @@ export type LocalizedFieldProps = Omit<SvelteHTMLElements['fieldset'], 'id' | 'c
   /**
    * Whether every translation is expected, which shows them all at first. Otherwise a button shows them. @default `required`
    */
-  expected?: boolean;
+  translationsExpected?: boolean;
   /**
    * The maximum length of each input's text.
    */

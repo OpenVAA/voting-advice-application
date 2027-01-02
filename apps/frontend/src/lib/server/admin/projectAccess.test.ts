@@ -2,7 +2,8 @@
  * @vitest-environment node
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { log } from '@openvaa/app-shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readProjectAccess } from './projectAccess';
 
 function writer(project: object, settings: object) {
@@ -13,6 +14,8 @@ function writer(project: object, settings: object) {
 }
 
 const PROJECT = { type: 'success', project: { status: 'active', open_for_voters: false } };
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('readProjectAccess', () => {
   it('reads the access from the project and its stored settings', async () => {
@@ -25,12 +28,15 @@ describe('readProjectAccess', () => {
     expect(await readProjectAccess(writer(PROJECT, settings))).toBe('maintenance');
   });
 
-  it('answers nothing when a read fails', async () => {
+  it('answers nothing when a read fails, and logs the error of one that throws', async () => {
+    const logged = vi.spyOn(log, 'error').mockImplementation(() => {});
+    const err = new Error('no');
     expect(await readProjectAccess(writer(PROJECT, { type: 'failure' }))).toBeNull();
     const throwing = {
-      getProjectSettings: vi.fn(async () => Promise.reject(new Error('no'))),
+      getProjectSettings: vi.fn(async () => Promise.reject(err)),
       getStoredSettings: vi.fn(async () => ({ type: 'failure' }))
     };
     expect(await readProjectAccess(throwing as never)).toBeNull();
+    expect(logged).toHaveBeenLastCalledWith(expect.any(String), { err });
   });
 });

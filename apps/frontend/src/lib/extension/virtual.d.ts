@@ -32,8 +32,6 @@ declare module 'virtual:openvaa/admin-extension-server' {
   >;
   /** Every page's action names, sorted. */
   export const actionNames: ReadonlyArray<string>;
-  /** Whether `admin/ProjectSelection.svelte` is registered. */
-  export const hasProjectSelection: boolean;
 }
 
 /** The API endpoints of the overlay's `api/`; refused in the client. */

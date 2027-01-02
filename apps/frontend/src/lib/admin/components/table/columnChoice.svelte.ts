@@ -1,4 +1,5 @@
 import { onMount } from 'svelte';
+import { readTabItem, writeTabItem } from '#lib/utils/tabStorage.ts';
 
 /** The columns a user has chosen to see or not, by id. A column that is not in it is shown as the table has it. */
 export type ColumnChoice = Readonly<Record<string, boolean>>;
@@ -16,7 +17,7 @@ export function createColumnChoice(key: () => string | undefined): { current: Co
   onMount(() => {
     if (!key()) return;
     try {
-      choice = JSON.parse(sessionStorage.getItem(storeKey(key()!)) ?? '{}');
+      choice = JSON.parse(readTabItem(storeKey(key()!)) ?? '{}');
     } catch {
       // An unreadable choice counts as none.
     }
@@ -28,12 +29,8 @@ export function createColumnChoice(key: () => string | undefined): { current: Co
     },
     set current(next) {
       choice = next;
-      if (!key()) return;
-      try {
-        sessionStorage.setItem(storeKey(key()!), JSON.stringify(next));
-      } catch {
-        // Without storage the choice lasts as long as the table.
-      }
+      // Without storage the choice lasts as long as the table.
+      if (key()) writeTabItem(storeKey(key()!), JSON.stringify(next));
     }
   };
 }

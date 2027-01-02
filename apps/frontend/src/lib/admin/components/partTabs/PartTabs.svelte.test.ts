@@ -1,11 +1,11 @@
 /**
- * `SectionTabs.svelte`: one part shown at a time, the part kept in the address, the arrow keys, the dot of a tab and a link into a hidden part.
+ * `PartTabs.svelte`: one part shown at a time, the part kept in the address, the arrow keys, the dot of a tab and a link into a hidden part.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
-import type { SectionTabsProps } from './SectionTabs.type';
+import type { PartTabsProps } from './PartTabs.type';
 
 const mocks = vi.hoisted(() => ({ replaceState: vi.fn(), url: new URL('http://localhost/admin/questions/1') }));
 
@@ -20,7 +20,7 @@ vi.mock('$app/state', () => ({
   }
 }));
 
-const { SectionTabs } = await import('./index');
+const { PartTabs } = await import('./index');
 
 let teardown: Array<() => void> = [];
 
@@ -35,9 +35,9 @@ function part(html: string) {
   return createRawSnippet(() => ({ render: () => html }));
 }
 
-function render(props: Partial<SectionTabsProps> = {}): HTMLElement {
+function render(props: Partial<PartTabsProps> = {}): HTMLElement {
   const target = document.body.appendChild(document.createElement('main'));
-  const component = mount(SectionTabs, {
+  const component = mount(PartTabs, {
     target,
     props: {
       label: 'Parts',
@@ -64,7 +64,7 @@ function tab(target: HTMLElement, id: string): HTMLElement {
 }
 
 function panel(target: HTMLElement, id: string): HTMLElement {
-  return target.querySelector<HTMLElement>(`[data-testid="section-panel-${id}"]`)!;
+  return target.querySelector<HTMLElement>(`[data-testid="part-panel-${id}"]`)!;
 }
 
 function shown(target: HTMLElement): Array<string> {
@@ -73,7 +73,7 @@ function shown(target: HTMLElement): Array<string> {
     .map((each) => each.dataset.part!);
 }
 
-describe('SectionTabs', () => {
+describe('PartTabs', () => {
   it('shows the first part, keeps the others in the document and names each panel by its tab', async () => {
     const target = render();
     expect(shown(target)).toEqual(['text']);
@@ -125,8 +125,8 @@ describe('SectionTabs', () => {
         { id: 'answers', label: 'Answers', content: part('<p>b</p>'), mark: 'problem' }
       ]
     });
-    expect(tab(target, 'text').textContent).toContain('adminApp.components.sectionTabs.changed');
-    expect(tab(target, 'answers').textContent).toContain('adminApp.components.sectionTabs.problem');
+    expect(tab(target, 'text').textContent).toContain('adminApp.components.partTabs.changed');
+    expect(tab(target, 'answers').textContent).toContain('adminApp.components.partTabs.problem');
   });
 
   it('shows the part that holds the target of a link on the page', () => {

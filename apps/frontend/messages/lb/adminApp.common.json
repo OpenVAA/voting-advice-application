@@ -67,7 +67,16 @@
       "open": "Oppene Projet",
       "change": "Projet wiesselen",
       "search": "Projete sichen",
-      "found": "{count} Projete fonnt",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Projet fonnt",
+            "count=*": "{count} Projete fonnt"
+          }
+        }
+      ],
       "none": "Kee Projet huet dësen Numm.",
       "list": "Är Projeten"
     }

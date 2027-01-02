@@ -67,7 +67,16 @@
       "open": "Open project",
       "change": "Change project",
       "search": "Search projects",
-      "found": "{count} projects found",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 project found",
+            "count=*": "{count} projects found"
+          }
+        }
+      ],
       "none": "No project has that name.",
       "list": "Your projects"
     }

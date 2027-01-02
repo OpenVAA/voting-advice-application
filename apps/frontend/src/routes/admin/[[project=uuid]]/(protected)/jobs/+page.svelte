@@ -40,11 +40,11 @@
 
 <AdminPage
   title={t('adminApp.jobs.title')}
-  tools={[
+  secondaryActions={[
     {
       label: t('adminApp.jobs.emergencyCleanup'),
       icon: 'warning',
-      worded: true,
+      showLabel: true,
       danger: true,
       onSelect: () => cleanupDialog?.openModal(),
       testId: 'admin-jobs-emergency-cleanup'

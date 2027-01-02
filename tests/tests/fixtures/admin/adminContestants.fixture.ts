@@ -45,7 +45,7 @@
 import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test as base } from '@playwright/test';
-import { kitSaveRow, openFilters, openMenu, showSectionPart } from './adminKit.fixture';
+import { kitSaveRow, openFilters, openMenu, showPagePart } from './adminKit.fixture';
 import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { createNominationsPanel } from './adminNominationsPanel.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
@@ -670,7 +670,7 @@ export function createAdminContestantPage(page: Page) {
   return {
     /** Show a part of the page, by its tab, when another is shown. */
     async showPart(part: 'details' | 'nominations' | 'accounts' | 'history'): Promise<void> {
-      await showSectionPart(page, 'admin-contestant', part);
+      await showPagePart(page, 'admin-contestant', part);
     },
 
     /** Open a contestant's page by its address and wait until its details are shown. */

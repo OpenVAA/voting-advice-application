@@ -432,7 +432,7 @@
           "edit": "Wielméiglechkeeten änneren",
           "change": "Wiesselen",
           "title": "D’Wielméiglechkeeten an all Froen änneren, déi se hunn?",
-          "answered": "{count} dovu mat Äntwerten.",
+          "answered": "Scho beäntwert: {count}.",
           "show": "D’Froe weisen",
           "changeAll": "All {count} Froen änneren",
           "changeThis": "Just dës Fro"

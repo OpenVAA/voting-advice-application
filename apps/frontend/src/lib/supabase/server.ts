@@ -1,6 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import { createServerClient } from '@supabase/ssr';
-import { PREVIEW_COOKIE, previewHeaders } from '#lib/preview/preview.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { previewHeaders } from '#lib/preview/preview.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { resolvePublishableKey } from './publishableKey';
 import type { SetAllCookies } from '@supabase/ssr';
@@ -88,7 +89,7 @@ export function createSupabaseServerClient(event: RequestEvent) {
   const { appendWrittenCookies, ...cookies } = createSupabaseCookieAdapter(event);
   const client = createServerClient<SupabaseDatabase>(constants.PUBLIC_SUPABASE_URL, resolvePublishableKey(), {
     cookies,
-    global: { headers: previewHeaders(event.cookies.getAll().find(({ name }) => name === PREVIEW_COOKIE)?.value) }
+    global: { headers: previewHeaders(event.cookies.getAll().find(({ name }) => name === COOKIE.preview)?.value) }
   });
   return { client, appendWrittenCookies };
 }

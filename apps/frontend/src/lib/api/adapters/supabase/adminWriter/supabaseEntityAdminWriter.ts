@@ -162,10 +162,6 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
     return needsChildren(table) ? query.eq('children.confirmed', true) : query;
   }
 
-  /**
-   * The organizations nominated under each alliance, sorted.
-   * @param allianceId - The only alliance to read them of. Default: every alliance
-   */
   async listTestContestants(): Promise<TestContestantsOutcome> {
     const [organizations, candidates] = await Promise.all([
       this.scopedFrom('organizations').select('id, name').eq('is_test', true).order('created_at').order('id'),
@@ -271,6 +267,10 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
     return outcome.type === 'success' ? { type: 'success', removed: outcome.value } : outcome;
   }
 
+  /**
+   * The organizations nominated under each alliance, sorted.
+   * @param allianceId - The only alliance to read them of. Default: every alliance
+   */
   async #allianceMembers(
     allianceId?: string
   ): Promise<{ type: 'success'; of: Map<string, Array<string>> } | { type: 'failure' }> {

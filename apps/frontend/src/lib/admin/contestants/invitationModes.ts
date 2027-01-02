@@ -1,4 +1,5 @@
 import { isRegistrationModeAllowed, REGISTRATION_MODE } from '@openvaa/app-shared';
+import { contestantAppClosed } from '#lib/contestant/utils/registrationOffer.ts';
 import type { ContestantAppSettingsInput, ContestantInvitationInput, ServedEntityType } from '@openvaa/app-shared';
 
 /** A way of inviting somebody to edit a contestant: by an address or by a registration code. */
@@ -12,6 +13,6 @@ const INVITATION_MODES: ReadonlyArray<InvitationMode> = [REGISTRATION_MODE.Email
  * @param type - The contestant's type.
  */
 export function invitationModes(settings: ContestantAppSettingsInput, type: ServedEntityType): Array<InvitationMode> {
-  if (settings?.access?.contestantApp === false) return [];
+  if (contestantAppClosed(settings)) return [];
   return INVITATION_MODES.filter((mode) => isRegistrationModeAllowed(settings, type, mode));
 }

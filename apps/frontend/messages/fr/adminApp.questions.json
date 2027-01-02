@@ -432,7 +432,7 @@
           "edit": "Modifier les choix",
           "change": "Changer",
           "title": "Modifier les choix de toutes les questions qui les ont ?",
-          "answered": "Dont {count} avec déjà des réponses.",
+          "answered": "Déjà avec des réponses : {count}.",
           "show": "Afficher les questions",
           "changeAll": "Modifier les {count} questions",
           "changeThis": "Seulement cette question"

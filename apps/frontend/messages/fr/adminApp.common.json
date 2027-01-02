@@ -67,7 +67,16 @@
       "open": "Projet ouvert",
       "change": "Changer de projet",
       "search": "Rechercher des projets",
-      "found": "{count} projets trouvés",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 projet trouvé",
+            "count=*": "{count} projets trouvés"
+          }
+        }
+      ],
       "none": "Aucun projet ne porte ce nom.",
       "list": "Vos projets"
     }

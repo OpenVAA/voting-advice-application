@@ -30,7 +30,13 @@ export type ColumnMenuProps = {
    * The filter of the column. Without it, the menu has none.
    */
   filter?: {
+    /**
+     * The field whose values the menu lists.
+     */
     field: SelectFilterField;
+    /**
+     * The fields of the list and the address of each choice of them.
+     */
     filters: ListFilters;
   };
   /**

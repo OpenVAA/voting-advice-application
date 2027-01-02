@@ -13,15 +13,13 @@ The languages of a project: each chosen one on a line of its own, added from a c
 - `pool`: every language that can be chosen, with its name.
 - `locales`: bindable, the codes of the chosen languages, in the pool's order.
 - `defaultLocale`: bindable, the code of the default language.
-- `onChange`: called after a change of either value.
 - `error`: the field's error.
 - `id`: the id of the combobox.
 - `testId`: the test id of the combobox; a language's Default radio has it with `-default-{code}`.
-- `onShadedBg`: whether the field is on a shaded background.
 
 ### Accessibility
 
-- The Default radios share one name, so they are one tab stop and the arrow keys move between them. Each shows "Default" and is named with its language, as "Default: Finnish".
+- The Default radios share one name, so they are one tab stop and the arrow keys move between them. Each shows "Default" and is named with its language, as "Finnish is the default language".
 
 ### Usage
 
@@ -42,11 +40,9 @@ The languages of a project: each chosen one on a line of its own, added from a c
     pool,
     locales = $bindable(),
     defaultLocale = $bindable(),
-    onChange,
     error,
     id,
-    testId,
-    onShadedBg = false
+    testId
   }: LanguagesFieldProps = $props();
 
   // `t` is a stable reference.
@@ -59,12 +55,6 @@ The languages of a project: each chosen one on a line of its own, added from a c
     const chosen = value as Array<string>;
     locales = pool.map(({ code }) => code).filter((code) => chosen.includes(code));
     if (!locales.includes(defaultLocale)) defaultLocale = locales[0] ?? '';
-    onChange?.({ locales, defaultLocale });
-  }
-
-  function setDefault(code: string): void {
-    defaultLocale = code;
-    onChange?.({ locales, defaultLocale });
   }
 </script>
 
@@ -74,7 +64,7 @@ The languages of a project: each chosen one on a line of its own, added from a c
       name="{uid}-default"
       value={String(option.id)}
       group={defaultLocale}
-      onchange={() => setDefault(String(option.id))}
+      onchange={() => (defaultLocale = String(option.id))}
       label={t('adminApp.components.languagesField.default')}
       aria-label={t('adminApp.components.languagesField.defaultOf', { language: option.label })}
       containerProps={{ class: 'shrink-0' }}
@@ -92,5 +82,4 @@ The languages of a project: each chosen one on a line of its own, added from a c
   onChange={setLocales}
   bind:error={() => error, () => undefined}
   {optionAction}
-  {onShadedBg}
   data-testid={testId} />

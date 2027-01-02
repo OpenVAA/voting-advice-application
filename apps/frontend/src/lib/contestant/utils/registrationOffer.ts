@@ -104,7 +104,8 @@ export function identityProviderSignInOffered(settings: RegistrationOfferSetting
  *
  * Kept apart from `isRegistrationModeAllowed`, which states the rule of `private.registration_mode_allowed_in` alone. The database closes registration of a closed app in `private.project_contestant_app_closed`.
  * @param settings - The application settings to read.
+ * @returns `true` for a stored `false` only.
  */
-function contestantAppClosed(settings: RegistrationOfferSettings): boolean {
+export function contestantAppClosed(settings: RegistrationOfferSettings): boolean {
   return settings?.access?.contestantApp === false;
 }

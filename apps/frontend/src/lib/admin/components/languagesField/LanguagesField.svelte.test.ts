@@ -33,13 +33,10 @@ afterEach(() => {
 });
 
 function render(locales: Array<string>, defaultLocale: string) {
-  const onChange = vi.fn();
-  component = mount(LanguagesField, {
-    target: document.body,
-    props: { label: 'Languages', pool: POOL, locales, defaultLocale, onChange, testId: 'languages' }
-  });
+  const props = $state({ label: 'Languages', pool: POOL, locales, defaultLocale, testId: 'languages' });
+  component = mount(LanguagesField, { target: document.body, props });
   flushSync();
-  return onChange;
+  return props;
 }
 
 function radios(): Array<HTMLInputElement> {
@@ -63,18 +60,18 @@ describe('LanguagesField', () => {
   });
 
   it('makes a language the default when its radio is chosen', () => {
-    const onChange = render(['en', 'fi'], 'en');
+    const props = render(['en', 'fi'], 'en');
     radios()[1].click();
     flushSync();
-    expect(onChange).toHaveBeenLastCalledWith({ locales: ['en', 'fi'], defaultLocale: 'fi' });
+    expect(props).toMatchObject({ locales: ['en', 'fi'], defaultLocale: 'fi' });
     expect(radios().map(({ checked }) => checked)).toEqual([false, true]);
   });
 
   it('moves the default to the first language left when the default is taken away', () => {
-    const onChange = render(['en', 'fi', 'sv'], 'en');
+    const props = render(['en', 'fi', 'sv'], 'en');
     const remove = document.querySelector<HTMLButtonElement>('[data-ranked-item] button')!;
     remove.click();
     flushSync();
-    expect(onChange).toHaveBeenLastCalledWith({ locales: ['fi', 'sv'], defaultLocale: 'fi' });
+    expect(props).toMatchObject({ locales: ['fi', 'sv'], defaultLocale: 'fi' });
   });
 });

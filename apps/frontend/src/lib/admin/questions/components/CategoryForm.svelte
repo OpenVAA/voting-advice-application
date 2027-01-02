@@ -36,7 +36,7 @@ A question category as an admin creates or edits it, saved by the Commands `crea
   import { EditorForm } from '#lib/admin/components/editorForm/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
-  import { SectionTabs } from '#lib/admin/components/sectionTabs/index.ts';
+  import { PartTabs } from '#lib/admin/components/partTabs/index.ts';
   import { readCategoryForm } from '#lib/admin/questions/categoryForm.ts';
   import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
   import { categoryTitle, questionTitle } from '#lib/admin/questions/labels.ts';
@@ -336,7 +336,7 @@ A question category as an admin creates or edits it, saved by the Commands `crea
   reply={form}
   {status}
   {check}>
-  <SectionTabs
+  <PartTabs
     label={t('adminApp.questions.category.sections.label')}
     testIdPrefix="admin-question-category"
     tabs={[

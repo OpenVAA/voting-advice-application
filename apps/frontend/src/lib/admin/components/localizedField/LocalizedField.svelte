@@ -6,7 +6,7 @@ One translatable field of an Admin form: a `<fieldset>` whose legend names the f
 
 - Each input is named `{name}.{locale code}`, has `lang` set to its locale, and is labelled with the field's name and its language.
 - Only the first locale's input, the default locale's, is `required`. While it is empty the legend has the warning colour.
-- Where not every translation is `expected`, only the default locale's input is shown at first, with a button that counts the translations and shows them. The hidden inputs are posted too, and one that an error summary leads to is shown.
+- Without `translationsExpected`, only the default locale's input is shown at first, with a button that counts the translations and shows them. The hidden inputs are posted too, and one that an error summary leads to is shown.
 - A hint and an error are shown below the inputs and tied to the fieldset by `aria-describedby`, before any ids the caller passes in its own `aria-describedby`.
 
 ### Properties
@@ -18,7 +18,7 @@ One translatable field of an Admin form: a `<fieldset>` whose legend names the f
 - `onChange`: called with the text of every locale on each input. A caller that uses it passes the new texts back as `values`.
 - `multiline`: render textareas. Default: `false`
 - `required`: whether the first locale's input must be filled. Default: `false`
-- `expected`: whether every translation is, which shows them all at first. Default: `required`
+- `translationsExpected`: whether every translation is expected, which shows them all at first. Default: `required`
 - `maxlength`: the maximum length of each input's text.
 - `testIdPrefix`: each input's `data-testid` is `{testIdPrefix}-{locale code}`, and the button's `{testIdPrefix}-translations`.
 - `hint`, `error`: a hint and an error below the inputs.
@@ -62,7 +62,7 @@ One translatable field of an Admin form: a `<fieldset>` whose legend names the f
     onChange,
     multiline = false,
     required = false,
-    expected = required,
+    translationsExpected = required,
     maxlength,
     testIdPrefix,
     hint,
@@ -81,7 +81,7 @@ One translatable field of an Admin form: a `<fieldset>` whose legend names the f
   const filled = $derived(locales.filter(({ code }) => !isBlankText(texts[code])).length);
   const isMissing = $derived(required && isBlankText(texts[locales[0]?.code]));
 
-  let open = $state(untrack(() => expected));
+  let open = $state(untrack(() => translationsExpected));
 
   function handleInput(code: string, text: string): void {
     texts = { ...texts, [code]: text };
@@ -112,7 +112,7 @@ One translatable field of an Admin form: a `<fieldset>` whose legend names the f
     onInput={handleInput} />
   <div class="gap-x-md flex flex-wrap items-start justify-between">
     <div class="min-w-0 flex-[1_1_12rem]"><FieldMessages {id} {hint} {error} /></div>
-    {#if !expected && locales.length > 1}
+    {#if !translationsExpected && locales.length > 1}
       <Button
         type="button"
         icon={open ? 'hide' : 'language'}
