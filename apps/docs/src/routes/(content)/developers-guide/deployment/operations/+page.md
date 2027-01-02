@@ -681,6 +681,8 @@ A deployment can ask a visitor's browser to prove it is not a script before a pa
 2. Export the secret key as `TF_VAR_captcha_secret` and apply the Supabase root. The auth service then refuses a sign-in or a mail request made to it with the publishable key and no token, and the functions receive `CAPTCHA_SECRET`.
 3. Set `PUBLIC_CAPTCHA_SITE_ID` to the site key in the frontend's environment values and deploy. The pages then take a token before each request, and the content security policy and the Contestant App's privacy page name Cloudflare.
 
+**Check:** sign in with a password. When every sign-in is refused, read the functions' log: a wrong secret key and a fault at the provider are written there by the provider's error code, `invalid-input-secret` for a wrong key.
+
 Do steps 2 and 3 close together: between them nobody signs in with a password. To turn the check off, unset both the same way. A sign-in with an invitation code, a bank sign-in and the confirm page of a mailed link ask no token.
 
 ## A lost second factor

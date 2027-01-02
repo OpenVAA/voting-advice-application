@@ -1,6 +1,6 @@
 # Email
 
-Four Edge Functions send email, and Supabase Auth sends none:
+The mailing Edge Functions send email, and Supabase Auth sends none:
 
 | Email                                             | Sent by                                                                                                                                                                                                                         |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -34,6 +34,7 @@ The functions read the display name and the contact through `account_access_mail
 The auth service hands every mail it would send to a hook instead of sending it. `[auth.hook.send_email]` in `config.toml` names `public.send_email_hook` ([`301-auth-functions.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/301-auth-functions.sql)), a function that takes the mail and sends none. Only `supabase_auth_admin` may execute it, because the event it receives holds an address and a token. The application's link mails, the sign-in, recovery and address-confirmation links, are sent by `account-access`, and the links an administrator sends by `contestant-admin`, each behind the database's checks, its limits and its own texts.
 
 - **What the hook stops.** The auth service's own one-time-code, recovery, invitation and change-of-address mails. Nothing in the application asks the auth service itself to mail a one-time code, a recovery link, an invitation, a reauthentication or a change of address, and a test that needs a mail gets it through the Edge Function.
+- **What the hook passes on.** For a changed password, a changed address and a second factor turned on or off, it queues a notice that [`account-notice`](/developers-guide/backend/edge-functions#account-notice) mails to the account's owner. It does so only while the hook and the four `mailer_notifications_*` settings are on.
 - **What it does not change.** What the auth service's endpoints answer; see [Known residuals](/developers-guide/backend/authentication#known-residuals).
 - **A change of address** asked through the auth service gets no confirmation mail, so a user cannot complete one.
 - **Confirmation.** `[auth.email]` sets `enable_confirmations = true` and `[auth]` sets `enable_signup = false`, so an address is confirmed only by a mailed link, or by the service role when it creates the user; see [Who can create an account](/developers-guide/backend/authentication#who-can-create-an-account).

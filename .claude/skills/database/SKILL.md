@@ -1445,11 +1445,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      key and the visitor's address in `Sb-Forwarded-For`, so the auth service's limit on `/token`
      is per visitor where `security_sb_forwarded_for_enabled` is on, and answers the tokens; the
      server's session writer takes them with `setSession`, and signs in directly when the function
-     gives neither tokens nor a 400 or 429. The address is the server's `getClientAddress()`:
+     gives neither tokens nor a refusal (400, 422, 429, or the 503 `bot-check-unavailable`, which a
+     wrong `CAPTCHA_SECRET` also answers). The address is the server's `getClientAddress()`:
      never forward one an unauthenticated caller names.
    - `voter-session`: answers the FRONTEND SERVER ALONE, by the same header as
      `identity-callback` and a credential derived from the secret (HMAC-SHA-256 of a fixed purpose
-     text, `apps/supabase/supabase/functions/voter-session/credential.ts`); the secret itself is
+     text, `CREDENTIAL_PURPOSE` in `apps/supabase/supabase/functions/voter-session/count.ts`); the secret itself is
      refused. Body `{ project_id }`; it calls the service-role-only
      `start_voter_session` (114) and answers `{ admitted }`. The server calls it once per browser
      session (`/api/voter-session`); the count refuses nobody before `private.elections_over`.
@@ -1681,7 +1682,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `apps/supabase/supabase/functions/identity-callback/flowConformance.test.ts` reads both files); it is read only for a request that carries the header, so an
      anonymous call is refused before any configuration is read. No `PUBLIC_PROJECT_ID` and no
      `SITE_URL`: the project is the request's, and the sign-in token is handed to the caller, not
-     mailed. The five mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
+     mailed. The mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
      (always the sender's address). They also read the three mode variables, with a plain environment read,
      because which is required depends on the mode (`readProjectResolution`, `apps/supabase/supabase/functions/_shared/servedProject.ts`):
      `PROJECT_RESOLUTION` (unset, empty or `single`; `host`; any other value is unusable),

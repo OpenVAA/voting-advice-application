@@ -129,7 +129,7 @@ Deploying to a project: first with R=scratch, then unchanged with R=staging
 Step 14 the linked work directory, outside apps/supabase
 Step 15 the connection psql uses: direct, else the session pooler; never port 6543
 Step 16 the migrations, pushed by the wrapper, and the drift check
-Step 17 the seven functions, deployed from the linked work directory
+Step 17 the Edge Functions, deployed from the linked work directory
 Step 18 the settings and the function secrets: plan, go-ahead, apply, read-back
 Step 19 the server's logging settings                    <- the bootstrap waits on them
 Step 20 the bootstrap, twice, and the seed check
@@ -890,17 +890,17 @@ Secrets: `SUPABASE_DB_PASSWORD`, exported also as `PGPASSWORD`.
 
 ← guide: [Deployment § The Supabase project](https://openvaa.org/developers-guide/deployment#the-supabase-project)
 
-The deploy workflow deploys the seven functions the same way, in the gated `staging` job, and fails
-unless the read-back of item 2 shows six `ACTIVE` functions, each with `verify_jwt` as
+The deploy workflow deploys the Edge Functions the same way, in the gated `staging` job, and fails
+unless the read-back of item 2 shows every function `ACTIVE`, each with `verify_jwt` as
 `config.toml` says. Their secrets stay with Step 18. For the pipeline, `SUPABASE_ACCESS_TOKEN` and
 `SUPABASE_DB_PASSWORD` are environment secrets of the `staging` GitHub Environment and nowhere else.
 
-The seven functions are deployed from the linked work directory, so the CLI reads each function's
+The Edge Functions are deployed from the linked work directory, so the CLI reads each function's
 `verify_jwt` from `config.toml`. Their secrets are set in Step 18.
 
 Secrets: `SUPABASE_ACCESS_TOKEN`.
 
-1. Deploy all six:
+1. Deploy every function:
 
    ```bash
    node_modules/.bin/supabase functions deploy \

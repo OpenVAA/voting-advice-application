@@ -3,7 +3,7 @@
 A production OpenVAA has three parts:
 
 - **The frontend on AWS.** The SvelteKit app is built into a Node container from [`apps/frontend/Dockerfile`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/Dockerfile) and runs as an ECS service behind a load balancer and a CloudFront distribution, in an AWS account of your own. Terraform under [`infra/`](https://github.com/OpenVAA/voting-advice-application/tree/main/infra) writes every resource of it.
-- **The backend**, a hosted [Supabase](https://supabase.com/) project: the database, Auth, Storage and the eight Edge Functions. You create the project by hand; the Supabase Terraform module imports it and writes its auth and API settings and its function secrets.
+- **The backend**, a hosted [Supabase](https://supabase.com/) project: the database, Auth, Storage and the Edge Functions. You create the project by hand; the Supabase Terraform module imports it and writes its auth and API settings and its function secrets.
 - **The deploy pipeline**, [`.github/workflows/deploy.yml`](https://github.com/OpenVAA/voting-advice-application/blob/main/.github/workflows/deploy.yml). A run asks a GitHub environment's required reviewer twice. Once the first review is approved it builds one commit and plans the AWS root, printing the plan in the run's summary; once the second is approved, with that plan on screen, it pushes the migrations and the functions, applies the AWS root, refusing a plan that differs from the one shown, and, for a deployment that opts in, runs a smoke test against the deployed site.
 
 One AWS account can host more than one deployment: each is an entry of a deployment map, with its own roles, image repository, roots and branches. [Adding a deployment from a downstream repository](#adding-a-deployment-from-a-downstream-repository) adds one beside an existing deployment.
@@ -413,10 +413,10 @@ A downstream's Admin pages now run under a Content-Security-Policy: see [the dow
 
 ## Resolution modes
 
-The frontend server and the five mailing Edge Functions choose the project they serve in one of two modes ([Environment variables § Project resolution](/developers-guide/configuration/environmental-variables#project-resolution)):
+The frontend server and the mailing Edge Functions choose the project they serve in one of two modes ([Environment variables § Project resolution](/developers-guide/configuration/environmental-variables#project-resolution)):
 
 - **`single`**, the default: every request is served for the one project `PUBLIC_PROJECT_ID` names, on the deployment's `ORIGIN`. Nothing is set for it, the server looks up no host, and the project needs no `project_domains` row. A deployment that leaves `tenant_zone` unset runs in this mode.
-- **`host`**: each request's project is looked up from its host, and any verified host of a project that is not archived serves that project. The five mailing functions serve only a project whose primary host is verified, with one exception: `contestant-admin` still answers the operations that build no link for a project that is not archived and has no such host. Setting `tenant_zone` turns the mode on, as the next two sections describe.
+- **`host`**: each request's project is looked up from its host, and any verified host of a project that is not archived serves that project. The mailing functions serve only a project whose primary host is verified, with one exception: `contestant-admin` still answers the operations that build no link for a project that is not archived and has no such host. Setting `tenant_zone` turns the mode on, as the next two sections describe.
 
 ## Serving a tenant zone
 
