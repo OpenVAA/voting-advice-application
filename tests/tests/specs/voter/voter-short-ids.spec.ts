@@ -65,7 +65,9 @@ test('a question is opened by its short id, and a mistyped one is not found', as
   await page.goto('/questions/__first__');
   const heading = page.getByTestId(testIds.voter.questions.heading);
   await expect(heading).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  const first = (await heading.textContent())!;
   await page.getByTestId(testIds.voter.questions.nextButton).click();
+  await expect(heading).not.toHaveText(first, { timeout: TIMEOUTS.slowPage });
   await expect(page).toHaveURL((url) => SHORT_ID.test(lastSegment(url.href)), { timeout: TIMEOUTS.slowPage });
   const url = page.url();
   const text = (await heading.textContent())!;

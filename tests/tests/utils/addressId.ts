@@ -15,8 +15,10 @@ export function lastSegment(url: string): string {
 export async function idOfAddress(page: Page, url = page.url()): Promise<string> {
   const segment = lastSegment(url);
   if (!isShortId(segment)) return segment;
-  const asked = new URL(`/api/address-ids?id=${segment}`, url);
-  const answer = (await (await page.request.get(asked.href)).json()) as Record<string, string>;
+  const answer = await page.evaluate(
+    async (id): Promise<Record<string, string>> => (await fetch(`/api/address-ids?id=${id}`)).json(),
+    segment
+  );
   const id = answer[normalizeShortId(segment)];
   if (!id) throw new Error(`The application knows no row of the short id ${segment}`);
   return id;

@@ -1,3 +1,4 @@
+import { questionsResumeRoute } from '#contestant/tasks/index.ts';
 import { availabilityOf } from '#lib/flow/index.ts';
 import { sameEntity } from './facts';
 import { EDITOR_VIEWS, isEntityView, isEntryView, NOMINATED_VIEWS } from './views';
@@ -156,10 +157,16 @@ export function intentOfTaskRoute(route: TaskRoute, entity: EntityRef): Intent {
   };
 }
 
-/** The next logical step of an entity: its first incomplete task, the preview once all are complete, or nothing while the state is not known. */
-export function suggest(state: TaskState, entity: EntityRef): Intent | undefined {
+/**
+ * The next logical step of an entity: its first incomplete task, the preview once all are complete, or nothing while the state is not known.
+ * @param shown - The view on the screen. Inside the questions, the questions' step leads to the first unanswered one in place of their introduction.
+ */
+export function suggest(state: TaskState, entity: EntityRef, shown?: ContestantView): Intent | undefined {
   if (!state.known) return undefined;
-  if (state.nextStep) return intentOfTaskRoute(state.nextStep.route, entity);
+  if (state.nextStep) {
+    const inQuestions = state.nextStep.task === 'questions' && (shown === 'questions' || shown === 'question');
+    return intentOfTaskRoute((inQuestions && questionsResumeRoute(state)) || state.nextStep.route, entity);
+  }
   return state.allComplete && state.previewOpen ? { view: 'preview', entity } : undefined;
 }
 

@@ -78,7 +78,7 @@ export class ContestantFlow {
   /** The next logical step of the entity on the screen. */
   next = $derived.by(() => {
     const entity = this.intent?.entity;
-    return entity && suggest(this.#ctx.taskState, entity);
+    return entity && suggest(this.#ctx.taskState, entity, this.resolution?.view);
   });
 
   /** Which views of an entity are open. */

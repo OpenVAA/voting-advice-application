@@ -340,6 +340,22 @@ describe('availability, the next step and the reasons', () => {
     expect(suggest(state({ allComplete: true, previewOpen: true }), A)).toEqual({ view: 'preview', entity: A });
   });
 
+  it('leads from question to question inside the questions', () => {
+    const route = { route: 'ContestantAppQuestions' } as const;
+    const state: TaskState = {
+      tasks: [
+        { id: 'questions', status: 'incomplete', route, resume: { route: 'ContestantAppQuestion', questionId: 'q' } }
+      ],
+      nextStep: { task: 'questions', route },
+      previewOpen: false,
+      known: true,
+      allComplete: false
+    };
+    expect(suggest(state, A, 'entityHome')).toEqual({ view: 'questions', entity: A });
+    for (const shown of ['questions', 'question'] as const)
+      expect(suggest(state, A, shown)).toEqual({ view: 'question', entity: A, questionId: 'q' });
+  });
+
   it('gives a reason for every resolution that is not the asked view', () => {
     expect(explain(resolve(visitor, { view: 'home' }))).toMatch(/signed-in/);
     expect(explain(resolve(visitor, { view: 'login' }))).toBeUndefined();
