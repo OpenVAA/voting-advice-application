@@ -34,3 +34,4 @@ last_updated: "2027-01-01"
 - 2027-01-02, from the SaaS/Admin thread (h0zeo4, 2751dad56): `page.data.preview` has two shapes, `{ by: 'grant', voterAppOpen, adminHref }` and `{ by: 'link', voterAppOpen }` (cookie `openvaa-preview`, `lib/preview/preview.ts`); `previewReason` treats both alike. No `by: 'testAccount'`. Read it as one `preview` fact in both controllers when it reaches akita-ship-wip.
 
 - 2027-01-02: phase 374 closed (selection kept in the cookie `openvaa-voter-selection`, shared-link notice). Summary and the choices made for the operator: `phases/374-selection-out-of-the-address/374-SUMMARY.md`. Next: 375 (screens from one table); 372 part 2 still waits for PR 1048.
+- 2027-01-02: phase 375 part 1 built (one host, one table, screens under `lib/voterFlow/screens`; f18158189). Summary and choices: `phases/375-voter-app-screens-from-one-table/375-01-SUMMARY.md`. Parts 2 (question state) and 3 (results' place) follow.
