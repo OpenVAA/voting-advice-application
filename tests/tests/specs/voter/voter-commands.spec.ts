@@ -35,10 +35,10 @@ type Description = {
   question?: Question;
   results?: {
     electionId?: string;
-    top: Array<Named & { type: string; nominationId?: string; constituencyId?: string }>;
+    lists: Array<{ electionId: string }>;
+    top: Array<Named & { type: string; constituencyId?: string }>;
     filters: Array<{ id: string; options?: Array<unknown> }>;
   };
-  saved: Array<unknown>;
 };
 type Port = { describe: () => Description; commands: Record<string, (payload: unknown) => Promise<Reply>> };
 
@@ -112,6 +112,9 @@ test('the Commands alone lead from the front page to the results, and do there w
     const described = await moveOnTo(page, 'results');
     expect(described.shown).toBe('results');
     expect(described.answers.given).toBeGreaterThanOrEqual(described.answers.needed);
+    // With several elections, the results ask whose lists to show.
+    const { electionId } = described.results!.lists[0];
+    await succeeds(page, 'goTo', { view: 'results', electionId, tab: 'candidate' });
     await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible({ timeout: TIMEOUTS.slowPage });
   });
 
@@ -132,31 +135,21 @@ test('the Commands alone lead from the front page to the results, and do there w
     await expect(cards).toHaveCount(count);
   });
 
-  await test.step('two are saved and compared, and the details of one are opened', async () => {
+  await test.step('the details of one are opened, and a tool the project does not offer is refused', async () => {
     const { results } = await describeApp(page);
-    const two = results!.top.slice(0, 2);
-    for (const { type, id, constituencyId } of two)
-      await succeeds(page, 'saveEntity', {
-        entityType: type,
-        entityId: id,
-        electionId: results!.electionId,
-        constituencyId,
-        saved: true
-      });
-    expect((await describeApp(page)).saved).toHaveLength(2);
-    expect((await succeeds(page, 'goTo', { view: 'comparison' })).data).toMatchObject({ shows: 'comparison' });
-    await succeeds(page, 'orderQuestions', { of: 'comparison', order: 'difference' });
-    await succeeds(page, 'compareEntity', { nominationId: two[0].nominationId, compared: false });
-
-    const [{ type, id }] = two;
-    await succeeds(page, 'goTo', { view: 'results', entity: { type, id } });
+    const [{ type, id, constituencyId }] = results!.top;
+    const { electionId } = results!;
+    const bookmark = { entityType: type, entityId: id, electionId, constituencyId };
+    expect(await command(page, 'saveEntity', { ...bookmark, saved: true })).toMatchObject({
+      type: 'failure',
+      data: { type: 'notOffered' }
+    });
+    await succeeds(page, 'goTo', { view: 'results', electionId, entity: { type, id } });
     await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible({ timeout: TIMEOUTS.page });
   });
 
-  await test.step('the answers are cleared, and the saved are kept', async () => {
-    await succeeds(page, 'clearAnswers', { keepBookmarks: true });
-    const { answers, saved } = await describeApp(page);
-    expect(answers.given).toBe(0);
-    expect(saved).toHaveLength(2);
+  await test.step('the answers are cleared', async () => {
+    await succeeds(page, 'clearAnswers', { keepBookmarks: false });
+    expect((await describeApp(page)).answers.given).toBe(0);
   });
 });
