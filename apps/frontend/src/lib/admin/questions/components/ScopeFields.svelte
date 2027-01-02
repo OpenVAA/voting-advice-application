@@ -2,22 +2,26 @@
 
 # Scope fields
 
-The scope groups of the Admin App's category and question forms, inside the form's own scope section. Nothing checked in a group means all of them.
+The limits set in the Admin App's category and question forms, inside the form's own scope section: where the category or the question applies. Each is a `Picker` of several; a limit with nothing chosen means all of them, which the field says as "No limit".
 
-- **Elections:** a checkbox group posted as `election_ids`, shown only when the project has more than one election; otherwise the stored elections are posted unchanged in hidden inputs.
-- **Constituencies:** a scrollable checkbox group posted as `constituency_ids`, shown only when the project has any.
-- **Who answers:** a checkbox group of the entity types the forms offer, posted as `entity_type`.
-- An `unknownScope` error is shown on the first group shown.
+- **Elections:** posted as `election_ids`, shown only when the project has more than one election; otherwise the stored elections are posted unchanged in hidden inputs.
+- **Constituencies:** posted as `constituency_ids`, shown only when the project has any.
+- **Who answers:** the entity types the forms offer, posted as `entity_type`.
+- A limit with one option has nothing to choose: its field is disabled and shows the option, and what is stored is posted unchanged.
+- With `allowed`, a limit offers only what its list names, besides what is chosen already, and `note` says why the rest is left out.
+- An `unknownScope` error is shown on the first limit shown.
 
 ### Properties
 
-- `id`: the base of the ids: `{id}-elections`, `{id}-constituencies` and `{id}-entity-types`, each group's first option the group's id with `-first`.
+- `id`: the base of the ids: `{id}-elections`, `{id}-constituencies` and `{id}-entity-types`, each the id of the limit's text box.
 - `elections`, `constituencies`: the project's elections and constituencies, each with its name.
-- `selectedElections`, `selectedConstituencies`, `selectedEntityTypes`: what is checked. Bindable.
-- `initialElections`: the stored elections, posted while their group is hidden.
-- `hint`: the hint shown on each group.
+- `selectedElections`, `selectedConstituencies`, `selectedEntityTypes`: what is chosen. Bindable.
+- `initialElections`: the stored elections, posted while their limit is hidden.
+- `allowed`: the lists the limits stay within, each all when `null` or empty.
+- `note`: a sentence shown on a limit that leaves options out.
+- `hint`: the hint shown on each limit.
 - `scopeError`: the `unknownScope` message, or `undefined`.
-- `testIdPrefix`: the prefix of the groups' test ids.
+- `testIdPrefix`: the prefix of the limits' test ids.
 - `entityTypeLabel`: the label of an entity type.
 
 ### Usage
@@ -28,9 +32,10 @@ The scope groups of the Admin App's category and question forms, inside the form
 -->
 
 <script lang="ts">
-  import { CheckboxGroup } from '#lib/admin/components/formField/index.ts';
+  import { Picker } from '#lib/admin/components/picker/index.ts';
   import { FORM_ENTITY_TYPES, scopeErrorGroup, scopeGroupIds } from '#lib/admin/questions/scopeFields.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import type { ScopeGroup } from '#lib/admin/questions/scopeFields.ts';
   import type { ScopeFieldsProps } from './ScopeFields.type';
 
   let {
@@ -41,6 +46,8 @@ The scope groups of the Admin App's category and question forms, inside the form
     selectedConstituencies = $bindable([]),
     selectedEntityTypes = $bindable([]),
     initialElections,
+    allowed,
+    note,
     hint,
     scopeError,
     testIdPrefix,
@@ -52,66 +59,112 @@ The scope groups of the Admin App's category and question forms, inside the form
   const ids = $derived(scopeGroupIds(id));
   const errorGroup = $derived(scopeErrorGroup({ elections, constituencies }));
 
-  function optionsOf(
-    group: 'elections' | 'constituencies',
-    items: ReadonlyArray<{ id: string; name: string }>
-  ): Array<{ value: string; label: string; id?: string }> {
-    return items.map((item, index) => ({
-      value: item.id,
-      label: item.name,
-      id: index === 0 ? `${ids[group]}-first` : undefined
-    }));
+  type Option = { id: string; label: string };
+  type Filter = {
+    group: ScopeGroup;
+    name: string;
+    label: string;
+    testId: string;
+    /** What the filter offers. */
+    options: Array<Option>;
+    /** Whether the list the filter stays within leaves some out. */
+    narrowed: boolean;
+    selected: Array<string>;
+    select: (next: Array<string>) => void;
+  };
+
+  /** The options a filter offers: those its allowed list names, and those chosen already. */
+  function offered(all: Array<Option>, within: ReadonlyArray<string> | null | undefined, selected: Array<string>) {
+    if (!within?.length) return { options: all, narrowed: false };
+    const options = all.filter((option) => within.includes(option.id) || selected.includes(option.id));
+    return { options, narrowed: options.length < all.length };
   }
 
-  const electionOptions = $derived(optionsOf('elections', elections));
-  const constituencyOptions = $derived(optionsOf('constituencies', constituencies));
-  const entityTypeOptions = $derived(
-    FORM_ENTITY_TYPES.map((type, index) => ({
-      value: type,
-      label: entityTypeLabel(type),
-      id: index === 0 ? `${ids.entityTypes}-first` : undefined
-    }))
-  );
+  const filters = $derived<Array<Filter>>([
+    ...(elections.length > 1
+      ? [
+          {
+            group: 'elections' as const,
+            name: 'election_ids',
+            label: t('adminApp.questions.fields.elections'),
+            testId: `${testIdPrefix}-elections`,
+            ...offered(
+              elections.map(({ id, name }) => ({ id, label: name })),
+              allowed?.elections,
+              selectedElections
+            ),
+            selected: selectedElections,
+            select: (next: Array<string>) => (selectedElections = next)
+          }
+        ]
+      : []),
+    ...(constituencies.length > 0
+      ? [
+          {
+            group: 'constituencies' as const,
+            name: 'constituency_ids',
+            label: t('adminApp.questions.fields.constituencies'),
+            testId: `${testIdPrefix}-constituencies`,
+            ...offered(
+              constituencies.map(({ id, name }) => ({ id, label: name })),
+              allowed?.constituencies,
+              selectedConstituencies
+            ),
+            selected: selectedConstituencies,
+            select: (next: Array<string>) => (selectedConstituencies = next)
+          }
+        ]
+      : []),
+    {
+      group: 'entityTypes' as const,
+      name: 'entity_type',
+      label: t('adminApp.questions.fields.entityTypes'),
+      testId: `${testIdPrefix}-entity-types`,
+      ...offered(
+        FORM_ENTITY_TYPES.map((type) => ({ id: type, label: entityTypeLabel(type) })),
+        allowed?.entityTypes,
+        selectedEntityTypes
+      ),
+      selected: selectedEntityTypes,
+      select: (next: Array<string>) => (selectedEntityTypes = next)
+    }
+  ]);
+
   const hiddenElections = $derived(
     elections.length > 1 ? [] : initialElections.filter((election) => elections.some(({ id }) => id === election))
   );
+
+  function infoOf(filter: Filter, single: boolean): string {
+    return [single ? t('adminApp.questions.fields.onlyOption') : hint, filter.narrowed ? note : undefined]
+      .filter(Boolean)
+      .join(' ');
+  }
 </script>
 
-{#if elections.length > 1}
-  <CheckboxGroup
-    id={ids.elections}
-    legend={t('adminApp.questions.fields.elections')}
-    name="election_ids"
-    options={electionOptions}
-    bind:selected={selectedElections}
-    {hint}
-    error={errorGroup === 'elections' ? scopeError : undefined}
-    data-testid="{testIdPrefix}-elections" />
-{:else}
-  {#each hiddenElections as election (election)}
-    <input type="hidden" name="election_ids" value={election} />
-  {/each}
-{/if}
+{#each hiddenElections as election (election)}
+  <input type="hidden" name="election_ids" value={election} />
+{/each}
 
-{#if constituencies.length > 0}
-  <CheckboxGroup
-    id={ids.constituencies}
-    legend={t('adminApp.questions.fields.constituencies')}
-    name="constituency_ids"
-    options={constituencyOptions}
-    bind:selected={selectedConstituencies}
-    scrollable
-    {hint}
-    error={errorGroup === 'constituencies' ? scopeError : undefined}
-    data-testid="{testIdPrefix}-constituencies" />
-{/if}
-
-<CheckboxGroup
-  id={ids.entityTypes}
-  legend={t('adminApp.questions.fields.entityTypes')}
-  name="entity_type"
-  options={entityTypeOptions}
-  bind:selected={selectedEntityTypes}
-  {hint}
-  error={errorGroup === 'entityTypes' ? scopeError : undefined}
-  data-testid="{testIdPrefix}-entity-types" />
+{#each filters as filter (filter.group)}
+  {@const single = filter.options.length < 2}
+  {@const chosen = filter.selected.filter((value) => filter.options.some((option) => option.id === value))}
+  <Picker
+    type="multiple"
+    id={ids[filter.group]}
+    label={filter.label}
+    name={filter.name}
+    options={filter.options.map(({ id, label }) => ({ value: id, label }))}
+    placeholder={t('adminApp.questions.fields.noLimit')}
+    hint={infoOf(filter, single)}
+    error={errorGroup === filter.group ? scopeError : undefined}
+    disabled={single}
+    value={single ? filter.options.map(({ id }) => id) : chosen}
+    onChange={filter.select}
+    data-testid={filter.testId} />
+  {#if single}
+    <!-- A disabled picker posts nothing. -->
+    {#each filter.selected as value (value)}
+      <input type="hidden" name={filter.name} {value} />
+    {/each}
+  {/if}
+{/each}

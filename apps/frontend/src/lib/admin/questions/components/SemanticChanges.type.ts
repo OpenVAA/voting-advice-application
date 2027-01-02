@@ -18,6 +18,12 @@ export type SemanticChangesProps = SvelteHTMLElements['ul'] & {
    */
   counts?: AnswerTotal | null;
   /**
+   * How many questions the change goes to, which `counts` are of together.
+   *
+   * @defaultValue 1
+   */
+  questions?: number;
+  /**
    * The sentence that introduces the list, shown after the counts paragraph. Without it no paragraph is shown.
    */
   intro?: string;

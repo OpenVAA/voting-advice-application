@@ -37,6 +37,13 @@ describe('questionSafetyIssues', () => {
     ]);
   });
 
+  it('refuses an ordinal scale that neither rises nor falls throughout', () => {
+    const choices = [1, 3, 2].map((value, index) => ({ id: `c${index}`, normalizableValue: value }));
+    expect(questionSafetyIssues({ type: 'singleChoiceOrdinal', choices, settings: {} })).toEqual([
+      { code: 'scaleNotMonotonic' }
+    ]);
+  });
+
   it('refuses a missing ordinal value with its position, and then does not judge the scale', () => {
     const choices = [{ id: 'a', normalizableValue: 1 }, { id: 'b' }, { id: 'c', normalizableValue: 1 }];
     expect(questionSafetyIssues({ type: 'singleChoiceOrdinal', choices, settings: {} })).toEqual([
@@ -54,13 +61,15 @@ describe('questionSafetyIssues', () => {
     ]);
   });
 
-  it('accepts an ordinal scale with two distinct values', () => {
+  it('refuses an ordinal scale in which a value repeats', () => {
     const choices = [
       { id: 'a', normalizableValue: 1 },
       { id: 'b', normalizableValue: 2 },
       { id: 'c', normalizableValue: 2 }
     ];
-    expect(questionSafetyIssues({ type: 'singleChoiceOrdinal', choices, settings: {} })).toEqual([]);
+    expect(questionSafetyIssues({ type: 'singleChoiceOrdinal', choices, settings: {} })).toEqual([
+      { code: 'scaleNotMonotonic' }
+    ]);
   });
 
   it('does not ask a categorical question for values', () => {

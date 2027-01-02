@@ -5,11 +5,14 @@
 import type { CreateQuestionOutcome, SaveQuestionOutcome } from '#lib/api/adminWriter.ts';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 
-/** A refusal of a question create or save. `changed`, a write by someone else since the question was read, `notReady` and `unconfirmed` have replies of their own. */
-export type QuestionRefusal = Exclude<
-  SaveQuestionOutcome['type'] | CreateQuestionOutcome['type'],
-  'saved' | 'created' | 'changed' | 'notReady' | 'unconfirmed'
->;
+/** A refusal of a question create or save. `changed`, a write by someone else since the question was read, `notReady` and `unconfirmed` have replies of their own. `not-found`: the question is gone. `sharedChanged`: a question whose choices were to be saved too has changed or gone. */
+export type QuestionRefusal =
+  | Exclude<
+      SaveQuestionOutcome['type'] | CreateQuestionOutcome['type'],
+      'saved' | 'created' | 'changed' | 'notReady' | 'unconfirmed'
+    >
+  | 'not-found'
+  | 'sharedChanged';
 
 /**
  * The message key of a refusal.
@@ -26,6 +29,8 @@ export function questionRefusalKey(refusal: QuestionRefusal): TranslationKey {
       return 'adminApp.questions.editor.refused.forbidden';
     case 'not-found':
       return 'adminApp.questions.editor.refused.deleted';
+    case 'sharedChanged':
+      return 'adminApp.questions.editor.refused.sharedChanged';
     case 'failure':
       return 'adminApp.questions.errors.writeFailed';
     default: {

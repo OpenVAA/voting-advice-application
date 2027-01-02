@@ -1,7 +1,9 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { ScaleQuestion } from '#lib/admin/questions/choiceScale.ts';
 import type { FormChoice, QuestionFormError } from '#lib/admin/questions/questionForm.ts';
+import type { ChoiceSharing } from './SharedChoicesDialog.type';
 
-export type ChoiceEditorProps = Omit<SvelteHTMLElements['fieldset'], 'id'> & {
+export type ChoiceEditorProps = Omit<SvelteHTMLElements['div'], 'id'> & {
   /**
    * The base of the ids: a choice's label inputs are `{id}-choice-{key}-label-{locale}`, its value `{id}-choice-{key}-value`, and Add choice `{id}-choice-add`. @default $props.id()
    */
@@ -27,11 +29,19 @@ export type ChoiceEditorProps = Omit<SvelteHTMLElements['fieldset'], 'id'> & {
    */
   errors?: ReadonlyArray<QuestionFormError>;
   /**
-   * A sentence naming the languages a choice's label is missing in, by the choice's form-local key, shown after that choice's label.
+   * The project's other scale questions, whose choices an ordinal question can take. @default []
    */
-  missingLines?: Readonly<Record<string, string>>;
+  scaleQuestions?: ReadonlyArray<ScaleQuestion>;
   /**
-   * Called after a choice is added, removed or moved and the page shows it, since such a change fires no `input` event.
+   * Those of `scaleQuestions` with the same choices as this question has stored. While there are any, the choices are locked until `sharing` is said. @default []
+   */
+  peers?: ReadonlyArray<ScaleQuestion>;
+  /**
+   * Bindable: whether the edits go to the `peers` too, undefined until the admin has said.
+   */
+  sharing?: ChoiceSharing;
+  /**
+   * Called after a change that fires no `input` event, once the page shows it.
    */
   onstructurechange?: () => void;
 };

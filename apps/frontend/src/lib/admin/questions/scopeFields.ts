@@ -17,7 +17,7 @@ export const FORM_ENTITY_TYPES = SERVED_ENTITY_TYPES;
 export type ScopeGroup = 'elections' | 'constituencies' | 'entityTypes';
 
 /**
- * The ids of the scope groups `ScopeFields` renders under a base id; each group's first option has the group's id with `-first`.
+ * The ids of the scope groups `ScopeFields` renders under a base id, each the id of the group's text box.
  * @param id - The base id.
  * @returns Each group's id.
  */

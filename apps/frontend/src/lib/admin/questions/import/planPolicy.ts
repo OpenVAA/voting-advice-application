@@ -5,6 +5,7 @@ import { categoryTypeOf, toEditorRow } from '#lib/admin/questions/import/toEdito
 import { rowToFormModel } from '#lib/admin/questions/questionForm.ts';
 import { addedReasons, categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
 import {
+  answersTogether,
   hasOrMayHaveAnswers,
   needsConfirmation,
   semanticDiff,
@@ -377,15 +378,7 @@ function categoryTypeConfirmation(planned: PlanningRow, { stored, counts }: Plan
   const answers = stored.questions
     .filter(({ editorRow }) => editorRow.category_id === category.id)
     .map(({ item }) => (Object.hasOwn(counts, item.external_id) ? counts[item.external_id] : null));
-  const total = answers.reduce(
-    (sum, count) =>
-      sum &&
-      count && {
-        candidates: sum.candidates + count.candidates,
-        organizations: sum.organizations + count.organizations
-      },
-    { candidates: 0, organizations: 0 }
-  );
+  const total = answersTogether(answers);
   if (!hasOrMayHaveAnswers(total && total.candidates + total.organizations)) return;
   planned.row.confirm = {
     changes: [{ code: 'categoryType', from, to }],

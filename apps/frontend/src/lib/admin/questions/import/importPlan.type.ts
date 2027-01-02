@@ -64,7 +64,7 @@ export type PlanQuestionImportInput = {
  * - `refused_answers`: the server reports that a stored answer would no longer fit the question.
  * - `min_above_max`, `ranking_ids_not_text`: the voter-safety rule refuses the question.
  *
- * A choice without a value answers the interchange code `missing_normalizable_value`, an empty number range or a flat scale `zero_value_range`.
+ * A choice without a value answers the interchange code `missing_normalizable_value`, an empty number range or a flat scale `zero_value_range`, a scale in no order `scale_not_monotonic`.
  */
 export const IMPORT_PLAN_ISSUE_CODES = [
   'not_ready',
@@ -102,4 +102,6 @@ export type QuestionConfirmation = {
   changes: Array<SemanticChange>;
   wording: Array<WordingField>;
   counts: AnswerTotal | null;
+  /** How many questions the change goes to, which the counts are of together. @default 1 */
+  questions?: number;
 };
