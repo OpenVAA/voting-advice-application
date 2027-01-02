@@ -137,10 +137,10 @@ The choices of a choice question in the Admin App's question editor, as a table:
     '@container col-span-full row-start-2 min-w-0 @min-[34rem]:col-span-1 @min-[34rem]:col-start-3 @min-[34rem]:row-start-1';
   const VALUE_CLASS = 'col-start-2 row-start-1 w-[4.5rem]';
 
-  /** The most the list is wide: every language's column as wide as the longest text needs, within limits, beside the rest of a row. */
+  /** The most the whole block is wide, its heading and buttons included: every language's column as wide as the longest text needs, within limits, beside the rest of a row, and never less than the fields above it. */
   const maxWidth = $derived.by(() => {
     const longest = Math.max(0, ...rows.flatMap((row) => languages.map(({ code }) => row.label[code]?.length ?? 0)));
-    return `calc(${languages.length * Math.min(34, Math.max(11, longest + 3))}ch + 13rem)`;
+    return `max(var(--max-width-xl), min(72rem, ${languages.length * Math.min(34, Math.max(11, longest + 3))}ch + 13rem))`;
   });
 
   function rowId(key: string): string {
@@ -358,7 +358,8 @@ The choices of a choice question in the Admin App's question editor, as a table:
 </script>
 
 <div
-  {...concatClass(restProps, 'page-wide gap-sm @container mx-auto flex w-full max-w-[72rem] flex-col')}
+  {...concatClass(restProps, 'page-wide gap-sm @container mx-auto flex w-full flex-col')}
+  style:max-width={maxWidth}
   role="group"
   aria-labelledby={titleId}
   aria-describedby={idRefs(locked ? sharedId : hintId, listError ? errorId : undefined, uneven ? unevenId : undefined)}
@@ -404,11 +405,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
 
   <input type="hidden" name="choices.order" value={order} />
 
-  <div
-    class="flex flex-col gap-6"
-    style:max-width={maxWidth}
-    style:--inputBgColor={inputBgColor(true)}
-    {@attach drag.zone}>
+  <div class="flex flex-col gap-6" style:--inputBgColor={inputBgColor(true)} {@attach drag.zone}>
     <div class={cn(GRID_CLASS, 'small-label hidden @min-[34rem]:grid')} aria-hidden="true">
       {#if ordinal}
         <span class={cn(VALUE_CLASS, 'px-sm text-end')}>{t('adminApp.questions.editor.choices.value')}</span>
@@ -516,7 +513,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
   {/if}
 
   {#if !locked}
-    <div class="gap-sm flex flex-wrap items-center justify-between" style:max-width={maxWidth}>
+    <div class="gap-sm flex flex-wrap items-center justify-between">
       <Button
         type="button"
         icon="add"
