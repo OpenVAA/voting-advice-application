@@ -14,7 +14,7 @@ export interface SessionWriter {
     email: string;
     password: string;
     visitor?: VisitorSignIn;
-    /** The visitor's token of the bot check, when the deployment has the check on. A sign-in the check refuses fails with status 422. */
+    /** The visitor's token of the bot check, when the deployment has the check on. */
     botCheckToken?: string;
   }) => Promise<SessionResult>;
   /** Spend the token of a mailed link or of an identity provider's sign-in. A verified token of an address change starts a session only once the change is confirmed, which `signedIn` tells. */
@@ -36,7 +36,6 @@ export interface SessionWriter {
   resolveIdentity: (options: ServerCall & { idToken: string } & IdentityIntent) => Promise<IdentityAnswer>;
   /**
    * Count one visit to a project.
-   * @param options.serverSecret - The credential the counting function accepts, derived from the server's secret.
    * @param options.timeoutMs - How long the call may take.
    * @returns `false` when the project has had all the visits it may have.
    * @throws When the visit could not be counted.
@@ -65,20 +64,22 @@ export type SessionError = {
   message: string;
   /** The HTTP status the backend answered, if it answered. */
   status?: number;
+  /** Set when the bot check stopped a sign-in: it refused the visitor's token, or its provider could not be asked. */
+  reason?: 'botCheckFailed' | 'botCheckUnavailable';
 };
 
 /** What a server adds to a sign-in it makes for a visitor. */
 export type VisitorSignIn = {
-  /** The credential the sign-in function accepts, derived from the server's secret. */
-  serverSecret: string;
+  /** What the sign-in function accepts in its credential header: a value derived from the server's secret. */
+  serverCredential: string;
   /** The network address the visitor's request came from, when the server knows it. */
   address: string | undefined;
 };
 
 /** What every call that only this server may make carries. */
 export type ServerCall = {
-  /** The secret that proves the caller is this server. */
-  serverSecret: string;
+  /** What the called function accepts in its credential header: the server's secret, or a value derived from it. */
+  serverCredential: string;
   projectId: string;
 };
 

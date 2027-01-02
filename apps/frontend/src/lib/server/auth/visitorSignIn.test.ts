@@ -12,7 +12,7 @@ describe('visitorSignInOf', () => {
   it("answers the credential the function derives from the same secret, and the request's address", () => {
     expect(visitorSignInOf({ getClientAddress: () => '203.0.113.7' })).toEqual({
       // The value `signIn.test.ts` of the `password-sign-in` function presents for the same secret.
-      serverSecret: 'AuPqKxc9AlaT7-NO0KB5Il_zjgrvreiwz-ibflzAZMY',
+      serverCredential: 'AuPqKxc9AlaT7-NO0KB5Il_zjgrvreiwz-ibflzAZMY',
       address: '203.0.113.7'
     });
   });

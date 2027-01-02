@@ -1,5 +1,5 @@
-import { createHmac } from 'node:crypto';
 import { constants } from '#lib/server/constants.ts';
+import { hmacBase64Url } from '#lib/server/hmac.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { VisitorSignIn } from '#lib/api/base/sessionWriter.type.ts';
 
@@ -15,7 +15,7 @@ export function visitorSignInOf(event: Pick<RequestEvent, 'getClientAddress'>): 
   const secret = constants.IDENTITY_CALLBACK_SERVER_SECRET;
   if (!secret) return undefined;
   return {
-    serverSecret: createHmac('sha256', secret).update(PASSWORD_SIGN_IN_PURPOSE).digest('base64url'),
+    serverCredential: hmacBase64Url(secret, PASSWORD_SIGN_IN_PURPOSE),
     address: addressOf(event)
   };
 }

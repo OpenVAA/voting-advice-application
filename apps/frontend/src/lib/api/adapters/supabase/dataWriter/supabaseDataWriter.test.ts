@@ -592,7 +592,7 @@ describe('SupabaseDataWriter', () => {
       const state = { enrolled: false, owed: false, required: false, contestant: { mode: 'required', owed: true } };
       mockSupabase.rpc.mockResolvedValue({ data: state, error: null });
       expect(await writer.getSecondFactor({ contestant: true })).toEqual(state);
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_caller_second_factor', { p_project_id: expect.any(String) });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_caller_second_factor', { p_project_id: PROJECT_ID });
     });
 
     it('throws on a contestant rule it does not know', async () => {
@@ -2793,6 +2793,20 @@ describe('SupabaseDataWriter', () => {
         });
       });
 
+      it('sends the token of the bot check when one is given', async () => {
+        mockSupabase.functions.invoke.mockResolvedValue({ data: { accepted: true }, error: null });
+
+        await writer.requestSignInLink({ email: 'invited@example.com', locale: 'fi', botCheckToken: 'token' });
+
+        expect(invokedBody()).toStrictEqual({
+          captcha_token: 'token',
+          email: 'invited@example.com',
+          locale: 'fi',
+          operation: 'request-link',
+          project_id: PROJECT_ID
+        });
+      });
+
       it('sends both an address and a code when both are given', async () => {
         mockSupabase.functions.invoke.mockResolvedValue({ data: { accepted: true }, error: null });
 
@@ -2881,6 +2895,20 @@ describe('SupabaseDataWriter', () => {
 
         expect(invokedBody()).toStrictEqual({
           app: 'admin',
+          email: 'user@example.com',
+          locale: 'fi',
+          operation: 'request-recovery',
+          project_id: PROJECT_ID
+        });
+      });
+
+      it('sends the token of the bot check when one is given', async () => {
+        mockSupabase.functions.invoke.mockResolvedValue({ data: { accepted: true }, error: null });
+
+        await writer.requestPasswordRecovery({ email: 'user@example.com', locale: 'fi', botCheckToken: 'token' });
+
+        expect(invokedBody()).toStrictEqual({
+          captcha_token: 'token',
           email: 'user@example.com',
           locale: 'fi',
           operation: 'request-recovery',

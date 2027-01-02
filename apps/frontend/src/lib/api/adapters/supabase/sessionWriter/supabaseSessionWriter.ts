@@ -35,29 +35,28 @@ export class SupabaseSessionWriter implements SessionWriter {
     const { error } = await this.#client.auth.signInWithPassword(
       botCheckToken ? { ...password, options: { captchaToken: botCheckToken } } : password
     );
-    // The auth service refuses a token of the bot check with 400, as it refuses wrong credentials.
-    if (error?.code === 'captcha_failed')
-      return { error: { ...sessionErrorOf(error), status: BOT_CHECK_FAILED_STATUS } };
+    if (error?.code === 'captcha_failed') return { error: { ...sessionErrorOf(error), reason: 'botCheckFailed' } };
     return resultOf({ error });
   }
 
   /**
    * Sign in through the `password-sign-in` function and take the session it answers.
-   * @returns `unavailable` when the function gave neither a session nor a refusal of the credentials.
+   * @returns `unavailable` when the function gave neither a session nor a refusal of the sign-in.
    */
   async #signInForVisitor(
     password: { email: string; password: string },
-    { serverSecret, address }: VisitorSignIn,
+    { serverCredential, address }: VisitorSignIn,
     botCheckToken: string | undefined
   ): Promise<SessionResult | 'unavailable'> {
     const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
       this.#client.functions.invoke('password-sign-in', {
-        headers: { [SERVER_CREDENTIAL_HEADER]: serverSecret },
+        headers: { [SERVER_CREDENTIAL_HEADER]: serverCredential },
         body: {
           ...password,
           visitor_address: address,
           ...(botCheckToken ? { captcha_token: botCheckToken } : {})
-        }
+        },
+        timeout: VISITOR_SIGN_IN_TIMEOUT_MS
       })
     ).catch((error: unknown) => ({ data: null, error }));
     if (!error) {
@@ -65,9 +64,13 @@ export class SupabaseSessionWriter implements SessionWriter {
       if (typeof access_token !== 'string' || typeof refresh_token !== 'string') return 'unavailable';
       return resultOf(await this.#client.auth.setSession({ access_token, refresh_token }));
     }
-    const status = ((error as { context?: unknown }).context as Response | undefined)?.status;
-    if (status !== 400 && status !== 429 && status !== BOT_CHECK_FAILED_STATUS) return 'unavailable';
-    return { error: { name: 'AuthApiError', message: REFUSALS[status], status } };
+    const { context } = error as { context?: unknown };
+    if (!(context instanceof Response)) return 'unavailable';
+    const { status } = context;
+    const refusal = REFUSALS[status];
+    // The edge runtime answers 503 too, for a function that did not run.
+    if (!refusal || (status === 503 && !(await isBotCheckUnavailable(context)))) return 'unavailable';
+    return { error: { name: 'AuthApiError', ...refusal, status } };
   }
 
   async signInWithToken(
@@ -105,11 +108,11 @@ export class SupabaseSessionWriter implements SessionWriter {
   }
 
   async resolveIdentity(
-    ...[{ serverSecret, projectId, idToken, ...asked }]: Parameters<SessionWriter['resolveIdentity']>
+    ...[{ serverCredential, projectId, idToken, ...asked }]: Parameters<SessionWriter['resolveIdentity']>
   ): Promise<IdentityAnswer> {
     const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
       this.#client.functions.invoke('identity-callback', {
-        headers: { [SERVER_CREDENTIAL_HEADER]: serverSecret },
+        headers: { [SERVER_CREDENTIAL_HEADER]: serverCredential },
         body: {
           id_token: idToken,
           project_id: projectId,
@@ -127,11 +130,11 @@ export class SupabaseSessionWriter implements SessionWriter {
   }
 
   async countVisit(
-    ...[{ serverSecret, projectId, timeoutMs }]: Parameters<SessionWriter['countVisit']>
+    ...[{ serverCredential, projectId, timeoutMs }]: Parameters<SessionWriter['countVisit']>
   ): Promise<boolean> {
     const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
       this.#client.functions.invoke('voter-session', {
-        headers: { [SERVER_CREDENTIAL_HEADER]: serverSecret },
+        headers: { [SERVER_CREDENTIAL_HEADER]: serverCredential },
         body: { project_id: projectId },
         timeout: timeoutMs
       })
@@ -144,15 +147,25 @@ export class SupabaseSessionWriter implements SessionWriter {
 /** The part of a Supabase client a session writer uses. */
 export type SessionClient = Pick<SupabaseClient, 'auth' | 'functions'>;
 
-/** The status of a sign-in the bot check refused. */
-const BOT_CHECK_FAILED_STATUS = 422;
+/** How long the `password-sign-in` function may take before the sign-in is made directly. Longer than the function's own wait for the bot check's provider, 5 seconds. */
+const VISITOR_SIGN_IN_TIMEOUT_MS = 10_000;
 
 /** What the `password-sign-in` function refuses a sign-in for, by status. */
-const REFUSALS: Record<number, string> = {
-  400: 'invalid credentials',
-  [BOT_CHECK_FAILED_STATUS]: 'bot check failed',
-  429: 'rate limited'
+const REFUSALS: Readonly<Record<number, Pick<SessionError, 'message' | 'reason'> | undefined>> = {
+  400: { message: 'invalid credentials' },
+  422: { message: 'bot check failed', reason: 'botCheckFailed' },
+  429: { message: 'rate limited' },
+  503: { message: 'bot check unavailable', reason: 'botCheckUnavailable' }
 };
+
+/** Whether a 503 is the `password-sign-in` function's own answer that the bot check could not be made. */
+async function isBotCheckUnavailable(response: Response): Promise<boolean> {
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => undefined);
+  return (body as { status?: unknown } | null | undefined)?.status === 'bot-check-unavailable';
+}
 
 function resultOf({ error }: { error: AuthError | null }): SessionResult {
   return { error: error && sessionErrorOf(error) };

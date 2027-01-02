@@ -56,7 +56,8 @@ export async function passwordLogin({
       logSecurityEvent('sign-in-throttled', logLabel);
       return { ok: false, status: 429, reason: 'rateLimited' };
     }
-    if (signInError.status === 422) return { ok: false, status: 422, reason: 'botCheckFailed' };
+    if (signInError.reason === 'botCheckFailed') return { ok: false, status: 422, reason: 'botCheckFailed' };
+    if (signInError.reason === 'botCheckUnavailable') return { ok: false, status: 503, reason: 'botCheckUnavailable' };
     logSecurityEvent('sign-in-failed', logLabel);
     return { ok: false, status: 400, reason: 'invalidCredentials' };
   }
@@ -72,7 +73,7 @@ export type PasswordLoginContext = SessionAdmissionContext & {
 };
 
 /**
- * What a login attempt came to: refused credentials, a sign-in the bot check refused, a sign-in refused at the backend's rate limit, or what the admission of the session came to.
+ * What a login attempt came to: refused credentials, a sign-in the bot check refused or could not check, a sign-in refused at the backend's rate limit, or what the admission of the session came to.
  *
  * Statuses are the ones the callers return for these cases, so translating an outcome into a form-action failure stays a one-liner. `reason` is for the caller and the logs; it is never surfaced to the browser as a message, because the failures are deliberately indistinguishable to an unauthenticated caller beyond their status. A rate-limit refusal keeps its own status 429 so the page can say to wait rather than that the credentials are wrong.
  */
@@ -80,4 +81,5 @@ export type PasswordLoginOutcome =
   | SessionAdmissionOutcome
   | { ok: false; status: 400; reason: 'invalidCredentials' }
   | { ok: false; status: 422; reason: 'botCheckFailed' }
-  | { ok: false; status: 429; reason: 'rateLimited' };
+  | { ok: false; status: 429; reason: 'rateLimited' }
+  | { ok: false; status: 503; reason: 'botCheckUnavailable' };
