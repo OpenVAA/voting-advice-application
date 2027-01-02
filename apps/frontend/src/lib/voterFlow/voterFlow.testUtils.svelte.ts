@@ -16,6 +16,7 @@ const DEFAULTS = {
   appSettings: { ...staticSettings, ...dynamicSettings },
   bookmarks: { items: [] },
   chosenSelection: NO_SELECTION,
+  locale: 'en',
   chooseSelection: () => undefined,
   constituenciesSelectable: false,
   dataRoot: new DataRoot(),

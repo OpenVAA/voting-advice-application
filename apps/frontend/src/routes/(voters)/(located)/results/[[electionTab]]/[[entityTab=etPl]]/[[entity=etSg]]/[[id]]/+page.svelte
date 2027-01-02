@@ -38,10 +38,11 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   import { RESULTS_LIST_ID } from '#lib/dynamic-components/answerEditor/index.ts';
   import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
   import { EntityListWithControls } from '#lib/dynamic-components/entityList/index.ts';
+  import { LinkedEntityNotice } from '#lib/dynamic-components/linkedEntity/index.ts';
   import { buildListRoute, narrowEntityPlural, pluralForEntityType } from '#lib/routes/index.ts';
   import { getDrawerEntity } from '#lib/utils/entityDetails.ts';
   import { compareMaybeWrappedEntities } from '#lib/utils/sorting.ts';
-  import { goto } from '$app/navigation';
+  import { goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
   import type { EntityType } from '@openvaa/data';
 
@@ -105,7 +106,7 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
         nominationId
       });
     } catch (e) {
-      // Silent degradation: a deeplink to an entity that cannot be found opens no drawer.
+      // A deeplink to an entity that the voter's selection does not hold opens no drawer. `LinkedEntityNotice` says why.
       log.error(
         `Could not get entity details for ${entityType} ${entityId}. Error: ${e instanceof Error ? e.message : '-'}`
       );
@@ -196,4 +197,13 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   {:else}
     <Loading />
   {/if}
+{/if}
+
+{#if drawerVisible && !drawerEntity && page.params.entity && page.params.id}
+  <!-- The loads read the taken selection again, and the details then open by themselves. -->
+  <LinkedEntityNotice
+    entity={{ type: page.params.entity as EntityType, id: page.params.id }}
+    at="results"
+    onChosen={invalidateAll}
+    onLeave={handleDrawerClose} />
 {/if}

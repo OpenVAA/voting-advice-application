@@ -85,6 +85,20 @@
         }
       ]
     },
+    "linkedEntity": {
+      "elsewhereTitle": "Net Kandidat an Ärem Walbezierk",
+      "elsewhere": "{name} trëtt net am Walbezierk {current} un, mee am Walbezierk {place}.",
+      "missingTitle": "Net fonnt",
+      "missing": "De Kandidat oder d'Partei aus dësem Link trëtt bei dëse Walen net un.",
+      "suggestTitle": "De Walbezierk vum Link benotzen?",
+      "suggest": "De Link, deen Dir opgemaach hutt, weist op {name}, deen am Walbezierk {place} untrëtt.",
+      "switchTo": "Op {place} wiesselen",
+      "choose": "{place} wielen",
+      "stay": "Am Walbezierk {current} bleiwen",
+      "chooseOther": "En anere Walbezierk wielen",
+      "backToResults": "Zréck bei d'Resultater",
+      "fallbackName": "De Kandidat oder d'Partei"
+    },
     "missingNominations": {
       "noNominations": {
         "title": "Et ginn an Ärem Walbezierk keng Kandidat*inne oder Parteien, déi um Wal-Kompass geäntwert hunn",

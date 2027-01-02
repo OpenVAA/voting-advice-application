@@ -4,7 +4,9 @@
  * The loads ask the same controller about what they alone read: the selection an address comes to, and what the address of a step of the selection does.
  */
 
+import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { usesSingleConstituencyGroup, VOTER_LOCATED } from '#lib/routes/index.ts';
+import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { intentOfRoute, routeOfIntent } from './address';
@@ -13,11 +15,16 @@ import { settingsOf } from './readFacts';
 import { addressWithoutSelection, selectionOfAddress } from './selectionCookie';
 import { isSelectionView } from './views';
 import type { AnyQuestionVariant } from '@openvaa/data';
+import type { NominationPlace } from '#lib/api/base/dataTypes.ts';
 import type { VoterContext } from '#lib/contexts/voter/index.ts';
 import type { FlowAvailability } from '#lib/flow/index.ts';
 import type { Resolution, Steps, Suggestion } from './controller';
 import type { QuestionFact, SelectionFact, StepFact, VoterFacts } from './facts';
+import type { LinkedEntity } from './linkedEntity';
 import type { AskableView, ConditionId, Intent } from './views';
+
+/** What is read of a candidate or party that an address names. */
+export type LinkedRead = { places: Array<NominationPlace>; name?: string };
 
 /** What the flow reads of the voter context. */
 type FlowContext = Pick<
@@ -30,6 +37,7 @@ type FlowContext = Pick<
   | 'chooseSelection'
   | 'constituenciesSelectable'
   | 'dataRoot'
+  | 'locale'
   | 'electionsSelectable'
   | 'getRoute'
   | 'opinionQuestions'
@@ -181,6 +189,38 @@ export class VoterFlow {
     this.#ctx.chooseSelection(selectionOfAddress(page.url));
     await goto(clean, { replace: true, reset: false });
   }
+
+  #linked = new Map<string, Promise<LinkedRead>>();
+  #dismissed = new Set<string>();
+
+  /**
+   * Where a candidate or party that an address names is nominated, and its name. Read once for each; a failed read answers no place and no name.
+   */
+  readLinked({ type, id }: LinkedEntity): Promise<LinkedRead> {
+    const key = `${type}/${id}`;
+    let read = this.#linked.get(key);
+    if (!read) {
+      const { supabaseClient, projectId } = page.data;
+      const provider = createDataProvider({ fetch, client: supabaseClient, projectId: projectOfLoad(projectId) });
+      read = Promise.all([
+        provider.getNominationPlaces({ entityType: type, entityId: id }).catch(() => []),
+        provider.getEntityData({ entityType: type, id, locale: this.#ctx.locale }).catch(() => [])
+      ]).then(([places, [entity]]) => {
+        const { name, firstName, lastName } = (entity ?? {}) as {
+          name?: string;
+          firstName?: string;
+          lastName?: string;
+        };
+        return { places, name: name || [firstName, lastName].filter(Boolean).join(' ') || undefined };
+      });
+      this.#linked.set(key, read);
+    }
+    return read;
+  }
+
+  /** Whether the voter closed the notice about a candidate or party. It then stays away on this visit. */
+  linkedNoticeDismissed = ({ type, id }: LinkedEntity): boolean => this.#dismissed.has(`${type}/${id}`);
+  dismissLinkedNotice = ({ type, id }: LinkedEntity): void => void this.#dismissed.add(`${type}/${id}`);
 
   /** Goes to an intent. */
   go(intent: Intent, options?: { replace?: boolean; reset?: boolean }): Promise<void> {

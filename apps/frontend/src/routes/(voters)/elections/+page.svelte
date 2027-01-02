@@ -19,8 +19,11 @@ See `+page.ts` for possible redirects.
   import { ElectionSelector } from '#lib/components/electionSelector/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { LinkedEntityNotice } from '#lib/dynamic-components/linkedEntity/index.ts';
   import { overrideLang } from '#lib/i18n/overrides.ts';
   import { listedElections, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { linkedEntityOfAddress } from '#lib/voterFlow/linkedEntity.ts';
+  import { deferredTargetOf } from '#lib/voterFlow/selectionCookie.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { Id } from '@openvaa/core';
@@ -91,6 +94,10 @@ See `+page.ts` for possible redirects.
   const continueReason = $derived(!canSubmit && elections.length ? t('elections.selectionRequired') : undefined);
 
   // The navigation is awaited, so that an error of it reaches the click handler and the handler does not return before the address has changed.
+  const deferredTarget = $derived(deferredTargetOf(page.url));
+  /** A candidate or party that the deferred target names: the voter came by a link to it. */
+  const linkedEntity = $derived(deferredTarget ? linkedEntityOfAddress(deferredTarget) : undefined);
+
   async function handleSubmit(): Promise<void> {
     if (!canSubmit) return;
     // Deferred-target handling: forward the `?next=` target parameter through to the constituency selector so the final selector step can resume the originally-requested route. No whitelist re-check here — the entry-point check in `(located)/+layout.ts` already filtered before this point.
@@ -148,3 +155,7 @@ See `+page.ts` for possible redirects.
       data-testid="voter-elections-continue" />
   {/snippet}
 </MainContent>
+
+{#if linkedEntity && deferredTarget}
+  <LinkedEntityNotice entity={linkedEntity} at="step" onChosen={() => goto(deferredTarget)} />
+{/if}

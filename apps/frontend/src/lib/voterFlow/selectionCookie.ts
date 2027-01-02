@@ -4,7 +4,7 @@
  * An address that still names them, as a link made earlier does, is honoured: what it names is the selection, whatever the cookie holds.
  */
 
-import { parseParams } from '#lib/routes/index.ts';
+import { isVoterAppPath, parseParams } from '#lib/routes/index.ts';
 import type { Id } from '@openvaa/core';
 
 /** The cookie's name. Listed in the voter data registry as `chosenSelection`. */
@@ -100,6 +100,18 @@ export function addressWithoutSelection(url: Pick<URL, 'pathname' | 'search' | '
   for (const key of [...search.keys()]) if (/^(?:electionId|constituencyId)(?:\[|$)/.test(key)) search.delete(key);
   const rest = search.toString();
   return `${url.pathname}${rest ? `?${rest}` : ''}${url.hash}`;
+}
+
+/**
+ * The address a selection step leads on to, as its `next` names it: a path of the Voter App, without a selection of its own, which would overrule the one the step keeps. `undefined` when the step names none or one outside the Voter App.
+ */
+export function deferredTargetOf(url: Pick<URL, 'search' | 'origin'>): string | undefined {
+  const next = new URLSearchParams(url.search).get('next');
+  if (!next) return undefined;
+  const decoded = decodeURIComponent(next);
+  if (!isVoterAppPath(decoded)) return undefined;
+  const target = new URL(decoded, url.origin);
+  return addressWithoutSelection(target) ?? `${target.pathname}${target.search}`;
 }
 
 /**

@@ -29,7 +29,7 @@ import type { LayoutLoad } from './$types';
  */
 // eslint-disable-next-line func-style -- reason: SvelteKit LayoutLoad type-binding requires const-form annotation
 export const load: LayoutLoad = async ({ params, parent, url }) => {
-  // Skip-condition for detail URLs: when entity/id are present we have a drawer-shape URL. GUARD 1 still validates the electionTab segment (a stale electionTab still strips-and-redirects); GUARD 2 must not fire because the user has navigated to a specific entity via a deeplink and we don't want to rewrite that URL.
+  // Skip-condition for detail URLs: when entity/id are present we have a drawer-shape URL, and neither guard fires. The voter came to a specific entity by a deeplink, which may lie outside their selection: the address stays, so that the page can say where the entity is nominated and offer that selection.
   const isDetailUrl = !!(params.entity || params.id);
 
   // The AVAILABLE elections as chosen: the kept selection, or what an address made earlier names. This is the same source `voterContext.selectedElections` reads from; here only the ids are needed, for membership validation. The browser reads its own cookie; the server's copy comes from the parent.
@@ -38,7 +38,7 @@ export const load: LayoutLoad = async ({ params, parent, url }) => {
 
   // GUARD 1 — Invalid electionTab: present but not a member of AVAILABLE.
   // Only check when AVAILABLE is non-empty: with no election chosen the election may be implied, and the Voter App's layout load has already removed a segment that names no election.
-  if (params.electionTab && available.length > 0 && !available.includes(params.electionTab)) {
+  if (params.electionTab && available.length > 0 && !available.includes(params.electionTab) && !isDetailUrl) {
     throw redirect(307, `/results${url.search}`);
   }
 

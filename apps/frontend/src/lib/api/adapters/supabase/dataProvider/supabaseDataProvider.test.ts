@@ -2570,6 +2570,33 @@ describe('SupabaseDataProvider', () => {
     });
   });
 
+  describe('getNominationPlaces', () => {
+    it("answers the election and constituency of each of an entity's confirmed nominations in the project", async () => {
+      mockSupabase._mockResponses['nominations'] = {
+        data: [{ id: 'n1', election_id: 'e1', constituency_id: 'c1' }],
+        error: null
+      };
+
+      expect(await provider.getNominationPlaces({ entityType: ENTITY_TYPE.Organization, entityId: 'o1' })).toEqual([
+        { nominationId: 'n1', electionId: 'e1', constituencyId: 'c1' }
+      ]);
+      expect(eqCallsFor(mockSupabase, 'nominations')).toEqual(
+        expect.arrayContaining([
+          ['organization_id', 'o1'],
+          ['confirmed', true],
+          ['project_id', '00000000-0000-0000-0000-000000000001']
+        ])
+      );
+    });
+
+    it('throws when the read fails', async () => {
+      mockSupabase._mockResponses['nominations'] = { data: null, error: { message: 'denied' } };
+      await expect(provider.getNominationPlaces({ entityType: ENTITY_TYPE.Candidate, entityId: 'c1' })).rejects.toThrow(
+        'getNominationPlaces: denied'
+      );
+    });
+  });
+
   describe('getNominationCounts', () => {
     const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 

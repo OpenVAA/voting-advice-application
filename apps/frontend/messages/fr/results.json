@@ -85,6 +85,20 @@
         }
       ]
     },
+    "linkedEntity": {
+      "elsewhereTitle": "Pas candidat dans votre circonscription",
+      "elsewhere": "{name} ne se présente pas dans {current}, mais dans {place}.",
+      "missingTitle": "Introuvable",
+      "missing": "Le candidat ou le parti visé par ce lien ne se présente pas à ces élections.",
+      "suggestTitle": "Utiliser la circonscription du lien ?",
+      "suggest": "Le lien que vous avez ouvert renvoie à {name}, qui se présente dans {place}.",
+      "switchTo": "Passer à {place}",
+      "choose": "Choisir {place}",
+      "stay": "Rester dans {current}",
+      "chooseOther": "Choisir une autre circonscription",
+      "backToResults": "Retour aux résultats",
+      "fallbackName": "Le candidat ou le parti"
+    },
     "missingNominations": {
       "noNominations": {
         "title": "Aucun·e candidat·e ou parti de votre circonscription n’a répondu à la Boussole électorale",

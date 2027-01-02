@@ -85,6 +85,20 @@
         }
       ]
     },
+    "linkedEntity": {
+      "elsewhereTitle": "Kandiderar inte i din valkrets",
+      "elsewhere": "{name} kandiderar inte i {current}, men i {place}.",
+      "missingTitle": "Hittades inte",
+      "missing": "Kandidaten eller partiet som länken pekar på ställer inte upp i dessa val.",
+      "suggestTitle": "Använda länkens valkrets?",
+      "suggest": "Länken du öppnade pekar på {name}, som ställer upp i {place}.",
+      "switchTo": "Byt till {place}",
+      "choose": "Välj {place}",
+      "stay": "Stanna i {current}",
+      "chooseOther": "Välj en annan valkrets",
+      "backToResults": "Tillbaka till resultaten",
+      "fallbackName": "Kandidaten eller partiet"
+    },
     "missingNominations": {
       "noNominations": {
         "title": "Det finns inga kandidater eller partier i din valkrets som har svarat på valkompassen",

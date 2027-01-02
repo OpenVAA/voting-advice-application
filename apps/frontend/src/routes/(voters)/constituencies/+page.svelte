@@ -20,9 +20,11 @@ See `+page.ts` for possible redirects.
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Warning } from '#lib/components/warning/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { LinkedEntityNotice } from '#lib/dynamic-components/linkedEntity/index.ts';
   import { overrideLang } from '#lib/i18n/overrides.ts';
-  import { fewNominationTypesOf, isVoterAppPath, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
-  import { addressWithoutSelection } from '#lib/voterFlow/selectionCookie.ts';
+  import { fewNominationTypesOf, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { linkedEntityOfAddress } from '#lib/voterFlow/linkedEntity.ts';
+  import { deferredTargetOf } from '#lib/voterFlow/selectionCookie.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { FewNominationsEntityType } from '@openvaa/app-shared';
@@ -128,19 +130,12 @@ See `+page.ts` for possible redirects.
     // The selection is kept for the visit, not written into the address. Picking the constituency first forgets elections chosen for another one.
     voterCtx.chooseSelection(useSingleGroup ? { constituencyId, electionId: [] } : { constituencyId });
     // Deferred-target handling: if a `?next=` target is set, decode it, re-validate it against the Voter App path allowlist and navigate to it. The `(located)/+layout.ts` entry point already filtered it, but a fresh load of `/constituencies?next=...` bypasses that gate, so this layer re-validates before calling goto() to prevent an open redirect.
-    const next = page.url.searchParams.get('next');
-    if (next) {
-      const decoded = decodeURIComponent(next);
-      if (isVoterAppPath(decoded)) {
-        // The deferred target carries no selection: the one just kept is read by `(located)/+layout.ts`. A selection the target itself names, as an address made earlier does, would overrule it, so it is removed.
-        const target = new URL(decoded, page.url.origin);
-        await goto(addressWithoutSelection(target) ?? `${target.pathname}${target.search}`);
-        return;
-      }
-      // Fall through to default navigation when whitelist rejects the value.
-    }
-    await goto(getRoute.current(useSingleGroup ? 'Elections' : 'Questions'));
+    await goto(deferredTarget ?? getRoute.current(useSingleGroup ? 'Elections' : 'Questions'));
   }
+
+  const deferredTarget = $derived(deferredTargetOf(page.url));
+  /** A candidate or party that the deferred target names: the voter came by a link to it. */
+  const linkedEntity = $derived(deferredTarget ? linkedEntityOfAddress(deferredTarget) : undefined);
 
   const ingress = $derived(
     useSingleGroup
@@ -208,3 +203,7 @@ See `+page.ts` for possible redirects.
       data-testid="voter-constituencies-continue" />
   {/snippet}
 </MainContent>
+
+{#if linkedEntity && deferredTarget}
+  <LinkedEntityNotice entity={linkedEntity} at="step" onChosen={() => goto(deferredTarget)} />
+{/if}
