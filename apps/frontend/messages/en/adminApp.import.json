@@ -438,7 +438,8 @@
       "unknown": "This value cannot be imported.",
       "near_clear_token": "This cell is almost the clear token {token}. Write exactly {token} to remove the stored value, or other text.",
       "min_above_max": "The lowest value is above the highest.",
-      "ranking_ids_not_text": "A ranking question's choice ids must be text."
+      "ranking_ids_not_text": "A ranking question's choice ids must be text.",
+      "scale_not_monotonic": "The values of a scale must all rise, or all fall, from each choice to the next."
     }
   }
 }

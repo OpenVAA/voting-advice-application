@@ -27,7 +27,8 @@
       "connected_programs": "Ditt paket låter inte andra program, till exempel AI-appar, använda projektet.",
       "hide_credit": "Ditt paket innehåller inte möjligheten att dölja raden om OpenVAA. Den visas alltid.",
       "identity_provider": "Ditt paket innehåller inte inloggning med bank eller någon annan identitetstjänst. Ingen kan registrera sig så, även om det är valt här.",
-      "llm": "Ditt paket innehåller inte språkmodellsfunktionerna."
+      "llm": "Ditt paket innehåller inte språkmodellsfunktionerna.",
+      "try_apps": "Din plan omfattar inte testkandidater och testpartier eller förhandsgranskningslänkar."
     },
     "search": {
       "label": "Sök"
@@ -44,9 +45,40 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "Personer och meddelanden",
+      "support": "Stöd till kandidater",
+      "contestants": "Kandidater och partier",
+      "configuration": "Konfiguration",
       "content": "Innehåll",
       "tools": "Verktyg"
+    },
+    "access": {
+      "closed": "Inte öppen ännu",
+      "contestants": "Öppen för kandidater",
+      "both": "Öppen för kandidater och väljare",
+      "voters": "Öppen för väljare",
+      "suspended": "Avstängd",
+      "maintenance": "Underhåll pågår",
+      "archived": "Arkiverad",
+      "hint": "Vem som kan använda apparna. Ändras i inställningarna.",
+      "openVoterApp": "Öppna valkompassen",
+      "openVoterAppHint": "Bara du och projektets andra administratörer och redaktörer ser den nu. Alla andra ser ett meddelande."
+    },
+    "projects": {
+      "open": "Öppet projekt",
+      "change": "Byt projekt",
+      "search": "Sök projekt",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 projekt hittades",
+            "count=*": "{count} projekt hittades"
+          }
+        }
+      ],
+      "none": "Inget projekt har det namnet.",
+      "list": "Dina projekt"
     }
   }
 }

@@ -27,7 +27,8 @@
       "connected_programs": "Sinu pakett ei luba teistel programmidel, näiteks tehisintellekti rakendustel, projekti kasutada.",
       "hide_credit": "Sinu pakett ei sisalda OpenVAA rea peitmist. Seda näidatakse alati.",
       "identity_provider": "Sinu pakett ei sisalda panga või muu tuvastusteenusega sisselogimist. Keegi ei saa nii registreeruda, isegi kui see on siin valitud.",
-      "llm": "Sinu pakett ei sisalda keelemudeli funktsioone."
+      "llm": "Sinu pakett ei sisalda keelemudeli funktsioone.",
+      "try_apps": "Sinu pakett ei sisalda testkandidaate ja -erakondi ega eelvaate linke."
     },
     "search": {
       "label": "Otsing"
@@ -44,9 +45,40 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "Inimesed ja sõnumid",
+      "support": "Kandidaatide tugi",
+      "contestants": "Kandidaadid ja erakonnad",
+      "configuration": "Seadistus",
       "content": "Sisu",
       "tools": "Tööriistad"
+    },
+    "access": {
+      "closed": "Pole veel avatud",
+      "contestants": "Avatud kandidaatidele",
+      "both": "Avatud kandidaatidele ja valijatele",
+      "voters": "Avatud valijatele",
+      "suspended": "Peatatud",
+      "maintenance": "Hoolduses",
+      "archived": "Arhiveeritud",
+      "hint": "Kes saavad rakendusi kasutada. Muuda seadetes.",
+      "openVoterApp": "Ava valimiskompass",
+      "openVoterAppHint": "Praegu näete seda ainult sina ning projekti teised haldurid ja toimetajad. Kõik teised näevad teadet."
+    },
+    "projects": {
+      "open": "Avatud projekt",
+      "change": "Vaheta projekti",
+      "search": "Otsi projekte",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Leiti 1 projekt",
+            "count=*": "Leiti {count} projekti"
+          }
+        }
+      ],
+      "none": "Ühelgi projektil pole sellist nime.",
+      "list": "Sinu projektid"
     }
   }
 }

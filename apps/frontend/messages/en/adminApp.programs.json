@@ -8,9 +8,9 @@
       "failed": "The programs could not be read. Try again later.",
       "intro": "These programs may act for you, each in the projects you chose for it. To change what one of them may do, remove it and connect it again.",
       "noAccess": "Reaches no project. To use it again, remove it and connect it again.",
-      "remove": "Remove {name}",
+      "program": "Program",
+      "remove": "Remove",
       "removeConfirm": "Remove {name} from your connected programs?",
-      "removeConfirmLabel": "Remove",
       "removeFailed": "The program could not be removed. Try again.",
       "removed": "The program was removed. It no longer has access to your projects.",
       "title": "Connected programs"

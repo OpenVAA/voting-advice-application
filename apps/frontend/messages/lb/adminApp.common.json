@@ -27,7 +27,8 @@
       "connected_programs": "Äre Pak erlaabt anere Programmer, wéi zum Beispill KI-Appen, net, de Projet ze benotzen.",
       "hide_credit": "Äre Pak enthält net d’Méiglechkeet, d’Zeil iwwer OpenVAA ze verstoppen. Si gëtt ëmmer gewisen.",
       "identity_provider": "Äre Pak enthält net d’Umellung mat enger Bank oder engem aneren Identitéitsdéngscht. Kee kann sech esou registréieren, och wann et hei gewielt ass.",
-      "llm": "Äre Pak enthält d’Sproochmodell-Funktiounen net."
+      "llm": "Äre Pak enthält d’Sproochmodell-Funktiounen net.",
+      "try_apps": "Äre Plang enthält weder Testkandidaten an Testparteien nach Virschau-Linken."
     },
     "search": {
       "label": "Sich"
@@ -44,9 +45,40 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "Persounen a Messagen",
+      "support": "Ënnerstëtzung fir Kandidaten",
+      "contestants": "Kandidaten a Parteien",
+      "configuration": "Konfiguratioun",
       "content": "Inhalt",
       "tools": "Hëllefsmëttel"
+    },
+    "access": {
+      "closed": "Nach net op",
+      "contestants": "Op fir Kandidaten",
+      "both": "Op fir Kandidaten a Wieler",
+      "voters": "Op fir Wieler",
+      "suspended": "Suspendéiert",
+      "maintenance": "Ënner Maintenance",
+      "archived": "Archivéiert",
+      "hint": "Wien d’Appe benotze kann. An den Astellungen z’änneren.",
+      "openVoterApp": "D’Wieler-App opmaachen",
+      "openVoterAppHint": "Nëmmen Dir an déi aner Administrateuren an Editeure vum Projet gesinn se elo. All déi aner gesinn eng Notiz."
+    },
+    "projects": {
+      "open": "Oppene Projet",
+      "change": "Projet wiesselen",
+      "search": "Projete sichen",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Projet fonnt",
+            "count=*": "{count} Projete fonnt"
+          }
+        }
+      ],
+      "none": "Kee Projet huet dësen Numm.",
+      "list": "Är Projeten"
     }
   }
 }

@@ -438,7 +438,8 @@
       "unknown": "Det här värdet kan inte importeras.",
       "near_clear_token": "Den här cellen är nästan rensningsmarkören {token}. Skriv exakt {token} för att ta bort det sparade värdet, eller skriv annan text.",
       "min_above_max": "Det lägsta värdet är över det högsta.",
-      "ranking_ids_not_text": "Svarsalternativens id:n i en rangordningsfråga måste vara text."
+      "ranking_ids_not_text": "Svarsalternativens id:n i en rangordningsfråga måste vara text.",
+      "scale_not_monotonic": "Värdena på en skala måste antingen stiga eller sjunka från ett alternativ till nästa."
     }
   }
 }

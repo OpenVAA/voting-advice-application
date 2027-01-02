@@ -1,0 +1,11 @@
+{
+  "adminApp.userSettings": {
+    "title": "Sinu seaded",
+    "intro": "Need seaded on sinu omad ja kehtivad igas projektis.",
+    "emailInfo": "Logid sisse selle aadressiga ja sulle mõeldud kirjad saadetakse sellele.",
+    "deleteAccount": {
+      "info": "See eemaldab sinu sisselogimiskonto ja õigused kõigis projektides ja kontodes. Projektides tehtu jääb alles. Seda ei saa tagasi võtta.",
+      "refused": "Oled konto või projekti ainus administraator. Lisa esmalt teine administraator ja kustuta siis oma konto."
+    }
+  }
+}

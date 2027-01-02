@@ -193,7 +193,7 @@ export function renderPagesModule(scan: AdminExtensionScan): string {
 }
 
 /**
- * Renders the server module: `pages`, every page name mapped to `{ load?, actions? }` from its `page.server.ts` (an empty object for a page without one), in a frozen registry with no prototype; `actionNames`, every page's action names, sorted; and `hasProjectSelection`.
+ * Renders the server module: `pages`, every page name mapped to `{ load?, actions? }` from its `page.server.ts` (an empty object for a page without one), in a frozen registry with no prototype; and `actionNames`, every page's action names, sorted.
  *
  * Evaluating the module throws, naming the page, when a page's `load` is not a function, its `actions` is not an object, or its `actions` has a `default` action: the dispatcher serves every page's actions as named actions of one route, and SvelteKit refuses a route that mixes a default action with named ones.
  * @param scan - The scan.
@@ -226,8 +226,7 @@ export function renderServerModule(scan: AdminExtensionScan): string {
     '  return checked;',
     '}',
     `export const pages = ${registry(members)};`,
-    'export const actionNames = Object.freeze([...new Set(Object.values(pages).flatMap((page) => (page.actions ? Object.keys(page.actions) : [])))].sort());',
-    `export const hasProjectSelection = ${scan.projectSelection !== null};`
+    'export const actionNames = Object.freeze([...new Set(Object.values(pages).flatMap((page) => (page.actions ? Object.keys(page.actions) : [])))].sort());'
   );
   return `${lines.join('\n')}\n`;
 }

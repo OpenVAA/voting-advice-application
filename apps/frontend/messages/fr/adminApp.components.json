@@ -4,13 +4,17 @@
       "label": "Pagination",
       "previous": "Page précédente",
       "next": "Page suivante",
-      "pageOf": "Page {page} sur {pages}"
+      "pageOf": "Page {page} sur {pages}",
+      "page": "Page {page}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Traductions {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Corrigez ces champs pour continuer"
+      "toFix": "À corriger : {count}",
+      "show": "Afficher",
+      "hide": "Masquer"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +27,8 @@
     },
     "formActions": {
       "label": "Actions d'enregistrement",
-      "unchanged": "Aucune modification à enregistrer."
+      "unsaved": "Modifications non enregistrées",
+      "saving": "Enregistrement…"
     },
     "picker": {
       "placeholder": "Saisissez pour rechercher",
@@ -45,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "Cette page de la liste est vide.",
-      "firstPage": "Aller à la première page"
+      "firstPage": "Aller à la première page",
+      "clearAll": "Effacer la recherche et les filtres"
     },
     "editorForm": {
       "conflict": "Ce contenu a été modifié après que vous l’avez ouvert, par un autre administrateur ou par une tâche en arrière-plan. Rechargez pour voir la version actuelle, ce qui abandonne vos modifications, ou enregistrez à nouveau pour la remplacer.",
@@ -56,6 +62,9 @@
         "body": "Vos modifications n’ont pas été enregistrées. Si vous quittez, elles sont perdues.",
         "confirm": "Quitter sans enregistrer"
       }
+    },
+    "iconText": {
+      "titled": "{text} : {description}"
     },
     "imageField": {
       "remove": "Supprimer : {label}"
@@ -72,6 +81,55 @@
       "noNomination": "Il n’y a aucune candidature confirmée.",
       "noneUnder": "Aucun candidat ni parti dont la candidature est confirmée n’y est rattaché.",
       "notOpen": "L’application n’est pas ouverte aux électeurs."
+    },
+    "actionMenu": {
+      "more": "Plus d’actions"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "De A à Z",
+        "descending": "De Z à A"
+      },
+      "sortNumber": {
+        "ascending": "Le plus petit d’abord",
+        "descending": "Le plus grand d’abord"
+      },
+      "sortDate": {
+        "ascending": "Le plus ancien d’abord",
+        "descending": "Le plus récent d’abord"
+      },
+      "sortBy": "Trier par {column}",
+      "showOnly": "Afficher seulement",
+      "showAll": "Tout afficher",
+      "filtered": "(filtré)",
+      "columns": {
+        "choose": "Choisir les colonnes",
+        "show": "Afficher les colonnes",
+        "reset": "Revenir aux colonnes habituelles"
+      },
+      "rowActions": "Actions pour {name}",
+      "selectGroup": "Tout sélectionner dans {name}",
+      "drag": "Faites glisser {name} pour déplacer",
+      "dragOff": "Retirez le tri et les filtres pour changer l’ordre",
+      "clearSelection": "Effacer",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ligne sélectionnée",
+            "count=*": "{count} lignes sélectionnées"
+          }
+        }
+      ]
+    },
+    "partTabs": {
+      "changed": "modifications non enregistrées",
+      "problem": "quelque chose à corriger"
+    },
+    "languagesField": {
+      "default": "Par défaut",
+      "defaultOf": "{language} est la langue par défaut"
     }
   }
 }

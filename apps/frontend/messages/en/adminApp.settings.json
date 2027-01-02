@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "Under maintenance",
-        "underMaintenanceHint": "The voter and contestant apps show only a maintenance page. The Admin App stays open.",
+        "underMaintenanceHint": "The voter and contestant apps show only a maintenance page. The Admin App stays open. Administrators and editors of the project still see the apps.",
         "contestantApp": "Contestant App open",
         "contestantAppHint": "While this is off, candidates and parties see a page saying that it is not available, and invitations wait.",
         "contestantEditing": "What candidates and parties may edit",
@@ -424,6 +424,8 @@
       "cardQuestion": "The card shows the answer to a question that no longer exists. Remove it.",
       "constituencyGroup": "The constituency group chosen here no longer exists. Choose another one or none.",
       "noRegistration": "The Contestant App is open, but nobody can register: no way of registering is allowed.",
+      "servedCandidates": "Candidates use the Contestant App, but no election nominates them. Choose who uses it again.",
+      "servedOrganizations": "Parties use the Contestant App, but no election nominates them. Choose who uses it again.",
       "surveyNowhere": "The survey has a link but is shown nowhere. Choose where voters are asked.",
       "surveyPopupOff": "The pop-up is chosen above, but with 0 seconds it is never shown.",
       "trackingOff": "This has no effect while the use of the apps is not counted at all.",
@@ -478,6 +480,23 @@
         "connected_programs": "Connected programs",
         "llm": "Language model features"
       }
+    },
+    "list": {
+      "search": "Search settings",
+      "found": "{count} of {total} settings",
+      "total": "{total} settings",
+      "showAll": "Show all",
+      "changedOnly": "Changed",
+      "changedOnlyHint": "Only the settings that have another value than the default",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "none": "No setting has “{search}”.",
+      "noneChanged": "No setting has been changed.",
+      "groupChanged": "Changed: {count}",
+      "groupToCheck": "To check: {count}",
+      "foundByChoice": "Has the choice “{choice}”",
+      "edited": "Unsaved: {settings}",
+      "editedMore": "Unsaved: {first}, {second} and {count} more"
     }
   }
 }

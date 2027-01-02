@@ -4,13 +4,17 @@
       "label": "Pages",
       "previous": "Previous page",
       "next": "Next page",
-      "pageOf": "Page {page} of {pages}"
+      "pageOf": "Page {page} of {pages}",
+      "page": "Page {page}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Translations {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Correct these fields to continue"
+      "toFix": "Things to fix: {count}",
+      "show": "Show",
+      "hide": "Hide"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +27,8 @@
     },
     "formActions": {
       "label": "Save actions",
-      "unchanged": "No changes to save."
+      "unsaved": "Unsaved changes",
+      "saving": "Saving…"
     },
     "picker": {
       "placeholder": "Type to search",
@@ -45,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "This page of the list is empty.",
-      "firstPage": "Go to the first page"
+      "firstPage": "Go to the first page",
+      "clearAll": "Clear the search and the filters"
     },
     "editorForm": {
       "conflict": "This was changed after you opened it, by another admin or by a background job. Reload to see the current version, which discards your changes, or save again to replace it.",
@@ -56,6 +62,9 @@
         "body": "Your changes have not been saved. If you leave, they are lost.",
         "confirm": "Leave without saving"
       }
+    },
+    "iconText": {
+      "titled": "{text}: {description}"
     },
     "imageField": {
       "remove": "Remove: {label}"
@@ -72,6 +81,55 @@
       "noNomination": "It has no confirmed nomination.",
       "noneUnder": "No candidate or party with a confirmed nomination is listed under it.",
       "notOpen": "The Voter App is not open."
+    },
+    "actionMenu": {
+      "more": "More actions"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "A to Z",
+        "descending": "Z to A"
+      },
+      "sortNumber": {
+        "ascending": "Smallest first",
+        "descending": "Largest first"
+      },
+      "sortDate": {
+        "ascending": "Oldest first",
+        "descending": "Newest first"
+      },
+      "sortBy": "Sort by {column}",
+      "showOnly": "Show only",
+      "showAll": "Show all",
+      "filtered": "(filtered)",
+      "columns": {
+        "choose": "Choose columns",
+        "show": "Show columns",
+        "reset": "Back to the usual columns"
+      },
+      "rowActions": "Actions of {name}",
+      "selectGroup": "Select all in {name}",
+      "drag": "Drag {name} to move it",
+      "dragOff": "Clear the sorting and the filters to change the order",
+      "clearSelection": "Clear",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 row selected",
+            "count=*": "{count} rows selected"
+          }
+        }
+      ]
+    },
+    "partTabs": {
+      "changed": "unsaved changes",
+      "problem": "something to fix"
+    },
+    "languagesField": {
+      "default": "Default",
+      "defaultOf": "{language} is the default language"
     }
   }
 }

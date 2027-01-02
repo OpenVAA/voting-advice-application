@@ -42,6 +42,22 @@
         "title": "Choose a password",
         "why": "Your account has no password yet. Choose one so that you can sign in with your email address and password."
       },
+      "settings": {
+        "deleteAccount": {
+          "confirm": "Yes, delete my account",
+          "error": "Your account could not be deleted. Please try again or contact support.",
+          "start": "Delete my account",
+          "title": "Delete your account"
+        },
+        "password": {
+          "current": "Current password",
+          "currentInfo": "Not needed if you signed in with a link we emailed you.",
+          "currentRequired": "Enter your current password to change it.",
+          "currentWrong": "The current password is not right.",
+          "update": "Update Password",
+          "updated": "The password has been updated!"
+        }
+      },
       "signedInAs": "Signed in as",
       "tooManyAttempts": [
         {

@@ -1,0 +1,121 @@
+{
+  "adminApp.tryApps": {
+    "title": "Prøv appsene",
+    "ingress": "Se vælgerappen og kandidatappen, som brugerne ser dem, før de åbnes. Testkandidater og testpartier vises kun i vælgerappen, mens den ikke er åben for alle, og de tælles ikke som kandidater.",
+    "voter": {
+      "title": "Vælgerappen",
+      "text": "Mens appen er lukket, ser du den som administrator. Knappen Forhåndsvisningstilstand fortæller det.",
+      "open": "Åbn vælgerappen",
+      "noAddress": "Projektet har endnu ingen adresse."
+    },
+    "many": {
+      "title": "Tilføj flere testkandidater og testpartier",
+      "text": "Hvert parti opstilles i alle valg med kandidater i alle valgkredse. Svarene er opdigtede.",
+      "parties": "Partier",
+      "listSize": "Kandidater pr. parti i en valgkreds",
+      "submit": "Tilføj"
+    },
+    "contestant": {
+      "title": "Kandidatappen",
+      "text": "Åbn kandidatappen som en testkandidat eller et testparti for at se, hvad de ser, og prøve at svare."
+    },
+    "single": {
+      "title": "Tilføj en enkelt kandidat eller et parti",
+      "kind": "Hvad tilføjes",
+      "kinds": {
+        "candidate": "En kandidat",
+        "organization": "Et parti"
+      },
+      "level": "Hvor meget er udfyldt",
+      "levels": {
+        "name": "Ingenting",
+        "info": "Grundoplysninger",
+        "nominations": "Grundoplysninger og opstillinger",
+        "most": "De fleste svar",
+        "all": "Alle svar"
+      },
+      "submit": "Tilføj"
+    },
+    "list": {
+      "title": "Testkandidater og testpartier",
+      "empty": "Der er ingen endnu.",
+      "open": "Åbn i kandidatappen",
+      "candidate": "Kandidat",
+      "organization": "Parti"
+    },
+    "remove": {
+      "button": "Fjern alle testkandidater og testpartier",
+      "title": "Fjern alle testkandidater og testpartier?",
+      "text": "Deres svar og opstillinger fjernes også. Det kan ikke fortrydes.",
+      "confirm": "Fjern alle"
+    },
+    "outcome": {
+      "addedOrganizations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 parti blev tilføjet.",
+            "count=*": "{count} partier blev tilføjet."
+          }
+        }
+      ],
+      "addedCandidates": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidat blev tilføjet.",
+            "count=*": "{count} kandidater blev tilføjet."
+          }
+        }
+      ],
+      "testLimit": "Et projekt kan højst have {max} testkandidater og testpartier. Fjern dem for at tilføje nye.",
+      "noContests": "Tilføj først et valg og dets valgkredse.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 testkandidat eller testparti blev fjernet.",
+            "count=*": "{count} testkandidater og testpartier blev fjernet."
+          }
+        }
+      ],
+      "failed": "Det lykkedes ikke. Prøv igen."
+    },
+    "generated": {
+      "partyName": "Testparti {letter}",
+      "partyShortName": "T{letter}",
+      "lastNames": "Eksempel|Prøve|Tester|Forsøg|Demo|Pilot|Udkast|Model|Mønster|Øvelse",
+      "info": "Testtekst",
+      "answer": "Dette er et testsvar."
+    },
+    "links": {
+      "title": "Forhåndsvisningslinks",
+      "text": "Giv et link til en person uden konto, så de kan se vælgerappen, selvom den ikke er åben for alle. De ser også testkandidaterne og testpartierne. Et link virker på den enhed, det åbnes på, så længe du vælger.",
+      "name": "Hvem linket er til",
+      "days": "Hvor længe det virker",
+      "daysOptions": {
+        "1": "En dag",
+        "7": "En uge",
+        "30": "30 dage"
+      },
+      "submit": "Opret et link",
+      "created": "Linket er klar. Kopiér det nu: det vises kun denne ene gang.",
+      "address": "Linket",
+      "copy": "Kopiér linket",
+      "copied": "Linket blev kopieret.",
+      "copyFailed": "Kopieringen lykkedes ikke. Markér linket, og kopiér det.",
+      "listEmpty": "Der er ingen links.",
+      "opened": "Antal åbninger",
+      "withdraw": "Træk tilbage",
+      "outcome": {
+        "withdrawn": "Linket blev trukket tilbage. Det virker ikke længere.",
+        "limit": "Et projekt har højst {max} links. Træk et tilbage for at oprette et nyt.",
+        "notInPlan": "Din plan omfatter ikke dette.",
+        "noAddress": "Projektet har endnu ingen adresse."
+      }
+    }
+  }
+}

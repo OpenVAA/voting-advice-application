@@ -27,7 +27,8 @@
       "connected_programs": "Votre offre ne permet pas à d’autres programmes, comme des applications d’IA, d’utiliser le projet.",
       "hide_credit": "Votre offre ne permet pas de masquer la ligne sur OpenVAA. Elle est toujours affichée.",
       "identity_provider": "Votre offre ne comprend pas la connexion avec une banque ou un autre fournisseur d’identité. Personne ne peut s’inscrire ainsi, même si cette option est choisie ici.",
-      "llm": "Votre offre ne comprend pas les fonctions de modèle de langage."
+      "llm": "Votre offre ne comprend pas les fonctions de modèle de langage.",
+      "try_apps": "Votre offre ne comprend ni les candidats et partis de test ni les liens d’aperçu."
     },
     "search": {
       "label": "Recherche"
@@ -44,9 +45,40 @@
       "value": "{field} : {value}"
     },
     "groups": {
-      "people": "Personnes et messages",
+      "support": "Aide aux candidats",
+      "contestants": "Candidats et partis",
+      "configuration": "Configuration",
       "content": "Contenu",
       "tools": "Outils"
+    },
+    "access": {
+      "closed": "Pas encore ouvert",
+      "contestants": "Ouvert aux candidats",
+      "both": "Ouvert aux candidats et aux électeurs",
+      "voters": "Ouvert aux électeurs",
+      "suspended": "Suspendu",
+      "maintenance": "En maintenance",
+      "archived": "Archivé",
+      "hint": "Qui peut utiliser les applications. À modifier dans les paramètres.",
+      "openVoterApp": "Ouvrir l’application des électeurs",
+      "openVoterAppHint": "Seuls vous et les autres administrateurs et éditeurs du projet la voyez pour l’instant. Toutes les autres personnes voient un avis."
+    },
+    "projects": {
+      "open": "Projet ouvert",
+      "change": "Changer de projet",
+      "search": "Rechercher des projets",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 projet trouvé",
+            "count=*": "{count} projets trouvés"
+          }
+        }
+      ],
+      "none": "Aucun projet ne porte ce nom.",
+      "list": "Vos projets"
     }
   }
 }

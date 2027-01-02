@@ -31,7 +31,8 @@
       "requiredInfo": "Votre compte doit avoir la connexion en deux étapes : elle ne peut donc pas être désactivée. Vous pouvez remplacer l’application d’authentification : celle que vous utilisez cesse de fonctionner et vous en configurez une nouvelle aussitôt.",
       "title": "Connexion en deux étapes",
       "turnedOff": "La connexion en deux étapes est maintenant désactivée pour votre compte.",
-      "turnedOn": "La connexion en deux étapes est maintenant activée pour votre compte."
+      "turnedOn": "La connexion en deux étapes est maintenant activée pour votre compte.",
+      "setUp": "Configurer la connexion en deux étapes"
     }
   }
 }

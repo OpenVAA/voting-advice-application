@@ -4,13 +4,17 @@
       "label": "Sidor",
       "previous": "Föregående sida",
       "next": "Nästa sida",
-      "pageOf": "Sida {page} av {pages}"
+      "pageOf": "Sida {page} av {pages}",
+      "page": "Sida {page}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Översättningar {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Rätta de här fälten för att fortsätta"
+      "toFix": "Att rätta till: {count}",
+      "show": "Visa",
+      "hide": "Dölj"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +27,8 @@
     },
     "formActions": {
       "label": "Spara-åtgärder",
-      "unchanged": "Inga ändringar att spara."
+      "unsaved": "Osparade ändringar",
+      "saving": "Sparar…"
     },
     "picker": {
       "placeholder": "Skriv för att söka",
@@ -45,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "Den här sidan i listan är tom.",
-      "firstPage": "Gå till första sidan"
+      "firstPage": "Gå till första sidan",
+      "clearAll": "Rensa sökningen och filtren"
     },
     "editorForm": {
       "conflict": "Det här ändrades efter att du öppnade det, av en annan administratör eller av ett bakgrundsjobb. Ladda om för att se den aktuella versionen, vilket kastar dina ändringar, eller spara igen för att ersätta den.",
@@ -56,6 +62,9 @@
         "body": "Dina ändringar har inte sparats. Om du lämnar går de förlorade.",
         "confirm": "Lämna utan att spara"
       }
+    },
+    "iconText": {
+      "titled": "{text}: {description}"
     },
     "imageField": {
       "remove": "Ta bort: {label}"
@@ -72,6 +81,55 @@
       "noNomination": "Det finns ingen bekräftad nominering.",
       "noneUnder": "Ingen kandidat eller inget parti med bekräftad nominering hör under den.",
       "notOpen": "Valkompassen är inte öppen för väljarna."
+    },
+    "actionMenu": {
+      "more": "Fler åtgärder"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "A till Ö",
+        "descending": "Ö till A"
+      },
+      "sortNumber": {
+        "ascending": "Minst först",
+        "descending": "Störst först"
+      },
+      "sortDate": {
+        "ascending": "Äldst först",
+        "descending": "Nyast först"
+      },
+      "sortBy": "Sortera efter {column}",
+      "showOnly": "Visa endast",
+      "showAll": "Visa alla",
+      "filtered": "(filtrerad)",
+      "columns": {
+        "choose": "Välj kolumner",
+        "show": "Visa kolumner",
+        "reset": "Tillbaka till de vanliga kolumnerna"
+      },
+      "rowActions": "Åtgärder för {name}",
+      "selectGroup": "Välj alla i {name}",
+      "drag": "Dra {name} för att flytta",
+      "dragOff": "Rensa sorteringen och filtren för att ändra ordningen",
+      "clearSelection": "Rensa",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 rad vald",
+            "count=*": "{count} rader valda"
+          }
+        }
+      ]
+    },
+    "partTabs": {
+      "changed": "osparade ändringar",
+      "problem": "något att åtgärda"
+    },
+    "languagesField": {
+      "default": "Standard",
+      "defaultOf": "{language} är standardspråket"
     }
   }
 }

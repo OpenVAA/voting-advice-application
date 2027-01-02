@@ -438,7 +438,8 @@
       "unknown": "Denne værdi kan ikke importeres.",
       "near_clear_token": "Denne celle er næsten rydningsmærket {token}. Skriv præcis {token} for at fjerne den gemte værdi, eller skriv anden tekst.",
       "min_above_max": "Den laveste værdi er over den højeste.",
-      "ranking_ids_not_text": "Et rangordningsspørgsmåls valgmuligheds-id’er skal være tekst."
+      "ranking_ids_not_text": "Et rangordningsspørgsmåls valgmuligheds-id’er skal være tekst.",
+      "scale_not_monotonic": "Værdierne på en skala skal enten stige eller falde fra hver valgmulighed til den næste."
     }
   }
 }

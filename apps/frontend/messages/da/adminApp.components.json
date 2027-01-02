@@ -4,13 +4,17 @@
       "label": "Sider",
       "previous": "Forrige side",
       "next": "Næste side",
-      "pageOf": "Side {page} af {pages}"
+      "pageOf": "Side {page} af {pages}",
+      "page": "Side {page}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Oversættelser {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Ret disse felter for at fortsætte"
+      "toFix": "Skal rettes: {count}",
+      "show": "Vis",
+      "hide": "Skjul"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +27,8 @@
     },
     "formActions": {
       "label": "Gem-handlinger",
-      "unchanged": "Ingen ændringer at gemme."
+      "unsaved": "Ikke-gemte ændringer",
+      "saving": "Gemmer…"
     },
     "picker": {
       "placeholder": "Skriv for at søge",
@@ -45,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "Denne side af listen er tom.",
-      "firstPage": "Gå til første side"
+      "firstPage": "Gå til første side",
+      "clearAll": "Ryd søgningen og filtrene"
     },
     "editorForm": {
       "conflict": "Dette blev ændret, efter du åbnede det, af en anden administrator eller af et baggrundsjob. Genindlæs for at se den aktuelle version, hvilket kasserer dine ændringer, eller gem igen for at erstatte den.",
@@ -56,6 +62,9 @@
         "body": "Dine ændringer er ikke gemt. Hvis du forlader siden, går de tabt.",
         "confirm": "Forlad uden at gemme"
       }
+    },
+    "iconText": {
+      "titled": "{text}: {description}"
     },
     "imageField": {
       "remove": "Fjern: {label}"
@@ -72,6 +81,55 @@
       "noNomination": "Der er ingen bekræftet opstilling.",
       "noneUnder": "Ingen kandidat og intet parti med bekræftet opstilling hører under den.",
       "notOpen": "Valgtesten er ikke åben for vælgerne."
+    },
+    "actionMenu": {
+      "more": "Flere handlinger"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "A til Å",
+        "descending": "Å til A"
+      },
+      "sortNumber": {
+        "ascending": "Mindste først",
+        "descending": "Største først"
+      },
+      "sortDate": {
+        "ascending": "Ældste først",
+        "descending": "Nyeste først"
+      },
+      "sortBy": "Sortér efter {column}",
+      "showOnly": "Vis kun",
+      "showAll": "Vis alle",
+      "filtered": "(filtreret)",
+      "columns": {
+        "choose": "Vælg kolonner",
+        "show": "Vis kolonner",
+        "reset": "Tilbage til de sædvanlige kolonner"
+      },
+      "rowActions": "Handlinger for {name}",
+      "selectGroup": "Vælg alle i {name}",
+      "drag": "Træk {name} for at flytte",
+      "dragOff": "Ryd sorteringen og filtrene for at ændre rækkefølgen",
+      "clearSelection": "Ryd",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 række valgt",
+            "count=*": "{count} rækker valgt"
+          }
+        }
+      ]
+    },
+    "partTabs": {
+      "changed": "ugemte ændringer",
+      "problem": "noget at rette"
+    },
+    "languagesField": {
+      "default": "Standard",
+      "defaultOf": "{language} er standardsproget"
     }
   }
 }

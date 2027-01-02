@@ -42,6 +42,22 @@
         "title": "Choisissez un mot de passe",
         "why": "Votre compte n’a pas encore de mot de passe. Choisissez-en un afin de pouvoir vous connecter avec votre adresse e-mail et votre mot de passe."
       },
+      "settings": {
+        "deleteAccount": {
+          "confirm": "Oui, supprimer mon compte",
+          "error": "Votre compte n’a pas pu être supprimé. Réessayez ou contactez l’assistance.",
+          "start": "Supprimer mon compte",
+          "title": "Supprimer votre compte"
+        },
+        "password": {
+          "current": "Mot de passe actuel",
+          "currentInfo": "Inutile si vous vous êtes connecté avec un lien que nous vous avons envoyé par e-mail.",
+          "currentRequired": "Saisissez votre mot de passe actuel pour le modifier.",
+          "currentWrong": "Le mot de passe actuel n’est pas correct.",
+          "update": "Mettre à jour le mot de passe",
+          "updated": "Le mot de passe a été mis à jour !"
+        }
+      },
       "signedInAs": "Connecté·e en tant que",
       "tooManyAttempts": [
         {

@@ -151,6 +151,47 @@
       "exportScope": "The file holds every election, constituency group and constituency of the project, whatever the filters show.",
       "cycle": "Nothing was imported: a constituency would become part of itself. Check the column for the larger constituency.",
       "nominations": "Nothing was imported: stored nominations contradict a change of an election or a constituency group."
+    },
+    "tree": {
+      "intro": "Where the elections are held, by constituency group. Where the constituencies of one group lie inside those of another, the smaller ones are listed under the larger.",
+      "addGroup": "Add group",
+      "search": "Search constituencies",
+      "inside": "inside {name}",
+      "ungrouped": "In no group",
+      "held": "Elections: {elections}",
+      "notHeld": "No election is held here",
+      "counts": {
+        "one": "Constituencies: {count}",
+        "nested": "Larger: {larger}, smaller: {smaller}"
+      },
+      "smaller": {
+        "show": "Show the {count} inside {name}",
+        "hide": "Hide the {count} inside {name}"
+      },
+      "actions": {
+        "edit": "Edit",
+        "move": "Move to another…",
+        "editGroup": "Edit group: {name}"
+      },
+      "move": {
+        "title": "Move {name} to",
+        "titleMany": "Move the selected constituencies to",
+        "target": "Larger constituency",
+        "confirm": "Move",
+        "done": "Constituencies moved to {parent}: {count}.",
+        "changed": "Someone else changed a constituency meanwhile. The list now shows the current state: make the move again.",
+        "cycle": "A constituency cannot lie inside itself or inside one that lies inside it.",
+        "failed": "The move could not be made. Please try again."
+      },
+      "selection": {
+        "label": "Actions on the selected constituencies",
+        "count": "Selected: {count}",
+        "onlySmaller": "Only constituencies that lie inside another one of the same group can be moved together.",
+        "all": "Select every constituency that lies inside another"
+      },
+      "empty": "There are no constituencies yet.",
+      "noResults": "No constituency matches the search.",
+      "loadFailed": "The constituencies could not be read. Please try again."
     }
   }
 }

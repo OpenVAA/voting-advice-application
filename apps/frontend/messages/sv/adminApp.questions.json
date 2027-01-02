@@ -1,7 +1,7 @@
 {
   "adminApp.questions": {
     "title": "Frågor",
-    "intro": "Frågorna som väljarna svarar på, grupperade efter kategori. Här publicerar, ordnar och raderar du dem.",
+    "intro": "Frågorna väljarna svarar på, grupperade efter kategori.",
     "list": {
       "total": [
         {
@@ -33,15 +33,18 @@
     },
     "actions": {
       "addCategory": "Lägg till kategori",
-      "reorder": "Ändra frågornas ordning"
+      "edit": "Redigera",
+      "duplicate": "Duplicera",
+      "moveUp": "Flytta upp",
+      "moveDown": "Flytta ned",
+      "move": "Flytta till en kategori…",
+      "delete": "Ta bort…",
+      "addHere": "Lägg till en fråga här"
     },
     "filters": {
       "entityType": "Besvaras av",
       "categoryType": "Kategorityp",
-      "status": "Publiceringsstatus",
-      "statusVisible": "Synlig för väljarna",
-      "statusHidden": "Dold för väljarna",
-      "statusDraft": "Utkast"
+      "status": "Publiceringsstatus"
     },
     "entityTypes": {
       "candidate": "Kandidater",
@@ -65,17 +68,12 @@
       "multipleChoiceCategorical": "Flera val",
       "preferenceOrder": "Rangordning"
     },
-    "table": {
-      "regionLabel": "Frågor i {category}"
-    },
     "columns": {
-      "position": "#",
       "question": "Fråga",
       "type": "Typ",
       "candidateAnswers": "Kandidaternas svar",
       "partyAnswers": "Partiernas svar",
-      "status": "Publiceringsstatus",
-      "actions": "Åtgärder"
+      "status": "Publiceringsstatus"
     },
     "question": {
       "untitled": "Namnlös fråga",
@@ -101,28 +99,16 @@
     },
     "category": {
       "untitled": "Namnlös kategori",
-      "meta": [
-        {
-          "declarations": ["input count", "input type", "input status"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "{type} · Inga frågor · {status}",
-            "count=1": "{type} · 1 fråga · {status}",
-            "count=*": "{type} · {count} frågor · {status}"
-          }
-        }
-      ],
-      "empty": "Inga frågor i den här kategorin ännu.",
       "edit": "Redigera kategori",
       "publish": "Publicera kategori",
       "unpublish": "Avpublicera kategori",
-      "delete": "Radera kategori",
       "newTitle": "Lägg till en kategori",
       "editTitle": "Redigera kategori: {category}",
       "back": "Tillbaka till frågorna",
       "sections": {
         "names": "Namn",
-        "scope": "Typ och omfattning"
+        "scope": "Typ och omfattning",
+        "label": "Kategorins delar"
       },
       "save": "Spara kategori",
       "saveAgain": "Spara kategorin igen",
@@ -148,7 +134,20 @@
         "tooLong": "Korta texten: högst {max} tecken på varje språk.",
         "invalidType": "Välj Åsikt eller Bakgrundsinformation.",
         "unknownScope": "Några av de valda valen, valkretsarna eller svarandena hör inte till det här projektet. Ladda om sidan och välj igen."
-      }
+      },
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fråga",
+            "count=*": "{count} frågor"
+          }
+        }
+      ],
+      "deleteAsk": "Ta bort kategorin…",
+      "notEmpty": "Bara en tom kategori kan tas bort.",
+      "draftHint": "Dess frågor är dolda för väljarna."
     },
     "publish": {
       "question": "Publicera",
@@ -209,7 +208,6 @@
       "categoryDone": "Avpublicerad: {category}. Dess frågor är dolda för väljarna."
     },
     "delete": {
-      "question": "Radera",
       "questionTitle": "Radera frågan {question}?",
       "questionAnswers": [
         {
@@ -232,7 +230,6 @@
       "categoryBody": "Kategorin är tom. Raderingen kan inte ångras.",
       "categoryConfirm": "Radera kategori",
       "categoryDone": "Raderad: {category}.",
-      "categoryBlockedTitle": "Kategorin {category} kan inte raderas",
       "categoryBlockedBody": [
         {
           "declarations": ["input count"],
@@ -245,24 +242,12 @@
       ]
     },
     "reorder": {
-      "instructions": "Dra en rad i dess handtag eller använd Flytta upp och Flytta ned. Frågorna flyttas inom sin egen kategori. Spara ordningen för att tillämpa den.",
-      "filtersActive": "Rensa filtren för att ändra ordningen: ordningen omfattar alla frågor.",
-      "unchanged": "Inget har flyttats ännu.",
-      "save": "Spara ordningen",
-      "discard": "Förkasta den nya ordningen",
-      "moveCategoryUp": "Flytta kategorin {category} uppåt",
-      "moveCategoryDown": "Flytta kategorin {category} nedåt",
-      "moveQuestionUp": "Flytta {question} uppåt",
-      "moveQuestionDown": "Flytta {question} nedåt",
       "movedCategory": "Kategorin {category}: plats {position} av {count}.",
       "movedQuestion": "{question}: plats {position} av {count} i {category}.",
-      "saved": "Den nya ordningen har sparats.",
-      "failed": "Ordningen kunde inte sparas, och den tidigare ordningen är oförändrad. Försök igen eller förkasta den nya ordningen för att gå tillbaka till den.",
+      "failed": "Ordningen kunde inte sparas, och den tidigare ordningen är oförändrad. Försök igen.",
       "stale": "Frågor eller kategorier har lagts till eller tagits bort sedan sidan laddades. Ladda om för att ändra ordningen i den aktuella listan.",
       "reload": "Ladda om frågorna",
-      "leaveTitle": "Lämna utan att spara ordningen?",
-      "leaveBody": "Den nya ordningen har inte sparats. Om du lämnar sidan behålls den tidigare ordningen.",
-      "leaveConfirm": "Lämna utan att spara"
+      "off": "Rensa sökningen, filtren och sorteringen för att ändra ordningen."
     },
     "fields": {
       "name": "Namn",
@@ -275,9 +260,11 @@
       "elections": "Val",
       "constituencies": "Valkretsar",
       "entityTypes": "Besvaras av",
-      "scopeHint": "Lämna alla omarkerade för att gälla alla.",
+      "scopeHint": "Utan begränsning gäller den alla.",
       "externalId": "Externt id",
-      "externalIdHint": "Används vid import och export. Det kan inte ändras."
+      "externalIdHint": "Används vid import och export. Det kan inte ändras.",
+      "noLimit": "Ingen begränsning",
+      "onlyOption": "Det enda alternativet."
     },
     "errors": {
       "writeFailed": "Ändringen kunde inte sparas. Ladda om sidan och försök igen."
@@ -295,7 +282,9 @@
       "sections": {
         "text": "Frågans text",
         "answers": "Typ och svar",
-        "scope": "Kategori och omfattning"
+        "scope": "Kategori och omfattning",
+        "label": "Frågans delar",
+        "settings": "Inställningar"
       },
       "fields": {
         "name": "Fråga",
@@ -366,29 +355,95 @@
       },
       "choices": {
         "legend": "Alternativ",
-        "hint": "Att flytta ett alternativ ändrar bara ordningen som väljarna ser; dess id består.",
-        "ordinalHint": "Varje alternativs värde placerar svaren på skalan som används i matchningen. Att flytta ett alternativ ändrar bara ordningen som väljarna ser; dess värde och id består.",
+        "hint": "Enter går till nästa rad. Rader som kopierats från ett kalkylblad kan klistras in i vilket fält som helst.",
         "heading": "Alternativ {position}",
         "id": "Identifierare: {id}",
-        "label": "Etikett",
         "value": "Värde",
-        "valueHint": "Var alternativet ligger på skalan.",
-        "moveUp": "Flytta alternativ {position} uppåt",
-        "moveDown": "Flytta alternativ {position} nedåt",
-        "remove": "Ta bort alternativ",
+        "remove": "Ta bort",
         "add": "Lägg till alternativ",
         "added": "Alternativ {position} har lagts till.",
         "removed": "Alternativ {position} har tagits bort.",
         "moved": "{label}: plats {position} av {count}.",
         "minimum": "En fråga av den här typen behöver minst två alternativ.",
-        "scaleOrder": "Värdena följer inte alternativens ordning, så skalan som väljarna ser och skalan som används i matchningen skiljer sig åt.",
-        "scaleDuplicate": "Två alternativ har samma värde, så matchningen kan inte skilja deras svar åt."
+        "missing": "Saknas",
+        "valueOf": "Värde för alternativ {position}",
+        "actions": "Åtgärder för alternativ {position}",
+        "addAbove": "Lägg till ett alternativ ovanför",
+        "pasted": "De inklistrade raderna fylldes i. Frågan har nu {count} alternativ.",
+        "uneven": "Värdena är inte jämnt fördelade, så i matchningen ligger vissa intilliggande alternativ längre från varandra än andra.",
+        "byHand": {
+          "open": "Ange värdena för hand…",
+          "title": "Vill du ange värdena för hand?",
+          "body": "Värdena anger hur långt från varandra alternativen ligger i matchningen. De automatiska är jämnt fördelade, vilket passar nästan varje skala.",
+          "keep": "Behåll dem automatiska",
+          "confirm": "Ange för hand",
+          "automatic": "Använd automatiska värden"
+        },
+        "sets": {
+          "use": "Använd en färdig uppsättning",
+          "agree5": "Av annan åsikt till av samma åsikt, 5 steg",
+          "agree4": "Av annan åsikt till av samma åsikt, 4 steg",
+          "yesNo": "Ja, nej",
+          "labels": {
+            "stronglyDisagree": "Helt av annan åsikt",
+            "disagree": "Delvis av annan åsikt",
+            "neutral": "Varken av samma eller annan åsikt",
+            "agree": "Delvis av samma åsikt",
+            "stronglyAgree": "Helt av samma åsikt",
+            "yes": "Ja",
+            "no": "Nej"
+          },
+          "used": "Frågan har nu uppsättningens {count} alternativ.",
+          "replaceTitle": "Ersätta frågans {count} alternativ?",
+          "replaceConfirm": "Ersätt alternativen"
+        },
+        "other": {
+          "open": "Från en annan fråga…",
+          "title": "Använd alternativen från en annan fråga",
+          "search": "Sök frågor och alternativ",
+          "noMatch": "Ingen fråga eller inget alternativ matchar.",
+          "found": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "1 uppsättning alternativ",
+                "count=*": "{count} uppsättningar alternativ"
+              }
+            }
+          ],
+          "named": "”{question}”",
+          "namedMore": "”{question}” och {count} till",
+          "values": "Värden {values}"
+        },
+        "shared": {
+          "count": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "{count} annan fråga har samma alternativ.",
+                "count=*": "{count} andra frågor har samma alternativ."
+              }
+            }
+          ],
+          "goesToAll": "Dina ändringar görs i alla {count} frågor med dessa alternativ.",
+          "goesToThis": "Dina ändringar görs bara i den här frågan.",
+          "edit": "Redigera alternativ",
+          "change": "Ändra",
+          "title": "Vill du ändra alternativen i alla frågor som har dem?",
+          "answered": "Redan besvarade: {count}.",
+          "show": "Visa frågorna",
+          "changeAll": "Ändra alla {count} frågor",
+          "changeThis": "Bara den här frågan"
+        }
       },
       "scope": {
         "categoryLimits": "Kategorin gäller: {scope}.",
         "categoryAll": "Kategorin gäller överallt.",
-        "hint": "Gäller inom sin kategori. Lämna alla omarkerade för att gälla överallt där kategorin gäller.",
-        "outside": "En del av det markerade ligger utanför kategorins omfattning, så frågan visas inte där: {values}."
+        "hint": "Utan begränsning gäller den överallt där kategorin gäller.",
+        "outside": "En del av det valda ligger utanför kategorins begränsningar, så frågan visas inte där: {values}.",
+        "narrows": "En fråga kan bara snäva in kategorins begränsningar, så övriga erbjuds inte."
       },
       "create": "Lägg till fråga",
       "save": "Spara fråga",
@@ -431,7 +486,9 @@
             }
           }
         ],
-        "categoryCountsUnknown": "Antalet svar på dess frågor kunde inte läsas, så de kan ha svar."
+        "categoryCountsUnknown": "Antalet svar på dess frågor kunde inte läsas, så de kan ha svar.",
+        "sharedCounts": "Ändringen görs i {questions} frågor. Svar på dem: {total}.",
+        "sharedCountsUnknown": "Ändringen görs i {questions} frågor. Antalet svar kunde inte läsas, så de kan ha svar."
       },
       "changes": {
         "questionText": "Frågans text.",
@@ -462,7 +519,8 @@
         "answers": "Ändringen sparades inte: några redan givna svar skulle inte längre vara giltiga. Behåll de besvarade alternativen, ange gränser som svaren ryms inom eller behåll typen, och spara sedan igen.",
         "invalid": "Ändringen sparades inte eftersom frågans alternativ, gränser eller kategori inte är giltiga. Kontrollera dem och spara igen.",
         "forbidden": "Du har inte längre behörighet att redigera det här projektets frågor. Be en projektadministratör om åtkomst eller gå tillbaka till frågelistan.",
-        "deleted": "Den här frågan har raderats, så ändringarna kan inte sparas."
+        "deleted": "Den här frågan har raderats, så ändringarna kan inte sparas.",
+        "sharedChanged": "Inget sparades: en annan fråga med samma alternativ har ändrats eller tagits bort sedan sidan öppnades. Ladda om sidan och gör ändringen igen."
       },
       "notReady": "Inte sparad: en publicerad fråga måste förbli komplett: {reasons}.",
       "errors": {
@@ -479,12 +537,152 @@
         "atLeast": "Använd {min} eller mer.",
         "atMost": "Använd {max} eller mindre.",
         "minAboveMax": "Den mindre gränsen får inte vara större än den större.",
-        "unknownScope": "Något av det markerade finns inte längre. Ladda om sidan.",
+        "unknownScope": "Något av det valda finns inte längre. Ladda om sidan.",
         "rangeEmpty": "Lägsta och högsta värde måste skilja sig åt.",
         "rankingIdsNotText": "En rangordningsfråga kan inte behålla dessa alternativ: ta bort alternativ {positions} och lägg till dem igen.",
-        "scaleFlat": "Ge alternativen minst två olika värden."
-      }
+        "scaleFlat": "Ge alternativen minst två olika värden.",
+        "scaleNotMonotonic": "Låt värdena stiga, eller sjunka, från ett alternativ till nästa."
+      },
+      "savedShared": "Ändrat även i andra frågor: {count}."
     },
-    "scopeFailed": "Valen och valkretsarna kunde inte laddas. Ladda om sidan för att försöka igen."
+    "scopeFailed": "Valen och valkretsarna kunde inte laddas. Ladda om sidan för att försöka igen.",
+    "duplicate": {
+      "name": "{name} (kopia)",
+      "done": "Kopierad som ett utkast under originalet: {question}.",
+      "media": "Dess video och bild kopierades inte."
+    },
+    "search": "Namn eller externt id",
+    "scope": {
+      "all": "Inte begränsad",
+      "none": "Ingen: dess egna och kategorins begränsningar har inget gemensamt"
+    },
+    "bulk": {
+      "label": "Åtgärder för de valda frågorna",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fråga vald",
+            "count=*": "{count} frågor valda"
+          }
+        }
+      ],
+      "selectRow": "Välj {name}",
+      "selectAll": "Välj alla frågor",
+      "allPublished": "Alla valda frågor är redan publicerade.",
+      "allDrafts": "Alla valda frågor är redan utkast.",
+      "published": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fråga publicerad.",
+            "count=*": "{count} frågor publicerade."
+          }
+        }
+      ],
+      "unpublished": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fråga avpublicerad.",
+            "count=*": "{count} frågor avpublicerade."
+          }
+        }
+      ],
+      "notReady": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 förblir ett utkast: något saknas i den.",
+            "count=*": "{count} förblir utkast: något saknas i dem."
+          }
+        }
+      ],
+      "failed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fråga kunde inte ändras. Ladda om sidan och försök igen.",
+            "count=*": "{count} frågor kunde inte ändras. Ladda om sidan och försök igen."
+          }
+        }
+      ],
+      "deleteTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ta bort 1 fråga?",
+            "count=*": "Ta bort {count} frågor?"
+          }
+        }
+      ],
+      "deleteConfirm": "Ta bort frågorna",
+      "deleted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fråga borttagen.",
+            "count=*": "{count} frågor borttagna."
+          }
+        }
+      ],
+      "deleteAnswers": "Svaren på dem tas också bort, {total} totalt. Det går inte att ångra."
+    },
+    "move": {
+      "title": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Flytta frågan till",
+            "count=*": "Flytta {count} frågor till"
+          }
+        }
+      ],
+      "newCategory": "Ny kategori",
+      "newName": "Den nya kategorins namn",
+      "newHint": "Den läggs till som ett utkast: väljarna ser inte dess frågor förrän du publicerar den.",
+      "create": "Skapa och flytta",
+      "nameMissing": "Ge först den nya kategorin ett namn.",
+      "done": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fråga flyttad till {category}.",
+            "count=*": "{count} frågor flyttade till {category}."
+          }
+        }
+      ],
+      "noScope": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fråga gäller nu ingen: dess egna och kategorins begränsningar har inget gemensamt.",
+            "count=*": "{count} frågor gäller nu ingen: deras egna och kategorins begränsningar har inget gemensamt."
+          }
+        }
+      ],
+      "confirmTitle": "Flytta besvarade frågor till {category}?",
+      "confirmBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "Frågorna har 1 svar. Åsiktsfrågor används i matchningen och frågor om bakgrundsinformation inte, så flytten ändrar vad väljarnas resultat bygger på.",
+            "total=*": "Frågorna har {total} svar. Åsiktsfrågor används i matchningen och frågor om bakgrundsinformation inte, så flytten ändrar vad väljarnas resultat bygger på."
+          }
+        }
+      ],
+      "confirm": "Flytta"
+    }
   }
 }

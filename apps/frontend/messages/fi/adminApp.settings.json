@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "Huoltotila",
-        "underMaintenanceHint": "Äänestäjä- ja ehdokassovelluksessa näkyy vain huoltosivu. Ylläpitonäkymä pysyy avoinna.",
+        "underMaintenanceHint": "Äänestäjä- ja ehdokassovelluksessa näkyy vain huoltosivu. Ylläpitonäkymä pysyy avoinna. Projektin ylläpitäjät ja muokkaajat näkevät sovellukset silti.",
         "contestantApp": "Ehdokassovellus avoinna",
         "contestantAppHint": "Kun tämä ei ole valittuna, ehdokkaat ja puolueet näkevät sivun, joka kertoo, ettei sovellus ole käytettävissä, ja kutsut odottavat.",
         "contestantEditing": "Mitä ehdokkaat ja puolueet saavat muokata",
@@ -424,6 +424,8 @@
       "cardQuestion": "Kortilla näytetään vastaus kysymykseen, jota ei enää ole. Poista se.",
       "constituencyGroup": "Valittua vaalipiiriryhmää ei enää ole. Valitse toinen tai jätä tyhjäksi.",
       "noRegistration": "Ehdokassovellus on avoinna, mutta kukaan ei voi rekisteröityä: yhtään rekisteröitymistapaa ei ole sallittu.",
+      "servedCandidates": "Ehdokkaat käyttävät ehdokassovellusta, mutta yhdessäkään vaalissa ei aseteta heitä ehdolle. Valitse uudelleen, kuka sitä käyttää.",
+      "servedOrganizations": "Puolueet käyttävät ehdokassovellusta, mutta yhdessäkään vaalissa ei aseteta niitä ehdolle. Valitse uudelleen, kuka sitä käyttää.",
       "surveyNowhere": "Kyselyllä on linkki, mutta sitä ei näytetä missään. Valitse, missä äänestäjiltä kysytään.",
       "surveyPopupOff": "Ponnahdusikkuna on valittu yllä, mutta arvolla 0 sitä ei näytetä koskaan.",
       "trackingOff": "Tällä ei ole vaikutusta, kun sovellusten käyttöä ei tilastoida lainkaan.",
@@ -478,6 +480,23 @@
         "connected_programs": "Yhdistetyt ohjelmat",
         "llm": "Kielimallitoiminnot"
       }
+    },
+    "list": {
+      "search": "Hae asetuksia",
+      "found": "{count} / {total} asetusta",
+      "total": "{total} asetusta",
+      "showAll": "Näytä kaikki",
+      "changedOnly": "Muutetut",
+      "changedOnlyHint": "Vain asetukset, joiden arvo on muu kuin oletus",
+      "expandAll": "Avaa kaikki",
+      "collapseAll": "Sulje kaikki",
+      "none": "Yhdessäkään asetuksessa ei ole tekstiä ”{search}”.",
+      "noneChanged": "Yhtään asetusta ei ole muutettu.",
+      "groupChanged": "Muutettu: {count}",
+      "groupToCheck": "Tarkistettavaa: {count}",
+      "foundByChoice": "Vaihtoehtona ”{choice}”",
+      "edited": "Tallentamatta: {settings}",
+      "editedMore": "Tallentamatta: {first}, {second} ja {count} muuta"
     }
   }
 }

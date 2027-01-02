@@ -27,7 +27,6 @@
     },
     "actions": {
       "changeAddress": "Byt adress",
-      "confirm": "Bekräfta",
       "copy": "Kopiera",
       "copyLink": "Kopiera inloggningslänk",
       "copyReset": "Kopiera länk för lösenordsåterställning",
@@ -36,12 +35,11 @@
       "removeSecondFactor": "Ta bort tvåstegsinloggningen",
       "replaceInvitation": "Förnya inbjudan",
       "reveal": "Visa personlig identifierare",
-      "save": "Spara namnen",
-      "saveAgain": "Spara namnen igen",
+      "save": "Spara uppgifterna",
+      "saveAgain": "Spara uppgifterna igen",
       "sendLink": "Skicka inloggningslänk",
       "sendReset": "Skicka lösenordsåterställning",
-      "unconfirm": "Ta bort bekräftelse",
-      "uploadImage": "Ladda upp bild"
+      "unconfirm": "Ta bort bekräftelse"
     },
     "changed": "Någon annan ändrade den här kandidaten medan du redigerade. Sidan visar nu de nuvarande uppgifterna: gör dina ändringar igen och spara.",
     "columns": {
@@ -50,7 +48,6 @@
       "email": "E-post",
       "externalId": "Externt id",
       "identifier": "Personlig identifierare",
-      "links": "Inloggningshjälp",
       "name": "Namn",
       "nominationsRegion": "Nomineringar per val",
       "party": "Parti",
@@ -68,8 +65,7 @@
         "title": "Byt adress"
       },
       "confirm": {
-        "body": "Väljarna ser {contestant} när också en av nomineringarna är bekräftad, och kandidaten kan inte längre ändra sitt namn.",
-        "title": "Bekräfta kandidat"
+        "body": "Väljarna ser {contestant} när också en av nomineringarna är bekräftad, och kandidaten kan inte längre ändra sitt namn."
       },
       "copyLink": {
         "body": "Den som har den här länken kan logga in som {contestant}. Behandla den som ett lösenord: ge den bara till dem, via en kanal du litar på. Den fungerar en gång och bara tills en nyare länk skapas.",
@@ -106,8 +102,7 @@
     "emailMore": "+{count}",
     "empty": "Det finns ännu inga kandidater av den här typen.",
     "fields": {
-      "nameMissing": "Fyll i namnen som är markerade som obligatoriska för att spara.",
-      "noImage": "Ingen bild"
+      "nameMissing": "Fyll i namnen som är markerade som obligatoriska för att spara."
     },
     "filters": {
       "confirmed": "Bekräftelse",
@@ -163,19 +158,26 @@
         "mailSend": "Massutskick skickat",
         "editorSecondFactorRemove": "Tvåstegsinloggningen borttagen"
       },
-      "actor": "av {actor}",
-      "actorThroughProgram": "av {actor} via {program}",
-      "changedFields": "Ändrat: {fields}",
+      "actorThroughProgram": "{actor} via {program}",
+      "columns": {
+        "action": "Åtgärd",
+        "fields": "Ändrade fält",
+        "when": "Tidpunkt",
+        "actor": "Av"
+      },
       "fields": {
         "image": "Bild"
       },
-      "unknownActor": "av en administratör",
-      "unknownActorThroughProgram": "av en administratör via {program}"
+      "unknownActor": "En administratör"
     },
     "intro": "Hitta en kandidat eller ett parti, se deras kontos status och hjälp dem att logga in.",
     "invitation": {
-      "created": "Skapad {date}",
-      "expires": "Går ut {date}",
+      "columns": {
+        "kind": "Typ",
+        "state": "Status",
+        "created": "Skapad",
+        "expires": "Går ut"
+      },
       "kinds": {
         "code": "Registreringskod",
         "email": "E-postinbjudan"
@@ -192,7 +194,6 @@
       "noContestantApp": "Ingen adress hittades för projektets kandidatapp, så ingen länk kan skapas. Om projektet har en adress, ladda om sidan.",
       "none": "Det finns ingen adress att skicka en länk till. Öppna kandidatens sida för att bjuda in en.",
       "open": "Skicka en länk",
-      "openFor": "Skicka en länk: {name}",
       "resetSentTo": "{name}: Länken för lösenordsåterställning skickades.",
       "sentTo": "{name}: Inloggningslänken skickades.",
       "title": "Skicka eller kopiera en länk: {name}"
@@ -220,6 +221,7 @@
       "actions": {
         "confirm": "Bekräfta nominering",
         "confirmAll": "Bekräfta alla nomineringar",
+        "editSymbol": "Ändra nummer",
         "saveSymbol": "Spara nummer",
         "unconfirm": "Ta bort nomineringens bekräftelse"
       },
@@ -248,7 +250,6 @@
           "title": "Ta bort bekräftelsen av den här nomineringen?"
         }
       },
-      "editNominations": "Redigera nomineringar",
       "empty": "Den här kandidaten har inga nomineringar.",
       "fields": {
         "constituency": "Valkrets",
@@ -304,7 +305,8 @@
       "back": "Tillbaka till kandidaterna",
       "loadFailed": "Kandidaten kunde inte laddas. Försök igen.",
       "noContestantAppHost": "Ingen adress hittades för projektets kandidatapp, så den kan inte öppnas härifrån. Om projektet har en adress, ladda om sidan.",
-      "openInContestantApp": "Öppna i kandidatappen"
+      "openInContestantApp": "Öppna i kandidatappen",
+      "parts": "Delar av kandidatens eller partiets sida"
     },
     "pager": {
       "total": [
@@ -350,11 +352,16 @@
       "noHistory": "Inga administratörsåtgärder har registrerats.",
       "noInvitations": "Inga inbjudningar."
     },
-    "tabs": {
-      "candidate": "Kandidater",
-      "label": "Typ av kandidat",
-      "organization": "Partier"
-    },
-    "title": "Kandidater"
+    "title": "Kandidater",
+    "lists": {
+      "candidate": {
+        "title": "Kandidater",
+        "intro": "Hitta en kandidat, se kontots status och hjälp kandidaten att logga in."
+      },
+      "organization": {
+        "title": "Partier",
+        "intro": "Hitta ett parti, se kontots status och hjälp partiets användare att logga in."
+      }
+    }
   }
 }

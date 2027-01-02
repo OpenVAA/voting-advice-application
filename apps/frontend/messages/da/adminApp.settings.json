@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "Under vedligeholdelse",
-        "underMaintenanceHint": "Vælger- og kandidatappen viser kun en vedligeholdelsesside. Administrationen forbliver åben.",
+        "underMaintenanceHint": "Vælger- og kandidatappen viser kun en vedligeholdelsesside. Administrationen forbliver åben. Projektets administratorer og redaktører ser stadig apps.",
         "contestantApp": "Kandidatappen er åben",
         "contestantAppHint": "Når dette er slået fra, ser kandidater og partier en side om, at den ikke er tilgængelig, og invitationer venter.",
         "contestantEditing": "Hvad kandidater og partier må redigere",
@@ -424,6 +424,8 @@
       "cardQuestion": "Kortet viser svaret på et spørgsmål, der ikke længere findes. Fjern det.",
       "constituencyGroup": "Den valgte valgkredsgruppe findes ikke længere. Vælg en anden eller ingen.",
       "noRegistration": "Kandidatappen er åben, men ingen kan registrere sig: ingen registreringsmåde er tilladt.",
+      "servedCandidates": "Kandidater bruger kandidatappen, men intet valg opstiller dem. Vælg igen, hvem der bruger den.",
+      "servedOrganizations": "Partier bruger kandidatappen, men intet valg opstiller dem. Vælg igen, hvem der bruger den.",
       "surveyNowhere": "Undersøgelsen har et link, men vises ingen steder. Vælg, hvor vælgerne bliver spurgt.",
       "surveyPopupOff": "Pop op-vinduet er valgt ovenfor, men med 0 sekunder vises det aldrig.",
       "trackingOff": "Dette har ingen virkning, så længe brugen af apperne slet ikke tælles.",
@@ -478,6 +480,23 @@
         "connected_programs": "Tilsluttede programmer",
         "llm": "Sprogmodelfunktioner"
       }
+    },
+    "list": {
+      "search": "Søg i indstillinger",
+      "found": "{count} af {total} indstillinger",
+      "total": "{total} indstillinger",
+      "showAll": "Vis alle",
+      "changedOnly": "Ændrede",
+      "changedOnlyHint": "Kun de indstillinger, der har en anden værdi end standardværdien",
+      "expandAll": "Åbn alle",
+      "collapseAll": "Luk alle",
+      "none": "Ingen indstilling har “{search}”.",
+      "noneChanged": "Ingen indstilling er ændret.",
+      "groupChanged": "Ændret: {count}",
+      "groupToCheck": "Skal kontrolleres: {count}",
+      "foundByChoice": "Har valgmuligheden “{choice}”",
+      "edited": "Ikke gemt: {settings}",
+      "editedMore": "Ikke gemt: {first}, {second} og {count} mere"
     }
   }
 }

@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "An der Maintenance",
-        "underMaintenanceHint": "D’Wieler- an d’Kandidaten-App weisen nëmmen eng Maintenance-Säit. D’Administratiouns-App bleift op.",
+        "underMaintenanceHint": "D’Wieler- an d’Kandidaten-App weisen nëmmen eng Maintenance-Säit. D’Administratiouns-App bleift op. D’Administrateuren an Editeure vum Projet gesinn d’Appen nach ëmmer.",
         "contestantApp": "Kandidaten-App op",
         "contestantAppHint": "Soulaang dat ausgeschalt ass, gesinn d’Kandidaten an d’Parteien eng Säit, déi seet, datt se net disponibel ass, an d’Invitatioune waarden.",
         "contestantEditing": "Wat d’Kandidaten an d’Parteien ännere kënnen",
@@ -424,6 +424,8 @@
       "cardQuestion": "D’Kaart weist d’Äntwert op eng Fro, déi et net méi gëtt. Huelt se ewech.",
       "constituencyGroup": "D’Grupp vu Walbezierker, déi hei gewielt ass, gëtt et net méi. Wielt eng aner oder keng.",
       "noRegistration": "D’Kandidaten-App ass op, mee kee ka sech aschreiwen: keng Aart vun Aschreiwung ass erlaabt.",
+      "servedCandidates": "D’Kandidate benotzen d’Kandidaten-App, mee keng Wal nominéiert se. Wielt nach eng Kéier, wien se benotzt.",
+      "servedOrganizations": "D’Parteie benotzen d’Kandidaten-App, mee keng Wal nominéiert se. Wielt nach eng Kéier, wien se benotzt.",
       "surveyNowhere": "D’Ëmfro huet e Link, mee gëtt néierens gewisen. Wielt, wou d’Wieler gefrot ginn.",
       "surveyPopupOff": "D’Fënster ass uewe gewielt, mee mat 0 Sekonne gëtt se ni gewisen.",
       "trackingOff": "Dat huet keen Effekt, soulaang d’Benotzung vun den Appen iwwerhaapt net gezielt gëtt.",
@@ -478,6 +480,23 @@
         "connected_programs": "Verbonne Programmer",
         "llm": "Sproochmodell-Funktiounen"
       }
+    },
+    "list": {
+      "search": "Astellunge sichen",
+      "found": "{count} vu(n) {total} Astellungen",
+      "total": "{total} Astellungen",
+      "showAll": "All weisen",
+      "changedOnly": "Geännert",
+      "changedOnlyHint": "Nëmmen d’Astellungen, déi en anere Wäert wéi de Standardwäert hunn",
+      "expandAll": "All opmaachen",
+      "collapseAll": "All zoumaachen",
+      "none": "Keng Astellung huet „{search}“.",
+      "noneChanged": "Et gouf keng Astellung geännert.",
+      "groupChanged": "Geännert: {count}",
+      "groupToCheck": "Ze iwwerpréiwen: {count}",
+      "foundByChoice": "Huet d’Optioun „{choice}“",
+      "edited": "Net gespäichert: {settings}",
+      "editedMore": "Net gespäichert: {first}, {second} an nach {count}"
     }
   }
 }

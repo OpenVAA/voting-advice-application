@@ -31,7 +31,8 @@
       "requiredInfo": "Din konto skal have totrinslogin, så det kan ikke slås fra. Du kan skifte godkendelsesapp: den, du bruger nu, holder op med at virke, og du sætter en ny op med det samme.",
       "title": "Totrinslogin",
       "turnedOff": "Totrinslogin er nu slået fra for din konto.",
-      "turnedOn": "Totrinslogin er nu slået til for din konto."
+      "turnedOn": "Totrinslogin er nu slået til for din konto.",
+      "setUp": "Sæt totrinslogin op"
     }
   }
 }

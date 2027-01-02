@@ -27,7 +27,6 @@
     },
     "actions": {
       "changeAddress": "Changer l’adresse",
-      "confirm": "Confirmer",
       "copy": "Copier",
       "copyLink": "Copier le lien de connexion",
       "copyReset": "Copier le lien de réinitialisation du mot de passe",
@@ -36,12 +35,11 @@
       "removeSecondFactor": "Supprimer la connexion en deux étapes",
       "replaceInvitation": "Renouveler l’invitation",
       "reveal": "Afficher l’identifiant personnel",
-      "save": "Enregistrer les noms",
-      "saveAgain": "Enregistrer à nouveau les noms",
+      "save": "Enregistrer les informations",
+      "saveAgain": "Enregistrer à nouveau les informations",
       "sendLink": "Envoyer le lien de connexion",
       "sendReset": "Envoyer la réinitialisation du mot de passe",
-      "unconfirm": "Retirer la confirmation",
-      "uploadImage": "Téléverser une image"
+      "unconfirm": "Retirer la confirmation"
     },
     "changed": "Quelqu’un d’autre a modifié ce candidat pendant que vous le modifiiez. La page affiche maintenant les valeurs actuelles : refaites vos modifications et enregistrez.",
     "columns": {
@@ -50,7 +48,6 @@
       "email": "E-mail",
       "externalId": "Identifiant externe",
       "identifier": "Identifiant personnel",
-      "links": "Aide à la connexion",
       "name": "Nom",
       "nominationsRegion": "Candidatures par élection",
       "party": "Parti",
@@ -68,8 +65,7 @@
         "title": "Changer l’adresse"
       },
       "confirm": {
-        "body": "Les électeurs verront {contestant} dès qu’une de ses candidatures sera aussi confirmée, et le candidat ne pourra plus modifier son nom.",
-        "title": "Confirmer le candidat"
+        "body": "Les électeurs verront {contestant} dès qu’une de ses candidatures sera aussi confirmée, et le candidat ne pourra plus modifier son nom."
       },
       "copyLink": {
         "body": "Toute personne disposant de ce lien peut se connecter en tant que {contestant}. Traitez-le comme un mot de passe : ne le donnez qu’à cette personne, par un canal de confiance. Il ne fonctionne qu’une fois, et seulement jusqu’à la création d’un lien plus récent.",
@@ -106,8 +102,7 @@
     "emailMore": "+{count}",
     "empty": "Il n’y a pas encore de candidats de ce type.",
     "fields": {
-      "nameMissing": "Renseignez les noms marqués comme obligatoires pour enregistrer.",
-      "noImage": "Aucune image"
+      "nameMissing": "Renseignez les noms marqués comme obligatoires pour enregistrer."
     },
     "filters": {
       "confirmed": "État de confirmation",
@@ -163,19 +158,26 @@
         "mailSend": "E-mail groupé envoyé",
         "editorSecondFactorRemove": "Connexion en deux étapes supprimée"
       },
-      "actor": "par {actor}",
-      "actorThroughProgram": "par {actor}, via {program}",
-      "changedFields": "Modifié : {fields}",
+      "actorThroughProgram": "{actor}, via {program}",
+      "columns": {
+        "action": "Action",
+        "fields": "Champs modifiés",
+        "when": "Date",
+        "actor": "Par"
+      },
       "fields": {
         "image": "Photo ou logo"
       },
-      "unknownActor": "par un administrateur",
-      "unknownActorThroughProgram": "par un administrateur, via {program}"
+      "unknownActor": "Un administrateur"
     },
     "intro": "Trouvez un candidat ou un parti, consultez l’état de son compte et aidez-le à se connecter.",
     "invitation": {
-      "created": "Créée le {date}",
-      "expires": "Expire le {date}",
+      "columns": {
+        "kind": "Type",
+        "state": "État",
+        "created": "Créée",
+        "expires": "Expire"
+      },
       "kinds": {
         "code": "Code d’inscription",
         "email": "Invitation par e-mail"
@@ -192,7 +194,6 @@
       "noContestantApp": "Aucune adresse n’a été trouvée pour l’application des candidats de ce projet : aucun lien ne peut être créé. Si le projet en a une, rechargez la page.",
       "none": "Il n’y a aucune adresse à laquelle envoyer un lien. Ouvrez la page du candidat pour en inviter une.",
       "open": "Envoyer un lien",
-      "openFor": "Envoyer un lien : {name}",
       "resetSentTo": "{name} : Le lien de réinitialisation du mot de passe a été envoyé.",
       "sentTo": "{name} : Le lien de connexion a été envoyé.",
       "title": "Envoyer ou copier un lien : {name}"
@@ -220,6 +221,7 @@
       "actions": {
         "confirm": "Confirmer la candidature",
         "confirmAll": "Confirmer toutes les candidatures",
+        "editSymbol": "Modifier le numéro",
         "saveSymbol": "Enregistrer le numéro",
         "unconfirm": "Retirer la confirmation de la candidature"
       },
@@ -248,7 +250,6 @@
           "title": "Retirer la confirmation de cette candidature ?"
         }
       },
-      "editNominations": "Modifier les candidatures",
       "empty": "Ce candidat n’a aucune candidature.",
       "fields": {
         "constituency": "Circonscription",
@@ -304,7 +305,8 @@
       "back": "Retour aux candidats",
       "loadFailed": "Le candidat n’a pas pu être chargé. Veuillez réessayer.",
       "noContestantAppHost": "Aucune adresse n’a été trouvée pour l’application des candidats de ce projet : elle ne peut pas être ouverte d’ici. Si le projet en a une, rechargez la page.",
-      "openInContestantApp": "Ouvrir dans l’application des candidats"
+      "openInContestantApp": "Ouvrir dans l’application des candidats",
+      "parts": "Parties de la page du candidat ou du parti"
     },
     "pager": {
       "total": [
@@ -350,11 +352,16 @@
       "noHistory": "Aucune action d’administrateur n’a été enregistrée.",
       "noInvitations": "Aucune invitation."
     },
-    "tabs": {
-      "candidate": "Candidats",
-      "label": "Type de candidat",
-      "organization": "Partis"
-    },
-    "title": "Candidats"
+    "title": "Candidats",
+    "lists": {
+      "candidate": {
+        "title": "Candidats",
+        "intro": "Trouvez un candidat, voyez l’état de son compte et aidez-le à se connecter."
+      },
+      "organization": {
+        "title": "Partis",
+        "intro": "Trouvez un parti, voyez l’état de son compte et aidez ses utilisateurs à se connecter."
+      }
+    }
   }
 }

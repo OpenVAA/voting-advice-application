@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "Under underhåll",
-        "underMaintenanceHint": "Väljar- och kandidatappen visar bara en underhållssida. Administrationsvyn förblir öppen.",
+        "underMaintenanceHint": "Väljar- och kandidatappen visar bara en underhållssida. Administrationsvyn förblir öppen. Projektets administratörer och redaktörer ser fortfarande apparna.",
         "contestantApp": "Kandidatappen är öppen",
         "contestantAppHint": "När detta är av ser kandidater och partier en sida som säger att den inte är tillgänglig, och inbjudningar väntar.",
         "contestantEditing": "Vad kandidater och partier får redigera",
@@ -424,6 +424,8 @@
       "cardQuestion": "Kortet visar svaret på en fråga som inte längre finns. Ta bort den.",
       "constituencyGroup": "Den valda valkretsgruppen finns inte längre. Välj en annan eller ingen.",
       "noRegistration": "Kandidatappen är öppen, men ingen kan registrera sig: inget sätt att registrera sig är tillåtet.",
+      "servedCandidates": "Kandidater använder kandidatappen, men inget val nominerar dem. Välj på nytt vilka som använder den.",
+      "servedOrganizations": "Partier använder kandidatappen, men inget val nominerar dem. Välj på nytt vilka som använder den.",
       "surveyNowhere": "Enkäten har en länk men visas ingenstans. Välj var väljarna tillfrågas.",
       "surveyPopupOff": "Popup-fönstret är valt ovan, men med 0 sekunder visas det aldrig.",
       "trackingOff": "Detta har ingen effekt så länge användningen av apparna inte räknas alls.",
@@ -478,6 +480,23 @@
         "connected_programs": "Anslutna program",
         "llm": "Språkmodellsfunktioner"
       }
+    },
+    "list": {
+      "search": "Sök inställningar",
+      "found": "{count} av {total} inställningar",
+      "total": "{total} inställningar",
+      "showAll": "Visa alla",
+      "changedOnly": "Ändrade",
+      "changedOnlyHint": "Bara de inställningar som har ett annat värde än standardvärdet",
+      "expandAll": "Öppna alla",
+      "collapseAll": "Stäng alla",
+      "none": "Ingen inställning har ”{search}”.",
+      "noneChanged": "Ingen inställning har ändrats.",
+      "groupChanged": "Ändrade: {count}",
+      "groupToCheck": "Att kontrollera: {count}",
+      "foundByChoice": "Har alternativet ”{choice}”",
+      "edited": "Osparat: {settings}",
+      "editedMore": "Osparat: {first}, {second} och {count} till"
     }
   }
 }

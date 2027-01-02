@@ -27,7 +27,6 @@
     },
     "actions": {
       "changeAddress": "Skift adresse",
-      "confirm": "Bekræft",
       "copy": "Kopiér",
       "copyLink": "Kopiér login-link",
       "copyReset": "Kopiér link til nulstilling af adgangskode",
@@ -36,12 +35,11 @@
       "removeSecondFactor": "Fjern totrinslogin",
       "replaceInvitation": "Forny invitation",
       "reveal": "Vis personlig identifikator",
-      "save": "Gem navnene",
-      "saveAgain": "Gem navnene igen",
+      "save": "Gem oplysningerne",
+      "saveAgain": "Gem oplysningerne igen",
       "sendLink": "Send login-link",
       "sendReset": "Send nulstilling af adgangskode",
-      "unconfirm": "Fjern bekræftelse",
-      "uploadImage": "Upload billede"
+      "unconfirm": "Fjern bekræftelse"
     },
     "changed": "En anden ændrede denne kandidat, mens du redigerede. Siden viser nu de nuværende værdier: foretag dine ændringer igen, og gem.",
     "columns": {
@@ -50,7 +48,6 @@
       "email": "E-mail",
       "externalId": "Eksternt id",
       "identifier": "Personlig identifikator",
-      "links": "Hjælp til login",
       "name": "Navn",
       "nominationsRegion": "Opstillinger pr. valg",
       "party": "Parti",
@@ -68,8 +65,7 @@
         "title": "Skift adresse"
       },
       "confirm": {
-        "body": "Vælgerne ser {contestant}, når også en af opstillingerne er bekræftet, og kandidaten kan ikke længere ændre sit navn.",
-        "title": "Bekræft kandidat"
+        "body": "Vælgerne ser {contestant}, når også en af opstillingerne er bekræftet, og kandidaten kan ikke længere ændre sit navn."
       },
       "copyLink": {
         "body": "Alle, der har dette link, kan logge ind som {contestant}. Behandl det som en adgangskode: giv det kun til dem, via en kanal du stoler på. Det virker én gang og kun indtil et nyere link oprettes.",
@@ -106,8 +102,7 @@
     "emailMore": "+{count}",
     "empty": "Der er endnu ingen kandidater af denne type.",
     "fields": {
-      "nameMissing": "Udfyld de navne, der er markeret som påkrævede, for at gemme.",
-      "noImage": "Intet billede"
+      "nameMissing": "Udfyld de navne, der er markeret som påkrævede, for at gemme."
     },
     "filters": {
       "confirmed": "Bekræftelse",
@@ -163,19 +158,26 @@
         "mailSend": "Masseudsendelse sendt",
         "editorSecondFactorRemove": "Totrinslogin fjernet"
       },
-      "actor": "af {actor}",
-      "actorThroughProgram": "af {actor} via {program}",
-      "changedFields": "Ændret: {fields}",
+      "actorThroughProgram": "{actor} via {program}",
+      "columns": {
+        "action": "Handling",
+        "fields": "Ændrede felter",
+        "when": "Tidspunkt",
+        "actor": "Af"
+      },
       "fields": {
         "image": "Billede"
       },
-      "unknownActor": "af en administrator",
-      "unknownActorThroughProgram": "af en administrator via {program}"
+      "unknownActor": "En administrator"
     },
     "intro": "Find en kandidat eller et parti, se deres kontos status, og hjælp dem med at logge ind.",
     "invitation": {
-      "created": "Oprettet {date}",
-      "expires": "Udløber {date}",
+      "columns": {
+        "kind": "Type",
+        "state": "Status",
+        "created": "Oprettet",
+        "expires": "Udløber"
+      },
       "kinds": {
         "code": "Registreringskode",
         "email": "E-mailinvitation"
@@ -192,7 +194,6 @@
       "noContestantApp": "Der blev ikke fundet nogen adresse til projektets kandidatmodul, så der kan ikke laves et link. Hvis projektet har en adresse, så genindlæs siden.",
       "none": "Der er ingen adresse, et link kan sendes til. Åbn kandidatens side for at invitere en.",
       "open": "Send et link",
-      "openFor": "Send et link: {name}",
       "resetSentTo": "{name}: Linket til nulstilling af adgangskoden blev sendt.",
       "sentTo": "{name}: Login-linket blev sendt.",
       "title": "Send eller kopiér et link: {name}"
@@ -220,6 +221,7 @@
       "actions": {
         "confirm": "Bekræft opstilling",
         "confirmAll": "Bekræft alle opstillinger",
+        "editSymbol": "Skift nummer",
         "saveSymbol": "Gem nummer",
         "unconfirm": "Fjern opstillingens bekræftelse"
       },
@@ -248,7 +250,6 @@
           "title": "Fjern bekræftelsen af denne opstilling?"
         }
       },
-      "editNominations": "Rediger opstillinger",
       "empty": "Denne kandidat har ingen opstillinger.",
       "fields": {
         "constituency": "Valgkreds",
@@ -304,7 +305,8 @@
       "back": "Tilbage til kandidaterne",
       "loadFailed": "Kandidaten kunne ikke indlæses. Prøv igen.",
       "noContestantAppHost": "Der blev ikke fundet nogen adresse til projektets kandidatmodul, så det kan ikke åbnes herfra. Hvis projektet har en adresse, så genindlæs siden.",
-      "openInContestantApp": "Åbn i kandidatmodulet"
+      "openInContestantApp": "Åbn i kandidatmodulet",
+      "parts": "Dele af kandidatens eller partiets side"
     },
     "pager": {
       "total": [
@@ -350,11 +352,16 @@
       "noHistory": "Der er ikke registreret nogen administratorhandlinger.",
       "noInvitations": "Ingen invitationer."
     },
-    "tabs": {
-      "candidate": "Kandidater",
-      "label": "Kandidattype",
-      "organization": "Partier"
-    },
-    "title": "Kandidater"
+    "title": "Kandidater",
+    "lists": {
+      "candidate": {
+        "title": "Kandidater",
+        "intro": "Find en kandidat, se kontoens status, og hjælp kandidaten med at logge ind."
+      },
+      "organization": {
+        "title": "Partier",
+        "intro": "Find et parti, se kontoens status, og hjælp partiets brugere med at logge ind."
+      }
+    }
   }
 }

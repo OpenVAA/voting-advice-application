@@ -151,6 +151,47 @@
       "exportScope": "Tiedostossa ovat projektin kaikki vaalit, vaalipiiriryhmät ja vaalipiirit suodattimista riippumatta.",
       "cycle": "Mitään ei tuotu: jostakin vaalipiiristä tulisi oma osansa. Tarkista suuremman vaalipiirin sarake.",
       "nominations": "Mitään ei tuotu: tallennetut ehdokkuudet ovat ristiriidassa vaalin tai vaalipiiriryhmän muutoksen kanssa."
+    },
+    "tree": {
+      "intro": "Missä vaalit käydään, vaalipiiriryhmittäin. Kun yhden ryhmän vaalipiirit sijaitsevat toisen ryhmän vaalipiirien sisällä, pienemmät näytetään suurempien alla.",
+      "addGroup": "Lisää ryhmä",
+      "search": "Hae vaalipiirejä",
+      "inside": "alueella {name}",
+      "ungrouped": "Ei missään ryhmässä",
+      "held": "Vaalit: {elections}",
+      "notHeld": "Täällä ei käydä vaaleja",
+      "counts": {
+        "one": "Vaalipiirejä: {count}",
+        "nested": "Suurempia: {larger}, pienempiä: {smaller}"
+      },
+      "smaller": {
+        "show": "Näytä {count} vaalipiiriä alueella {name}",
+        "hide": "Piilota {count} vaalipiiriä alueella {name}"
+      },
+      "actions": {
+        "edit": "Muokkaa",
+        "move": "Siirrä toiseen…",
+        "editGroup": "Muokkaa ryhmää: {name}"
+      },
+      "move": {
+        "title": "Siirrä {name} kohteeseen",
+        "titleMany": "Siirrä valitut vaalipiirit kohteeseen",
+        "target": "Suurempi vaalipiiri",
+        "confirm": "Siirrä",
+        "done": "Vaalipiirejä siirretty kohteeseen {parent}: {count}.",
+        "changed": "Joku muu muutti vaalipiiriä sillä välin. Luettelo näyttää nyt nykyisen tilan: tee siirto uudelleen.",
+        "cycle": "Vaalipiiri ei voi sijaita itsensä tai oman alavaalipiirinsä sisällä.",
+        "failed": "Siirtoa ei voitu tehdä. Yritä uudelleen."
+      },
+      "selection": {
+        "label": "Valittujen vaalipiirien toiminnot",
+        "count": "Valittu: {count}",
+        "onlySmaller": "Yhdessä voi siirtää vain vaalipiirejä, jotka sijaitsevat saman ryhmän toisen vaalipiirin sisällä.",
+        "all": "Valitse kaikki toisen sisällä sijaitsevat vaalipiirit"
+      },
+      "empty": "Vaalipiirejä ei vielä ole.",
+      "noResults": "Mikään vaalipiiri ei vastaa hakua.",
+      "loadFailed": "Vaalipiirejä ei voitu lukea. Yritä uudelleen."
     }
   }
 }

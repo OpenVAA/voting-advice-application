@@ -1,0 +1,11 @@
+{
+  "adminApp.userSettings": {
+    "title": "Dine indstillinger",
+    "intro": "Disse indstillinger er dine egne og følger dig i alle projekter.",
+    "emailInfo": "Du logger ind med denne adresse, og e-mail til dig sendes til den.",
+    "deleteAccount": {
+      "info": "Dette fjerner din loginkonto og dine rettigheder i alle projekter og konti. Det, du har lavet i projekterne, bliver. Dette kan ikke fortrydes.",
+      "refused": "Du er den eneste administrator af en konto eller et projekt. Tilføj først en anden administrator, og slet derefter din konto."
+    }
+  }
+}

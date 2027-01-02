@@ -438,7 +438,8 @@
       "unknown": "Dëse Wäert kann net importéiert ginn.",
       "near_clear_token": "Dës Zell ass bal de Läschzeechen {token}. Schreift genee {token}, fir de gespäicherte Wäert ewechzehuelen, oder en aneren Text.",
       "min_above_max": "Den niddregste Wäert ass iwwer dem héchsten.",
-      "ranking_ids_not_text": "D’IDe vun den Optiounen vun enger Rangfolleg-Fro mussen Text sinn."
+      "ranking_ids_not_text": "D’IDe vun den Optiounen vun enger Rangfolleg-Fro mussen Text sinn.",
+      "scale_not_monotonic": "D’Wäerter vun enger Skala mussen all klammen oder all falen, vun enger Wielméiglechkeet op déi nächst."
     }
   }
 }

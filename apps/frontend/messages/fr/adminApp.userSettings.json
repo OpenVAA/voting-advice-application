@@ -1,0 +1,11 @@
+{
+  "adminApp.userSettings": {
+    "title": "Vos paramètres",
+    "intro": "Ces paramètres sont les vôtres et vous suivent dans chaque projet.",
+    "emailInfo": "Vous vous connectez avec cette adresse, et les courriels qui vous sont destinés y sont envoyés.",
+    "deleteAccount": {
+      "info": "Cela supprime votre compte de connexion et vos droits dans tous les projets et comptes. Ce que vous avez fait dans les projets est conservé. Cette action est irréversible.",
+      "refused": "Vous êtes le seul administrateur d’un compte ou d’un projet. Ajoutez d’abord un autre administrateur, puis supprimez votre compte."
+    }
+  }
+}
