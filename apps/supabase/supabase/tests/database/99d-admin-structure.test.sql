@@ -1,6 +1,6 @@
 -- 99d-admin-structure.test.sql: the electoral structure's rules and the functions the Admin App edits it with
 --
--- The rules: no writer makes a constituency its own ancestor (OV014), and a signed-in user neither removes a link or a group a stored nomination depends on nor gives an election a nomination shape its stored nominations contradict (OV015), while the service role and the owner may. The functions: `admin_save_structure_row` writes a row and its links over the version it was read with, `admin_structure_deletion` counts what a delete does, `admin_delete_structure_row` deletes only what was shown, and `admin_import_structure` writes an import of the three collections or nothing. Every assertion's description begins with `STRUCTURE: `.
+-- The rules: no writer makes a constituency its own ancestor (OV014), and a signed-in user neither removes a link or a group a stored nomination depends on nor gives an election a nomination shape its stored nominations contradict (OV015), while the service role and the owner may. The functions: `admin_save_structure_row` writes a row and its links over the version it was read with, `admin_structure_deletion` counts what a delete does, `admin_delete_structure_row` deletes only what was shown, `admin_move_constituencies` puts several constituencies under another or none, and `admin_import_structure` writes an import of the three collections or nothing. Every assertion's description begins with `STRUCTURE: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_seed_fixture_grants, set_test_user, test_sqlstate_as, reset_role)
@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (46);
+  plan (55);
 
 SELECT
   create_test_data ();
@@ -806,6 +806,144 @@ SELECT
     ),
     '42501',
     'STRUCTURE: another project''s admin imports nothing'
+  );
+
+-- =====================================================================
+-- Moving constituencies
+-- =====================================================================
+INSERT INTO
+  constituencies (project_id, external_id)
+SELECT
+  test_id ('project_a'),
+  'm-' || n
+FROM
+  generate_series(1, 3) n;
+
+-- The named constituencies with their stored versions, or with an older one for the one named in p_stale.
+CREATE FUNCTION pg_temp.rows_of (p_external_ids text[], p_stale text DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT jsonb_agg(jsonb_build_object('id', c.id, 'updated_at', CASE WHEN c.external_id = p_stale THEN '2020-01-01'::timestamptz ELSE c.updated_at END))
+  FROM public.constituencies c
+  WHERE c.external_id = ANY (p_external_ids) AND c.project_id = test_id('project_a');
+$fn$;
+
+CREATE FUNCTION pg_temp.move (
+  p_rows jsonb,
+  p_parent_id uuid,
+  p_user text DEFAULT 'admin_a'
+) RETURNS text LANGUAGE sql AS $fn$
+  SELECT test_sqlstate_as(p_user, format(
+    'SELECT public.admin_move_constituencies(%L, %L, %L::jsonb)', test_id('project_a'), p_parent_id, p_rows
+  ));
+$fn$;
+
+SELECT
+  is (
+    pg_temp.move (
+      pg_temp.rows_of (ARRAY['m-2', 'm-3'], 'm-3'),
+      pg_temp.id_of ('constituencies', 'm-1')
+    ),
+    'OV007',
+    'STRUCTURE: a move that holds one stale row is refused'
+  );
+
+SELECT
+  is (
+    pg_temp.move (
+      pg_temp.rows_of (ARRAY['m-2']),
+      test_id ('constituency_b')
+    ),
+    '23514',
+    'STRUCTURE: a move to another project''s constituency is refused'
+  );
+
+SELECT
+  is (
+    pg_temp.move (
+      pg_temp.rows_of (ARRAY['m-2', 'm-1']),
+      pg_temp.id_of ('constituencies', 'm-1')
+    ),
+    'OV014',
+    'STRUCTURE: a move that puts a constituency inside itself is refused'
+  );
+
+SELECT
+  is (
+    pg_temp.move (
+      pg_temp.rows_of (ARRAY['m-2', 'm-3']) || jsonb_build_array(
+        jsonb_build_object(
+          'id',
+          test_id ('constituency_b'),
+          'updated_at',
+          now()
+        )
+      ),
+      pg_temp.id_of ('constituencies', 'm-1')
+    ),
+    'P0002',
+    'STRUCTURE: a move that names another project''s constituency is refused'
+  );
+
+SELECT
+  is (
+    pg_temp.move (
+      pg_temp.rows_of (ARRAY['m-2']) || pg_temp.rows_of (ARRAY['m-2']),
+      pg_temp.id_of ('constituencies', 'm-1')
+    ),
+    '22023',
+    'STRUCTURE: a move names a constituency once'
+  );
+
+SELECT
+  is (
+    pg_temp.move (
+      pg_temp.rows_of (ARRAY['m-2', 'm-3']),
+      pg_temp.id_of ('constituencies', 'm-1'),
+      'admin_b'
+    ),
+    '42501',
+    'STRUCTURE: another project''s admin moves nothing'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::int
+      FROM
+        constituencies
+      WHERE
+        parent_id = pg_temp.id_of ('constituencies', 'm-1')
+    ),
+    0,
+    'STRUCTURE: a refused move moves no row'
+  );
+
+SELECT
+  is (
+    pg_temp.move (
+      pg_temp.rows_of (ARRAY['m-2', 'm-3']),
+      pg_temp.id_of ('constituencies', 'm-1')
+    ),
+    '00000',
+    'STRUCTURE: an admin moves several constituencies'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        array_agg(
+          external_id
+          ORDER BY
+            external_id
+        )
+      FROM
+        constituencies
+      WHERE
+        parent_id = pg_temp.id_of ('constituencies', 'm-1')
+    ),
+    ARRAY['m-2', 'm-3'],
+    'STRUCTURE: a move puts every named constituency under the parent'
   );
 
 SELECT

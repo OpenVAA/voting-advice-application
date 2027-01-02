@@ -133,14 +133,14 @@ BEGIN
         'id', o.id, 'name', o.name, 'short_name', o.short_name, 'external_id', o.external_id
       ) ORDER BY o.sort_order NULLS LAST, o.id), '[]'::jsonb)
       FROM public.organizations o
-      WHERE o.project_id = p_project_id
+      WHERE o.project_id = p_project_id AND NOT o.is_test
     ),
     'candidates', (
       SELECT COALESCE(jsonb_agg(jsonb_build_object(
         'id', c.id, 'first_name', c.first_name, 'last_name', c.last_name, 'external_id', c.external_id
       ) ORDER BY c.last_name, c.first_name, c.id), '[]'::jsonb)
       FROM public.candidates c
-      WHERE c.project_id = p_project_id
+      WHERE c.project_id = p_project_id AND NOT c.is_test
     ),
     'nominations', (
       SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -162,7 +162,7 @@ BEGIN
           bool_and(a.ready) AS is_public,
           bool_or(a.waiting) AS is_waiting
         FROM private.nomination_lines(ARRAY(
-          SELECT x.id FROM public.nominations x WHERE x.election_id = v_election.id AND x.candidate_id IS NOT NULL
+          SELECT x.id FROM public.nominations x WHERE x.election_id = v_election.id AND x.candidate_id IS NOT NULL AND NOT x.is_test
         )) AS a
         GROUP BY a.start_id
       ) AS l ON l.start_id = n.id
@@ -267,7 +267,7 @@ BEGIN
     COALESCE((
       SELECT jsonb_agg(c.id ORDER BY c.last_name, c.first_name, c.id)
       FROM public.candidates c
-      WHERE c.project_id = p_project_id AND c.id NOT IN (SELECT p.candidate_id FROM person p)
+      WHERE c.project_id = p_project_id AND NOT c.is_test AND c.id NOT IN (SELECT p.candidate_id FROM person p)
     ), '[]'::jsonb)
   INTO v_matches, v_unidentified;
 

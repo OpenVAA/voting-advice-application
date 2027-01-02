@@ -262,19 +262,19 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- private.contestants_held: the project's candidates and organizations, each when its Contestant App serves them
+-- private.contestants_held: the project's candidates and organizations, each when its Contestant App serves them; test contestants are not counted
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.contestants_held (p_project_id uuid) RETURNS bigint LANGUAGE sql STABLE
 SET
   search_path = '' AS $$
   SELECT CASE
       WHEN private.is_contestant_type(p_project_id, 'candidate')
-        THEN (SELECT count(*) FROM public.candidates c WHERE c.project_id = p_project_id)
+        THEN (SELECT count(*) FROM public.candidates c WHERE c.project_id = p_project_id AND NOT c.is_test)
       ELSE 0
     END
     + CASE
       WHEN private.is_contestant_type(p_project_id, 'organization')
-        THEN (SELECT count(*) FROM public.organizations o WHERE o.project_id = p_project_id)
+        THEN (SELECT count(*) FROM public.organizations o WHERE o.project_id = p_project_id AND NOT o.is_test)
       ELSE 0
     END;
 $$;
@@ -351,7 +351,7 @@ SET
 DECLARE
   v_max bigint := private.project_limit(p_project_id, 'voter_sessions');
 BEGIN
-  IF v_max IS NULL OR NOT public.project_open_for_voters(p_project_id) THEN
+  IF v_max IS NULL OR NOT public.project_open_without_preview(p_project_id) THEN
     RETURN true;
   END IF;
 

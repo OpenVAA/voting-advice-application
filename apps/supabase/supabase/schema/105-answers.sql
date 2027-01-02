@@ -128,19 +128,24 @@ EXECUTE FUNCTION public.cascade_question_delete_to_jsonb_answers ();
 --------------------------------------------------------------------------------
 -- question_stored_answers: every stored candidate and organization answer to one question of a project
 --
--- One row per entity whose `answers` hold the question's key: its type ('candidate' or 'organization'), its id and the stored answer. The answer guard on questions and admin_question_answers_fit both scan through it, so the two read the same set of answers.
+-- One row per entity whose `answers` hold the question's key: its type ('candidate' or 'organization'), its id, the stored answer and whether the entity is a test contestant. The answer guard on questions and admin_question_answers_fit both scan through it, so the two read the same set of answers, a test contestant's included: a test answer must fit its question too. The content rules of questions and categories (532-content-rules.sql) pass over the test rows, so only a real contestant's answer asks for a confirmation.
 --
 -- SECURITY INVOKER: the rows are those the caller's own row-level security admits.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.question_stored_answers (p_project_id uuid, p_question_id uuid) RETURNS TABLE (entity_type text, entity_id uuid, answer jsonb) LANGUAGE sql STABLE SECURITY INVOKER
+CREATE OR REPLACE FUNCTION private.question_stored_answers (p_project_id uuid, p_question_id uuid) RETURNS TABLE (
+  entity_type text,
+  entity_id uuid,
+  answer jsonb,
+  is_test boolean
+) LANGUAGE sql STABLE SECURITY INVOKER
 SET
   search_path = '' AS $$
-  SELECT 'candidate', c.id, c.answers -> p_question_id::text
+  SELECT 'candidate', c.id, c.answers -> p_question_id::text, c.is_test
   FROM public.candidates c
   WHERE c.project_id = p_project_id
     AND c.answers ? p_question_id::text
   UNION ALL
-  SELECT 'organization', o.id, o.answers -> p_question_id::text
+  SELECT 'organization', o.id, o.answers -> p_question_id::text, o.is_test
   FROM public.organizations o
   WHERE o.project_id = p_project_id
     AND o.answers ? p_question_id::text;

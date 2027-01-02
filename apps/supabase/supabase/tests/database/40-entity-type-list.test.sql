@@ -281,11 +281,11 @@ SELECT
       $$SELECT public.bulk_import(jsonb_build_object(
         'question_categories', jsonb_build_array(jsonb_build_object(
           'project_id', '%1$s', 'external_id', 'typed-category', 'name', '{"en":"Imported category"}'::jsonb,
-          'entity_type', '["organization"]'::jsonb)),
+          'entity_type', '["organization", "alliance"]'::jsonb)),
         'questions', jsonb_build_array(jsonb_build_object(
           'project_id', '%1$s', 'external_id', 'typed-question', 'name', '{"en":"Imported question"}'::jsonb,
           'type', 'text', 'category', '{"external_id":"typed-category"}'::jsonb,
-          'entity_type', '["organization", "alliance"]'::jsonb))))$$,
+          'entity_type', '["alliance"]'::jsonb))))$$,
       test_id ('project_a')
     ),
     'bulk_import of a category and a question that each state a valid entity type list succeeds'
@@ -301,7 +301,7 @@ SELECT
       WHERE
         external_id = 'typed-category'
     ),
-    '["organization"]'::jsonb,
+    '["organization", "alliance"]'::jsonb,
     'bulk_import stored the list it was given on the question category'
   );
 
@@ -315,7 +315,7 @@ SELECT
       WHERE
         external_id = 'typed-question'
     ),
-    '["organization", "alliance"]'::jsonb,
+    '["alliance"]'::jsonb,
     'bulk_import stored the list it was given on the question'
   );
 
@@ -326,7 +326,7 @@ SELECT
       $$SELECT public.bulk_import(jsonb_build_object(
         'question_categories', jsonb_build_array(jsonb_build_object(
           'project_id', '%1$s', 'external_id', 'mistyped-category', 'name', '{"en":"Imported category"}'::jsonb,
-          'entity_type', '["organization"]'::jsonb)),
+          'entity_type', '["organization", "alliance"]'::jsonb)),
         'questions', jsonb_build_array(jsonb_build_object(
           'project_id', '%1$s', 'external_id', 'mistyped-question', 'name', '{"en":"Imported question"}'::jsonb,
           'type', 'text', 'category', '{"external_id":"mistyped-category"}'::jsonb,

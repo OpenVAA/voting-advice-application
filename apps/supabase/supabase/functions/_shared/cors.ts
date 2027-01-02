@@ -6,10 +6,10 @@
  * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. Each function imports it by relative path (`../_shared/cors.ts`).
  */
 
-/** The origin and request headers every function admits: any origin, and the headers the Supabase client sends. */
+/** The origin and request headers every function admits: any origin, and the headers the Supabase client sends, the preview link's among them. No function reads `x-openvaa-preview`. */
 export const BASE_CORS_HEADERS = Object.freeze({
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-openvaa-preview'
 } as const);
 
 /**

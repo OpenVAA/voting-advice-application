@@ -474,14 +474,19 @@ $$;
 --------------------------------------------------------------------------------
 -- pre_request: what PostgREST runs before every request, in its transaction and with the role the token names
 --
--- It does nothing for a request without a program's token. For a program's it asks private.admit_program_request, makes the transaction read only when the request only reads, and then gives the request the rights of `authenticated`, which row-level security and the functions narrow to the user's own rights in the chosen projects.
+-- A request with the header `x-openvaa-preview` is first shown to private.admit_preview_link (537-preview-links.sql), which tells the transaction which project a valid preview link opens. Otherwise it does nothing for a request without a program's token. For a program's it asks private.admit_program_request, makes the transaction read only when the request only reads, and then gives the request the rights of `authenticated`, which row-level security and the functions narrow to the user's own rights in the chosen projects.
 --
 -- SECURITY INVOKER because a definer function may not change the role. Every role a token can name must hold EXECUTE, or each of its requests fails.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.pre_request () RETURNS void LANGUAGE plpgsql
 SET
   search_path = '' AS $$
+DECLARE
+  v_preview text := NULLIF(current_setting('request.headers', true), '')::jsonb ->> 'x-openvaa-preview';
 BEGIN
+  IF v_preview IS NOT NULL THEN
+    PERFORM private.admit_preview_link(v_preview);
+  END IF;
   IF private.current_program() IS NULL THEN RETURN; END IF;
   IF private.admit_program_request() = 'read' THEN
     PERFORM set_config('transaction_read_only', 'on', true);

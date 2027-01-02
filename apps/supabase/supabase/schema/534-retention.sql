@@ -4,7 +4,7 @@
 -- - private.delete_contestant_data_due(): what a project's own deletion date removes
 -- - private.run_retention(): the clean-up, run once a day by the job openvaa-run-retention (600-scheduled-clean-up.sql)
 -- - public.run_retention(): the same clean-up for the service role, for a deployment that runs it from outside
--- - public.delete_own_account(): a contestant deletes their own sign-in account
+-- - public.delete_own_account(): a user deletes their own sign-in account, unless they are the last administrator of something
 --
 -- Depends on:
 -- - 102-entities.sql (the four entity tables)
@@ -13,7 +13,7 @@
 -- - 109-deployment-settings.sql (the `retention_*_days` periods of private.deployment_settings)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 300-auth-tables.sql (public.grants)
--- - 301-auth-functions.sql (private.contestant_data_date_reached, private.contestant_second_factor_owed, private.entity_project_id)
+-- - 301-auth-functions.sql (private.contestant_data_date_reached, private.contestant_second_factor_owed, private.entity_project_id, private.second_factor_owed)
 -- - 305-invitations.sql (public.invitations), 310-account-invitations.sql (private.account_invitations)
 -- - 309-user-removals.sql (private.user_is_left_over)
 -- - 400-storage.sql (private.upload_slots)
@@ -188,11 +188,13 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- public.delete_own_account: a contestant deletes their own sign-in account
+-- public.delete_own_account: a user deletes their own sign-in account
 --
 -- Deletes the caller's account with everything that hangs on it: their grants, their stored identifiers, their terms acceptances, and the invitations that name their address. The entities they edited stay, with their answers: those belong to the project, and its administrator deletes them.
 --
--- Refused with 42501 for an anonymous caller and for a caller who holds a grant wider than one entity: an administrator's account is removed by another administrator, so a project is not left without one by accident. Refused with 42501 as well while the caller's session owes a second factor that a project of theirs asks of its contestants (private.contestant_second_factor_owed).
+-- Refused with 42501 for an anonymous caller, and for a caller who is the last administrator of something: the only `admin` of the deployment, of an account, or of a project whose account has no admin either. Another administrator is added first, so that nothing is left without one. An editor's grants never refuse.
+--
+-- Also refused with 42501 for a caller who holds a grant wider than one entity and whose session owes a second factor (private.second_factor_owed): such a session acts as no administrator. And refused with 42501 while the session owes a second factor that a project of the caller asks of its contestants (private.contestant_second_factor_owed).
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.delete_own_account () RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET
@@ -205,8 +207,33 @@ BEGIN
     RAISE EXCEPTION 'delete_own_account: there is no signed-in user' USING ERRCODE = '42501';
   END IF;
 
-  IF EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = v_user AND g.scope <> 'entity') THEN
-    RAISE EXCEPTION 'delete_own_account: an administrator''s account is not deleted by its holder' USING ERRCODE = '42501';
+  IF private.second_factor_owed()
+     AND EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = v_user AND g.scope <> 'entity') THEN
+    RAISE EXCEPTION 'delete_own_account: the session owes a second factor' USING ERRCODE = '42501';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.grants g
+    WHERE g.user_id = v_user
+      AND g.scope <> 'entity'
+      AND g.role = 'admin'
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.grants o
+        WHERE o.user_id <> v_user
+          AND o.role = 'admin'
+          AND (
+            (o.scope = g.scope AND o.target_id IS NOT DISTINCT FROM g.target_id)
+            OR (
+              g.scope = 'project'
+              AND o.scope = 'account'
+              AND o.target_id = (SELECT p.account_id FROM public.projects p WHERE p.id = g.target_id)
+            )
+          )
+      )
+  ) THEN
+    RAISE EXCEPTION 'delete_own_account: the last administrator''s account is not deleted' USING ERRCODE = '42501';
   END IF;
 
   IF EXISTS (

@@ -293,11 +293,33 @@ const NON_PROJECT_SCOPED_TABLES = {
  * caller without `project.edit_entities` on it, and reaches only that project's mailings, so each
  * is held to check 4.
  *
- * `admin_save_app_settings`, `admin_save_project_settings` and `admin_save_text_overrides` save the
+ * `admin_save_app_settings`, `admin_save_project_settings`, `admin_save_settings` and `admin_save_text_overrides` save the
  * settings and the reworded texts of one project. Each takes the project as a required argument,
  * refuses with 42501 a caller without `project.edit_app_settings` on it, or without
  * `project.edit_project_settings` for the project's own settings, and touches no other project's
  * row, so each is held to check 4.
+ *
+ * `mark_getting_started_step` marks one step of Getting started done or not done in one project. It takes
+ * the project as a required argument, refuses with 42501 a caller without
+ * `project.edit_app_settings` on it and writes that project's row alone, so it is held to check 4.
+ *
+ * `admin_add_test_contestants` and `admin_remove_test_contestants` create and delete the test
+ * candidates and organizations of one project. Each takes the project as a required argument,
+ * refuses with 42501 a caller without `project.edit_entities` and `project.edit_nominations` on it
+ * and writes that project's rows alone, so each is held to check 4.
+ *
+ * `admin_create_preview_link`, `admin_list_preview_links` and `admin_remove_preview_link` make, list
+ * and withdraw the preview links of one project. Each takes the project as a required argument and
+ * refuses with 42501 a caller without `project.edit_entities` on it, so each is held to check 4.
+ * Editors hold that permission and make links on purpose, although only administrators open the
+ * project to voters.
+ *
+ * `project_open_without_preview` answers as `project_open_for_voters` without the preview, for the
+ * id the adapter already holds, so it is held to check 4. `preview_link_project` takes no argument and
+ * answers the one project the request's own preview link opens, which the adapter compares with its
+ * own. `open_preview_link` takes the project as a required argument beside a link's secret and
+ * counts an opening only for a link of that project, so it is held to check 4; a secret is 244
+ * random bits, so it names a link only for who was given it.
  *
  * `admin_official_list_data`, `admin_match_identifiers` and `admin_apply_official_list` compare an
  * official nomination list with one project and write the choices made from it. Each takes the
@@ -358,6 +380,10 @@ const NON_PROJECT_SCOPED_TABLES = {
  * refuses a caller who does not hold `project.edit_questions` on it. It takes the project as a
  * required argument and writes no row outside it, so it is held to check 4.
  *
+ * `admin_save_questions` changes several questions of one project in one call, and refuses a caller
+ * who does not hold `project.edit_questions` on it. It takes the project as a required argument and
+ * refuses a question of another project, so it is held to check 4.
+ *
  * `list_question_ai_drafts` reads the unapproved AI drafts of one project's questions and takes the
  * project as its one required argument, so it is held to check 4. `save_question_ai_drafts` and
  * `resolve_question_ai_drafts` take a question id: each reads the project from the question's own
@@ -373,9 +399,9 @@ const NON_PROJECT_SCOPED_TABLES = {
  * project as a required argument, refuses an item that names a project, and stamps that project on
  * every item it writes, so it is held to check 4.
  *
- * `admin_save_structure_row`, `admin_structure_deletion`, `admin_delete_structure_row` and
- * `admin_import_structure` read and write the elections, constituency groups and constituencies of one
- * project, and refuse a caller who does not hold `project.edit_structure` on it. Each takes the project
+ * `admin_save_structure_row`, `admin_structure_deletion`, `admin_delete_structure_row`,
+ * `admin_import_structure` and `admin_move_constituencies` read and write the elections, constituency
+ * groups and constituencies of one project, and refuse a caller who does not hold `project.edit_structure` on it. Each takes the project
  * as a required argument and touches no row outside it, so each is held to check 4.
  *
  * `admin_save_entity`, `admin_entity_deletion` and `admin_delete_entity` read and write the
@@ -475,6 +501,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_pending_tasks: 'requires p_project_id',
   admin_question_answer_counts: 'requires p_project_id',
   admin_reorder_questions: 'requires p_project_id',
+  admin_save_questions: 'requires p_project_id',
   save_question_ai_drafts:
     "scoped-by-identity: a question id argument, whose project the body reads from the question's row and authorises with user_can (project.edit_questions)",
   list_question_ai_drafts: 'requires p_project_id',
@@ -486,6 +513,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_structure_deletion: 'requires p_project_id',
   admin_delete_structure_row: 'requires p_project_id',
   admin_import_structure: 'requires p_project_id',
+  admin_move_constituencies: 'requires p_project_id',
   admin_save_entity: 'requires p_project_id',
   admin_entity_deletion: 'requires p_project_id',
   admin_delete_entity: 'requires p_project_id',
@@ -494,6 +522,13 @@ const PROJECT_SCOPED_RPCS = {
   admin_import_project: 'requires p_project_id',
   admin_save_app_settings: 'requires p_project_id',
   admin_save_project_settings: 'requires p_project_id',
+  admin_save_settings: 'requires p_project_id',
+  mark_getting_started_step: 'requires p_project_id',
+  admin_add_test_contestants: 'requires p_project_id',
+  admin_remove_test_contestants: 'requires p_project_id',
+  admin_create_preview_link: 'requires p_project_id',
+  admin_list_preview_links: 'requires p_project_id',
+  admin_remove_preview_link: 'requires p_project_id',
   admin_save_text_overrides: 'requires p_project_id',
   admin_create_mailing: 'requires p_project_id',
   admin_save_mailing: 'requires p_project_id',
@@ -578,6 +613,10 @@ const PROJECT_SCOPED_RPCS = {
   update_entity_properties: 'scoped-by-identity: entity type + entity id + RLS',
   set_entity_nominations: 'scoped-by-identity: entity type + entity id + RLS',
   project_open_for_voters: 'requires p_project_id',
+  project_open_without_preview: 'requires p_project_id',
+  preview_link_project:
+    "scoped-by-identity: the request's own preview link; answers one project id or NULL, which the adapter compares with its own",
+  open_preview_link: 'requires p_project_id',
   project_default_locale: 'requires p_project_id',
   project_locale_settings: 'requires p_project_id',
   get_public_app_settings: 'requires p_project_id',

@@ -1,15 +1,15 @@
 /**
- * The base CORS headers: any origin and the Supabase client's request headers, and nothing else; and the JSON answer built with them.
+ * The base CORS headers: any origin and the Supabase client's request headers, the preview link's `x-openvaa-preview` among them, and nothing else; and the JSON answer built with them.
  */
 
 import { describe, expect, it } from 'vitest';
 import { BASE_CORS_HEADERS, jsonAnswer } from './cors.ts';
 
 describe('BASE_CORS_HEADERS', () => {
-  it('admits any origin and the headers the Supabase client sends', () => {
+  it("admits any origin and the headers the Supabase client sends, the preview link's among them", () => {
     expect(BASE_CORS_HEADERS).toEqual({
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
+      'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-openvaa-preview'
     });
   });
 
@@ -25,7 +25,7 @@ describe('jsonAnswer', () => {
     expect(await response.json()).toEqual({ error: 'Not here' });
     expect(Object.fromEntries(response.headers)).toEqual({
       'access-control-allow-origin': '*',
-      'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
+      'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type, x-openvaa-preview',
       'content-type': 'application/json'
     });
   });
