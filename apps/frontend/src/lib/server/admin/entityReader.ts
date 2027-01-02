@@ -32,7 +32,7 @@ export type EntityReadWriter = Pick<
 const ENTITY_COLLECTIONS = Object.keys(ENTITY_TYPE_BY_COLLECTION);
 
 /**
- * What reads the stored entities. An import gets every nomination, the answers when its file gives any, and the context its rules need, which names who can be reached but no address. An export holds the collections that its options name, or all when they name none, the answers and the addresses only when asked for, and leaves out the nominations that ask for a parent the project does not have.
+ * What reads the stored entities. An import gets every nomination, the answers when its file gives any, and the context its rules need, which names who can be reached but no address. An export holds the collections that its options name, or all when they name none, the answers and the addresses only when asked for, and leaves out the test candidates and parties with their nominations, and the nominations that ask for a parent the project does not have.
  * @param writer - The admin's writer.
  * @param locales - The project's locales: text of an answer in any other is left out of an export.
  */
@@ -91,9 +91,13 @@ export async function readEntities(
   const listed = options ? nominations.rows.filter((row) => !pending.includes(row)) : nominations.rows;
   const chosen = ENTITY_COLLECTIONS.filter((name) => options?.has(name));
 
+  let pendingParents = 0;
   const completion: RowCompletion = {
     virtual: withAnswers ? ENTITY_PLANNER_KEYS.filter((key) => key !== 'answers') : ENTITY_PLANNER_KEYS,
+    omitTest: !!options,
     complete: (rows) => {
+      const held = new Set(ENTITY_COLLECTIONS.flatMap((name) => rows[name].map(({ id }) => id)));
+      pendingParents = pending.filter((row) => held.has(nomineeOf(row).id)).length;
       if (withAnswers)
         for (const name of ANSWER_COLLECTIONS.filter((each) => chosen.length === 0 || chosen.includes(each)))
           for (const row of rows[name])
@@ -112,7 +116,7 @@ export async function readEntities(
     return {
       ...read,
       stored: { ...read.stored, unservedLocales },
-      pendingParents: pending.length,
+      pendingParents,
       answersOmitted: answered.omitted
     };
   }

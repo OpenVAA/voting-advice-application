@@ -1,5 +1,5 @@
 /**
- * The writer's calls over the entities beyond their rows: the files uploaded with a save and removed when it does not land, the members of an alliance, and whether voters see an entity.
+ * The writer's calls over the entities beyond their rows: the files uploaded with a save and removed when it does not land, the members of an alliance, whether voters see an entity, and the test candidates and parties.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
@@ -164,7 +164,107 @@ describe('getVoterVisibility', () => {
       type: 'success',
       visibility: { open: false, nomination: 'none' }
     });
+    // An administrator's own preview link does not make a closed project read as open.
+    expect(added.rpc.mock.calls).toEqual([['project_open_without_preview', { p_project_id: TEST_PROJECT_ID }]]);
     const failing = writerAnswering({ data: true, error: null }, { nominations: { data: null, error: { code: 'X' } } });
     expect(await failing.writer.getVoterVisibility('factions', ID)).toEqual({ type: 'failure' });
+  });
+});
+
+describe('the test candidates and parties', () => {
+  it('are the rows marked as tests', async () => {
+    const { writer, queried } = writerAnswering(
+      { data: null, error: null },
+      {
+        organizations: { data: [{ id: 'o1', name: { en: 'Test Party A' } }], error: null },
+        candidates: { data: [{ id: 'c1', first_name: 'Ada', last_name: 'Test' }], error: null }
+      }
+    );
+    expect(await writer.listTestContestants()).toEqual({
+      type: 'success',
+      organizations: [{ id: 'o1', name: { en: 'Test Party A' } }],
+      candidates: [{ id: 'c1', firstName: 'Ada', lastName: 'Test' }]
+    });
+    for (const table of ['organizations', 'candidates']) {
+      expect(queried).toHaveBeenCalledWith(table, 'eq', 'project_id', TEST_PROJECT_ID);
+      expect(queried).toHaveBeenCalledWith(table, 'eq', 'is_test', true);
+    }
+  });
+
+  it('are not read when a query fails', async () => {
+    const { writer } = writerAnswering(
+      { data: null, error: null },
+      { organizations: { data: null, error: { code: 'X' } }, candidates: { data: [], error: null } }
+    );
+    expect(await writer.listTestContestants()).toEqual({ type: 'failure' });
+  });
+
+  it('are added by one call that answers how many there are, or that there is no room', async () => {
+    const added = writerAnswering({ data: { organizations: ['o1'], candidates: ['c1', 'c2'] }, error: null });
+    const input = { organizations: [{ key: 'a', name: { en: 'A' } }], candidates: [] };
+    expect(await added.writer.addTestContestants(input)).toEqual({ type: 'success', organizations: 1, candidates: 2 });
+    expect(added.rpc).toHaveBeenCalledWith('admin_add_test_contestants', {
+      p_project_id: TEST_PROJECT_ID,
+      p_organizations: input.organizations,
+      p_candidates: []
+    });
+    const full = writerAnswering({ data: null, error: { code: 'OV030' } });
+    expect(await full.writer.addTestContestants(input)).toEqual({ type: 'test-contestant-limit' });
+  });
+
+  it('are removed by one call that answers how many were', async () => {
+    const { writer, rpc } = writerAnswering({ data: 7, error: null });
+    expect(await writer.removeTestContestants()).toEqual({ type: 'success', removed: 7 });
+    expect(rpc).toHaveBeenCalledWith('admin_remove_test_contestants', { p_project_id: TEST_PROJECT_ID });
+    const refused = writerAnswering({ data: null, error: { code: '42501' } });
+    expect(await refused.writer.removeTestContestants()).toEqual({ type: 'forbidden' });
+  });
+
+  it('answer that the plan leaves them out', async () => {
+    const { writer } = writerAnswering({ data: null, error: { code: 'OV109' } });
+    expect(await writer.addTestContestants({ organizations: [], candidates: [] })).toEqual({
+      type: 'feature-not-allowed'
+    });
+  });
+});
+
+describe('the preview links', () => {
+  it('are listed under the names the app reads', async () => {
+    const { writer, rpc } = writerAnswering({
+      data: [{ id: 'l1', name: 'The board', expires_at: 'later', opened: 2, created_at: 'earlier' }],
+      error: null
+    });
+    expect(await writer.listPreviewLinks()).toEqual({
+      type: 'success',
+      links: [{ id: 'l1', name: 'The board', expiresAt: 'later', opened: 2, createdAt: 'earlier' }]
+    });
+    expect(rpc).toHaveBeenCalledWith('admin_list_preview_links', { p_project_id: TEST_PROJECT_ID });
+  });
+
+  it.each([
+    ['OV031', 'preview-link-limit'],
+    ['OV109', 'feature-not-allowed'],
+    ['42501', 'forbidden']
+  ])('are made with a name and days, and refused with %s as %s', async (code, type) => {
+    const { writer, rpc } = writerAnswering({ data: { id: 'l1', secret: 's3', expires_at: 'later' }, error: null });
+    expect(await writer.createPreviewLink('The board', 7)).toEqual({
+      type: 'success',
+      id: 'l1',
+      secret: 's3',
+      expiresAt: 'later'
+    });
+    expect(rpc).toHaveBeenCalledWith('admin_create_preview_link', {
+      p_project_id: TEST_PROJECT_ID,
+      p_name: 'The board',
+      p_days: 7
+    });
+    const refused = writerAnswering({ data: null, error: { code } });
+    expect(await refused.writer.createPreviewLink('The board', 7)).toEqual({ type });
+  });
+
+  it('are withdrawn by id', async () => {
+    const { writer, rpc } = writerAnswering({ data: true, error: null });
+    expect(await writer.removePreviewLink('l1')).toEqual({ type: 'success', removed: true });
+    expect(rpc).toHaveBeenCalledWith('admin_remove_preview_link', { p_project_id: TEST_PROJECT_ID, p_link_id: 'l1' });
   });
 });

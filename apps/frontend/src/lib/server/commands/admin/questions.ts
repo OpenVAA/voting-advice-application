@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { changedCategoryFields, checkCategory, newCategoryFields } from '#lib/admin/questions/categoryForm.ts';
+import { duplicatedQuestionFields, hasOwnMedia } from '#lib/admin/questions/duplicateQuestion.ts';
 import { adminRpcFailure, badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { answerTotalOf } from '#lib/server/admin/answerTotal.ts';
 import { createQuestion, saveQuestionEdit } from '#lib/server/admin/questionEditor.ts';
@@ -56,11 +57,11 @@ export const questionCommands = {
     }
   },
 
-  /** The question's answers go with it: the `cascade_question_delete_to_answers` trigger removes them from every candidate and party in the same statement. */
-  deleteQuestion: async ({ writer }, { id }) => {
-    const outcome = await writer.deleteQuestion(id);
-    if (outcome.type === 'deleted') return { type: 'done', notice: 'questionDeleted', id } as const;
-    return deleteRefusal(outcome, 'deleteQuestion');
+  /** The questions' answers go with them: the `cascade_question_delete_to_answers` trigger removes them from every candidate and party in the same statement. */
+  deleteQuestions: async ({ writer }, { ids }) => {
+    const outcome = await writer.deleteQuestions(ids);
+    if (outcome.type === 'deleted') return { type: 'done', notice: 'questionsDeleted' } as const;
+    return deleteRefusal(outcome, 'deleteQuestions');
   },
 
   createQuestionCategory: async ({ writer, locales }, { category }) => {
@@ -123,11 +124,25 @@ export const questionCommands = {
     return deleteRefusal(outcome, 'deleteQuestionCategory');
   },
 
-  reorderQuestions: async ({ writer }, { order }) => {
-    const outcome = await writer.reorderQuestions(order);
+  reorderQuestions: async ({ writer }, { order, moved, confirmed }) => {
+    const outcome = await writer.reorderQuestions(order, { moved, confirmed });
     if (outcome.type === 'saved') return { type: 'reordered' } as const;
     if (outcome.type === 'stale') return fail(409, { type: 'stale' as const });
+    if (outcome.type === 'unconfirmed') {
+      const counts = await writer.getQuestionAnswerCounts();
+      return fail(409, { type: 'confirm' as const, total: answerTotalOf(moved, counts) });
+    }
     return adminRpcFailure(outcome, LOG_PREFIX, 'reorderQuestions');
+  },
+
+  duplicateQuestion: async ({ writer }, { id }) => {
+    const stored = await writer.getQuestion(id);
+    if (stored.type === 'not-found') return notFound();
+    if (stored.type !== 'success') return internalError(LOG_PREFIX, 'duplicateQuestion.read');
+    const outcome = await writer.createQuestion(duplicatedQuestionFields(stored.question), { after: id });
+    if (outcome.type === 'created')
+      return { type: 'created', id: outcome.id, isMediaLeftOut: hasOwnMedia(stored.question) } as const;
+    return adminRpcFailure(outcome, LOG_PREFIX, 'duplicateQuestion.write');
   }
 } satisfies CommandHandlers<typeof QUESTION_COMMANDS, AdminCommandContext>;
 

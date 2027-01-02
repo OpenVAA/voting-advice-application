@@ -185,6 +185,8 @@ export const ROUTE = {
   AuthCallback: `${API_ROOT}/auth/callback`,
   /** The confirm page a mailed link opens: it verifies the link only when its form is posted. It belongs to neither app, so it sits outside both and outside the API. */
   AuthConfirm: '/auth/confirm',
+  /** Where an administrator enters the project's apps while the public may not open them: it asks for a sign-in on this host when there is none and leads to the Voter App. A preview link is this address followed by the link's secret. */
+  AppPreview: '/preview',
   AuthLogout: UNIVERSAL_API_ROUTES.logout,
   /** Where the browser reports a second-factor code the auth service refused. */
   AuthSecondFactorRefused: UNIVERSAL_API_ROUTES.secondFactorRefused,
@@ -194,12 +196,12 @@ export const ROUTE = {
   AdminAppHome: ADMIN_PROT,
   /** The export and import of the whole project as one file. */
   AdminAppProjectFile: `${ADMIN_PROT}/project-file`,
-  /** The wizard that sets an empty project up. */
-  AdminAppSetup: `${ADMIN_PROT}/setup`,
-  /** The settings of the project and its apps, by group. */
+  /** Trying the apps before they are open: the way into both, and the test candidates and parties. */
+  AdminAppTryApps: `${ADMIN_PROT}/try`,
+  /** The steps from an empty project to an open one, with the setup's questions. */
+  AdminAppGettingStarted: `${ADMIN_PROT}/getting-started`,
+  /** The settings of the project and its apps, by group. The search param `group` names one to open. */
   AdminAppSettings: `${ADMIN_PROT}/settings`,
-  /** One group of settings, named by its id. */
-  AdminAppSettingsGroup: `${ADMIN_PROT}/settings/[group]`,
   /** The mass mails: the list, newest first. */
   AdminAppMailings: `${ADMIN_PROT}/mailings`,
   /** One mass mail: its texts, preview and sending. */
@@ -213,8 +215,8 @@ export const ROUTE = {
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,
-  /** The contestant list: candidates and parties, their account states and nominations, searched and filtered by the address bar's query. */
-  AdminAppContestants: `${ADMIN_PROT}/contestants`,
+  /** The candidates or the parties: their account states and nominations, searched and filtered by the address bar's query. */
+  AdminAppContestantList: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]`,
   /** One contestant's page: the entity's fields, its accounts, invitations and history, and the actions an administrator takes on them. */
   AdminAppContestant: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/[entityId=uuid]`,
   /** Every stored field, the image and the answers of one candidate or party. */
@@ -253,8 +255,6 @@ export const ROUTE = {
   AdminAppElectionNew: `${ADMIN_PROT}/elections/new`,
   /** One election. */
   AdminAppElection: `${ADMIN_PROT}/elections/[id=uuid]`,
-  /** The constituency groups: the list, searched, sorted and paged by the address bar's query, and the export and import of the electoral structure. */
-  AdminAppConstituencyGroups: `${ADMIN_PROT}/constituency-groups`,
   /** A new constituency group. */
   AdminAppConstituencyGroupNew: `${ADMIN_PROT}/constituency-groups/new`,
   /** One constituency group. */
@@ -271,8 +271,8 @@ export const ROUTE = {
   AdminAppExtension: `${ADMIN_PROT}/${EXTENSION_ROUTE_SEGMENT}/[extPage=extPage]/[...extRest]`,
   /** The programs that may act for the signed-in administrator, and a program's request to be one of them. */
   AdminAppPrograms: `${ADMIN_PROT}/programs`,
-  /** The signed-in administrator's two-step sign-in: set up, or turned off. */
-  AdminAppSecondFactor: `${ADMIN_PROT}/second-factor`,
+  /** The signed-in administrator's own settings: the address, the password, the two-step sign-in and the deletion of the account. */
+  AdminAppUserSettings: `${ADMIN_PROT}/your-settings`,
   AdminAppLogin: `${ADMIN}/login`,
   /** Where an administrator of an account that has no project creates the first one, on the central host. */
   AdminAppStart: `${ADMIN}/start`,

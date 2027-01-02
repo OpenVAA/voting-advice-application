@@ -153,6 +153,45 @@ describe('an export of entities', () => {
     expect(callerMayOnProject).not.toHaveBeenCalled();
   });
 
+  it('leaves out the test contestants with their nominations and answers', async () => {
+    const rows: typeof ROWS = {
+      ...ROWS,
+      organizations: [...ROWS.organizations, row('test-party', { name: { en: 'Test party' }, is_test: true })],
+      candidates: [
+        { ...ROWS.candidates[0], is_test: false },
+        row('test-candidate', {
+          first_name: 'Test',
+          last_name: 'One',
+          is_test: true,
+          answers: { 'id-draft': { value: 'x' } }
+        })
+      ]
+    };
+    const nominations = [
+      ...NOMINATIONS,
+      nomination('n-test-party', { organization_id: 'id-test-party' }),
+      nomination('n-test', { candidate_id: 'id-test-candidate', parent_nomination_id: 'n-test-party' }),
+      nomination('n-test-asks', { candidate_id: 'id-test-candidate', election_round: 2, requests_parent: 'Blues' })
+    ];
+    const listCollectionRows = vi.fn(async (table: string, _: ReadonlyArray<string>) => ({
+      type: 'success',
+      rows: structuredClone(rows[table])
+    }));
+    const writer = {
+      ...WRITER,
+      listCollectionRows,
+      listNominationRows: async () => ({ type: 'success', rows: nominations })
+    };
+    const result = await entityReader(writer as unknown as EntityReadWriter, ['en', 'fi'])({ options: ['answers'] });
+    if (result.type !== 'success') throw new Error(result.type);
+    expect(result.document.candidates).toMatchObject([{ external_id: 'aino' }]);
+    expect(result.document.organizations).toMatchObject([{ external_id: 'green' }]);
+    expect(JSON.stringify(result.document)).not.toMatch(/test/);
+    expect([result.pendingParents, result.answersOmitted]).toEqual([1, 1]);
+    for (const [table, columns] of listCollectionRows.mock.calls)
+      expect(columns.includes('is_test'), table).toBe(table === 'candidates' || table === 'organizations');
+  });
+
   it('holds only the kinds that were chosen', async () => {
     const { document } = await exported(['organizations']);
     expect(document.organizations).toHaveLength(1);

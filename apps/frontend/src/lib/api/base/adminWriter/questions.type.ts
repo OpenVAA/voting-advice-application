@@ -112,31 +112,25 @@ export interface QuestionAdminWriter {
    */
   nextSortOrder(categoryId: string | null): Promise<NextSortOrderOutcome>;
   /**
-   * Create a question in the project: a draft, placed after every question of its category (see {@link nextSortOrder}), with a generated external id.
+   * Create a question in the project: a draft with a generated external id.
    * @param fields - The question's editable fields; `category_id` and `type` are required.
+   * @param options.after - The question of the same category to place it right after. @default the last one (see {@link nextSortOrder})
    * @returns The new question's id; `forbidden`; `invalid` for no category or type or a value the database does not take; or a failure.
    */
-  createQuestion(fields: AdminQuestionFields): Promise<CreateQuestionOutcome>;
+  createQuestion(fields: AdminQuestionFields, options?: { after?: string }): Promise<CreateQuestionOutcome>;
   /**
-   * Set fields of a question, while it still holds the version it was read with. The draft flag, the external id and the id are never written.
-   * @param id - The question.
-   * @param changes - The fields to set; one left out keeps its value.
-   * @param expectedVersion - The version the question was read with.
-   * @param options.confirmed - Whether the person confirmed a change that alters what stored answers mean or rewords an answered question. @default false
-   * @returns `saved` with the new version; `changed`; `answersInvalidated`; a {@link ContentPolicyRefusal}; `forbidden`; `invalid`; `not-found` when no row was updated; or a failure.
+   * Save the edits of one or more questions, each while it still holds the version it was read with: all of them, or none. The draft flag, the external id and the id are never written.
+   * @param edits - Each question once, with the version it was read with and the columns to write; one left out keeps its value.
+   * @param options.confirmed - Whether the person confirmed changes that alter what stored answers mean or reword an answered question. @default false
+   * @returns `saved` with the new version of each question by its id, or why none was saved, as of the first question refused.
    */
-  saveQuestion(
-    id: string,
-    changes: AdminQuestionFields,
-    expectedVersion: string,
-    options?: { confirmed?: boolean }
-  ): Promise<SaveQuestionOutcome>;
+  saveQuestions(edits: ReadonlyArray<QuestionEdit>, options?: { confirmed?: boolean }): Promise<SaveQuestionsOutcome>;
   /**
-   * Delete a question of the project. The answers to it go with it.
-   * @param id - The question.
-   * @returns `deleted`, `not-found` when no such question is visible, `forbidden`, or a failure.
+   * Delete questions of the project in one statement: all of them, or none. The answers to them go with them.
+   * @param ids - The questions. One that is gone already counts as deleted.
+   * @returns `deleted`, `not-found` when none of them is visible, `forbidden`, or a failure.
    */
-  deleteQuestion(id: string): Promise<DeleteOutcome>;
+  deleteQuestions(ids: ReadonlyArray<string>): Promise<DeleteOutcome>;
   /**
    * Delete a question category of the project. A category that still holds questions is refused by the database.
    * @param id - The category.
@@ -146,9 +140,14 @@ export interface QuestionAdminWriter {
   /**
    * Store a new order of the project's categories and of every category's questions: all of it, or nothing. An order built from a view whose set is unchanged still lands after a concurrent reorder.
    * @param order - Every category of the project in its new order, each with every one of its questions' ids in their new order.
-   * @returns `saved`; `stale` when the order does not name exactly the stored categories and questions; `forbidden`; `invalid`; or a failure.
+   * @param options.moved - The questions that the order puts in another category, each with the category it is moved from. @default none
+   * @param options.confirmed - Whether the person confirmed that a move alters what stored answers mean. @default false
+   * @returns `saved`; `stale` when the order and the moves do not name exactly the stored categories and questions; `unconfirmed`; `forbidden`; `invalid`; or a failure.
    */
-  reorderQuestions(order: QuestionReorderPayload): Promise<ReorderQuestionsOutcome>;
+  reorderQuestions(
+    order: QuestionReorderPayload,
+    options?: { moved?: ReadonlyArray<QuestionMove>; confirmed?: boolean }
+  ): Promise<ReorderQuestionsOutcome>;
 }
 
 /** The outcome of reading every category and question of the project, drafts included, each list in its stored order. */
@@ -234,18 +233,27 @@ export type NextSortOrderOutcome = { type: 'success'; sortOrder: number } | { ty
 export type CreateQuestionOutcome = { type: 'created'; id: string } | AdminRefusal;
 
 /**
- * The outcome of saving a question. `changed`: the row was written since it was read. `answersInvalidated`: the change would make a stored answer invalid. `invalid`: a value the database does not take. `not-found`: no such question is visible to the caller in this project.
+ * The outcome of saving a question. `changed`: the row was written since it was read. `answersInvalidated`: the change would make a stored answer invalid. `forbidden`: the caller may not change it, or it is not a question of this project. `invalid`: a value the database does not take.
  */
 export type SaveQuestionOutcome =
   | { type: 'saved'; version: string }
   | ContentPolicyRefusal
   | { type: 'changed' }
   | { type: 'answersInvalidated' }
-  | { type: 'not-found' }
   | AdminRefusal;
+
+/** An edit of one question: the columns to write and the version it was read with. */
+export type QuestionEdit = { id: string; changes: AdminQuestionFields; expectedVersion: string };
+
+/** The outcome of saving several questions: as of saving one, with the new version of each by its id. */
+export type SaveQuestionsOutcome =
+  { type: 'saved'; versions: Readonly<Record<string, string>> } | Exclude<SaveQuestionOutcome, { type: 'saved' }>;
 
 /** The outcome of deleting a question category. `inUse`: questions still belong to it. */
 export type DeleteCategoryOutcome = DeleteOutcome | { type: 'inUse' };
 
-/** The outcome of storing a new question order: `stale` when the categories or questions changed since the order was made. */
-export type ReorderQuestionsOutcome = { type: 'saved' } | { type: 'stale' } | AdminRefusal;
+/** A question that changes category, and the id of the category it is moved from. */
+export type QuestionMove = { id: string; from: string };
+
+/** The outcome of storing a new question order: `stale` when the categories or questions changed since the order was made, `unconfirmed` when a move alters what stored answers mean. */
+export type ReorderQuestionsOutcome = { type: 'saved' } | { type: 'stale' } | { type: 'unconfirmed' } | AdminRefusal;

@@ -35,7 +35,7 @@ const CLEAN_REPORT = {
 };
 
 /** The clean report, with the browser's send policy allowing the forward. */
-const FORWARDABLE_REPORT = { ...CLEAN_REPORT, forward: true };
+const FORWARDABLE_REPORT = { ...CLEAN_REPORT, forward: true, usage: 'preview' };
 
 /**
  * A POST to the client error path. It is same-origin and JSON unless the headers say otherwise; a header given as `undefined` is left out.
@@ -281,6 +281,7 @@ describe('the forward', () => {
     const { status, lines, forwarded } = await callWithForward(post(FORWARDABLE_REPORT));
     expect(status).toBe(204);
     expect(forwarded).toHaveLength(1);
+    expect(forwarded[0].attributes?.usage).toBe('preview');
     expect(`${JSON.stringify(forwarded[0])}\n`).toBe(lines[0]);
     expect(lines[0]).not.toContain('forward');
   });

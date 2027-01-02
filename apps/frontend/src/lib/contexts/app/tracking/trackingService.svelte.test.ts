@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 import { ROUTE } from '#lib/routes/route.ts';
-import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '#lib/analytics/modes.ts';
+import type { AnalyticsProjection, AnalyticsUsage, ConsentMode, VisitIdMode } from '#lib/analytics/modes.ts';
 import type { ConsentStatus, UserPreferences } from '../userPreferences.type';
 
 /** Minimal rune-shaped `{ current }` handle for a producer input. */
@@ -15,6 +15,9 @@ let sentBodies: Array<string> = [];
 /** The forward policies registered with the mocked client error reporter, in order. */
 let forwardPolicies: Array<() => boolean> = [];
 
+/** The usage readers registered with it, in order. */
+let forwardUsages: Array<() => AnalyticsUsage> = [];
+
 async function importTracking(browser: boolean) {
   vi.doMock('$app/env', () => ({ browser }));
   vi.doMock('./relayTransport', () => ({
@@ -23,8 +26,9 @@ async function importTracking(browser: boolean) {
     }
   }));
   vi.doMock('#lib/clientErrors/reporter.ts', () => ({
-    setClientErrorForwardPolicy: (policy: () => boolean) => {
+    setClientErrorForwardPolicy: (policy: () => boolean, usage: () => AnalyticsUsage) => {
       forwardPolicies.push(policy);
+      forwardUsages.push(usage);
     }
   }));
   const mod = await import('./trackingService.svelte');
@@ -67,6 +71,7 @@ function inputs(
     consent?: ConsentStatus;
     coversTrackingId?: boolean;
     projection?: { current: AnalyticsProjection };
+    usage?: () => AnalyticsUsage;
     testCondition?: () => string | undefined;
     trackingId?: () => string | undefined;
   } = {}
@@ -76,6 +81,7 @@ function inputs(
     userPreferences: userPrefsHandle(overrides.consent, overrides.coversTrackingId),
     projection: overrides.projection ?? activeProjection(),
     locale: () => 'en',
+    usage: overrides.usage ?? (() => 'public' as const),
     testCondition: overrides.testCondition,
     trackingId: overrides.trackingId
   };
@@ -85,6 +91,7 @@ type SentEvent = { name: string; ago: number; visitId?: string; attributes: Reco
 type SentBody = {
   routeId: string;
   locale: string;
+  usage: AnalyticsUsage;
   testCondition?: string;
   trackingId?: string;
   events: Array<SentEvent>;
@@ -112,6 +119,7 @@ describe('trackingService (pure-rune producer)', () => {
     vi.resetModules();
     sentBodies = [];
     forwardPolicies = [];
+    forwardUsages = [];
     clock = 1_000;
     vi.spyOn(performance, 'now').mockImplementation(() => clock);
   });
@@ -228,6 +236,23 @@ describe('trackingService (pure-rune producer)', () => {
       expect(sentBodies).toHaveLength(0);
     });
     cleanup();
+  });
+
+  it('puts the usage, read at each flush, on every batch and on the reports of client errors', async () => {
+    const { trackingService } = await importTracking(true);
+    let usage: AnalyticsUsage = 'preview';
+    const cleanup = $effect.root(() => {
+      const svc = trackingService(inputs({ usage: () => usage }));
+      svc.startPageview(HOME, {});
+      svc.submitAllEvents();
+      expect(forwardUsages.map((read) => read())).toEqual(['preview']);
+      usage = 'admin';
+      svc.startPageview(ROUTE.AdminAppHome, {});
+      svc.submitAllEvents();
+    });
+    cleanup();
+    expect(namesPerBody()).toEqual([['pageview'], ['pageview']]);
+    expect(bodies().map((body) => body.usage)).toEqual(['preview', 'admin']);
   });
 
   describe('the research fields', () => {

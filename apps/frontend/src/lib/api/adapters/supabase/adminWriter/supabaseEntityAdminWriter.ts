@@ -1,12 +1,13 @@
 import { fetchAllRows } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { constants } from '#lib/utils/constants.ts';
-import { reportAnswerFailure, reportRpcFailure } from './adminRpcOutcome';
+import { checkedAnswer, reportAnswerFailure, reportRpcFailure } from './adminRpcOutcome';
 import { SupabaseStructureAdminWriter } from './supabaseStructureAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
 import { StorageFullError } from '../utils/storageFullError';
 import { parseStoredImage } from '../utils/storageUrl';
+import type { Json } from '@openvaa/supabase-types';
 import type {
   CollectionName,
   CollectionRowOutcome,
@@ -17,6 +18,32 @@ import type {
   VoterVisibility,
   VoterVisibilityOutcome
 } from '#lib/api/base/adminWriter/collections.type.ts';
+import type {
+  AddTestContestantsOutcome,
+  CreatePreviewLinkOutcome,
+  NewTestContestants,
+  PreviewLink,
+  PreviewLinkDays,
+  TestContestantsOutcome
+} from '#lib/api/base/adminWriter/contestants.type.ts';
+import type { AdminRefusal } from '#lib/api/base/adminWriter/outcomes.type.ts';
+
+/** What `admin_add_test_contestants` answers. */
+const AddedTestContestantsSchema = z.object({ organizations: z.array(z.string()), candidates: z.array(z.string()) });
+
+/** What `admin_list_preview_links` answers. */
+const PreviewLinksSchema = z.array(
+  z.object({ id: z.string(), name: z.string(), expires_at: z.string(), opened: z.number(), created_at: z.string() })
+);
+
+/** What `admin_create_preview_link` answers. */
+const CreatedPreviewLinkSchema = z.object({ id: z.string(), secret: z.string(), expires_at: z.string() });
+
+/** The rows `listTestContestants` reads. */
+const TestOrganizationsSchema = z.array(
+  z.object({ id: z.string(), name: z.record(z.string(), z.string()).nullable() })
+);
+const TestCandidatesSchema = z.array(z.object({ id: z.string(), first_name: z.string(), last_name: z.string() }));
 
 /**
  * Supabase implementation of what the entities need beyond their rows: their files, who is in an alliance, and whether voters see them.
@@ -109,7 +136,7 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
 
   async getVoterVisibility(table: EntityCollection, id?: string): Promise<VoterVisibilityOutcome> {
     const [open, nominations] = await Promise.all([
-      this.supabase.rpc('project_open_for_voters', { p_project_id: this.projectId }),
+      this.supabase.rpc('project_open_without_preview', { p_project_id: this.projectId }),
       id === undefined ? { data: [], error: null } : this.#confirmedNominations(table, id)
     ]);
     const error = open.error ?? nominations.error;
@@ -133,6 +160,111 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
       .eq(NOMINEE_COLUMNS[table], id)
       .eq('confirmed', true);
     return needsChildren(table) ? query.eq('children.confirmed', true) : query;
+  }
+
+  async listTestContestants(): Promise<TestContestantsOutcome> {
+    const [organizations, candidates] = await Promise.all([
+      this.scopedFrom('organizations').select('id, name').eq('is_test', true).order('created_at').order('id'),
+      this.scopedFrom('candidates')
+        .select('id, first_name, last_name')
+        .eq('is_test', true)
+        .order('last_name')
+        .order('first_name')
+        .order('id')
+    ]);
+    const error = organizations.error ?? candidates.error;
+    if (error) {
+      reportRpcFailure('testContestants.select', error.code);
+      return { type: 'failure' };
+    }
+    const parsedOrganizations = TestOrganizationsSchema.safeParse(organizations.data);
+    if (!parsedOrganizations.success) return reportAnswerFailure('testContestants.select', parsedOrganizations.error);
+    const parsedCandidates = TestCandidatesSchema.safeParse(candidates.data);
+    if (!parsedCandidates.success) return reportAnswerFailure('testContestants.select', parsedCandidates.error);
+    return {
+      type: 'success',
+      organizations: parsedOrganizations.data,
+      candidates: parsedCandidates.data.map(({ id, first_name, last_name }) => ({
+        id,
+        firstName: first_name,
+        lastName: last_name
+      }))
+    };
+  }
+
+  async addTestContestants({ organizations, candidates }: NewTestContestants): Promise<AddTestContestantsOutcome> {
+    const outcome = checkedAnswer(
+      'admin_add_test_contestants',
+      await this.supabase.rpc('admin_add_test_contestants', {
+        p_project_id: this.projectId,
+        p_organizations: organizations as Json,
+        p_candidates: candidates as Json
+      }),
+      AddedTestContestantsSchema,
+      ['testContestantLimit', 'featureNotAllowed', 'invalid', 'forbidden']
+    );
+    if (outcome.type !== 'success') return outcome;
+    return {
+      type: 'success',
+      organizations: outcome.value.organizations.length,
+      candidates: outcome.value.candidates.length
+    };
+  }
+
+  async removeTestContestants(): Promise<{ type: 'success'; removed: number } | AdminRefusal> {
+    const outcome = checkedAnswer(
+      'admin_remove_test_contestants',
+      await this.supabase.rpc('admin_remove_test_contestants', { p_project_id: this.projectId }),
+      z.number(),
+      ['forbidden']
+    );
+    return outcome.type === 'success' ? { type: 'success', removed: outcome.value } : outcome;
+  }
+
+  async listPreviewLinks(): Promise<{ type: 'success'; links: Array<PreviewLink> } | AdminRefusal> {
+    const outcome = checkedAnswer(
+      'admin_list_preview_links',
+      await this.supabase.rpc('admin_list_preview_links', { p_project_id: this.projectId }),
+      PreviewLinksSchema,
+      ['forbidden']
+    );
+    if (outcome.type !== 'success') return outcome;
+    return {
+      type: 'success',
+      links: outcome.value.map(({ id, name, expires_at, opened, created_at }) => ({
+        id,
+        name,
+        expiresAt: expires_at,
+        opened,
+        createdAt: created_at
+      }))
+    };
+  }
+
+  async createPreviewLink(name: string, days: PreviewLinkDays): Promise<CreatePreviewLinkOutcome> {
+    const outcome = checkedAnswer(
+      'admin_create_preview_link',
+      await this.supabase.rpc('admin_create_preview_link', {
+        p_project_id: this.projectId,
+        p_name: name,
+        p_days: days
+      }),
+      CreatedPreviewLinkSchema,
+      ['previewLinkLimit', 'featureNotAllowed', 'invalid', 'forbidden']
+    );
+    if (outcome.type !== 'success') return outcome;
+    const { id, secret, expires_at } = outcome.value;
+    return { type: 'success', id, secret, expiresAt: expires_at };
+  }
+
+  async removePreviewLink(id: string): Promise<{ type: 'success'; removed: boolean } | AdminRefusal> {
+    const outcome = checkedAnswer(
+      'admin_remove_preview_link',
+      await this.supabase.rpc('admin_remove_preview_link', { p_project_id: this.projectId, p_link_id: id }),
+      z.boolean(),
+      ['forbidden']
+    );
+    return outcome.type === 'success' ? { type: 'success', removed: outcome.value } : outcome;
   }
 
   /**

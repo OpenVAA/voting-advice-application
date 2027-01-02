@@ -6,6 +6,8 @@ import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import type { ResultsSection } from '@openvaa/app-shared';
 import type { Json } from '@openvaa/supabase-types';
 import type { StoredMember } from '#lib/admin/settings/settingsForm.ts';
+import type { MarkedStep } from '#lib/admin/setup/gettingStarted.ts';
+import type { AdminRefusal } from '#lib/api/base/adminWriter/outcomes.type.ts';
 import type {
   ProjectSettings,
   SaveAppSettingsOutcome,
@@ -21,7 +23,8 @@ const ProjectSettingsSchema = z.object({
   open_for_voters: z.boolean(),
   locales: z.array(z.string()).nullable(),
   default_locale: z.string(),
-  status: z.enum(['active', 'suspended', 'archived'])
+  status: z.enum(['active', 'suspended', 'archived']),
+  getting_started_done: z.array(z.string())
 });
 
 const NomineeSchema = z.object({ confirmed: z.boolean() }).nullable();
@@ -57,7 +60,7 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter imple
   async getProjectSettings(): Promise<{ type: 'success'; project: ProjectSettings } | { type: 'failure' }> {
     const { data, error } = await this.supabase
       .from('projects')
-      .select('name, open_for_voters, locales, default_locale, status')
+      .select('name, open_for_voters, locales, default_locale, status, getting_started_done')
       .eq('id', this.projectId)
       .maybeSingle();
     if (error) {
@@ -139,6 +142,31 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter imple
       p_changes: changes as Json
     });
     return saveOutcome('admin_save_project_settings', error);
+  }
+
+  async saveSettingsTogether(
+    app: { expected: Array<StoredMember>; changes: Array<StoredMember> } | null,
+    project: { expected: Record<string, unknown>; changes: Record<string, unknown> } | null
+  ): Promise<SaveAppSettingsOutcome> {
+    const { error } = await this.supabase.rpc('admin_save_settings', {
+      p_project_id: this.projectId,
+      p_app_expected: (app?.expected ?? null) as Json,
+      p_app_changes: (app?.changes ?? null) as Json,
+      p_project_expected: (project?.expected ?? null) as Json,
+      p_project_changes: (project?.changes ?? null) as Json
+    });
+    return saveOutcome('admin_save_settings', error, ['contestantLimit']);
+  }
+
+  async markGettingStartedStep(step: MarkedStep, done: boolean): Promise<{ type: 'saved' } | AdminRefusal> {
+    const { error } = await this.supabase.rpc('mark_getting_started_step', {
+      p_project_id: this.projectId,
+      p_step: step,
+      p_done: done
+    });
+    if (!error) return { type: 'saved' };
+    reportRpcFailure('mark_getting_started_step', error.code);
+    return rpcRefusalOf(error, ['invalid', 'checkViolation', 'forbidden']);
   }
 }
 

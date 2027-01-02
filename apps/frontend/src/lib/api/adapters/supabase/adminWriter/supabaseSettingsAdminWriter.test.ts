@@ -131,6 +131,37 @@ describe('saving settings', () => {
     ]);
   });
 
+  it('saves both kinds together in one call, a kind without changes as null', async () => {
+    const { writer, rpc } = writerAnswering(null);
+    const app = { expected: EXPECTED, changes: CHANGES };
+    expect(await writer.saveSettingsTogether(app, { expected: { name: 'a' }, changes: { name: 'b' } })).toEqual({
+      type: 'saved'
+    });
+    expect(await writer.saveSettingsTogether(app, null)).toEqual({ type: 'saved' });
+    expect(rpc.mock.calls).toEqual([
+      [
+        'admin_save_settings',
+        {
+          p_project_id: TEST_PROJECT_ID,
+          p_app_expected: EXPECTED,
+          p_app_changes: CHANGES,
+          p_project_expected: { name: 'a' },
+          p_project_changes: { name: 'b' }
+        }
+      ],
+      [
+        'admin_save_settings',
+        {
+          p_project_id: TEST_PROJECT_ID,
+          p_app_expected: EXPECTED,
+          p_app_changes: CHANGES,
+          p_project_expected: null,
+          p_project_changes: null
+        }
+      ]
+    ]);
+  });
+
   it.each([
     ['OV007', 'changed'],
     ['42501', 'forbidden'],
@@ -141,5 +172,66 @@ describe('saving settings', () => {
   ])('answers %s as %s', async (code, type) => {
     const { writer } = writerAnswering({ code });
     expect(await writer.saveAppSettings(EXPECTED, CHANGES)).toEqual({ type });
+  });
+});
+
+describe('the project settings and the marked steps of getting started', () => {
+  function writerReading(data: unknown, error: { code: string; message: string } | null = null) {
+    const eq = vi.fn();
+    const builder = {
+      select: () => builder,
+      eq: (...args: Array<unknown>) => (eq(...args), builder),
+      maybeSingle: async () => ({ data, error })
+    };
+    const writer = new SupabaseAdminWriter({
+      fetch: vi.fn(),
+      client: { from: () => builder },
+      projectId: TEST_PROJECT_ID
+    } as unknown as SupabaseAdapterConfig);
+    return { writer, eq };
+  }
+
+  it('reads the settings of the project with its marks', async () => {
+    const project = {
+      name: 'Vote',
+      open_for_voters: false,
+      locales: null,
+      default_locale: 'en',
+      status: 'active',
+      getting_started_done: ['languages', 'look']
+    };
+    const { writer, eq } = writerReading(project);
+    expect(await writer.getProjectSettings()).toEqual({ type: 'success', project });
+    expect(eq).toHaveBeenCalledWith('id', TEST_PROJECT_ID);
+  });
+
+  it.each([
+    ['a failed read', null, { code: 'XX000', message: 'failed' }],
+    ['a project that is not read', null, null]
+  ])('answers %s as a failure', async (_, data, error) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { writer } = writerReading(data, error);
+    expect(await writer.getProjectSettings()).toEqual({ type: 'failure' });
+  });
+
+  it('marks a step of the project, and takes the mark away', async () => {
+    const { writer, rpc } = writerAnswering(null);
+    expect(await writer.markGettingStartedStep('look', true)).toEqual({ type: 'saved' });
+    expect(await writer.markGettingStartedStep('look', false)).toEqual({ type: 'saved' });
+    expect(rpc.mock.calls).toEqual([
+      ['mark_getting_started_step', { p_project_id: TEST_PROJECT_ID, p_step: 'look', p_done: true }],
+      ['mark_getting_started_step', { p_project_id: TEST_PROJECT_ID, p_step: 'look', p_done: false }]
+    ]);
+  });
+
+  it.each([
+    ['42501', 'forbidden'],
+    ['22023', 'invalid'],
+    ['23514', 'invalid'],
+    ['XX000', 'failure']
+  ])('answers %s as %s', async (code, type) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { writer } = writerAnswering({ code });
+    expect(await writer.markGettingStartedStep('look', true)).toEqual({ type });
   });
 });

@@ -1,10 +1,10 @@
 import { REGISTRATION_MODES, supportedLocaleCodes } from '@openvaa/app-shared';
 import { isUnset } from '#lib/server/startup/isUnset.ts';
 import { constants } from '#lib/utils/constants.ts';
-import type { SetupOptions } from '#lib/admin/setup/projectSetup.ts';
+import type { GettingStartedOptions } from '#lib/admin/setup/gettingStarted.ts';
 
-/** What the wizard offers in this deployment: every language of the pool, and signing in with an identity provider only where one is set up. */
-export function setupOptions(): SetupOptions {
+/** What getting started offers in this deployment: every language of the pool, and signing in with an identity provider only where one is set up. */
+export function setupOptions(): GettingStartedOptions {
   return {
     pool: supportedLocaleCodes(),
     modes: REGISTRATION_MODES.filter(

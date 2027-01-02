@@ -8,7 +8,7 @@ import { EventSchema, isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { mayAttachVisitId } from './sendPolicy';
 import type { ResearchFields } from '#lib/analytics/batch.schema.ts';
 import type { EventName, WireEvent } from '#lib/analytics/events.schema.ts';
-import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
+import type { AnalyticsProjection, AnalyticsUsage } from '#lib/analytics/modes.ts';
 import type { PageviewDraft, View } from './viewTracker';
 
 /** An event waiting in the buffer for the next flush. */
@@ -23,6 +23,7 @@ export type BufferedEvent = {
  * Build the body of one batch.
  *
  * - The envelope's route id and locale are those of `view`; a given pageview must belong to that view.
+ * - The usage goes on the envelope of every batch, one that holds only the pageview included.
  * - The pageview, when given, comes first, with `ago` 0 and no visit id.
  * - Each buffered event gets `ago`, its age at `now` in whole milliseconds and never negative, and the visit id when one is given and the modes allow it on that event.
  * - An event that fails the vocabulary is left out.
@@ -38,12 +39,13 @@ export function buildBatch(
     view: View;
     pageview?: PageviewDraft;
     events: ReadonlyArray<BufferedEvent>;
+    usage: AnalyticsUsage;
     visitId?: string;
     projection: AnalyticsProjection;
     now: number;
   } & ResearchFields
 ): string | undefined {
-  const { view, pageview, visitId, testCondition, trackingId, projection, now } = input;
+  const { view, pageview, usage, visitId, testCondition, trackingId, projection, now } = input;
 
   let pageviewEvent: WireEvent | undefined;
   if (pageview)
@@ -65,12 +67,11 @@ export function buildBatch(
   const head = pageviewEvent ? [pageviewEvent] : [];
   rest.splice(Math.max(0, MAX_BATCH_EVENTS - head.length));
 
+  const envelope = { routeId: view.routeId, locale: view.locale, usage };
   // An empty string would fail the envelope and lose the whole batch, so it is treated as absent. The fields are counted whenever events other than the pageview are present; when the cap drops all of them, the body is a few bytes under the count.
   const research = { testCondition: testCondition || undefined, trackingId: trackingId || undefined };
   // JSON.stringify joins array items with one comma, so the body's size is the empty envelope plus each event plus the separators.
-  let size = byteLength(
-    JSON.stringify({ routeId: view.routeId, locale: view.locale, ...(rest.length > 0 ? research : {}), events: [] })
-  );
+  let size = byteLength(JSON.stringify({ ...envelope, ...(rest.length > 0 ? research : {}), events: [] }));
   const sizes = [...head, ...rest].map((event) => byteLength(JSON.stringify(event)));
   size += sizes.reduce((sum, eventSize) => sum + eventSize, 0) + Math.max(0, sizes.length - 1);
   while (rest.length > 0 && size > MAX_BATCH_BYTES) {
@@ -80,7 +81,7 @@ export function buildBatch(
 
   const events = [...head, ...rest];
   if (events.length === 0) return undefined;
-  return JSON.stringify({ routeId: view.routeId, locale: view.locale, ...(rest.length > 0 ? research : {}), events });
+  return JSON.stringify({ ...envelope, ...(rest.length > 0 ? research : {}), events });
 }
 
 /** The event in its checked wire form, or `undefined` when it fails the vocabulary. */

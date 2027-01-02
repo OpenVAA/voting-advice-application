@@ -69,19 +69,21 @@
 }
 
 /* Custom non-DaisyUI variables per theme. The settings theme plugin writes the values of `--line-color`, `--progress-color` and `--progress-label-color` from the derived palette; the dark values apply under the dark `data-theme` and, as daisyUI's own dark theme does, when the system prefers dark and no theme is set. */
-/* `--control-edge-color` is the edge of a form control. It is written by hand, not by the plugin, and follows the light and the dark theme through `--color-secondary`. */
+/* `--control-edge-color` is the edge of a form control. It is written by hand, not by the plugin, and follows the light and the dark theme through `--color-secondary`. `--inputBgColor` is the fill of a form control on `base-100`; a shaded place that holds controls sets it to `base-100`. */
 :root,
 [data-theme='light'] {
   --line-color: #d9d9d9;
   --progress-color: #333333;
   --progress-label-color: #333333;
   --control-edge-color: var(--color-secondary);
+  --inputBgColor: var(--color-base-200);
 }
 [data-theme='dark'] {
   --line-color: #272727;
   --progress-color: #cccccc;
   --progress-label-color: #cccccc;
   --control-edge-color: var(--color-secondary);
+  --inputBgColor: var(--color-base-200);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
@@ -477,6 +479,24 @@
 
 @layer utilities {
   /* Define custom named styles here */
+
+  /**
+   * The reading width of a page's content, in a centred column. An element marked `page-wide`, such as a table, takes the whole width at any depth: whatever holds one is not limited, and what stands beside it is. `:where()` gives the rule no specificity, so a `max-w-*` utility on the element wins.
+   */
+  :where(
+    .page-columns > :not(.page-wide, :has(.page-wide), dialog),
+    .page-columns :has(.page-wide) > :not(.page-wide, :has(.page-wide), dialog)
+  ) {
+    width: 100%;
+    max-width: var(--max-width-xl);
+    margin-inline: auto;
+  }
+
+  /* A legend's own inline margin, which the rule above does not replace, would put it at the page's edge. */
+  .page-columns :has(.page-wide) > legend {
+    margin-inline: auto;
+    padding-inline: var(--spacing-md);
+  }
 
   /**
    * A minimum width of the small container, or of the whole width where that is narrower: a block of short items is kept from shrinking to their width, and still never forces the page wider than its viewport.

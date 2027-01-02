@@ -106,6 +106,23 @@ describe('root universal load', () => {
 
     expect(result.analytics).toBe(analytics);
   });
+
+  it.each([PROJECT, null])('forwards the preview the server load returned, with the project %s', async (projectId) => {
+    const appPreview = { by: 'grant', voterAppOpenWithoutPreview: false };
+
+    const result = await load({
+      data: {
+        supabaseCookies: [],
+        analytics: { active: false },
+        localeRouting: { defaultLocale: getDefaultLocale(), locales },
+        projectId,
+        appPreview
+      },
+      fetch: (async () => new Response()) as typeof fetch
+    } as unknown as Parameters<typeof load>[0]);
+
+    expect(result.appPreview).toBe(appPreview);
+  });
 });
 
 describe('the default locale', () => {

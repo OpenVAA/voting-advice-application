@@ -33,6 +33,14 @@ export function projectResolution(): ProjectResolutionConfig | ProjectResolution
 }
 
 /**
+ * Whether administrators sign in on a project's own host, on the Contestant App's sign-in page: in `host` mode the Admin App is served on another host, and a session belongs to one host.
+ * @returns `true` in `host` mode.
+ */
+export function adminsSignInOnProjectHost(): boolean {
+  return projectResolution().mode === 'host';
+}
+
+/**
  * Read the project-resolution configuration from an environment. It reads nothing but its argument and never throws.
  * @param env - The environment, variable names mapped to their raw values.
  * @returns The usable configuration, or an `unusable` value naming the variable at fault.

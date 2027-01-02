@@ -3,15 +3,15 @@
  *
  * It copies a closed set of fields from the record, which the handler has already rebuilt from the scrubbed report: the error's type, message and path-only frames, the kind, the route id, the status of a navigation error and the two build ids. The event's project and host are the stamp its caller hands it. It adds nothing that identifies the visitor or the visit: the event has no visit id, so a provider gives it a fresh random id of its own.
  *
- * A record whose route is not a page of the apps has no app, which every usage event requires; it is not mapped, and stays in the server log only. Nor is a record whose attributes fall outside {@link ExceptionEventAttributesSchema}.
+ * A record whose route is not a page of the apps has no app, which every usage event requires; it is not mapped, and stays in the server log only. Nor is a record that does not say whose use of the apps the error was met in, which every usage event requires too. Nor is a record whose attributes fall outside {@link ExceptionEventAttributesSchema}.
  */
 import { EXCEPTION_EVENT, ExceptionEventAttributesSchema } from '#lib/analytics/events.schema.ts';
-import { ANALYTICS_APPS } from '#lib/analytics/modes.ts';
+import { ANALYTICS_APPS, ANALYTICS_USAGES } from '#lib/analytics/modes.ts';
 import { CLIENT_ERROR_LOG_MESSAGE } from '#lib/clientErrors/clientErrorReport.ts';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { ExceptionEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { ExceptionFrame } from '#lib/analytics/events.schema.ts';
-import type { AnalyticsApp } from '#lib/analytics/modes.ts';
+import type { AnalyticsApp, AnalyticsUsage } from '#lib/analytics/modes.ts';
 import type { EventStamp } from '#lib/server/analytics/stamp.ts';
 
 /** One line of the record's stack: a function name, possibly empty, a path, the line and the column. */
@@ -22,13 +22,13 @@ const FRAME_LINE = /^(.*) (\/\S+):(\d+):(\d+)$/;
  *
  * @param record - A record the client error handler wrote.
  * @param stamp - The project and host of the request the record was written for.
- * @returns The event, carrying the stamp, or `undefined` for a record that is not a client error line, has no app or has attributes outside the event's vocabulary.
+ * @returns The event, carrying the stamp, or `undefined` for a record that is not a client error line, has no app or no usage, or has attributes outside the event's vocabulary.
  */
 export function toExceptionEvent(record: LogRecord, stamp: EventStamp): ExceptionEvent | undefined {
   if (record.msg !== CLIENT_ERROR_LOG_MESSAGE || record.err === undefined) return undefined;
   const attributes = record.attributes ?? {};
-  const app = attributes.app;
-  if (!isAnalyticsApp(app)) return undefined;
+  const { app, usage } = attributes;
+  if (!isAnalyticsApp(app) || !isAnalyticsUsage(usage)) return undefined;
 
   const frames = parseFrames(record.err.stack);
   const parsed = ExceptionEventAttributesSchema.safeParse({
@@ -52,6 +52,7 @@ export function toExceptionEvent(record: LogRecord, stamp: EventStamp): Exceptio
     name: EXCEPTION_EVENT,
     time: record.time,
     app,
+    usage,
     project: stamp.project,
     host: stamp.host,
     attributes: parsed.data
@@ -65,6 +66,15 @@ export function toExceptionEvent(record: LogRecord, stamp: EventStamp): Exceptio
  */
 function isAnalyticsApp(value: unknown): value is AnalyticsApp {
   return typeof value === 'string' && (ANALYTICS_APPS as ReadonlyArray<string>).includes(value);
+}
+
+/**
+ * Whether a value is one of the usages.
+ *
+ * @param value - The record's `usage` attribute.
+ */
+function isAnalyticsUsage(value: unknown): value is AnalyticsUsage {
+  return typeof value === 'string' && (ANALYTICS_USAGES as ReadonlyArray<string>).includes(value);
 }
 
 /**

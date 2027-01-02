@@ -8,6 +8,7 @@ import type { BasicUserData, EntityUserData, UserEntity } from '#lib/api/base/da
 import type { ActAsState } from '#lib/auth/actAs.ts';
 import type { ProjectChoice } from '#lib/extension/types.ts';
 import type { LocaleRouting } from '#lib/i18n/routing.ts';
+import type { AppPreview } from '#lib/preview/preview.ts';
 import type { HostClass } from '#lib/server/project/projectResolutionHandle.ts';
 
 // See https://kit.svelte.dev/docs/types#app for information about these interfaces and what to do when importing types
@@ -43,6 +44,8 @@ declare global {
       localeRouting?: LocaleRouting;
       /** The request's project, from the root server load; `null` on a deployment-host request that names no project, for which the root universal load built no adapter and its data members are empty. Every universal load builds its adapters for it. */
       projectId?: string | null;
+      /** Why the visitor sees the project's apps while the public may not, from the root server load; `null` for everybody else. */
+      appPreview?: AppPreview | null;
 
       // Voter App
       nominationData?: DPReturnType['nominations'] | Promise<Error>;
@@ -73,7 +76,9 @@ declare global {
       projectStatus?: UserProject['status'] | null;
       /** Whether the deployment lets programs act for administrators, from the protected load; the Admin App links to the page of their programs only then. */
       connectedProgramsEnabled?: boolean;
-      /** The projects the Admin App's project selection offers, from the protected load while a selection is registered, or `null` when they could not be read. */
+      /** Whether the project's setup waits for the admin, from the protected load; the Admin App then opens only the pages that come before it. */
+      setupPending?: boolean;
+      /** The projects the Admin App's project chooser, or a downstream's project selection, offers, from the protected load for a request that names a project, or `null` when they could not be read. */
       projectChoices?: ReadonlyArray<ProjectChoice> | null;
     }
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type

@@ -185,6 +185,22 @@ export const EventSchema = z.discriminatedUnion('name', [
       action: z.enum(['send', 'copy'])
     })
   }),
+  /** An administrator made a preview link of the closed apps: for how many days it works. */
+  z.strictObject({
+    name: z.literal('adminPreviewLink_made'),
+    ...COMMON,
+    attributes: z.strictObject({ days: z.union([z.literal(1), z.literal(7), z.literal(30)]) })
+  }),
+  /** An administrator added test parties and candidates: how many of each. */
+  z.strictObject({
+    name: z.literal('adminTestContestants_added'),
+    ...COMMON,
+    attributes: z.strictObject({ organizations: RowCountSchema, candidates: RowCountSchema })
+  }),
+  /** An administrator withdrew a preview link. */
+  z.strictObject({ name: z.literal('adminPreviewLink_withdrawn'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** An administrator removed every test party and candidate. */
+  z.strictObject({ name: z.literal('adminTestContestants_removed'), ...COMMON, attributes: NO_ATTRIBUTES }),
   /** An administrator started a mass mail or an announcement to the invited: to how many recipients. */
   z.strictObject({
     name: z.literal('adminMailing_started'),
@@ -200,6 +216,16 @@ export const EventSchema = z.discriminatedUnion('name', [
     name: z.literal('adminOfficialList_saved'),
     ...COMMON,
     attributes: z.strictObject({ written: RowCountSchema })
+  }),
+  /** An administrator's change to questions or categories on the question pages landed: what was done, and to how many. `move` is to another category, and `reorder` is within the order. A save counts the other questions that got its choices. It carries no id, name or text. */
+  z.strictObject({
+    name: z.literal('adminQuestions_changed'),
+    ...COMMON,
+    attributes: z.strictObject({
+      kind: z.enum(['question', 'category']),
+      action: z.enum(['create', 'save', 'publish', 'unpublish', 'move', 'reorder', 'duplicate', 'delete']),
+      count: RowCountSchema
+    })
   }),
   /** An administrator downloaded the project's questions, in one of the export formats. */
   z.strictObject({
@@ -242,7 +268,13 @@ export const EventSchema = z.discriminatedUnion('name', [
     ...COMMON,
     attributes: z.strictObject({ transfer: TransferSchema, created: RowCountSchema, updated: RowCountSchema })
   }),
-  /** An administrator set the project up with the wizard, for the first time or again: with how many elections, and how the constituencies are arranged. */
+  /** An administrator moved smaller constituencies to another larger one: how many. It names none of them. */
+  z.strictObject({
+    name: z.literal('adminConstituencies_moved'),
+    ...COMMON,
+    attributes: z.strictObject({ moved: RowCountSchema })
+  }),
+  /** An administrator saved the last step of the setup (the arrangement of the constituencies) while it was not yet saved: with how many elections, and how the constituencies are arranged. A later change of a saved setup sends nothing. */
   z.strictObject({
     name: z.literal('adminProject_setUp'),
     ...COMMON,
@@ -250,6 +282,12 @@ export const EventSchema = z.discriminatedUnion('name', [
       elections: RowCountSchema,
       arrangement: z.enum(['single', 'shared', 'separate', 'nested'])
     })
+  }),
+  /** An administrator marked a step of getting started as completed by hand, or took the mark away (`done` false). */
+  z.strictObject({
+    name: z.literal('adminProject_stepMarked'),
+    ...COMMON,
+    attributes: z.strictObject({ step: z.enum(['look', 'try']), done: z.boolean() })
   }),
   /** An administrator pressed Allow or Don't allow on another program's request to act for them, or removed a program. `access` says, for Allow alone, whether the program may only read or also change content. It carries no name or id of the program or of a project. */
   z.strictObject({
@@ -266,6 +304,8 @@ export const EventSchema = z.discriminatedUnion('name', [
     ...COMMON,
     attributes: z.strictObject({ action: z.enum(['setUp', 'remove']) })
   }),
+  /** An administrator deleted their own account in their settings. It carries nothing of the account. */
+  z.strictObject({ name: z.literal('adminAccount_deleted'), ...COMMON, attributes: NO_ATTRIBUTES }),
   /** An administrator's save of one group of the project's settings landed. */
   z.strictObject({
     name: z.literal('adminSettings_saved'),
@@ -428,6 +468,12 @@ export const EventSchema = z.discriminatedUnion('name', [
     ...COMMON,
     attributes: z.strictObject({ kind: z.enum(['name', 'parent']) })
   }),
+  /** A portrait or logo was edited with the image tools: what is done to it so far. It carries no image, name or id. */
+  z.strictObject({
+    name: z.literal('image_edited'),
+    ...COMMON,
+    attributes: z.strictObject({ turned: z.boolean(), cropped: z.boolean(), backgroundRemoved: z.boolean() })
+  }),
   z.strictObject({
     name: z.literal('question_next'),
     ...COMMON,
@@ -582,7 +628,7 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them or that they pinned it, which type of entity they bookmarked, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the changes a person makes to their own account (`adminSecondFactor_changed`, `contestantAccount_deleted`, `contestantSecondFactor_setUp`), which say that a second factor was set up or turned off or that an account was deleted, and carry no id of the account or of the factor. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id. Nor is the administrator's branding change (`adminBranding_saved`), which carries a group and an action and no colour, font, file, address or text. Nor is the review of a language model's drafts (`adminAiDrafts_reviewed`), which carries the decision and the kind of text and no question, language or wording. Nor are the administrator's other events: a row, settings or text edit (`adminRow_saved`, `adminSettings_saved`, `adminTexts_saved`) carries the collection, settings group or kind of action; the setup of a project (`adminProject_setUp`) a count of elections and how the constituencies are arranged; the answer to a program (`adminProgram_answered`) which answer it was and whether the program may change content; an export or import (`adminRows_exported`, `adminRows_imported`) what the file holds and its format or two counts; and the work with contestants (`adminContestants_codesCreated`, `adminContestants_linkMade`, `adminMailing_started`, `adminOfficialList_saved`) an entity type, a kind or a count. None carries an id, name, address, code, link, value or wording. Nor is `share`, which says how the front page's link was shared, never a result page's, and carries no address, app or recipient. Nor is `bookmarks_export`, which says by which means a list of bookmarks was taken along and how long it is, and nothing of what is on it. Nor is `bookmarks_clear`, which says how many bookmarks were removed at once, and no entity or type. Nor is `returningVoter_chosen`, which says where a returning voter went from the dialog about their earlier answers. Nor is the support form's `support_error`, which says only why a request could not be filed and carries no category, text, address or reference.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them or that they pinned it, which type of entity they bookmarked, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the changes a person makes to their own account (`adminSecondFactor_changed`, `adminAccount_deleted`, `contestantAccount_deleted`, `contestantSecondFactor_setUp`), which say that a second factor was set up or turned off or that an account was deleted, and carry no id of the account or of the factor. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id. Nor is the administrator's change to questions or categories (`adminQuestions_changed`), which carries a kind, an action and a count and no id, name or text. Nor is the edit of a portrait or logo (`image_edited`), which says which image tools were used and carries no image, name or id. Nor is the administrator's branding change (`adminBranding_saved`), which carries a group and an action and no colour, font, file, address or text. Nor is the review of a language model's drafts (`adminAiDrafts_reviewed`), which carries the decision and the kind of text and no question, language or wording. Nor are the administrator's other events: a row, settings or text edit (`adminRow_saved`, `adminSettings_saved`, `adminTexts_saved`) carries the collection, settings group or kind of action; a move of constituencies (`adminConstituencies_moved`) how many were moved; the setup of a project (`adminProject_setUp`) a count of elections and how the constituencies are arranged; the mark of a step of getting started (`adminProject_stepMarked`) which step and whether it was marked; the answer to a program (`adminProgram_answered`) which answer it was and whether the program may change content; an export or import (`adminRows_exported`, `adminRows_imported`) what the file holds and its format or two counts; and the work with contestants (`adminContestants_codesCreated`, `adminContestants_linkMade`, `adminMailing_started`, `adminOfficialList_saved`) an entity type, a kind or a count; and trying the apps (`adminPreviewLink_made`, `adminPreviewLink_withdrawn`, `adminTestContestants_added`, `adminTestContestants_removed`) for how many days a preview link works, how many test parties and candidates were added, or only that a link was withdrawn or the test contestants were removed. None carries an id, name, address, code, link, value or wording. Nor is `share`, which says how the front page's link was shared, never a result page's, and carries no address, app or recipient. Nor is `bookmarks_export`, which says by which means a list of bookmarks was taken along and how long it is, and nothing of what is on it. Nor is `bookmarks_clear`, which says how many bookmarks were removed at once, and no entity or type. Nor is `returningVoter_chosen`, which says where a returning voter went from the dialog about their earlier answers. Nor is the support form's `support_error`, which says only why a request could not be filed and carries no category, text, address or reference.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',

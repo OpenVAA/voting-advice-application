@@ -7,12 +7,12 @@
 - Render the `Layout` component for the Contestant App
 - Lets the Contestant App's pages open drawers, which `Layout` shows
 - Queues the possible Contestant App notification
-- Shows a maintenance page if the Contestant App is not accessible yet, except to an administrator acting as an entity, and except for the sign-in pages an administrator's link to a contestant leads through where the Admin App is served on another host
+- Shows a maintenance page if the Contestant App is not accessible yet, except to a holder of a grant to administer or edit the project, who tries the app, as itself or acting as an entity, and except for the sign-in pages an administrator's link to a contestant leads through where the Admin App is served on another host
 - Shows the message that a sign-out could not be confirmed, while the context holds a failed one, and withdraws it on an entry route or when the session reads as gone
 
 ### Settings
 
-- `access.contestantApp`: Whether to show the Contestant App. An administrator acting as an entity is shown it either way.
+- `access.contestantApp`: Whether to show the Contestant App. A visitor whose `appPreview` is a grant, and an administrator acting as an entity, are shown it either way; a preview link does not open it.
 -->
 
 <script lang="ts">
@@ -26,7 +26,7 @@
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { ContestantNav } from '#lib/dynamic-components/navigation/contestant/index.ts';
   import { ContestantTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
-  import { isEntryRoute, namesContestantPage, ROUTE } from '#lib/routes/index.ts';
+  import { isAdminSignInPage, isEntryRoute } from '#lib/routes/index.ts';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
@@ -90,18 +90,20 @@
     });
   });
 
-  /** Whether this is a sign-in page reached from a link to one contestant's page, on a host where administrators sign in to act as a contestant. Anyone else who signs in this way meets the maintenance page after it. */
+  /** Whether this is a sign-in page reached from a link to one contestant's page or from the preview entry, on a host where administrators sign in. Anyone else who signs in this way meets the maintenance page after it. */
   const isAdminSignIn = $derived(
-    !!page.data.adminsSignInHere &&
-      (page.route.id === ROUTE.ContestantAppLogin || page.route.id === ROUTE.ContestantAppLoginEmail) &&
-      namesContestantPage(page.url.searchParams.get('redirectTo'))
+    isAdminSignInPage({
+      routeId: page.route.id,
+      adminsSignInHere: !!page.data.adminsSignInHere,
+      redirectTo: page.url.searchParams.get('redirectTo')
+    })
   );
 
   const menuId = 'contestant-app-menu';
   let isMenuOpen = $state(false);
 </script>
 
-{#if !appSettings.access.contestantApp && !page.data.actAs && !isAdminSignIn}
+{#if !appSettings.access.contestantApp && !page.data.actAs && !isAdminSignIn && page.data.appPreview?.by !== 'grant'}
   <MaintenancePage
     reason="closed"
     title={t('dynamic.contestantAppNotAccessible.title', { contestantAppName })}

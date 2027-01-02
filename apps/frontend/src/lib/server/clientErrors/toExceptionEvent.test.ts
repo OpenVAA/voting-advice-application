@@ -21,6 +21,7 @@ const RECORD: LogRecord = {
     kind: 'error',
     app: 'voter',
     routeId: '/(voters)/elections',
+    usage: 'preview',
     build: 'server-1',
     clientBuild: 'client-1'
   }
@@ -32,7 +33,7 @@ const STAMP: EventStamp = { project: '00000000-0000-0000-0000-0000000000c1', hos
 describe('toExceptionEvent', () => {
   it('maps a voter error record to an $exception event with a closed set of properties', () => {
     const event = toExceptionEvent(RECORD, STAMP);
-    expect(event).toMatchObject({ name: '$exception', time: RECORD.time, app: 'voter', ...STAMP });
+    expect(event).toMatchObject({ name: '$exception', time: RECORD.time, app: 'voter', usage: 'preview', ...STAMP });
     expect(event).not.toHaveProperty('visitId');
     expect(Object.keys(event!.attributes).sort()).toEqual([
       '$exception_level',
@@ -84,7 +85,7 @@ describe('toExceptionEvent', () => {
     const event = toExceptionEvent(
       {
         ...RECORD,
-        attributes: { ...RECORD.attributes, kind: 'navigation', status: 503 }
+        attributes: { ...RECORD.attributes, kind: 'navigation', status: 503, usage: 'public' }
       },
       STAMP
     );

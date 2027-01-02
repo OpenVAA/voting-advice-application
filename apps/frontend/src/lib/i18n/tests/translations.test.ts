@@ -155,6 +155,55 @@ type SameAsBaseLocale = {
  */
 const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
+    locale: 'fr',
+    file: 'adminApp.common.json',
+    key: 'adminApp.common.groups.configuration',
+    value: 'Configuration',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.components.json',
+    key: 'adminApp.components.pagination.page',
+    value: 'Page {page}',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'da',
+    file: 'adminApp.tryApps.json',
+    key: 'adminApp.tryApps.generated.partyShortName',
+    value: 'T{letter}',
+    reason: 'an abbreviation written alike: the first letter of the word for test'
+  },
+  {
+    locale: 'et',
+    file: 'adminApp.tryApps.json',
+    key: 'adminApp.tryApps.generated.partyShortName',
+    value: 'T{letter}',
+    reason: 'an abbreviation written alike: the first letter of the word for test'
+  },
+  {
+    locale: 'fi',
+    file: 'adminApp.tryApps.json',
+    key: 'adminApp.tryApps.generated.partyShortName',
+    value: 'T{letter}',
+    reason: 'an abbreviation written alike: the first letter of the word for test'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.tryApps.json',
+    key: 'adminApp.tryApps.generated.partyShortName',
+    value: 'T{letter}',
+    reason: 'an abbreviation written alike: the first letter of the word for test'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.tryApps.json',
+    key: 'adminApp.tryApps.generated.partyShortName',
+    value: 'T{letter}',
+    reason: 'an abbreviation written alike: the first letter of the word for test'
+  },
+  {
     locale: 'sv',
     file: 'dynamic.json',
     key: 'dynamic.frontPage.partnerLink',
@@ -257,6 +306,27 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'fr',
     file: 'adminApp.contestants.json',
+    key: 'adminApp.contestants.history.columns.action',
+    value: 'Action',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'da',
+    file: 'adminApp.programs.json',
+    key: 'adminApp.programs.list.program',
+    value: 'Program',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.programs.json',
+    key: 'adminApp.programs.list.program',
+    value: 'Program',
+    reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.contestants.json',
     key: 'adminApp.contestants.columns.alliance',
     value: 'Alliance',
     reason: 'the same word in French'
@@ -274,6 +344,34 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     key: 'adminApp.questions.categoryTypes.info',
     value: 'Information',
     reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.questions.json',
+    key: 'adminApp.questions.category.count#0/count=1',
+    value: '1 question',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.questions.json',
+    key: 'adminApp.questions.category.count#0/count=*',
+    value: '{count} questions',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'da',
+    file: 'adminApp.questions.json',
+    key: 'adminApp.questions.editor.choices.sets.labels.neutral',
+    value: 'Neutral',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.questions.json',
+    key: 'adminApp.questions.editor.choices.sets.labels.neutral',
+    value: 'Neutral',
+    reason: 'the same word in Luxembourgish'
   },
   { locale: 'fr', file: 'common.json', key: 'common.info', value: 'Info', reason: 'the same word in French' },
   { locale: 'fr', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in French' },

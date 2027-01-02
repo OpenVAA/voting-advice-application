@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pushOpenDialog, removeOpenDialog } from '#lib/components/modal/openDialogs.ts';
-import { isOverlayNavigation, startViewTransition, staysOnOverlayPage, VT_NO_NAMES_CLASS } from './viewTransition';
+import {
+  isInPlaceNavigation,
+  isOverlayNavigation,
+  startViewTransition,
+  staysOnOverlayPage,
+  VT_NO_NAMES_CLASS
+} from './viewTransition';
 import type { NavigationEnd } from './viewTransition';
 
 /**
@@ -49,6 +55,23 @@ describe('isOverlayNavigation', () => {
         ? 'a navigation that opens or closes the drawer must be exempted from the document VT, or named groups paint above the top-layer dialog'
         : 'an ordinary list navigation must keep its document VT; suppressing it here would silently remove the results page transition'
     ).toBe(expected);
+  });
+});
+
+describe('isInPlaceNavigation', () => {
+  function end(id: string, href: string) {
+    return { route: { id }, params: {}, url: new URL(href, 'http://localhost') };
+  }
+  const list = end('/admin/questions', '/admin/questions');
+
+  it.each([
+    ['another search parameter', list, end('/admin/questions', '/admin/questions?page=2'), true],
+    ['another page', list, end('/admin/elections', '/admin/elections'), false],
+    ['another path of the same route', list, end('/admin/questions', '/fi/admin/questions'), false],
+    ['a first load', null, list, false],
+    ['a navigation out of the app', list, null, false]
+  ])('%s', (_label, from, to, expected) => {
+    expect(isInPlaceNavigation(from, to)).toBe(expected);
   });
 });
 

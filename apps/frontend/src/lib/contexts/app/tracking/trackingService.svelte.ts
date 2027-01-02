@@ -14,7 +14,7 @@ import {
 } from './sendPolicy';
 import { createViewTracker } from './viewTracker';
 import { getVisitId } from './visitId';
-import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
+import type { AnalyticsProjection, AnalyticsUsage } from '#lib/analytics/modes.ts';
 import type { ReactiveHandle } from '../../utils/reactiveHandle.type';
 import type { UserPreferences } from '../userPreferences.type';
 import type { BufferedEvent } from './batchBuilder';
@@ -30,6 +30,10 @@ export type TrackingServiceInputs = {
   userPreferences: ReactiveHandle<UserPreferences>;
   projection: ReactiveHandle<AnalyticsProjection>;
   locale: () => string;
+  /**
+   * Whose use of the apps the visit is, read at each flush and for each client error report: it goes on every batch and on every report that may be forwarded.
+   */
+  usage: () => AnalyticsUsage;
   /**
    * The id of the current route, read inside the send-policy input's `$derived` so the input follows navigation. It picks the consent choice the policy reads (`consentPreferenceKey`): the Contestant App's own on a Contestant route, the voter app's otherwise. Default: no route, so the voter app's choice.
    */
@@ -56,7 +60,7 @@ export type TrackingServiceInputs = {
  *   - The view tracker (`viewTracker.ts`) holds the current view and hands out its pageview once.
  *   - The event buffer holds the events buffered with `track` until the next flush.
  *   - While an administrator acts as an entity (`actingAs`), `startPageview` and `track` record nothing, so no view or event of theirs is ever sent.
- *   - `submitAllEvents` is the flush: it applies the send policy (`sendPolicy.ts`), builds one body with `buildBatch` (`batchBuilder.ts`) and hands it to `sendBatch` (`relayTransport.ts`), one keepalive request to the same-origin relay. Events the send policy does not allow are discarded, never kept for a later flush.
+ *   - `submitAllEvents` is the flush: it applies the send policy (`sendPolicy.ts`), builds one body with `buildBatch` (`batchBuilder.ts`) and hands it to `sendBatch` (`relayTransport.ts`), one keepalive request to the same-origin relay. Every body carries the `usage` of the visit. Events the send policy does not allow are discarded, never kept for a later flush.
  *   - The visit id comes from `getVisitId()` (`visitId.ts`), a module variable. The test condition and tracking id come from the `testCondition` and `trackingId` inputs, read at each flush and put on the batch only when events may be sent. Nothing is written to or read from a browser store.
  *   - In the browser it registers `maySendEvents` over the send-policy input as the client error reporter's forward policy (`setClientErrorForwardPolicy`), so a browser error is forwarded to the analytics provider only when this visitor's events may be sent on the current route and no administrator is acting as an entity.
  *
@@ -81,6 +85,7 @@ export class TrackingServiceImpl implements TrackingService {
   readonly #userPreferences: ReactiveHandle<UserPreferences>;
   readonly #projection: ReactiveHandle<AnalyticsProjection>;
   readonly #locale: () => string;
+  readonly #usage: () => AnalyticsUsage;
   readonly #routeId: () => string | null | undefined;
   readonly #actingAs: () => boolean;
   readonly #testCondition: () => string | undefined;
@@ -118,6 +123,7 @@ export class TrackingServiceImpl implements TrackingService {
     userPreferences,
     projection,
     locale,
+    usage,
     routeId = () => undefined,
     actingAs = () => false,
     testCondition = () => undefined,
@@ -127,6 +133,7 @@ export class TrackingServiceImpl implements TrackingService {
     this.#userPreferences = userPreferences;
     this.#projection = projection;
     this.#locale = locale;
+    this.#usage = usage;
     this.#routeId = routeId;
     this.#actingAs = actingAs;
     this.#testCondition = testCondition;
@@ -166,7 +173,7 @@ export class TrackingServiceImpl implements TrackingService {
       }
     };
 
-    if (browser) setClientErrorForwardPolicy(() => !self.#actingAs() && maySendEvents(self.#policyValue));
+    if (browser) setClientErrorForwardPolicy(() => !self.#actingAs() && maySendEvents(self.#policyValue), this.#usage);
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -200,6 +207,7 @@ export class TrackingServiceImpl implements TrackingService {
       view,
       pageview,
       events: sendEvents ? buffered : [],
+      usage: this.#usage(),
       visitId: sendEvents && input.projection.visitIdMode === 'memory' ? getVisitId() : undefined,
       testCondition: sendEvents ? this.#testCondition() : undefined,
       trackingId: mayAttachTrackingId(input) ? this.#trackingId() : undefined,

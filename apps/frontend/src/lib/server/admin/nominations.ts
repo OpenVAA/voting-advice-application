@@ -3,6 +3,7 @@
 import { DEFAULT_NOMINATION_SHAPE, ENTITY_TYPE, isNominableInShape } from '@openvaa/data';
 import { z } from 'zod';
 import { internalError } from './actionFailures';
+import { constituenciesByElection } from './structureRows';
 import type { EntityType, NominationShape } from '@openvaa/data';
 import type {
   EntityNominationsData,
@@ -56,15 +57,15 @@ export async function readNominationChoices(writer: AdminWriter, type: EntityTyp
   ]);
   if (!elections || !groups || !constituencies || !organizations || !factions || !alliances) return null;
 
-  const members = new Map(groups.map((group) => [group.id, group.constituency_ids ?? []]));
+  const electionConstituencies = constituenciesByElection(elections, groups);
   const organizationNames = new Map(organizations.map(({ id, name }) => [id, name]));
   return {
     elections: elections
-      .map(({ id, name, nomination_shape, constituency_group_ids, multiple_rounds, current_round }) => ({
+      .map(({ id, name, nomination_shape, multiple_rounds, current_round }) => ({
         id,
         name,
         shape: (nomination_shape ?? DEFAULT_NOMINATION_SHAPE) as NominationShape,
-        constituencies: [...new Set((constituency_group_ids ?? []).flatMap((group) => members.get(group) ?? []))],
+        constituencies: electionConstituencies.get(id) ?? [],
         round: current_round ?? 1,
         multipleRounds: multiple_rounds === true
       }))

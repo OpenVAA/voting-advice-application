@@ -31,12 +31,14 @@ export { isCanonicalUuid } from '#lib/utils/uuid.ts';
 /** The addresses of a project's pending tasks and of one of its support tickets. */
 export { pendingTasksHref, supportTicketHref } from './queueHrefs';
 
-/** The Admin App page frame: a `<main>` with the page's heading and content. */
+/** The Admin App page frame: the page's heading row, its secondary actions and its content. */
 export { AdminPage, type AdminPageProps } from '#lib/admin/components/page/index.ts';
 /** The Admin App table and its column definition. */
 export { type AdminColumn, AdminTable, type AdminTableProps } from '#lib/admin/components/table/index.ts';
 /** The Admin App list: a filter bar, the table, its total and its pages. */
 export { CollectionList, type CollectionListProps } from '#lib/admin/components/collectionList/index.ts';
+/** A short piece of information as an icon with its text, which a narrow table shows as the icon alone. */
+export { IconText, type IconTextProps } from '#lib/admin/components/iconText/index.ts';
 /** The Admin App table's pagination control. */
 export { Pagination, type PaginationProps } from '#lib/admin/components/table/index.ts';
 /** The Admin App status banner. */

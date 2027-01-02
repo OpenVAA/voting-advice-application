@@ -5,7 +5,13 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runTestCommand } from '#lib/testing/adminCommands.testUtils.ts';
+import type * as I18n from '#lib/i18n/index.ts';
 import type { AdminCommandName } from './index';
+
+vi.mock('#lib/i18n/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof I18n>()),
+  catalogMessageIn: (_key: string, { name }: { name: string }, locale: string) => `${name} (copy, ${locale})`
+}));
 
 const { projectLocales } = await import('#lib/admin/utils/localeNames.ts');
 const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
@@ -33,7 +39,7 @@ const writer = {
   listScopeExternalIds: vi.fn(),
   createQuestion: vi.fn(),
   setQuestionDraft: vi.fn(),
-  deleteQuestion: vi.fn(),
+  deleteQuestions: vi.fn(),
   createQuestionCategory: vi.fn(),
   saveQuestionCategory: vi.fn(),
   setQuestionCategoryDraft: vi.fn(),
@@ -95,7 +101,8 @@ describe('every Command on questions', () => {
     ['a publish without an id', 'setQuestionDraft', { draft: false }],
     ['a publish of something that is no uuid', 'setQuestionDraft', { id: 'q1', draft: false }],
     ['a draft flag that is no boolean', 'setQuestionCategoryDraft', { id: CATEGORY_ID, draft: 'true' }],
-    ['a delete of something that is no uuid', 'deleteQuestion', { id: 'q1' }],
+    ['a delete of something that is no uuid', 'deleteQuestions', { ids: ['q1'] }],
+    ['a delete of no questions', 'deleteQuestions', { ids: [] }],
     ['a delete of no category', 'deleteQuestionCategory', {}],
     ['an empty order', 'reorderQuestions', { order: [] }],
     [
@@ -215,20 +222,35 @@ describe('publishing a category', () => {
 });
 
 describe('deleting', () => {
-  it.each([
-    ['deleteQuestion', 'questionDeleted', writer.deleteQuestion],
-    ['deleteQuestionCategory', 'categoryDeleted', writer.deleteQuestionCategory]
-  ] as const)('%s tells it is done, or why not', async (name, notice, call) => {
-    call.mockResolvedValueOnce({ type: 'deleted' });
-    expect(await run(name, { id: QUESTION_ID })).toMatchObject({ data: { type: 'done', notice, id: QUESTION_ID } });
-    expect(call).toHaveBeenCalledWith(QUESTION_ID);
+  it('deletes a category, or tells why not', async () => {
+    const payload = { id: CATEGORY_ID };
+    writer.deleteQuestionCategory.mockResolvedValueOnce({ type: 'deleted' });
+    expect(await run('deleteQuestionCategory', payload)).toMatchObject({
+      data: { type: 'done', notice: 'categoryDeleted', id: CATEGORY_ID }
+    });
+    expect(writer.deleteQuestionCategory).toHaveBeenCalledWith(CATEGORY_ID);
     for (const [type, status] of [
       ['not-found', 404],
       ['forbidden', 403],
       ['failure', 500]
     ]) {
-      call.mockResolvedValueOnce({ type });
-      expect(await run(name, { id: QUESTION_ID })).toMatchObject({ type: 'failure', status });
+      writer.deleteQuestionCategory.mockResolvedValueOnce({ type });
+      expect(await run('deleteQuestionCategory', payload)).toMatchObject({ type: 'failure', status });
+    }
+  });
+
+  it('deletes several questions in one write, or tells why not', async () => {
+    const ids = [QUESTION_ID, OTHER_QUESTION_ID];
+    writer.deleteQuestions.mockResolvedValueOnce({ type: 'deleted' });
+    expect(await run('deleteQuestions', { ids })).toMatchObject({ data: { type: 'done', notice: 'questionsDeleted' } });
+    expect(writer.deleteQuestions.mock.calls).toEqual([[ids]]);
+    for (const [type, status] of [
+      ['not-found', 404],
+      ['forbidden', 403],
+      ['failure', 500]
+    ]) {
+      writer.deleteQuestions.mockResolvedValueOnce({ type });
+      expect(await run('deleteQuestions', { ids })).toMatchObject({ type: 'failure', status });
     }
   });
 
@@ -247,7 +269,19 @@ describe('reordering', () => {
   it('saves the order given', async () => {
     writer.reorderQuestions.mockResolvedValue({ type: 'saved' });
     expect(await run('reorderQuestions', { order: ORDER })).toMatchObject({ data: { type: 'reordered' } });
-    expect(writer.reorderQuestions).toHaveBeenCalledExactlyOnceWith(ORDER);
+    expect(writer.reorderQuestions).toHaveBeenCalledExactlyOnceWith(ORDER, { moved: [], confirmed: false });
+  });
+
+  it('asks before a move that changes what stored answers are used for, naming their number', async () => {
+    writer.reorderQuestions.mockResolvedValue({ type: 'unconfirmed' });
+    const moved = [{ id: QUESTION_ID, from: CATEGORY_ID }];
+    expect(await run('reorderQuestions', { order: ORDER, moved })).toMatchObject({
+      status: 409,
+      data: { type: 'confirm', total: 4 }
+    });
+    writer.reorderQuestions.mockResolvedValue({ type: 'saved' });
+    await run('reorderQuestions', { order: ORDER, moved, confirmed: true });
+    expect(writer.reorderQuestions).toHaveBeenLastCalledWith(ORDER, { moved, confirmed: true });
   });
 
   it.each([
@@ -258,6 +292,28 @@ describe('reordering', () => {
   ])('answers %s with %i', async (type, status) => {
     writer.reorderQuestions.mockResolvedValue({ type });
     expect(await run('reorderQuestions', { order: ORDER })).toMatchObject({ type: 'failure', status });
+  });
+});
+
+describe('duplicating a question', () => {
+  it('stores a copy after the question, and says when its media was left out', async () => {
+    const stored = { id: QUESTION_ID, name: { en: 'Tax' }, type: 'text', custom_data: { hero: {}, placeholder: 'x' } };
+    writer.getQuestion.mockResolvedValue({ ...questionRead(), question: stored });
+    writer.createQuestion.mockResolvedValue({ type: 'created', id: OTHER_QUESTION_ID });
+    expect(await run('duplicateQuestion', { id: QUESTION_ID })).toMatchObject({
+      data: { type: 'created', id: OTHER_QUESTION_ID, isMediaLeftOut: true }
+    });
+    expect(writer.createQuestion).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ name: { en: 'Tax (copy, en)' }, custom_data: { placeholder: 'x' } }),
+      { after: QUESTION_ID }
+    );
+  });
+
+  it('answers what the read and the write refuse', async () => {
+    writer.getQuestion.mockResolvedValueOnce({ type: 'not-found' });
+    expect(await run('duplicateQuestion', { id: QUESTION_ID })).toMatchObject({ type: 'failure', status: 404 });
+    writer.createQuestion.mockResolvedValue({ type: 'forbidden' });
+    expect(await run('duplicateQuestion', { id: QUESTION_ID })).toMatchObject({ type: 'failure', status: 403 });
   });
 });
 

@@ -8,6 +8,8 @@ import {
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { CODES_BATCH_SIZE } from '#lib/admin/contestants/contestantTargets.ts';
+import { MAX_TEST_LIST_SIZE, MAX_TEST_ORGANIZATIONS, TEST_LEVELS } from '#lib/admin/testContestants/testContestants.ts';
+import { MAX_PREVIEW_LINK_NAME, PREVIEW_LINK_DAYS } from '#lib/preview/preview.ts';
 import { NOT_PREVIEWED } from './notPreviewed';
 import { ContestantSchema, EmailSchema, IdSchema, VersionedRowSchema } from '../schemas';
 import type { CommandRegistry } from '../command.type';
@@ -137,6 +139,44 @@ export const CONTESTANT_COMMANDS = {
     description: 'Mail the people invited to edit the given candidates or parties where to ask for a sign-in link.',
     payload: contestantsSchema(MAX_ANNOUNCED_ENTITIES).extend({ requestId: IdSchema }),
     effect: 'send',
+    programUse: { tool: false, reason: NOT_PREVIEWED }
+  },
+  addTestContestants: {
+    description:
+      'Add invented test parties, each nominated in every constituency of every election, with candidates of each in each constituency. Voters never see a test candidate or party.',
+    payload: z.strictObject({
+      organizations: z.number().int().min(0).max(MAX_TEST_ORGANIZATIONS),
+      listSize: z.number().int().min(0).max(MAX_TEST_LIST_SIZE)
+    }),
+    effect: 'change',
+    programUse: { tool: false, reason: NOT_PREVIEWED }
+  },
+  addTestContestant: {
+    description: 'Add one invented test candidate or party, filled in as far as the level says.',
+    payload: z.strictObject({ entityType: z.enum(SERVED_ENTITY_TYPES), level: z.enum(TEST_LEVELS) }),
+    effect: 'change',
+    programUse: { tool: false, reason: NOT_PREVIEWED }
+  },
+  removeTestContestants: {
+    description: 'Remove every test candidate and party of the project.',
+    payload: z.strictObject({}),
+    effect: 'delete',
+    programUse: { tool: false, reason: NOT_PREVIEWED }
+  },
+  createPreviewLink: {
+    description:
+      'Make a preview link: an address that shows the apps of the project to somebody with no account while the public may not open them. The address is told once.',
+    payload: z.strictObject({
+      name: z.string().trim().min(1).max(MAX_PREVIEW_LINK_NAME),
+      days: z.union(PREVIEW_LINK_DAYS.map((days) => z.literal(days)))
+    }),
+    effect: 'change',
+    programUse: { tool: false, reason: NOT_PREVIEWED }
+  },
+  removePreviewLink: {
+    description: 'Withdraw a preview link, which stops working at once.',
+    payload: z.strictObject({ id: IdSchema }),
+    effect: 'delete',
     programUse: { tool: false, reason: NOT_PREVIEWED }
   }
 } as const satisfies CommandRegistry;

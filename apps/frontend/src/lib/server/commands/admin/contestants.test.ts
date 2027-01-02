@@ -39,7 +39,8 @@ const writer = {
   sendLink: vi.fn(),
   copyLink: vi.fn(),
   getInvitationAudience: vi.fn(),
-  announceInvitations: vi.fn()
+  announceInvitations: vi.fn(),
+  createPreviewLink: vi.fn()
 };
 
 function run(name: AdminCommandName, payload: unknown) {
@@ -356,5 +357,19 @@ describe('a refusal of the writer', () => {
   ])('of %s keeps its status and reason', async (name, payload, outcome, answer) => {
     writer[name].mockResolvedValue(outcome);
     expect(await run(name, payload)).toMatchObject({ type: 'failure', ...answer });
+  });
+});
+
+describe('a preview link', () => {
+  it.each([
+    ['the origin of the project’s host', 'https://app.zone.example', 'https://app.zone.example/preview/s3'],
+    ['the origin of the request when one origin serves every app', '', 'https://vaa.example/preview/s3']
+  ])('is told with %s', async (_, appOrigin, href) => {
+    contestantAppOrigin.mockResolvedValue(appOrigin);
+    writer.createPreviewLink.mockResolvedValue({ type: 'success', id: 'l1', secret: 's3', expiresAt: 'later' });
+    const payload = { name: 'The board', days: 7 };
+    expect(await runTestCommand('createPreviewLink', payload, { writer, origin: 'https://vaa.example' })).toMatchObject(
+      { type: 'success', data: { type: 'created', href } }
+    );
   });
 });

@@ -70,7 +70,8 @@ function report(
       routeId,
       build: 'client-build-1',
       error: { type: 'TypeError', message: 'x is not a function', frames: [] },
-      forward
+      forward,
+      usage: 'public'
     })
   });
 }

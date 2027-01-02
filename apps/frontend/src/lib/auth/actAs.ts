@@ -1,4 +1,5 @@
 import { getContestantEditing } from '@openvaa/app-shared';
+import { contestantAppClosed } from '#lib/contestant/utils/registrationOffer.ts';
 import { ADMIN_GRANTS, hasAnyGrant } from './roles';
 import type { ContestantAppSettingsInput, ContestantEditing, ServedEntityType } from '@openvaa/app-shared';
 import type { GrantClaim } from './roles';
@@ -70,5 +71,5 @@ export function isActAs(
  * @returns The lock, `open` when none holds.
  */
 export function contestantLockOf(appSettings: ContestantAppSettingsInput): ContestantLock {
-  return appSettings?.access?.contestantApp === false ? 'closed' : getContestantEditing(appSettings);
+  return contestantAppClosed(appSettings) ? 'closed' : getContestantEditing(appSettings);
 }

@@ -6,4 +6,5 @@ export { default as MainContent } from './MainContent.svelte';
 export * from './MainContent.type';
 export { default as MaintenancePage } from './MaintenancePage.svelte';
 export * from './MaintenancePage.type';
+export { default as RouteTitle } from './RouteTitle.svelte';
 export { default as SingleCardContent } from './SingleCardContent.svelte';

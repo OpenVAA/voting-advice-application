@@ -18,9 +18,8 @@ Defines the layout of the content of the `main` element (following the possible 
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import RouteTitle from './RouteTitle.svelte';
   import type { Snippet } from 'svelte';
   import type { MainContentProps } from './MainContent.type';
 
@@ -37,20 +36,9 @@ Defines the layout of the content of the `main` element (following the possible 
     children,
     ...restProps
   }: SingleCardContentProps = $props();
-
-  const { t } = getComponentContext();
-  // `setRouteTitle` is a stable function reference — safe to destructure per the CLAUDE.md Context Destructuring Rule.
-  const { setRouteTitle } = getLayoutContext();
-
-  // Surface this route's already-localized `title` to the root #route-announcer; the registrar's $effect cleanup resets the announcer on unmount.
-  $effect(() => {
-    setRouteTitle(title);
-  });
 </script>
 
-<svelte:head>
-  <title>{title} – {t('dynamic.appName')}</title>
-</svelte:head>
+<RouteTitle {title} />
 
 <div
   {...concatClass(restProps, 'flex flex-grow flex-col items-center gap-y-lg pb-safelgb pl-safelgl pr-safelgr pt-lg')}>

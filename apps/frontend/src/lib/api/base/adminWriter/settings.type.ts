@@ -1,5 +1,6 @@
 import type { ProjectStatus, ResultsSection } from '@openvaa/app-shared';
 import type { StoredMember } from '#lib/admin/settings/settingsForm.ts';
+import type { MarkedStep } from '#lib/admin/setup/gettingStarted.ts';
 import type { AdminRefusal } from './outcomes.type';
 
 /** Reading and saving the settings and the texts of this writer's project. A save names the values it was made against, and only the changed ones are written. */
@@ -40,15 +41,32 @@ export interface SettingsAdminWriter {
     expected: Record<string, unknown>,
     changes: Record<string, unknown>
   ): Promise<SaveSettingsOutcome>;
+  /**
+   * Save app settings and the project's own settings together: both saves are made or neither.
+   * @param app - What `saveAppSettings` takes, or null for none.
+   * @param project - What `saveProjectSettings` takes, or null for none.
+   */
+  saveSettingsTogether(
+    app: { expected: Array<StoredMember>; changes: Array<StoredMember> } | null,
+    project: { expected: Record<string, unknown>; changes: Record<string, unknown> } | null
+  ): Promise<SaveAppSettingsOutcome>;
+  /**
+   * Mark a step of getting started as done, or take the mark away. The user marks a step by hand, and the setup marks its own when it saves it.
+   * @param step - The step.
+   * @param done - Whether it is marked.
+   */
+  markGettingStartedStep(step: MarkedStep, done: boolean): Promise<{ type: 'saved' } | AdminRefusal>;
 }
 
-/** A project's own settings, and its status, which an account's administrator sets. */
+/** A project's own settings, its status, which an account's administrator sets, and its marks of getting started. */
 export type ProjectSettings = {
   name: string;
   open_for_voters: boolean;
   locales: Array<string> | null;
   default_locale: string;
   status: ProjectStatus;
+  /** The steps of getting started that are marked as done, by hand or by the setup, as they are stored. */
+  getting_started_done: Array<string>;
 };
 
 /** The outcome of a save of app settings. `contestant-limit`: the Contestant App would serve an entity type that it does not serve now, and the project then has more contestants than it may. Nothing was saved. */

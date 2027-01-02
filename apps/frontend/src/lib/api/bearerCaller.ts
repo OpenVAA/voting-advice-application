@@ -64,7 +64,7 @@ export type BearerCaller = {
  *
  * While `CONNECTED_PROGRAMS` is not `true`, the token of a program is not accepted; one of the user's own sign-in is.
  *
- * A program's token reaches only the projects its user chose, only by reading when the user chose so, and only the requests the database lists for programs (`private.program_request_kind`): `listProjects`, `listProgramProjects`, what `runCommand` reads, `readSettings`, `previewCommand` and `applyPreview`, and what `exportProject` and `previewProjectImport` do with the writer. Every other method of the writer fails for it, `importProject` included.
+ * A program's token reaches only the projects its user chose, only by reading when the user chose so, and only the requests the database lists for programs (`private.program_request_kind`): `listProjects`, `listProgramProjects`, what `runCommand` reads, `readSettings`, `previewSettingsAdvice`, `previewCommand` and `applyPreview`, and what `exportProject` and `previewProjectImport` do with the writer. Every other method of the writer fails for it, `importProject` included.
  * @param event - The request and its `fetch`.
  * @returns The caller, or `undefined` when the header is missing or its token is not accepted: answer such a request with 401.
  * @throws A 429 when the program has made as many calls in a minute as the deployment lets it.

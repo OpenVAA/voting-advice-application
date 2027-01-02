@@ -35,7 +35,9 @@ export const COOKIE = deepFreeze({
    */
   logoutDeadline: 'logout-deadline',
   /** The id of the project whose questions and results this browser was let in to, until it is closed, so its visit is counted once. It is the same for every visitor and names none; it is read by `/api/voter-session` alone. */
-  voterSession: 'voter-session'
+  voterSession: 'voter-session',
+  /** The secret of the preview link this browser opened, kept until the link runs out. Scripts read it, so it is not `httpOnly`: the browser's own requests to the database carry the secret, as the server's do. */
+  preview: 'openvaa-preview'
 } as const);
 
 /**

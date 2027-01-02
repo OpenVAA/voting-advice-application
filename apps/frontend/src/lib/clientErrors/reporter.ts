@@ -11,7 +11,7 @@
  *
  * The last {@link RECENT_REPORTS} reports sent are kept for the page, as they were sent, so that a support request can carry them: see {@link recentClientErrors}.
  *
- * Each report also says whether the server may forward it to the analytics provider: the policy registered with {@link setClientErrorForwardPolicy}, which the tracking service sets to its own event send policy. Until one is registered, no report may be forwarded.
+ * Each report also says whether the server may forward it to the analytics provider: the policy registered with {@link setClientErrorForwardPolicy}, which the tracking service sets to its own event send policy. A report that may be forwarded also says whose use of the apps the error was met in. Until a policy is registered, no report may be forwarded.
  *
  * ## What it never does
  *
@@ -28,6 +28,7 @@ import {
   MAX_REPORTS_PER_PAGE
 } from './clientErrorReport';
 import { keptMessage, safeBuild, safeErrorType, safeFrames, safeRouteId } from './scrub';
+import type { AnalyticsUsage } from '#lib/analytics/modes.ts';
 import type { ClientErrorKind, WireReport } from './clientErrorReport';
 
 /** The type a rejection reason that is not an error is reported as. */
@@ -75,13 +76,18 @@ function rememberReport(body: string): void {
 /** Whether the server may forward a report to the analytics provider; read once per report. */
 let forwardPolicy: () => boolean = forwardNothing;
 
+/** Whose use of the apps the page's visit is; read once per report that may be forwarded. */
+let readUsage: (() => AnalyticsUsage) | undefined;
+
 /**
  * Register the policy that decides, for each report, whether the server may forward it to the analytics provider. The server writes its log line either way.
  *
  * @param policy - Read when a report is built; `true` allows the forward.
+ * @param usage - Read for a report that may be forwarded: whose use of the apps the visit is.
  */
-export function setClientErrorForwardPolicy(policy: () => boolean): void {
+export function setClientErrorForwardPolicy(policy: () => boolean, usage: () => AnalyticsUsage): void {
   forwardPolicy = policy;
+  readUsage = usage;
 }
 
 /**
@@ -307,7 +313,8 @@ function buildWireReport(
     build: safeBuild(version) ?? '',
     ...(kind === 'navigation' && status !== undefined && status >= 500 && status <= 599 ? { status } : {}),
     error: { type, ...(message === undefined ? {} : { message }), frames },
-    forward
+    forward,
+    ...(forward ? { usage: readUsage?.() } : {})
   };
   while (byteSize(wire) > MAX_CLIENT_ERROR_REPORT_BYTES && wire.error.frames.length > 0) wire.error.frames.pop();
   if (byteSize(wire) > MAX_CLIENT_ERROR_REPORT_BYTES) delete wire.error.message;

@@ -1,6 +1,6 @@
 import type { ResearchFields } from './batch.schema';
 import type { EXCEPTION_EVENT, ExceptionEventAttributes } from './events.schema';
-import type { AnalyticsApp } from './modes';
+import type { AnalyticsApp, AnalyticsUsage } from './modes';
 
 /**
  * One usage event in the shape the relay keeps it in, before it is mapped to any provider's format.
@@ -37,6 +37,8 @@ export type UntaggedEvent<TName extends string, TAttributes extends Record<strin
   time: number;
   /** The app the event belongs to, derived from the route id of the view it belongs to. */
   app: AnalyticsApp;
+  /** Whose use the event records, as the browser said it. */
+  usage: AnalyticsUsage;
   /** The id of the project the server serves. Set by the server, never taken from the browser. */
   project: string;
   /** The host the server served the request on. Set by the server, never taken from the browser. */

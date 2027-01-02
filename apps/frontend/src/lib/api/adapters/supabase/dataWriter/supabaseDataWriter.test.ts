@@ -3237,6 +3237,51 @@ describe('SupabaseDataWriter', () => {
       });
     });
 
+    describe('isOpenWithoutPreview', () => {
+      it.each([true, false])('names this adapter project alone and answers %s', async (open) => {
+        mockSupabase.rpc.mockResolvedValue({ data: open, error: null });
+
+        expect(await writer.isOpenWithoutPreview()).toBe(open);
+        expect(mockSupabase.rpc.mock.calls).toEqual([['project_open_without_preview', { p_project_id: PROJECT_ID }]]);
+      });
+
+      it('throws on a database error and on an answer that is not a boolean', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'no' } });
+        await expect(writer.isOpenWithoutPreview()).rejects.toThrow('isOpenWithoutPreview: no');
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+        await expect(writer.isOpenWithoutPreview()).rejects.toThrow(
+          'isOpenWithoutPreview: the answer is not a boolean'
+        );
+      });
+    });
+
+    describe('the preview links', () => {
+      it('tell a request with a link of this project from one with another link or none', async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: PROJECT_ID, error: null });
+        expect(await writer.previewsByLink()).toBe(true);
+        mockSupabase.rpc.mockResolvedValueOnce({ data: '00000000-0000-4000-8000-0000000000ff', error: null });
+        expect(await writer.previewsByLink()).toBe(false);
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        expect(await writer.previewsByLink()).toBe(false);
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { message: 'no' } });
+        await expect(writer.previewsByLink()).rejects.toThrow('previewsByLink: no');
+      });
+
+      it('open a link of this project alone, and answer when it runs out', async () => {
+        const expires_at = '2027-02-01T10:00:00+00:00';
+        mockSupabase.rpc.mockResolvedValueOnce({ data: { expires_at }, error: null });
+        expect(await writer.openPreviewLink('s'.repeat(64))).toEqual(new Date(expires_at));
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('open_preview_link', {
+          p_project_id: PROJECT_ID,
+          p_secret: 's'.repeat(64)
+        });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        expect(await writer.openPreviewLink('s'.repeat(64))).toBeNull();
+        mockSupabase.rpc.mockResolvedValueOnce({ data: 'x', error: null });
+        await expect(writer.openPreviewLink('s'.repeat(64))).rejects.toThrow('openPreviewLink: the answer is not');
+      });
+    });
+
     describe('claimInvitations', () => {
       const claimed: StoredGrantClaim = {
         scope: 'entity',

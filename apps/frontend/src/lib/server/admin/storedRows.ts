@@ -46,10 +46,12 @@ export type StoredReader = (request: StoredRequest) => Promise<StoredRead>;
 /**
  * What a collection's own reader adds to the rows of a format.
  * - `virtual`: the item keys that no column of a row's table holds, or that `complete` reads itself.
+ * - `omitTest`: leaves out the test candidates and parties, whose mark no document carries.
  * - `complete`: gives the rows, by collection, their virtual keys as an interchange item holds them, and answers for each row the rows its records are stored as.
  */
 export type RowCompletion = {
   virtual: ReadonlyArray<string>;
+  omitTest?: boolean;
   complete: (
     rows: Readonly<Record<string, Array<CollectionRow>>>
   ) =>
@@ -82,7 +84,8 @@ export async function readStoredRows(
   const reads = await Promise.all([
     ...collections.map(async ([name, collection]) => {
       const keys = Object.keys(collection.fields).filter((key) => !completion?.virtual.includes(key));
-      const columns = [...keys.map((key) => columnOf(collection, key)), 'image'];
+      const marked = completion?.omitTest && TEST_MARKED.includes(name);
+      const columns = [...keys.map((key) => columnOf(collection, key)), 'image', ...(marked ? [TEST_MARK] : [])];
       return [name, await writer.listCollectionRows(name as CollectionName, columns)] as const;
     }),
     ...[...outside].map(async (name) => [name, await writer.listCollectionRows(name as CollectionName, [])] as const)
@@ -90,7 +93,7 @@ export async function readStoredRows(
   const rows: Record<string, Array<CollectionRow>> = {};
   for (const [name, outcome] of reads) {
     if (outcome.type !== 'success') return { type: 'failure' };
-    rows[name] = outcome.rows.toSorted(byOrder);
+    rows[name] = (completion?.omitTest ? withoutTestRows(outcome.rows) : outcome.rows).toSorted(byOrder);
   }
   orderLinks(collections, rows);
   const completed = completion?.complete(rows);
@@ -123,6 +126,15 @@ export async function readStoredRows(
     unservedText: read.unservedText,
     imageCount: read.notices.filter(({ code }) => code === 'image_omitted').length
   };
+}
+
+/** The collections whose rows can be test ones, and the column that says so. */
+const TEST_MARKED: ReadonlyArray<string> = ['candidates', 'organizations'];
+const TEST_MARK = 'is_test';
+
+/** The rows that are not test ones, without the column that says so. */
+function withoutTestRows(rows: ReadonlyArray<CollectionRow>): Array<CollectionRow> {
+  return rows.flatMap(({ [TEST_MARK]: isTest, ...row }) => (isTest === true ? [] : [row]));
 }
 
 /** In the stored order, and rows without an order of their own by external id, so that the same content always makes the same file. */
