@@ -3,7 +3,7 @@ milestone: v2.30
 milestone_name: View Controllers and Commands
 workstream: view-controllers
 status: building
-current_phase: 374
+current_phase: 375
 last_updated: "2027-01-01"
 ---
 
@@ -32,3 +32,5 @@ last_updated: "2027-01-01"
 - `admin-components` phase 366 (2027-01-01, on h0zeo4): the fact is `page.data.preview = { by: 'grant', voterAppOpen, adminHref } | null`, with `previewReason(preview, app, appSettings)` in `#lib/preview/preview.ts`; the root layout lets a previewer past maintenance and mounts `PreviewButton`. `routes/contestant/+layout.svelte` calls `isAdminSignInPage(...)` from `#lib/routes/index.ts`: keep that condition if the contestant flow takes over the closed branch. Told it: both controllers read `page.data.preview` once it is on `akita-ship-wip`; this workstream leaves the root layout files alone until phase 377 and writes first.
 
 - 2027-01-02, from the SaaS/Admin thread (h0zeo4, 2751dad56): `page.data.preview` has two shapes, `{ by: 'grant', voterAppOpen, adminHref }` and `{ by: 'link', voterAppOpen }` (cookie `openvaa-preview`, `lib/preview/preview.ts`); `previewReason` treats both alike. No `by: 'testAccount'`. Read it as one `preview` fact in both controllers when it reaches akita-ship-wip.
+
+- 2027-01-02: phase 374 closed (selection kept in the cookie `openvaa-voter-selection`, shared-link notice). Summary and the choices made for the operator: `phases/374-selection-out-of-the-address/374-SUMMARY.md`. Next: 375 (screens from one table); 372 part 2 still waits for PR 1048.
