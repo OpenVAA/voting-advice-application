@@ -26,4 +26,4 @@ No visible change. The conditions of the Voter App's views are decided by `lib/v
 ## Evidence
 
 - Unit: 3,084 tests of `routes/(voters)`, `lib/voterFlow` (78), `lib/_guards`, `lib/contexts`, `lib/dynamic-components`, `lib/utils` and `lib/layouts`.
-- Browser, on 10eb2d768: see the list in STATE.md.
+- Browser, on 10eb2d768: `voter-journey` 5 of 5, `voter-results-redraw` 7 of 7, `perm-startfromcg` with its chain 675 of 675, `perm-optional-features` with its chain 895 of 895. `perm-closed-project` (1,468 tests with its chain, nearly the full suite) is left to the close; the closed branch is covered by the voter layout's unit tests.

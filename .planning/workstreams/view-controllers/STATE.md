@@ -3,7 +3,7 @@ milestone: v2.30
 milestone_name: View Controllers and Commands
 workstream: view-controllers
 status: building
-current_phase: 373
+current_phase: 374
 last_updated: "2027-01-01"
 ---
 
@@ -19,7 +19,7 @@ last_updated: "2027-01-01"
 - Phase 372 is split: moves, the port and the guard now; the sign-in, registration and password Commands after PR 1048 (`sign-in-protection`) lands, which changes those calls.
 - Phase 372, plan 01 built 2027-01-01: see `phases/372-contestant-app-commands/372-01-SUMMARY.md`. Plan 02 waits for PR 1048.
 - Phase 373 started 2027-01-01 (the coordinator knows of no thread changing the Voter App's loads and layouts). Its shape: the pure controller first (`lib/voterFlow`), then the loads, the layouts, the menu and the buttons that continue ask it. No visible change: a step of the selection shown in place of a located view is still reached by a redirect with `next=` until phase 374 takes the selection out of the address; the results' place (tabs, drawer) stays with its loads until phase 375.
-- Phase 373 built 2027-01-01 (10eb2d768): see `phases/373-voter-app-controller/373-SUMMARY.md`. Browser on that commit: `voter-journey` 5 of 5, `voter-results-redraw` 7 of 7, `perm-startfromcg` with its whole chain 675 of 675 (every project before the settings chain).
+- Phase 373 built 2027-01-01 (10eb2d768): see `phases/373-voter-app-controller/373-SUMMARY.md`. Browser on that commit: `voter-journey` 5 of 5, `voter-results-redraw` 7 of 7, `perm-startfromcg` with its whole chain 675 of 675 (every project before the settings chain), `perm-optional-features` with its whole chain 895 of 895 (the front page, all nominations hidden and the voter tools among them). `perm-closed-project` is left to the close.
 - Browser runs in the cloud: a `perm-*` project runs only with its chain (each setup replaces the settings row; `--no-deps` leaves the setting unset and the run says nothing). `perm-startfromcg` is 675 tests (about 50 minutes), `perm-optional-features` 895, `perm-closed-project` 1,468, which is nearly the full suite and is left to the close. A background command is stopped after its time limit: give a long run the longest one.
 - Choices made for the operator in 373, his to overrule: see the summary.
 
