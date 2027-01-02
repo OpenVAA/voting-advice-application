@@ -44,6 +44,7 @@ A labelled field for choosing one or several of many options by typing part of t
   import { Combobox, mergeProps } from 'bits-ui';
   import { tick } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
+  import { END_PADDING_CLASS, fieldClass, labelClass } from '#lib/components/input/shared.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { createOptionSearch } from './searchOptions';
@@ -94,6 +95,7 @@ A labelled field for choosing one or several of many options by typing part of t
   const matches = $derived(open ? search(query ?? '') : []);
   const text = $derived(query ?? (type === 'single' && values.length ? labelOf(values[0]) : ''));
   const clearable = $derived(!disabled && values.length > 0 && !(type === 'single' && required));
+  const isMissing = $derived(required && values.length === 0);
 
   closeOnEscape(
     () => open,
@@ -192,7 +194,7 @@ A labelled field for choosing one or several of many options by typing part of t
           {...props}
           type="text"
           autocomplete="off"
-          class="input min-h-touch vaa-control-edge w-full {clearable ? 'pe-[5.5rem]' : 'pe-[2.75rem]'}"
+          class={cn(fieldClass, END_PADDING_CLASS[clearable ? 2 : 1])}
           value={text}
           placeholder={placeholder ?? t('adminApp.components.picker.placeholder')}
           required={required && type === 'single'}
@@ -252,10 +254,10 @@ A labelled field for choosing one or several of many options by typing part of t
   </Combobox.Portal>
 {/snippet}
 
-<div {...concatClass(restProps, 'flex flex-col gap-xs')} bind:this={container}>
-  <label for={id} class="font-bold">
+<div {...concatClass(restProps, 'flex flex-col')} bind:this={container}>
+  <label for={id} class={cn(labelClass, isMissing && 'text-warning')}>
     {label}
-    {#if required}<RequiredMark />{/if}
+    {#if isMissing}<RequiredMark />{/if}
   </label>
   {#if type === 'multiple'}
     <Combobox.Root type="multiple" {...rootProps} bind:value={() => values, commit}>{@render control()}</Combobox.Root>
@@ -274,7 +276,7 @@ A labelled field for choosing one or several of many options by typing part of t
   {#if type === 'multiple' && values.length}
     <ul
       id={chosenId}
-      class="gap-xs m-0 flex list-none flex-wrap p-0"
+      class="gap-xs mx-0 mt-6 mb-0 flex list-none flex-wrap p-0"
       aria-label={t('adminApp.components.picker.chosen', { field: label })}>
       {#each values.slice(0, MAX_CHIPS) as chosen (chosen)}
         <li class="bg-base-300 ps-sm flex max-w-full items-center rounded-lg">

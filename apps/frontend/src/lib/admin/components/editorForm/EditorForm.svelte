@@ -4,8 +4,8 @@
 
 The form in which one row of a collection is created or edited in the Admin App, saved by a Command: everything but the fields.
 
-- **Save row:** the form ends in the kit's `FormActions`, which stays at the bottom of the window while the form is on screen: Cancel, the save button and, above them, the messages about the save. The save button is idle, with the reason No changes to save, while the fields and `edits` equal what the form was mounted with or last saved.
-- **Refused saves:** the errors of the fields are listed in an error summary, which takes focus once per refused save; any other refusal is a dismissible alert.
+- **Save bar:** the form ends in the kit's `FormActions`, which stays at the bottom of the window while the form is on screen. For a row that exists it is shown once the fields or `edits` differ from what the form was mounted with or last saved, or there is an outcome to tell; for a new row, always.
+- **Refused saves:** the errors of the fields are one line of the bar, which takes focus once per refused save and leads to each field; any other refusal is a dismissible alert.
 - **Versions:** the form carries the version it was loaded with. After a save over a newer one it says so with Reload, keeps what the admin wrote, and saves again over the newer version.
 - **Leaving:** while there are unsaved changes, a navigation away is held by a dialog. Cancel in it keeps everything and focuses the save button. Closing the tab uses the browser's own prompt, and Log out asks first. The form's own Cancel leaves without asking.
 - **Questions of the editor's own:** a `check` runs before each save. When it has to ask something first, it opens its dialog and answers `ask`, and the dialog's confirmation calls `submitConfirmed`, which makes that one save a confirmed one.
@@ -20,6 +20,7 @@ The form in which one row of a collection is created or edited in the Admin App,
 - `edits`: what the editor holds outside the form's fields, as JSON-serializable state, so that a change of it is an unsaved change as well.
 - `resubmittable`, `saved`: whether the form is mounted with refused values, and whether after a save.
 - `errors`, `refusal`, `refusalAction`, `reply`, `status`, `check`: the outcome of the last save, and the check before the next.
+- `note`: what else to know before saving, shown below the state.
 - `element`: the `<form>`, bindable.
 - `children`: the fields.
 - Any valid attributes of a `<form>` element. An `oninput` or `onchange` runs before the form compares its fields.
@@ -55,7 +56,6 @@ The form in which one row of a collection is created or edited in the Admin App,
   import { concatClass } from '#lib/utils/components.ts';
   import { refreshAll } from '$app/navigation';
   import { LeaveDialog } from '../dialog';
-  import { ErrorSummary } from '../errorSummary';
   import { FormActions } from '../formActions';
   import { StatusBanner } from '../statusBanner';
   import type { CommandFormSubmit } from '#lib/commands/index.ts';
@@ -78,6 +78,7 @@ The form in which one row of a collection is created or edited in the Admin App,
     refusalAction,
     reply,
     status,
+    note,
     check,
     element = $bindable(),
     oninput,
@@ -112,8 +113,6 @@ The form in which one row of a collection is created or edited in the Admin App,
     mountedResubmittable: resubmittable,
     mountedSaved: saved
   }));
-  const idle = $derived(!dirty && !conflict && !mountedResubmittable);
-
   let leaveDialog = $state<LeaveDialog | undefined>();
 
   onMount(async () => {
@@ -224,47 +223,50 @@ The form in which one row of a collection is created or edited in the Admin App,
     {submitLabel}
     submitId={saveId}
     pending={saving}
-    submitDisabled={idle}
-    submitDisabledReason={t('adminApp.components.formActions.unchanged')}
+    dirty={dirty || conflict || mountedResubmittable}
+    keepShown={version === undefined}
+    guardsLeave={false}
+    {errors}
+    errorsKey={answered}
     onCancel={() => leave(cancelHref)}
     {status}
+    {note}
     statusLive={false}
     submitTestId="{testIdPrefix}-save"
     cancelTestId="{testIdPrefix}-cancel"
-    statusTestId="{testIdPrefix}-status">
-    {#snippet messages()}
-      {#key answered}
-        <ErrorSummary {errors} data-testid="{testIdPrefix}-errors" />
-      {/key}
-      {#if conflict}
-        <StatusBanner
-          mode="alert"
-          tone="warning"
-          dismissible={false}
-          message={t(
-            editsOnly ? 'adminApp.components.editorForm.conflictEditsOnly' : 'adminApp.components.editorForm.conflict'
-          )}
-          data-testid="{testIdPrefix}-conflict">
-          <Button
-            type="button"
-            text={t('adminApp.components.editorForm.reload')}
-            onclick={reload}
-            data-testid="{testIdPrefix}-reload" />
-        </StatusBanner>
-      {/if}
-      {#if refusal}
-        <StatusBanner
-          mode="alert"
-          tone="error"
-          message={refusal}
-          dismissKey={reply}
-          focusAfterDismiss={saveElement}
-          children={refusalAction}
-          data-testid="{testIdPrefix}-refused" />
-      {/if}
-    {/snippet}
-  </FormActions>
+    statusTestId="{testIdPrefix}-status"
+    errorsTestId="{testIdPrefix}-errors"
+    messages={conflict || refusal ? messages : undefined} />
 </form>
+
+{#snippet messages()}
+  {#if conflict}
+    <StatusBanner
+      mode="alert"
+      tone="warning"
+      dismissible={false}
+      message={t(
+        editsOnly ? 'adminApp.components.editorForm.conflictEditsOnly' : 'adminApp.components.editorForm.conflict'
+      )}
+      data-testid="{testIdPrefix}-conflict">
+      <Button
+        type="button"
+        text={t('adminApp.components.editorForm.reload')}
+        onclick={reload}
+        data-testid="{testIdPrefix}-reload" />
+    </StatusBanner>
+  {/if}
+  {#if refusal}
+    <StatusBanner
+      mode="alert"
+      tone="error"
+      message={refusal}
+      dismissKey={reply}
+      focusAfterDismiss={saveElement}
+      children={refusalAction}
+      data-testid="{testIdPrefix}-refused" />
+  {/if}
+{/snippet}
 
 <!-- bind: keep — leaveDialog is a $state single ref; followed by the form's Cancel -->
 <LeaveDialog

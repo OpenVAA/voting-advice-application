@@ -151,7 +151,9 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
   holdOpen={isPending}
   {onOpen}
   onClose={handleClose}>
-  <div class="gap-md relative flex min-h-0 flex-col overflow-y-auto text-start" data-testid="admin-dialog-body">
+  <div
+    class="gap-md relative -mx-4 -mt-4 flex min-h-0 flex-col overflow-y-auto p-4 text-start"
+    data-testid="admin-dialog-body">
     {#if bannerMessage}
       <StatusBanner mode="alert" tone="error" message={bannerMessage} dismissKey="{attempt}:{bannerMessage}" />
     {/if}

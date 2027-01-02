@@ -1,0 +1,86 @@
+<!--@component
+
+# Part tabs
+
+The parts of a page behind a bar of tabs that spans the page and stays at its top. One part is shown at a time; the others stay in the document, hidden, so that a form around them still sends their fields.
+
+- The part shown is kept in the address, in the search parameter `part`, without a navigation.
+- A mark on a tab says that its part has unsaved changes (a dot) or something to fix (a warning icon).
+- An error summary's link to a field in a hidden part shows that part first.
+- The tabs follow the tabs pattern: the arrow keys, Home and End move between them and show their parts.
+
+### Properties
+
+- `tabs`: the parts, each `{ id, label, content, mark }`.
+- `label`: the name of the list of tabs.
+- `testIdPrefix`: the start of the `data-testid`s of the parts, `-panel-<id>`. Default: `'part'`. The tabs are the shared `Tabs`, with its `tab-<index>`.
+- Any valid attributes of a `<div>` element, given to the bar.
+
+### Usage
+
+```tsx
+<PartTabs label={t('adminApp.questions.editor.sections.label')} tabs={[
+  { id: 'text', label: t('adminApp.questions.editor.sections.text'), content: text },
+  { id: 'answers', label: t('adminApp.questions.editor.sections.answers'), content: answers, mark: 'problem' }
+]} />
+```
+-->
+
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { replaceState } from '$app/navigation';
+  import { page } from '$app/state';
+  import { onReveal } from '../errorSummary';
+  import type { PartTabsProps } from './PartTabs.type';
+
+  let { tabs, label, testIdPrefix = 'part', ...restProps }: PartTabsProps = $props();
+
+  /** The search parameter that keeps the part shown in the address. */
+  const PARAM = 'part';
+
+  const { t } = getAppContext();
+  const uid = $props.id();
+
+  // The address is read once, when the tabs are mounted; afterwards the tabs write it.
+  let chosen = $state(untrack(() => page.url.searchParams.get(PARAM)));
+  const current = $derived(tabs.find(({ id }) => id === chosen)?.id ?? tabs[0]?.id);
+  const shown = $derived(
+    tabs.map(({ id, label, mark }) => ({
+      id,
+      label,
+      mark: mark && { label: t(`adminApp.components.partTabs.${mark}`), warning: mark === 'problem' }
+    }))
+  );
+
+  function show(id: string): void {
+    if (id === current) return;
+    chosen = id;
+    const url = new URL(window.location.href);
+    if (id === tabs[0]?.id) url.searchParams.delete(PARAM);
+    else url.searchParams.set(PARAM, id);
+    // `goto` with `shallow` runs the navigation hooks (the leave guards, the pageview, the View Transition and the focus reset), which a change of tab must not start.
+    replaceState(url, page.state);
+  }
+</script>
+
+<Tabs
+  {...restProps}
+  id={uid}
+  tabs={shown}
+  activeTab={current}
+  onChange={({ id }) => show(id)}
+  aria-label={label}
+  class="page-wide -ml-safelgl -mr-safelgr !pl-safelgl !pr-safelgr sticky top-0 z-10 {restProps.class ?? ''}" />
+{#each tabs as tab (tab.id)}
+  {@const isShown = tab.id === current}
+  <div
+    {...isShown ? tabPanelAttributes(uid, shown, current) : {}}
+    hidden={!isShown}
+    class={isShown ? 'gap-md flex flex-col' : undefined}
+    data-testid="{testIdPrefix}-panel-{tab.id}"
+    {@attach onReveal(() => show(tab.id))}>
+    {@render tab.content()}
+  </div>
+{/each}

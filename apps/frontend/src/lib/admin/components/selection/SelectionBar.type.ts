@@ -11,11 +11,11 @@ export type SelectionBarProps = Omit<SvelteHTMLElements['div'], 'children' | 'ro
    */
   count: string;
   /**
-   * The id of that sentence, which a button disabled for want of a selection takes as its `disabledReasonId`.
+   * Called to clear the selection. Without it, the bar has no button for it.
    */
-  countId?: string;
+  onClear?: () => void;
   /**
-   * The `data-testid` of the group. The sentence has it with `-count`.
+   * The `data-testid` of the group. The sentence has it with `-count` and the button that clears with `-clear`.
    */
   testId?: string;
   /**

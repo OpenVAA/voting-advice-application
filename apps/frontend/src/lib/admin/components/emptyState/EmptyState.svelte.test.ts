@@ -29,12 +29,10 @@ async function render(props: EmptyStateProps): Promise<HTMLElement> {
 }
 
 describe('EmptyState', () => {
-  it('renders the message in a centred column with no icon, no action and no role', async () => {
+  it('renders the message with no icon, no action and no role', async () => {
     const target = await render({ message: 'No contestants yet.' });
     const outer = target.firstElementChild as HTMLElement;
     expect(outer.tagName).toBe('DIV');
-    for (const cls of ['flex', 'flex-col', 'items-center', 'gap-md', 'py-lg', 'text-center'])
-      expect(outer.classList).toContain(cls);
     const paragraph = outer.querySelector('p')!;
     expect(paragraph.textContent).toBe('No contestants yet.');
     expect(outer.querySelector('svg')).toBeNull();

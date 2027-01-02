@@ -13,7 +13,7 @@ export type RowSelectionOptions<TRow> = {
   queryKey: () => string;
   /** The accessible name of a row's checkbox. */
   label: (row: TRow) => string;
-  /** The accessible name of the checkbox that selects every row on the page. */
+  /** The accessible name of the checkbox that selects every row in view on the page. */
   selectAllLabel: () => string;
   /** Whether a row may be selected. @default every row may be selected */
   isSelectable?: (row: TRow) => boolean;

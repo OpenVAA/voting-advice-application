@@ -1,9 +1,10 @@
 /**
- * `LocalizedField.svelte`: a labelled input per locale, named, language-tagged and prefilled, the first one alone required.
+ * `LocalizedField.svelte`: a labelled input per locale, named, language-tagged and prefilled, the first one alone required, and the translations folded where they are not expected.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { reveal } from '#lib/admin/components/errorSummary/index.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { LocalizedFieldProps } from './LocalizedField.type';
 
@@ -14,6 +15,7 @@ function t(key: string, params?: Record<string, unknown>): string {
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({ t })
 }));
+vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
 
 const LocalizedField = (await import('./LocalizedField.svelte')).default;
 
@@ -52,21 +54,17 @@ describe('LocalizedField', () => {
       values: { en: 'Alpha', sv: 'Alfa' }
     });
     const fieldset = target.querySelector('fieldset')!;
-    expect(fieldset.querySelector('legend')?.textContent).toBe('Name');
+    expect(fieldset.querySelector('legend')?.textContent?.trim()).toBe('Name');
     const inputs = [...fieldset.querySelectorAll('input')];
     expect(inputs.map((input) => [input.name, input.lang, input.dataset.testid, input.required, input.value])).toEqual([
       ['name.en', 'en', 'p-en', true, 'Alpha'],
       ['name.fi', 'fi', 'p-fi', false, ''],
       ['name.sv', 'sv', 'p-sv', false, 'Alfa']
     ]);
-    for (const [index, input] of inputs.entries()) {
-      const label = fieldset.querySelector(`label[for="${input.id}"]`)!;
-      expect(label.textContent).toContain(
-        t('adminApp.components.localizedField.inputLabel', { field: 'Name', language: LOCALES[index].name })
-      );
-      expect(label.classList).toContain('font-normal');
-      expect(label.classList).not.toContain('font-bold');
-    }
+    expect(inputs.map((input) => input.getAttribute('aria-label'))).toEqual(
+      LOCALES.map(({ name }) => t('adminApp.components.localizedField.inputLabel', { field: 'Name', language: name }))
+    );
+    expect(inputs.map((input) => input.closest('[hidden]'))).toEqual([null, null, null]);
     await expectNoAxeViolations(target);
   });
 
@@ -91,6 +89,40 @@ describe('LocalizedField', () => {
     input.value = 'Alfa';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     expect(onChange.mock.calls).toEqual([[{ en: 'Alpha', fi: 'Alfa', sv: 'Alfa', da: 'Alfa' }]]);
+  });
+
+  it('folds translations that are not expected, counts them, and posts them', async () => {
+    const target = render({
+      label: 'Name',
+      name: 'name',
+      locales: LOCALES,
+      testIdPrefix: 'p',
+      values: { en: 'Alpha', sv: 'Alfa' }
+    });
+    const [en, fi, sv] = target.querySelectorAll('input');
+    expect([en, fi, sv].map((input) => !input.closest('[hidden]'))).toEqual([true, false, false]);
+    const toggle = target.querySelector('button')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toContain('{"filled":2,"total":3}');
+    await expectNoAxeViolations(target);
+    toggle.click();
+    flushSync();
+    expect(fi.closest('[hidden]')).toBeNull();
+    toggle.click();
+    flushSync();
+    reveal(sv);
+    flushSync();
+    expect(sv.closest('[hidden]')).toBeNull();
+  });
+
+  it('marks a required field while its first language is empty', () => {
+    const target = render({ label: 'Name', name: 'name', locales: LOCALES, required: true });
+    expect(target.querySelector('[data-testid="required-mark"]')).not.toBeNull();
+    const input = target.querySelector('input')!;
+    input.value = 'Alpha';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    expect(target.querySelector('[data-testid="required-mark"]')).toBeNull();
   });
 
   it('gives no input a test id without a prefix', async () => {

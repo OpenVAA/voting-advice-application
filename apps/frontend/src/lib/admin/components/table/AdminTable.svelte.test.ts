@@ -1,12 +1,14 @@
 /**
- * `AdminTable.svelte`: a captioned table of typed columns in a labelled, focusable scroll region, with row headers, a sticky column, an optional row selection whose state the caller holds, pagination and an empty state.
+ * `AdminTable.svelte`: a captioned table of typed columns in a labelled region, with row headers, sorting and filters from the column headers, a choice of columns, row actions, groups, an optional row selection whose state the caller holds, pagination and an empty state.
  */
 
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { mockLayout, settle } from '../popup/popup.testUtils';
 import type { Snippet } from 'svelte';
-import type { AdminColumn, AdminTableSelection, AdminTableSort, PaginationProps } from '.';
+import type { ListSort } from '#lib/admin/utils/listQuery.ts';
+import type { AdminColumn, AdminTableProps, AdminTableSelection, PaginationProps } from '.';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -19,6 +21,10 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t })
 }));
+
+vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn(), onNavigate: vi.fn() }));
+
+mockLayout();
 
 const { AdminTable } = await import('.');
 
@@ -35,7 +41,6 @@ const COLUMNS: Array<AdminColumn<Row>> = [
     id: 'name',
     header: 'Name',
     rowHeader: true,
-    sticky: true,
     cell: createRawSnippet<[Row]>((row) => ({ render: () => `<a href="/${row().id}">${row().name}</a>` })),
     headerTestId: 'test-name-header'
   },
@@ -124,8 +129,6 @@ describe('AdminTable', () => {
     expect(headers.map((h) => h.textContent?.trim())).toEqual(['Name', 'Note']);
     for (const header of headers) expect(header.getAttribute('scope')).toBe('col');
     expect(headers[0].getAttribute('data-testid')).toBe('test-name-header');
-    expect(headers[0].className).toContain('sticky');
-    expect(headers[1].className).not.toContain('sticky');
     expect(target.querySelectorAll('[data-testid="test-row"]')).toHaveLength(3);
   });
 
@@ -135,12 +138,11 @@ describe('AdminTable', () => {
     const header = row.children[0];
     expect(header.tagName).toBe('TH');
     expect(header.getAttribute('scope')).toBe('row');
-    expect(header.className).toContain('sticky');
     expect(header.querySelector('a')?.getAttribute('href')).toBe('/r2');
     const note = row.children[1];
     expect(note.tagName).toBe('TD');
     expect(note.getAttribute('data-testid')).toBe('test-note-cell');
-    expect(note.className).toBe('whitespace-nowrap');
+    expect(note.className).toContain('whitespace-nowrap');
     expect(note.textContent?.trim()).toBe('second');
   });
 
@@ -292,12 +294,13 @@ describe('AdminTable pagination and empty state', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('renders the empty snippet in place of the region, and still the pagination', async () => {
+  it('keeps the columns and shows the empty snippet in one row, and still the pagination', async () => {
     render({ rows: [], empty: EMPTY, pagination: { ...PAGINATION, page: 4, pageCount: 3 } });
     await tick();
-    expect(target.querySelector('[role="region"]')).toBeNull();
-    expect(target.querySelector('table')).toBeNull();
-    const empty = target.querySelector('[data-testid="test-empty"]')!;
+    expect(target.querySelectorAll('thead th').length).toBeGreaterThan(0);
+    const body = target.querySelectorAll('tbody tr');
+    expect(body).toHaveLength(1);
+    const empty = body[0].querySelector('[data-testid="test-empty"]')!;
     const pager = target.querySelector('[data-testid="test-pager"]')!;
     expect(empty.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(target.querySelector('[data-testid="test-previous"]')?.getAttribute('href')).toBe('/list?page=3');
@@ -312,36 +315,223 @@ describe('AdminTable pagination and empty state', () => {
   });
 });
 
-describe('AdminTable sorting', () => {
-  async function renderSorted(current?: AdminTableSort['current']): Promise<Array<HTMLElement>> {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    component = mount(AdminTable<Row>, {
-      target,
-      props: {
-        rows: ROWS,
-        rowId: ({ id }: Row) => id,
-        columns: [{ ...COLUMNS[0], sortable: true }, COLUMNS[1]],
-        caption: 'Rows',
-        regionLabel: 'The rows',
-        sort: { current, href: ({ column, direction }) => `/list?${column}:${direction}` }
+/** Mounts the table with the given properties over the rows and columns above. */
+function renderWith(props: Partial<AdminTableProps<Row>>): void {
+  target = document.body.appendChild(document.createElement('div'));
+  component = mount(AdminTable<Row>, {
+    target,
+    props: {
+      rows: ROWS,
+      rowId: ({ id }: Row) => id,
+      rowName: ({ name }: Row) => name,
+      columns: COLUMNS,
+      caption: 'Rows',
+      regionLabel: 'The rows',
+      tableTestId: 'test-table',
+      rowTestId: 'test-row',
+      ...props
+    }
+  });
+  flushSync();
+}
+
+function byTestId(id: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+}
+
+async function open(id: string): Promise<void> {
+  byTestId(id)!.click();
+  await settle();
+}
+
+function hrefs(root: HTMLElement): Array<string | null> {
+  return [...root.querySelectorAll('a')].map((link) => link.getAttribute('href'));
+}
+
+function headers(): Array<string | undefined> {
+  return [...target.querySelectorAll('thead th')].map((header) => header.textContent?.trim());
+}
+
+describe('AdminTable column menus', () => {
+  const columns: Array<AdminColumn<Row>> = [{ ...COLUMNS[0], sortable: true, filter: 'state' }, COLUMNS[1]];
+
+  function renderMenus(current?: ListSort, multiple = false, value?: string): void {
+    renderWith({
+      columns,
+      sort: { current, href: (sort) => (sort ? `/list?${sort.column}:${sort.direction}` : '/list') },
+      filters: {
+        fields: [
+          {
+            type: 'select',
+            name: 'state',
+            label: 'State',
+            multiple,
+            value,
+            options: [
+              { value: 'a', label: 'A', count: 2 },
+              { value: 'b', label: 'B' }
+            ]
+          }
+        ],
+        href: (params) => `/list?${params}`
       }
     });
-    flushSync();
-    await expectNoAxeViolations(target);
-    return [...target.querySelectorAll('thead th')] as Array<HTMLElement>;
   }
 
-  it('links the header of a sortable column alone, ascending first', async () => {
-    const [name, note] = await renderSorted();
-    expect(name.querySelector('a')?.getAttribute('href')).toBe('/list?name:ascending');
-    expect(name.getAttribute('aria-sort')).toBeNull();
-    expect(note.querySelector('a')).toBeNull();
+  it('gives a menu to a column that can be sorted or filtered by, and to no other', () => {
+    renderMenus();
+    expect(target.querySelectorAll('thead th button')).toHaveLength(1);
+    expect(target.querySelector('thead th')?.getAttribute('aria-sort')).toBeNull();
   });
 
-  it('tells the order of the sorted column and links to the opposite one', async () => {
-    const [name] = await renderSorted({ column: 'name', direction: 'ascending' });
-    expect(name.getAttribute('aria-sort')).toBe('ascending');
-    expect(name.querySelector('a')?.getAttribute('href')).toBe('/list?name:descending');
+  it('links to both directions and to each value', async () => {
+    renderMenus();
+    await open('test-name-header-open');
+    expect(hrefs(byTestId('test-name-header-open-menu')!)).toEqual([
+      '/list?name:ascending',
+      '/list?name:descending',
+      '/list?state=a',
+      '/list?state=b'
+    ]);
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('marks the direction and the value in use, whose links lead back', async () => {
+    renderMenus({ column: 'name', direction: 'ascending' }, false, 'a');
+    expect(target.querySelector('thead th')?.getAttribute('aria-sort')).toBe('ascending');
+    await open('test-name-header-open');
+    const menu = byTestId('test-name-header-open-menu')!;
+    expect(hrefs(menu)).toEqual(['/list', '/list?name:descending', '/list?', '/list?state=b', '/list?']);
+    expect(menu.querySelectorAll('[aria-current="true"]')).toHaveLength(2);
+  });
+
+  it('adds a value to the others of a field that takes several', async () => {
+    renderMenus(undefined, true, 'a');
+    await open('test-name-header-open');
+    expect(hrefs(byTestId('test-name-header-open-menu')!).slice(2)).toEqual(['/list?', '/list?state=a%2Cb', '/list?']);
+  });
+});
+
+describe('AdminTable columns', () => {
+  const columns: Array<AdminColumn<Row>> = [
+    ...COLUMNS,
+    { id: 'extra', header: 'Extra', cell: COLUMNS[1].cell, optional: true }
+  ];
+
+  beforeEach(() => sessionStorage.clear());
+
+  it('shows an optional column once it is chosen, counts the changes and keeps them for the session', async () => {
+    renderWith({ columns, columnsKey: 'x' });
+    expect(headers()).toEqual(['Name', 'Note']);
+    expect(byTestId('test-table-columns-badge')).toBeNull();
+    await open('test-table-columns');
+    byTestId('test-table-columns-extra')!.click();
+    byTestId('test-table-columns-note')!.click();
+    flushSync();
+    expect(headers()).toEqual(['Name', 'Extra']);
+    expect(byTestId('test-table-columns-badge')?.textContent?.trim()).toBe('2');
+    await expectNoAxeViolations(document.body);
+    unmount(component!);
+    target.remove();
+    renderWith({ columns, columnsKey: 'x' });
+    expect(headers()).toEqual(['Name', 'Extra']);
+  });
+
+  it('goes back to its own columns', async () => {
+    sessionStorage.setItem('adminApp-columns-x', '{"extra":true}');
+    renderWith({ columns, columnsKey: 'x' });
+    await open('test-table-columns');
+    byTestId('test-table-columns-reset')!.click();
+    flushSync();
+    expect(headers()).toEqual(['Name', 'Note']);
+  });
+});
+
+describe('AdminTable rows', () => {
+  it('extends the selection from the last row clicked with Shift', () => {
+    const { changes } = render({ selection: true });
+    rowCheckboxes()[0].click();
+    flushSync();
+    rowCheckboxes()[2].dispatchEvent(new MouseEvent('click', { shiftKey: true, bubbles: true }));
+    flushSync();
+    expect(changes.at(-1)).toEqual(['r1', 'r2', 'r3']);
+  });
+
+  it('ends a row that has actions with a menu named after it', () => {
+    renderWith({ actions: ({ id }) => (id === 'r2' ? [] : [{ label: 'Open', href: `/${id}` }]) });
+    const menus = [...target.querySelectorAll('[data-testid="test-row-actions"]')];
+    expect(menus.map((menu) => menu.getAttribute('aria-label'))).toEqual([
+      'adminApp.components.table.rowActions{"name":"Alpha"}',
+      'adminApp.components.table.rowActions{"name":"Gamma"}'
+    ]);
+  });
+
+  it('links a group to where it is edited, after its name', () => {
+    renderWith({
+      groups: {
+        items: [
+          { id: 'g1', name: 'One' },
+          { id: 'g2', name: 'Two' }
+        ],
+        of: ({ id }) => (id === 'r3' ? 'g2' : 'g1'),
+        edit: (id) => (id === 'g1' ? { href: '/groups/g1', label: 'Edit One' } : undefined)
+      }
+    });
+    const links = [...target.querySelectorAll<HTMLElement>('[data-testid="test-row-group-edit"]')];
+    expect(links.map((link) => [link.getAttribute('href'), link.getAttribute('aria-label')])).toEqual([
+      ['/groups/g1', 'Edit One']
+    ]);
+  });
+
+  it('lists the rows below the headings of their groups, which fold and are selected together', async () => {
+    const onChange = vi.fn();
+    renderWith({
+      groups: {
+        items: [
+          { id: 'g1', name: 'One' },
+          { id: 'g2', name: 'Two' },
+          { id: 'g3', name: 'None' }
+        ],
+        of: ({ id }) => (id === 'r3' ? 'g2' : 'g1')
+      },
+      selection: { selected: new Set(['r1']), label: ({ name }) => name, selectAllLabel: 'All', onChange }
+    });
+    const headings = [...target.querySelectorAll<HTMLElement>('[data-testid="test-row-group"]')];
+    expect(headings.map((heading) => heading.textContent?.trim())).toEqual(['One', 'Two']);
+    const bodies = [...target.querySelectorAll('tbody')];
+    expect(bodies.map((body) => body.querySelectorAll('[data-testid="test-row"]').length)).toEqual([2, 1]);
+    expect(headings.map((heading) => heading.parentElement)).toEqual(bodies);
+    const box = headings[0].querySelector('input')!;
+    expect(box.indeterminate).toBe(true);
+    box.click();
+    expect([...onChange.mock.calls[0][0]].sort()).toEqual(['r1', 'r2']);
+    await expectNoAxeViolations(target);
+    const fold = headings[0].querySelector('button')!;
+    fold.click();
+    flushSync();
+    expect(fold.getAttribute('aria-expanded')).toBe('false');
+    expect(target.querySelectorAll('[data-testid="test-row"]')).toHaveLength(1);
+  });
+
+  it('leaves the rows of a folded group out of the select-all of the header', () => {
+    const onChange = vi.fn<(selected: Set<string>) => void>();
+    renderWith({
+      groups: {
+        items: [
+          { id: 'g1', name: 'One' },
+          { id: 'g2', name: 'Two' }
+        ],
+        of: ({ id }) => (id === 'r3' ? 'g2' : 'g1')
+      },
+      selection: { selected: new Set(), label: ({ name }) => name, selectAllLabel: 'All', onChange }
+    });
+    const [first, second] = target.querySelectorAll<HTMLElement>('[data-testid="test-row-group"]');
+    first.querySelector('button')!.click();
+    flushSync();
+    selectAll().click();
+    expect([...onChange.mock.calls[0][0]]).toEqual(['r3']);
+    second.querySelector('button')!.click();
+    flushSync();
+    expect(selectAll().disabled).toBe(true);
   });
 });
