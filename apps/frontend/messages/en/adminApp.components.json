@@ -12,7 +12,6 @@
       "translations": "Translations {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Correct these fields to continue",
       "toFix": "Things to fix: {count}",
       "show": "Show",
       "hide": "Hide"

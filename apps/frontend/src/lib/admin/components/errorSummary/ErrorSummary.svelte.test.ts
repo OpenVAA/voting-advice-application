@@ -1,5 +1,5 @@
 /**
- * `ErrorSummary.svelte`: the heading and links of a failed submit, the focus it takes when mounted and the focus its links move to the fields.
+ * `ErrorSummary.svelte`: the count and links of a failed submit, the button that lists several, the focus it takes when mounted and the focus its links move to the fields.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -13,6 +13,10 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({ t })
+}));
+
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({ t })
 }));
 
 const ErrorSummary = (await import('./ErrorSummary.svelte')).default;
@@ -48,21 +52,35 @@ async function render(props: ErrorSummaryProps): Promise<HTMLElement> {
   return target;
 }
 
+function toggle(target: HTMLElement): HTMLElement | null {
+  return target.querySelector('[data-testid="admin-error-summary-toggle"]');
+}
+
 describe('ErrorSummary', () => {
-  it('renders a focusable region named by its heading, with a link per error and no alert role', async () => {
+  it('renders a focusable region named by the count of errors, which a button lists as links, and no alert role', async () => {
     const target = await render({ errors: ERRORS, id: 's' });
     const summary = target.querySelector('[tabindex="-1"]')!;
     expect(summary.getAttribute('aria-labelledby')).toBe('s-heading');
     const heading = target.querySelector('h2#s-heading')!;
-    expect(heading.textContent).toBe('adminApp.components.errorSummary.heading');
-    expect(heading.classList).toContain('text-md');
-    expect(heading.classList).toContain('font-bold');
+    expect(heading.textContent).toBe('adminApp.components.errorSummary.toFix{"count":2}');
+    expect(summary.querySelector('ul')).toBeNull();
+    expect(toggle(target)!.getAttribute('aria-expanded')).toBe('false');
+    toggle(target)!.click();
+    flushSync();
+    expect(toggle(target)!.getAttribute('aria-expanded')).toBe('true');
     const links = [...summary.querySelectorAll('ul a')];
     expect(links.map((a) => [a.getAttribute('href'), a.textContent])).toEqual([
       ['#first', 'Enter a first name'],
       ['#email', 'Enter an email address']
     ]);
     expect(target.querySelector('[role="alert"]')).toBeNull();
+    await expectNoAxeViolations(target);
+  });
+
+  it('shows the only error itself, with no button', async () => {
+    const target = await render({ errors: [ERRORS[0]] });
+    expect(target.querySelector('ul a')!.textContent).toBe('Enter a first name');
+    expect(toggle(target)).toBeNull();
     await expectNoAxeViolations(target);
   });
 
@@ -79,7 +97,7 @@ describe('ErrorSummary', () => {
   });
 
   it('moves focus to the field a link names, scrolls it into view and prevents the navigation', async () => {
-    const target = await render({ errors: ERRORS });
+    const target = await render({ errors: [ERRORS[1]] });
     const field = target.querySelector('#email') as HTMLInputElement;
     const scrollIntoView = vi.fn();
     field.scrollIntoView = scrollIntoView;

@@ -54,8 +54,8 @@ A persistent line reporting an action's outcome or a condition of the page. It s
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import type { IconName } from '#lib/components/icon/index.ts';
-  import type { StatusBannerProps, StatusBannerTone } from './StatusBanner.type';
+  import { TONES } from './tones';
+  import type { StatusBannerProps } from './StatusBanner.type';
 
   let {
     mode = 'live',
@@ -71,13 +71,6 @@ A persistent line reporting an action's outcome or a condition of the page. It s
   }: StatusBannerProps = $props();
 
   const { t } = getAppContext();
-
-  const TONES: Record<StatusBannerTone, { border: string; icon: IconName }> = {
-    info: { border: 'border-info', icon: 'info' },
-    success: { border: 'border-success', icon: 'check' },
-    warning: { border: 'border-warning', icon: 'warning' },
-    error: { border: 'border-error', icon: 'important' }
-  };
 
   let root = $state<HTMLDivElement | undefined>();
   // Raw, so an object key is compared by identity rather than through a proxy of it.

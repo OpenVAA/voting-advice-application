@@ -1,10 +1,11 @@
 /**
- * `PartTabs.svelte`: one part shown at a time, the part kept in the address, the arrow keys, the dot of a tab and a link into a hidden part.
+ * `PartTabs.svelte`: one part shown at a time, the part kept in the address, the arrow keys, the dot of a tab and the reveal of a field in a hidden part.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { reveal } from '../errorSummary/reveal';
 import type { PartTabsProps } from './PartTabs.type';
 
 const mocks = vi.hoisted(() => ({ replaceState: vi.fn(), url: new URL('http://localhost/admin/questions/1') }));
@@ -68,16 +69,14 @@ function panel(target: HTMLElement, id: string): HTMLElement {
 }
 
 function shown(target: HTMLElement): Array<string> {
-  return [...target.querySelectorAll<HTMLElement>('[data-part]')]
-    .filter((each) => !each.hidden)
-    .map((each) => each.dataset.part!);
+  return IDS.filter((id) => panel(target, id)?.hidden === false);
 }
 
 describe('PartTabs', () => {
   it('shows the first part, keeps the others in the document and names each panel by its tab', async () => {
     const target = render();
     expect(shown(target)).toEqual(['text']);
-    expect(target.querySelectorAll('[data-part]')).toHaveLength(3);
+    for (const id of IDS) expect(panel(target, id)).not.toBeNull();
     expect(target.querySelectorAll('[role="tabpanel"]')).toHaveLength(1);
     expect(tab(target, 'text').getAttribute('aria-selected')).toBe('true');
     expect(tab(target, 'answers').tabIndex).toBe(-1);
@@ -129,12 +128,9 @@ describe('PartTabs', () => {
     expect(tab(target, 'answers').textContent).toContain('adminApp.components.partTabs.problem');
   });
 
-  it('shows the part that holds the target of a link on the page', () => {
+  it('shows the part that holds a field an error summary leads to', () => {
     const target = render();
-    const link = target.appendChild(document.createElement('a'));
-    link.href = '#choice';
-    link.addEventListener('click', (event) => event.preventDefault());
-    link.click();
+    reveal(target.querySelector<HTMLElement>('#choice')!);
     flushSync();
     expect(shown(target)).toEqual(['answers']);
   });

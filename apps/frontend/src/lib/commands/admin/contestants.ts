@@ -8,12 +8,7 @@ import {
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { CODES_BATCH_SIZE } from '#lib/admin/contestants/contestantTargets.ts';
-import {
-  MAX_TEST_LIST_SIZE,
-  MAX_TEST_PARTIES,
-  TEST_KINDS,
-  TEST_LEVELS
-} from '#lib/admin/testContestants/testContestants.ts';
+import { MAX_TEST_LIST_SIZE, MAX_TEST_ORGANIZATIONS, TEST_LEVELS } from '#lib/admin/testContestants/testContestants.ts';
 import { MAX_PREVIEW_LINK_NAME, PREVIEW_LINK_DAYS } from '#lib/preview/preview.ts';
 import { NOT_PREVIEWED } from './notPreviewed';
 import { ContestantSchema, EmailSchema, IdSchema, VersionedRowSchema } from '../schemas';
@@ -143,7 +138,7 @@ export const CONTESTANT_COMMANDS = {
     description:
       'Add invented test parties, each nominated in every constituency of every election, with candidates of each in each constituency. Voters never see a test candidate or party.',
     payload: z.strictObject({
-      parties: z.number().int().min(0).max(MAX_TEST_PARTIES),
+      organizations: z.number().int().min(0).max(MAX_TEST_ORGANIZATIONS),
       listSize: z.number().int().min(0).max(MAX_TEST_LIST_SIZE)
     }),
     effect: 'change',
@@ -151,14 +146,14 @@ export const CONTESTANT_COMMANDS = {
   },
   addTestContestant: {
     description: 'Add one invented test candidate or party, filled in as far as the level says.',
-    payload: z.strictObject({ kind: z.enum(TEST_KINDS), level: z.enum(TEST_LEVELS) }),
+    payload: z.strictObject({ entityType: z.enum(SERVED_ENTITY_TYPES), level: z.enum(TEST_LEVELS) }),
     effect: 'change',
     programUse: { tool: false, reason: NOT_PREVIEWED }
   },
   removeTestContestants: {
     description: 'Remove every test candidate and party of the project.',
     payload: z.strictObject({}),
-    effect: 'change',
+    effect: 'delete',
     programUse: { tool: false, reason: NOT_PREVIEWED }
   },
   createPreviewLink: {
@@ -174,7 +169,7 @@ export const CONTESTANT_COMMANDS = {
   removePreviewLink: {
     description: 'Withdraw a preview link, which stops working at once.',
     payload: z.strictObject({ id: IdSchema }),
-    effect: 'change',
+    effect: 'delete',
     programUse: { tool: false, reason: NOT_PREVIEWED }
   }
 } as const satisfies CommandRegistry;

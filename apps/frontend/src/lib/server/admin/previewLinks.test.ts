@@ -18,6 +18,15 @@ describe('createPreviewLink', () => {
     expect(writer.createPreviewLink).toHaveBeenCalledExactlyOnceWith('The board', 7);
   });
 
+  it('answers an absolute address on the one origin of a `single` mode deployment', async () => {
+    const writer = {
+      createPreviewLink: vi.fn().mockResolvedValue({ type: 'success', id: 'l1', secret: 's3', expiresAt: 'later' })
+    };
+    expect(await createPreviewLink(writer, 'http://localhost:5173', OPTIONS)).toMatchObject({
+      href: 'http://localhost:5173/preview/s3'
+    });
+  });
+
   it('makes no link for a project with no address', async () => {
     const writer = { createPreviewLink: vi.fn() };
     expect(await createPreviewLink(writer, null, OPTIONS)).toMatchObject({ status: 409, data: { type: 'no-address' } });
@@ -25,7 +34,7 @@ describe('createPreviewLink', () => {
   });
 
   it.each([
-    ['link-limit', 422],
+    ['preview-link-limit', 422],
     ['feature-not-allowed', 409],
     ['invalid', 400],
     ['forbidden', 403],

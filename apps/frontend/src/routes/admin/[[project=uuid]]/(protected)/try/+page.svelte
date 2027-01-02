@@ -5,6 +5,7 @@ The way into the Voter App and the Contestant App before they are open, with the
 -->
 
 <script lang="ts">
+  import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { PlanNotice } from '#lib/admin/components/planNotice/index.ts';
@@ -12,8 +13,7 @@ The way into the Voter App and the Contestant App before they are open, with the
   import {
     MAX_TEST_CONTESTANTS,
     MAX_TEST_LIST_SIZE,
-    MAX_TEST_PARTIES,
-    TEST_KINDS,
+    MAX_TEST_ORGANIZATIONS,
     TEST_LEVELS
   } from '#lib/admin/testContestants/testContestants.ts';
   import { formatDateTime } from '#lib/admin/utils/formatDateTime.ts';
@@ -24,9 +24,9 @@ The way into the Voter App and the Contestant App before they are open, with the
   import { translate } from '#lib/i18n/index.ts';
   import { MAX_PREVIEW_LINK_NAME, MAX_PREVIEW_LINKS, PREVIEW_LINK_DAYS } from '#lib/preview/preview.ts';
   import { refreshAll } from '$app/navigation';
-  import type { PlanFeature } from '@openvaa/app-shared';
+  import type { PlanFeature, ServedEntityType } from '@openvaa/app-shared';
   import type { StatusBannerTone } from '#lib/admin/components/statusBanner/index.ts';
-  import type { TestKind, TestLevel } from '#lib/admin/testContestants/testContestants.ts';
+  import type { TestLevel } from '#lib/admin/testContestants/testContestants.ts';
   import type { PreviewLinkDays } from '#lib/api/base/adminWriter/contestants.type.ts';
   import type { CommandResult } from '#lib/commands/command.type.ts';
 
@@ -37,9 +37,9 @@ The way into the Voter App and the Contestant App before they are open, with the
   const admin = getAdminContext();
   const { commands } = admin;
 
-  let parties = $state(3);
+  let organizations = $state(3);
   let listSize = $state(2);
-  let kind = $state<TestKind>('candidate');
+  let entityType = $state<ServedEntityType>('candidate');
   let level = $state<TestLevel>('info');
   let pending = $state(false);
   let status = $state<{ text: string; tone: StatusBannerTone } | undefined>();
@@ -65,51 +65,76 @@ The way into the Voter App and the Contestant App before they are open, with the
     }))
   ]);
 
-  /** The message of a reply that added or removed nothing. */
-  function refusalOf(result: CommandResult): string {
-    const reason = result.type === 'failure' ? result.data.type : undefined;
-    if (reason === 'test-limit') return t('adminApp.tryApps.outcome.testLimit', { max: MAX_TEST_CONTESTANTS });
+  /** The message of a reply that changed nothing. */
+  function refusalOf({ data }: { type: string; data?: { type?: string } }): string {
+    const reason = data?.type;
+    if (reason === 'test-contestant-limit')
+      return t('adminApp.tryApps.outcome.testLimit', { max: MAX_TEST_CONTESTANTS });
     if (reason === 'no-contests') return t('adminApp.tryApps.outcome.noContests');
-    if (reason === 'link-limit') return t('adminApp.tryApps.links.outcome.limit', { max: MAX_PREVIEW_LINKS });
+    if (reason === 'preview-link-limit') return t('adminApp.tryApps.links.outcome.limit', { max: MAX_PREVIEW_LINKS });
     if (reason === 'feature-not-allowed') return t('adminApp.tryApps.links.outcome.notInPlan');
     if (reason === 'no-address') return t('adminApp.tryApps.links.outcome.noAddress');
     return t('adminApp.tryApps.outcome.failed');
   }
 
-  async function add(call: () => Promise<CommandResult>): Promise<void> {
-    if (pending) return;
+  /**
+   * Call a Command, one at a time, and after a success show its message and reload the page's data.
+   * @param call - Calls the Command.
+   * @param done - Takes the answer and gives the message of the success.
+   * @returns The message of a refusal, or `undefined` after a success and while another call is pending.
+   */
+  async function run<TData>(
+    call: () => Promise<CommandResult<TData, { type: string }>>,
+    done: (data: TData) => string
+  ): Promise<string | undefined> {
+    if (pending) return undefined;
     pending = true;
     const result = await call();
+    let refusal: string | undefined;
     if (result.type === 'success') {
-      const { organizations, candidates } = result.data as { organizations: number; candidates: number };
-      track('adminTestContestants_added', { organizations, candidates });
-      const added = [
-        organizations > 0 && t('adminApp.tryApps.outcome.addedOrganizations', { count: organizations }),
-        candidates > 0 && t('adminApp.tryApps.outcome.addedCandidates', { count: candidates })
-      ];
-      status = { text: added.filter(Boolean).join(' '), tone: 'success' };
+      status = { text: done(result.data), tone: 'success' };
       await refreshAll();
     } else {
-      status = { text: refusalOf(result), tone: 'error' };
+      refusal = refusalOf(result);
     }
     pending = false;
+    return refusal;
+  }
+
+  function showRefusal(refusal: string | undefined): void {
+    if (refusal !== undefined) status = { text: refusal, tone: 'error' };
+  }
+
+  async function add(
+    call: () => Promise<CommandResult<{ organizations: number; candidates: number }, { type: string }>>
+  ): Promise<void> {
+    showRefusal(
+      await run(call, ({ organizations, candidates }) => {
+        track('adminTestContestants_added', { organizations, candidates });
+        return [
+          organizations > 0 && t('adminApp.tryApps.outcome.addedOrganizations', { count: organizations }),
+          candidates > 0 && t('adminApp.tryApps.outcome.addedCandidates', { count: candidates })
+        ]
+          .filter(Boolean)
+          .join(' ');
+      })
+    );
   }
 
   async function makeLink(): Promise<void> {
-    if (pending || linkName.trim() === '') return;
-    pending = true;
+    if (linkName.trim() === '') return;
     const days = linkDays;
-    const result = await commands.createPreviewLink({ name: linkName, days });
-    if (result.type === 'success') {
-      track('adminPreviewLink_made', { days });
-      madeLink = (result.data as { href: string }).href;
-      linkName = '';
-      status = { text: t('adminApp.tryApps.links.created'), tone: 'success' };
-      await refreshAll();
-    } else {
-      status = { text: refusalOf(result), tone: 'error' };
-    }
-    pending = false;
+    showRefusal(
+      await run(
+        () => commands.createPreviewLink({ name: linkName, days }),
+        ({ href }) => {
+          track('adminPreviewLink_made', { days });
+          madeLink = href;
+          linkName = '';
+          return t('adminApp.tryApps.links.created');
+        }
+      )
+    );
   }
 
   async function copyLink(): Promise<void> {
@@ -123,27 +148,19 @@ The way into the Voter App and the Contestant App before they are open, with the
   }
 
   async function withdrawLink(id: string): Promise<void> {
-    if (pending) return;
-    pending = true;
-    const result = await commands.removePreviewLink({ id });
-    if (result.type === 'success') {
-      status = { text: t('adminApp.tryApps.links.outcome.withdrawn'), tone: 'success' };
-      await refreshAll();
-    } else {
-      status = { text: refusalOf(result), tone: 'error' };
-    }
-    pending = false;
+    showRefusal(
+      await run(
+        () => commands.removePreviewLink({ id }),
+        () => t('adminApp.tryApps.links.outcome.withdrawn')
+      )
+    );
   }
 
-  async function removeAll(): Promise<string | undefined> {
-    const result = await commands.removeTestContestants({});
-    if (result.type !== 'success') return refusalOf(result);
-    status = {
-      text: t('adminApp.tryApps.outcome.removed', { count: (result.data as { removed: number }).removed }),
-      tone: 'success'
-    };
-    await refreshAll();
-    return undefined;
+  function removeAll(): Promise<string | undefined> {
+    return run(
+      () => commands.removeTestContestants({}),
+      ({ removed }) => t('adminApp.tryApps.outcome.removed', { count: removed })
+    );
   }
 </script>
 
@@ -184,7 +201,7 @@ The way into the Voter App and the Contestant App before they are open, with the
         class="gap-md border-base-300 pt-md flex flex-col border-t"
         onsubmit={(event) => {
           event.preventDefault();
-          add(() => commands.addTestContestants({ parties, listSize }));
+          add(() => commands.addTestContestants({ organizations, listSize }));
         }}>
         <h3 class="text-base font-bold">{t('adminApp.tryApps.many.title')}</h3>
         <p>{t('adminApp.tryApps.many.text')}</p>
@@ -192,9 +209,9 @@ The way into the Voter App and the Contestant App before they are open, with the
           type="number"
           label={t('adminApp.tryApps.many.parties')}
           min={0}
-          max={MAX_TEST_PARTIES}
-          value={parties}
-          onChange={(value) => (parties = typeof value === 'number' ? value : 0)}
+          max={MAX_TEST_ORGANIZATIONS}
+          value={organizations}
+          onChange={(value) => (organizations = typeof value === 'number' ? value : 0)}
           data-testid="admin-try-parties" />
         <Input
           type="number"
@@ -225,14 +242,14 @@ The way into the Voter App and the Contestant App before they are open, with the
         class="gap-md border-base-300 pt-md flex flex-col border-t"
         onsubmit={(event) => {
           event.preventDefault();
-          add(() => commands.addTestContestant({ kind, level }));
+          add(() => commands.addTestContestant({ entityType, level }));
         }}>
         <h3 class="text-base font-bold">{t('adminApp.tryApps.single.title')}</h3>
         <RadioGroup
           legend={t('adminApp.tryApps.single.kind')}
-          name="kind"
-          options={TEST_KINDS.map((value) => ({ value, label: t(`adminApp.tryApps.single.kinds.${value}`) }))}
-          bind:selected={() => kind, (value) => (kind = value ?? 'candidate')}
+          name="entityType"
+          options={SERVED_ENTITY_TYPES.map((value) => ({ value, label: t(`adminApp.tryApps.single.kinds.${value}`) }))}
+          bind:selected={() => entityType, (value) => (entityType = value ?? 'candidate')}
           radioProps={(value) => ({ 'data-testid': `admin-try-kind-${value}` })} />
         <RadioGroup
           legend={t('adminApp.tryApps.single.level')}
@@ -372,7 +389,7 @@ The way into the Voter App and the Contestant App before they are open, with the
         color="warning"
         icon="trash"
         text={t('adminApp.tryApps.remove.button')}
-        onclick={() => removeDialog?.openModal()}
+        onclick={() => !pending && removeDialog?.openModal()}
         data-testid="admin-try-remove" />
     {/if}
   </section>

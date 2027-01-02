@@ -29,9 +29,9 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
   import { clamp } from '#lib/utils/clamp.ts';
   import { DRAG_THRESHOLD } from '#lib/utils/pointerSortable.svelte.ts';
   import { placeAfterKey, previewPlace } from './previewPlace.svelte';
-  import type { Preview, PreviewedApp, PreviewReason } from '#lib/preview/preview.ts';
+  import type { AppPreview, PreviewedApp, PreviewReason } from '#lib/preview/preview.ts';
 
-  let { reason, app, preview }: { reason: PreviewReason; app: PreviewedApp; preview: Preview } = $props();
+  let { reason, app, preview }: { reason: PreviewReason; app: PreviewedApp; preview: AppPreview } = $props();
 
   const { t } = getComponentContext();
   const id = $props.id();

@@ -152,7 +152,7 @@ export interface ContestantAdminWriter {
   /**
    * Create test organizations and candidates with their nominations: all of them or none. Each is confirmed, marked as a test one and public nowhere.
    * @param input - The organizations and the candidates.
-   * @returns How many of each were created, `test-limit` when the project would hold too many, `feature-not-allowed` when its plan leaves previews out, `invalid`, `forbidden`, or a failure.
+   * @returns How many of each were created, `test-contestant-limit` when the project would hold too many, `feature-not-allowed` when its plan leaves previews out, `invalid`, `forbidden`, or a failure.
    */
   addTestContestants(input: NewTestContestants): Promise<AddTestContestantsOutcome>;
   /**
@@ -169,7 +169,7 @@ export interface ContestantAdminWriter {
    * Make a preview link: an address that opens the project's apps to a visitor with no account while the public may not open them.
    * @param name - What the administrators call the link.
    * @param days - How long the link works.
-   * @returns The link's id, its secret, which is told here alone, and when it runs out; `link-limit` when the project holds as many as it may, `feature-not-allowed` when its plan leaves previews out, `invalid`, `forbidden`, or a failure.
+   * @returns The link's id, its secret, which is told here alone, and when it runs out; `preview-link-limit` when the project holds as many as it may, `feature-not-allowed` when its plan leaves previews out, `invalid`, `forbidden`, or a failure.
    */
   createPreviewLink(name: string, days: PreviewLinkDays): Promise<CreatePreviewLinkOutcome>;
   /**
@@ -197,7 +197,7 @@ export type PreviewLinkDays = (typeof PREVIEW_LINK_DAYS)[number];
 /** The outcome of making a preview link. */
 export type CreatePreviewLinkOutcome =
   | { type: 'success'; id: string; secret: string; expiresAt: string }
-  | { type: 'link-limit' }
+  | { type: 'preview-link-limit' }
   | { type: 'feature-not-allowed' }
   | AdminRefusal;
 
@@ -246,7 +246,7 @@ export type TestContestantsOutcome = ({ type: 'success' } & TestContestants) | {
 /** The outcome of creating test contestants. */
 export type AddTestContestantsOutcome =
   | { type: 'success'; organizations: number; candidates: number }
-  | { type: 'test-limit' }
+  | { type: 'test-contestant-limit' }
   | { type: 'feature-not-allowed' }
   | AdminRefusal;
 

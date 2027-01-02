@@ -6,7 +6,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { previewPlace } from './previewPlace.svelte';
-import type { Preview } from '#lib/preview/preview.ts';
+import type { AppPreview } from '#lib/preview/preview.ts';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
@@ -24,7 +24,7 @@ let component: ReturnType<typeof mount> | undefined;
 
 function render(
   _component: unknown,
-  props: { reason: 'closed' | 'maintenance'; app: 'voter' | 'contestant'; preview: Preview }
+  props: { reason: 'closed' | 'maintenance'; app: 'voter' | 'contestant'; preview: AppPreview }
 ): void {
   component = mount(PreviewButton, { target: document.body, props });
   flushSync();

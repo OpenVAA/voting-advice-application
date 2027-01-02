@@ -387,14 +387,14 @@ describe('maintenance', () => {
 
   it('shows the page and the Preview button to a visitor with a preview', () => {
     setPage(ROUTE.Home, {}, '/');
-    const target = mountUnderMaintenance({ preview: { by: 'link', voterAppOpenWithoutPreview: true } });
+    const target = mountUnderMaintenance({ appPreview: { by: 'link', voterAppOpenWithoutPreview: true } });
     expect(target.querySelector('[data-testid="page"]')).not.toBeNull();
     expect(target.querySelector('[data-testid="preview"]')).not.toBeNull();
   });
 
   it('shows neither the page nor the Preview button to a visitor with no preview', () => {
     setPage(ROUTE.Home, {}, '/');
-    const target = mountUnderMaintenance({ preview: null });
+    const target = mountUnderMaintenance({ appPreview: null });
     expect(target.querySelector('[data-testid="page"]')).toBeNull();
     expect(target.querySelector('[data-testid="preview"]')).toBeNull();
   });

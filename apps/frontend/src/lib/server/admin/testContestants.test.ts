@@ -48,7 +48,7 @@ beforeEach(() => {
 
 describe('addManyTestContestants', () => {
   it('sends parties named in every language of the project, with candidates in every constituency', async () => {
-    expect(await addManyTestContestants(asWriter, LOCALES, { parties: 2, listSize: 1 })).toEqual({
+    expect(await addManyTestContestants(asWriter, LOCALES, { organizations: 2, listSize: 1 })).toEqual({
       type: 'added',
       organizations: 2,
       candidates: 4
@@ -66,35 +66,39 @@ describe('addManyTestContestants', () => {
 
   it('answers 422 when there is no room and 409 when no election has a constituency, and sends nothing', async () => {
     rows.constituency_groups = [];
-    expect(await addManyTestContestants(asWriter, LOCALES, { parties: 1, listSize: 1 })).toMatchObject({
+    expect(await addManyTestContestants(asWriter, LOCALES, { organizations: 1, listSize: 1 })).toMatchObject({
       status: 409,
       data: { type: 'no-contests' }
     });
     held.candidates = Array.from({ length: MAX_TEST_CONTESTANTS });
-    expect(await addManyTestContestants(asWriter, LOCALES, { parties: 1, listSize: 1 })).toMatchObject({
+    expect(await addManyTestContestants(asWriter, LOCALES, { organizations: 1, listSize: 1 })).toMatchObject({
       status: 422,
-      data: { type: 'test-limit' }
+      data: { type: 'test-contestant-limit' }
     });
     expect(writer.addTestContestants).not.toHaveBeenCalled();
   });
 
   it('answers 500 for a failed read and what the writer refuses', async () => {
     writer.listTestContestants.mockResolvedValueOnce({ type: 'failure' } as never);
-    expect(await addManyTestContestants(asWriter, LOCALES, { parties: 1, listSize: 1 })).toMatchObject({ status: 500 });
-    writer.addTestContestants.mockResolvedValueOnce({ type: 'test-limit' });
-    expect(await addManyTestContestants(asWriter, LOCALES, { parties: 1, listSize: 1 })).toMatchObject({
+    expect(await addManyTestContestants(asWriter, LOCALES, { organizations: 1, listSize: 1 })).toMatchObject({
+      status: 500
+    });
+    writer.addTestContestants.mockResolvedValueOnce({ type: 'test-contestant-limit' });
+    expect(await addManyTestContestants(asWriter, LOCALES, { organizations: 1, listSize: 1 })).toMatchObject({
       status: 422,
-      data: { type: 'test-limit' }
+      data: { type: 'test-contestant-limit' }
     });
     writer.addTestContestants.mockResolvedValueOnce({ type: 'forbidden' });
-    expect(await addManyTestContestants(asWriter, LOCALES, { parties: 1, listSize: 1 })).toMatchObject({ status: 403 });
+    expect(await addManyTestContestants(asWriter, LOCALES, { organizations: 1, listSize: 1 })).toMatchObject({
+      status: 403
+    });
   });
 });
 
 describe('addOneTestContestant', () => {
   it('puts a candidate under the first test party the project holds', async () => {
     held.organizations = [{ id: 'o1', name: null }];
-    await addOneTestContestant(asWriter, LOCALES, { kind: 'candidate', level: 'nominations' });
+    await addOneTestContestant(asWriter, LOCALES, { entityType: 'candidate', level: 'nominations' });
     expect(writer.addTestContestants).toHaveBeenCalledWith({
       organizations: [],
       candidates: [expect.objectContaining({ organization_id: 'o1' })]
@@ -102,7 +106,7 @@ describe('addOneTestContestant', () => {
   });
 
   it('sends one party for a party', async () => {
-    await addOneTestContestant(asWriter, LOCALES, { kind: 'organization', level: 'name' });
+    await addOneTestContestant(asWriter, LOCALES, { entityType: 'organization', level: 'name' });
     const [sent] = writer.addTestContestants.mock.calls[0] as unknown as [
       { organizations: Array<unknown>; candidates: Array<unknown> }
     ];

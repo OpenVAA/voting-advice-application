@@ -1,3 +1,12 @@
+import { getCustomDataBounds } from '@openvaa/app-shared';
+import {
+  getDefaultSelectionBounds,
+  getEffectiveSelectionBounds,
+  QUESTION_TYPE,
+  SINGLE_CHOICE_QUESTION_TYPE
+} from '@openvaa/data';
+import type { ServedEntityType } from '@openvaa/app-shared';
+import type { MultipleChoiceQuestionType, QuestionType } from '@openvaa/data';
 import type {
   NewTestCandidate,
   NewTestContestants,
@@ -9,7 +18,7 @@ import type {
 export const MAX_TEST_CONTESTANTS = 300;
 
 /** The most parties one request adds, and the most candidates of each party in one constituency. */
-export const MAX_TEST_PARTIES = 8;
+export const MAX_TEST_ORGANIZATIONS = 8;
 export const MAX_TEST_LIST_SIZE = 5;
 
 /** How far a single test contestant is filled in. Each level holds those before it. */
@@ -18,21 +27,15 @@ export const TEST_LEVELS = ['name', 'info', 'nominations', 'most', 'all'] as con
 /** One of {@link TEST_LEVELS}. */
 export type TestLevel = (typeof TEST_LEVELS)[number];
 
-/** The kinds of contestant that can be invented. */
-export const TEST_KINDS = ['candidate', 'organization'] as const;
-
-/** One of {@link TEST_KINDS}. */
-export type TestKind = (typeof TEST_KINDS)[number];
-
 /** A question as far as an answer to it is invented. */
 export type TestQuestion = {
   id: string;
-  type: string;
+  type: QuestionType;
   /** Whether it is basic information and not an opinion. */
   info: boolean;
   choices: ReadonlyArray<{ id: string }> | null;
   customData: Record<string, unknown> | null;
-  /** The kinds of contestant that answer it; all when null or empty. */
+  /** The entity types that answer it; all when null or empty. */
   entityType: ReadonlyArray<string> | null;
 };
 
@@ -43,13 +46,13 @@ export type TestSource = {
   questions: ReadonlyArray<TestQuestion>;
   /** The texts that are stored, each in every language of the project. */
   texts: {
-    partyName: (letter: string) => Record<string, string>;
-    partyShortName: (letter: string) => Record<string, string>;
+    organizationName: (letter: string) => Record<string, string>;
+    organizationShortName: (letter: string) => Record<string, string>;
     info: Record<string, string>;
     answer: Record<string, string>;
   };
   /** How many test parties the project holds already, so that new ones are named after them. */
-  partiesHeld: number;
+  organizationsHeld: number;
   /** A number from 0 up to 1, as `Math.random`. */
   random: () => number;
 };
@@ -61,10 +64,10 @@ export type TestSource = {
  */
 export function manyTestContestants(
   source: TestSource,
-  { parties, listSize, room }: { parties: number; listSize: number; room: number }
+  { organizations: count, listSize, room }: { organizations: number; listSize: number; room: number }
 ): NewTestContestants {
   const contests = contestsOf(source);
-  const organizations = Array.from({ length: Math.min(parties, room) }, (_, index) =>
+  const organizations = Array.from({ length: Math.min(count, room) }, (_, index) =>
     testOrganization(source, index, 'all', contests)
   );
   const candidates: Array<NewTestCandidate> = [];
@@ -87,14 +90,14 @@ export function manyTestContestants(
 /**
  * One test contestant, filled in as far as the level says. A candidate stands in one constituency of each election, under the given test party when there is one; a party in every contest.
  * @param source - What it is drawn from.
- * @param options - The kind, the level, and the stored test party a candidate stands under.
+ * @param options - The entity type, the level, and the stored test party a candidate stands under.
  */
 export function oneTestContestant(
   source: TestSource,
-  { kind, level, organizationId }: { kind: TestKind; level: TestLevel; organizationId?: string }
+  { entityType, level, organizationId }: { entityType: ServedEntityType; level: TestLevel; organizationId?: string }
 ): NewTestContestants {
   const nominated = TEST_LEVELS.indexOf(level) >= TEST_LEVELS.indexOf('nominations');
-  if (kind === 'organization') {
+  if (entityType === 'organization') {
     return { organizations: [testOrganization(source, 0, level, nominated ? contestsOf(source) : [])], candidates: [] };
   }
   const contests = nominated
@@ -122,12 +125,12 @@ function testOrganization(
   level: TestLevel,
   contests: Array<TestContest>
 ): NewTestOrganization {
-  const place = source.partiesHeld + index;
+  const place = source.organizationsHeld + index;
   const letter = letterOf(place);
   return {
     key: `party-${place}`,
-    name: source.texts.partyName(letter),
-    short_name: source.texts.partyShortName(letter),
+    name: source.texts.organizationName(letter),
+    short_name: source.texts.organizationShortName(letter),
     color: { normal: COLORS[place % COLORS.length] },
     ...(level === 'name' ? {} : { info: source.texts.info }),
     answers: answersOf(source, 'organization', level),
@@ -139,43 +142,43 @@ function testCandidate(
   source: TestSource,
   level: TestLevel,
   contests: Array<TestContest>,
-  partyAnswers?: Record<string, { value: unknown }>
+  organizationAnswers?: Record<string, { value: unknown }>
 ): NewTestCandidate {
   return {
     first_name: pick(source, FIRST_NAMES),
     last_name: pick(source, LAST_NAMES),
     ...(level === 'name' ? {} : { info: source.texts.info }),
-    answers: answersOf(source, 'candidate', level, partyAnswers),
+    answers: answersOf(source, 'candidate', level, organizationAnswers),
     contests
   };
 }
 
-/** The answers of a contestant of a kind at a level. A candidate of a party mostly answers a choice question as its party does. */
+/** The answers of a contestant of an entity type at a level. A candidate of a party mostly answers a choice question as its party does. */
 function answersOf(
   source: TestSource,
-  kind: TestKind,
+  entityType: ServedEntityType,
   level: TestLevel,
-  partyAnswers: Record<string, { value: unknown }> = {}
+  organizationAnswers: Record<string, { value: unknown }> = {}
 ): Record<string, { value: unknown }> {
   if (level === 'name') return {};
   const answers: Record<string, { value: unknown }> = {};
   for (const question of source.questions) {
-    if (question.entityType?.length && !question.entityType.includes(kind)) continue;
+    if (question.entityType?.length && !question.entityType.includes(entityType)) continue;
     if (!question.info) {
       if (level === 'info' || level === 'nominations') continue;
       if (level === 'most' && source.random() >= MOST_SHARE) continue;
     }
-    const party = partyAnswers[question.id];
+    const organizationAnswer = organizationAnswers[question.id];
     const value =
-      party && SINGLE_CHOICE.includes(question.type) && source.random() < 0.6
-        ? party.value
+      organizationAnswer && SINGLE_CHOICE.includes(question.type) && source.random() < 0.6
+        ? organizationAnswer.value
         : answerTo(source, question);
     if (value !== undefined) answers[question.id] = { value };
   }
   return answers;
 }
 
-const SINGLE_CHOICE = ['singleChoiceOrdinal', 'singleChoiceCategorical'];
+const SINGLE_CHOICE: ReadonlyArray<QuestionType> = Object.values(SINGLE_CHOICE_QUESTION_TYPE);
 
 const FIRST_NAMES = ['Alex', 'Sam', 'Kim', 'Robin', 'Noa', 'Mika', 'Toni', 'Eli', 'Ari', 'Jo', 'Kai', 'Lumi'];
 const LAST_NAMES = ['Example', 'Sample', 'Tester', 'Trial', 'Demo', 'Pilot', 'Draft', 'Model', 'Pattern', 'Mock'];
@@ -187,42 +190,55 @@ const MOST_SHARE = 0.7;
 /** An answer the question's type, choices and limits admit, or none for a type that is not invented, such as an image. */
 function answerTo(source: TestSource, { type, choices, customData }: TestQuestion): unknown {
   const ids = (choices ?? []).map(({ id }) => id);
-  function limit(key: string): number | undefined {
-    return typeof customData?.[key] === 'number' ? (customData[key] as number) : undefined;
-  }
   switch (type) {
-    case 'singleChoiceOrdinal':
-    case 'singleChoiceCategorical':
+    case QUESTION_TYPE.SingleChoiceOrdinal:
+    case QUESTION_TYPE.SingleChoiceCategorical:
       return ids.length > 0 ? pick(source, ids) : undefined;
-    case 'multipleChoiceCategorical': {
+    case QUESTION_TYPE.MultipleChoiceCategorical: {
       if (ids.length === 0) return undefined;
-      const most = Math.max(1, Math.min(ids.length, limit('maxSelections') ?? ids.length));
-      const least = Math.min(most, Math.max(1, limit('minSelections') ?? 1));
-      return shuffled(source, ids).slice(
-        0,
-        least + Math.floor(source.random() * (Math.min(most, least + 2) - least + 1))
-      );
+      const { min, max } = selectionBoundsOf(type, ids.length, customData);
+      return shuffled(source, ids).slice(0, countWithin(source, min, Math.min(max, min + 2)));
     }
-    case 'preferenceOrder': {
+    case QUESTION_TYPE.PreferenceOrder: {
       if (ids.length === 0) return undefined;
-      return shuffled(source, ids).slice(0, Math.max(1, Math.min(ids.length, limit('maxSelections') ?? ids.length)));
+      const { min, max } = selectionBoundsOf(type, ids.length, customData);
+      return shuffled(source, ids).slice(0, countWithin(source, min, max));
     }
-    case 'boolean':
+    case QUESTION_TYPE.Boolean:
       return source.random() < 0.5;
-    case 'number': {
-      const min = limit('min') ?? 0;
-      const max = Math.max(min, limit('max') ?? min + 100);
-      return Math.round(min + source.random() * (max - min));
+    case QUESTION_TYPE.Number: {
+      const { min = 0, max = min + 100 } = getCustomDataBounds(customData);
+      return Math.round(min + source.random() * (Math.max(min, max) - min));
     }
-    case 'date':
+    case QUESTION_TYPE.Date:
       return `${1950 + Math.floor(source.random() * 50)}-0${1 + Math.floor(source.random() * 9)}-1${Math.floor(source.random() * 10)}`;
-    case 'text':
-      return shortened(source.texts.answer, limit('maxlength'));
-    case 'multipleText':
-      return [shortened(source.texts.answer, limit('maxlength'))];
+    case QUESTION_TYPE.Text:
+      return shortened(source.texts.answer, getCustomDataBounds(customData, { max: 'maxlength' }).max);
+    case QUESTION_TYPE.MultipleText:
+      return [source.texts.answer];
     default:
       return undefined;
   }
+}
+
+/** How many choices an answer selects at least and at most. A stored least number below 1 counts as 1. */
+function selectionBoundsOf(
+  type: MultipleChoiceQuestionType,
+  choiceCount: number,
+  customData: TestQuestion['customData']
+): { min: number; max: number } {
+  const { min, max } = getCustomDataBounds(customData, { min: 'minSelections', max: 'maxSelections' });
+  return getEffectiveSelectionBounds(
+    choiceCount,
+    min === undefined ? undefined : Math.max(1, min),
+    max,
+    getDefaultSelectionBounds(type, choiceCount)
+  );
+}
+
+/** A whole number from `min` to `max`, both included. */
+function countWithin({ random }: TestSource, min: number, max: number): number {
+  return min + Math.floor(random() * (max - min + 1));
 }
 
 function shortened(text: Record<string, string>, maxLength: number | undefined): Record<string, string> {

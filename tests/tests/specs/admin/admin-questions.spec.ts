@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { staticSettings } from '@openvaa/app-shared';
+import { openFilters } from '../../fixtures/admin/adminKit.fixture';
 import { createAdminQuestionCategoryPage } from '../../fixtures/admin/adminQuestionCategoryPage';
 import { createAdminQuestionEditorPage } from '../../fixtures/admin/adminQuestionEditorPage';
 import { createAdminExportDialog, createAdminImportDialog } from '../../fixtures/admin/adminQuestionImport';
@@ -64,6 +65,7 @@ import type { AdminQuestionsFixture, OwnedIds, StoredChoice, StoredQuestion } fr
  * - `duplicate:` an owned published question is copied as a draft right below it.
  * - `selection:` selected owned questions are published, the unready one staying a draft and the banner saying so, then unpublished, moved and deleted together.
  * - `admin-questions-selection-and-row-menu` and `admin-questions-move-dialog`: the bar of the selected questions with a row's menu open, and the move dialog asking for a new category's name, scanned in both themes.
+ * - `admin-questions-column-menu`, `admin-questions-filters-open` and `admin-questions-column-picker`: the menu of the Status column, the Filters popover and the choice of columns, each open over the list and scanned in both themes.
  * - `menu:` in English and in Finnish, the Admin menu has one item named by that locale's questions title, and it leads to the questions list.
  * - `home:` the Admin front page has one link named by the questions title, and it leads to the questions list.
  * - `locale:` in Finnish, an owned question's editor, the new-question page, an owned category's page, the new-category page, the export dialog and the import preview of the file it downloads show no English catalogue string, and the page of a question the project does not have is titled with the Finnish not-found message and shows none either. The import is only checked, never committed.
@@ -1827,6 +1829,76 @@ test.describe("the Admin App's question list", () => {
       },
       proveReach: async (page) => {
         await expect(page.getByTestId(LIST_TEST_IDS.bulk)).toBeVisible();
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-column-menu',
+      routeId: 'AdminAppQuestions',
+      contentTestId: LIST_TEST_IDS.statusMenu,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        // Room for the menu below its header, so that it covers no other button, whose contrast could then not be judged.
+        await page.setViewportSize({ width: 1280, height: 2400 });
+        await list.goto();
+        await list.expectLoaded();
+        await list.openColumn(messageOf(MESSAGES, 'columns.status'));
+      },
+      proveReach: async (page) => {
+        await expect(
+          page
+            .getByTestId(LIST_TEST_IDS.statusMenu)
+            .getByRole('link', { name: messageOf(MESSAGES, 'status.draft'), exact: true })
+        ).toBeVisible();
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-filters-open',
+      routeId: 'AdminAppQuestions',
+      contentTestId: LIST_TEST_IDS.filters,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        await page.setViewportSize({ width: 1280, height: 2400 });
+        await list.goto();
+        await list.expectLoaded();
+        // Without these columns the popover covers no header's button, whose contrast could then not be judged.
+        await list.openColumnPicker();
+        for (const id of ['type', 'candidates', 'organizations', 'status']) await list.columnChoice(id).uncheck();
+        await page.keyboard.press('Escape');
+        await expect(list.columnChoice('status')).toBeHidden();
+        await openFilters(page, 'admin-questions');
+      },
+      proveReach: async (page) => {
+        await expect(page.getByTestId(LIST_TEST_IDS.filter.status)).toBeVisible();
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-column-picker',
+      routeId: 'AdminAppQuestions',
+      contentTestId: `${LIST_TEST_IDS.columns}-type`,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        await page.setViewportSize({ width: 1280, height: 2400 });
+        await list.goto();
+        await list.expectLoaded();
+        await list.openColumnPicker();
+      },
+      proveReach: async (page) => {
+        await expect(createAdminQuestionsList(page).columnChoice('type')).toBeChecked();
       }
     },
     test

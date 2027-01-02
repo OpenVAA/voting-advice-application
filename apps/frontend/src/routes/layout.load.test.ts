@@ -108,7 +108,7 @@ describe('root universal load', () => {
   });
 
   it.each([PROJECT, null])('forwards the preview the server load returned, with the project %s', async (projectId) => {
-    const preview = { by: 'grant', voterAppOpenWithoutPreview: false };
+    const appPreview = { by: 'grant', voterAppOpenWithoutPreview: false };
 
     const result = await load({
       data: {
@@ -116,12 +116,12 @@ describe('root universal load', () => {
         analytics: { active: false },
         localeRouting: { defaultLocale: getDefaultLocale(), locales },
         projectId,
-        preview
+        appPreview
       },
       fetch: (async () => new Response()) as typeof fetch
     } as unknown as Parameters<typeof load>[0]);
 
-    expect(result.preview).toBe(preview);
+    expect(result.appPreview).toBe(appPreview);
   });
 });
 

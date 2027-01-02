@@ -6,8 +6,7 @@
 
 import { expect } from '@playwright/test';
 import { openAdminPage } from './adminCollection.fixture';
-import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
-import { buildRoute } from '../../utils/buildRoute';
+import { TIMEOUTS } from '../../helpers';
 import type { Locator, Page } from '@playwright/test';
 
 /** The test ids of the pages. A setting's id is `setting` followed by its path. */
@@ -38,10 +37,7 @@ export function createAdminSettings(page: Page) {
   return {
     /** Open the settings with a group unfolded. */
     async openGroup(group: string): Promise<void> {
-      await page.goto(`${buildRoute({ route: 'AdminAppSettings', locale: 'en' })}?group=${group}`, {
-        waitUntil: 'domcontentloaded'
-      });
-      await waitForNavigationFocusReset(page);
+      await openAdminPage(page, 'AdminAppSettings', {}, { group });
       await expect(page.getByTestId(`admin-settings-group-${group}-toggle`)).toHaveAttribute('aria-expanded', 'true', {
         timeout: TIMEOUTS.slowPage
       });

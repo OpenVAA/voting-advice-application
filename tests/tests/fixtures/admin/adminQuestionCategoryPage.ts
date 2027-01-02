@@ -3,7 +3,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { fillLocalizedField, kitSaveRow } from './adminKit.fixture';
+import { fillLocalizedField, kitSaveRow, pickOption, showPagePart } from './adminKit.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { CATEGORY_PAGE_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
@@ -75,10 +75,7 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
 
     /** Show a part of the form, by its tab, when the other is shown. */
     async showPart(part: 'names' | 'scope'): Promise<void> {
-      const panel = page.getByTestId(`${CATEGORY_PAGE_TEST_IDS.panelPrefix}-${part}`);
-      if (await panel.isHidden())
-        await page.getByRole('tab', { name: messageOf(MESSAGES, `category.sections.${part}`) }).click();
-      await expect(panel).toBeVisible();
+      await showPagePart(page, 'admin-question-category', part);
     },
 
     /** Write texts into a localized field's inputs, by locale code, showing its translations first when one of them is not shown; the other locales' inputs are left as they are. */
@@ -103,8 +100,11 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
     /** Choose an option of a scope filter, by its label, in the filter's list. */
     async checkScope(group: CategoryScopeGroup, label: string): Promise<void> {
       await this.showPart('scope');
-      await page.getByRole('combobox', { name: messageOf(MESSAGES, SCOPE_LEGEND_KEYS[group]), exact: true }).click();
-      await page.getByRole('option', { name: label, exact: true }).click();
+      await pickOption(
+        page,
+        page.getByRole('combobox', { name: messageOf(MESSAGES, SCOPE_LEGEND_KEYS[group]), exact: true }),
+        label
+      );
     },
 
     /** The Save button, whose label changes after a conflict. */

@@ -541,6 +541,9 @@ describe('the order of the questions', () => {
     reloadWith(REORDERED);
     resolve({ ...SUCCESS, data: { type: 'reordered' } });
     await settle();
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'reorder', count: 1 }]
+    ]);
     expect(listed(target)).toEqual(['ca', 'q1', 'cb', 'q3', 'q2']);
     expect(document.activeElement).toBe(menuOf('q2'));
     await vi.waitFor(
@@ -557,7 +560,9 @@ describe('the order of the questions', () => {
     runCommand.mockResolvedValueOnce({ ...SUCCESS, data: { type: 'reordered' } });
     await choose('cb', 'up');
     expect(runCommand.mock.calls[0][1]).toMatchObject({ order: [{ category_id: 'cb' }, { category_id: 'ca' }] });
-    expect(context.track).not.toHaveBeenCalled();
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'category', action: 'reorder', count: 1 }]
+    ]);
   });
 
   it('puts the stored order back when it could not be saved', async () => {
@@ -655,7 +660,9 @@ describe('moving questions to a category', () => {
     await click('admin-questions-move-new');
     const create = byTestId(document, 'admin-questions-move-create')!;
     expect(create.getAttribute('aria-disabled')).toBe('true');
-    expect(document.getElementById(create.getAttribute('aria-describedby')!)?.textContent).toContain(`${Q}.move.nameMissing`);
+    expect(document.getElementById(create.getAttribute('aria-describedby')!)?.textContent).toContain(
+      `${Q}.move.nameMissing`
+    );
     create.focus();
     await click('admin-questions-move-create');
     expect(document.activeElement).toBe(byTestId(document, 'admin-questions-move-new-name'));
@@ -719,13 +726,17 @@ describe('the actions on several questions', () => {
     await tickRows('q1', 'q3');
     const publish = byTestId(document, 'admin-questions-bulk-publish')!;
     expect(publish.getAttribute('aria-disabled')).toBe('true');
-    expect(document.getElementById(publish.getAttribute('aria-describedby')!)?.textContent).toContain(`${Q}.bulk.allPublished`);
+    expect(document.getElementById(publish.getAttribute('aria-describedby')!)?.textContent).toContain(
+      `${Q}.bulk.allPublished`
+    );
     await click('admin-questions-bulk-publish');
     expect(runCommand).not.toHaveBeenCalled();
     await tickRows('q1', 'q3', 'q2');
     const unpublish = byTestId(document, 'admin-questions-bulk-unpublish')!;
     expect(unpublish.getAttribute('aria-disabled')).toBe('true');
-    expect(document.getElementById(unpublish.getAttribute('aria-describedby')!)?.textContent).toContain(`${Q}.bulk.allDrafts`);
+    expect(document.getElementById(unpublish.getAttribute('aria-describedby')!)?.textContent).toContain(
+      `${Q}.bulk.allDrafts`
+    );
   });
 
   it('deletes them once their number is typed', async () => {

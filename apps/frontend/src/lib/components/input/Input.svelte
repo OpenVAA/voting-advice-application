@@ -509,6 +509,17 @@ Multilingual features are only available if the `locales` store contains more th
     onChange?.(value);
   }
 
+  /** Take in the image as one of the `image` kind's tools drew it, as a chosen file is. */
+  function handleEdited(image: { url: string; file?: File }, edits?: ImageEdits): void {
+    if (image.file && maxFilesize && image.file.size > maxFilesize)
+      return handleError('components.input.error.oversizeFile', { maxFilesize: maxFilesizeInMB });
+    // The assertion is the one the file dialog's branch makes: `value` is the union across every kind.
+    value = image as typeof value;
+    error = undefined;
+    onChange?.(value);
+    if (edits) onImageEdited?.(edits);
+  }
+
   /**
    * Called on every edit of a text-like control: an edit clears the error, whoever set it, and reaches an `oninput` the caller gave. A single-line text kind with `commitOn: 'input'` also takes the text in as typed and reports it, without the judgement a commit makes.
    */
@@ -705,17 +716,6 @@ Multilingual features are only available if the `locales` store contains more th
   ////////////////////////////////////////////////////////////////////
   // Errors
   ////////////////////////////////////////////////////////////////////
-
-  /** Take in the image as one of the `image` kind's tools drew it, as a chosen file is. */
-  function handleEdited(image: { url: string; file?: File }, edits?: ImageEdits): void {
-    if (image.file && maxFilesize && image.file.size > maxFilesize)
-      return handleError('components.input.error.oversizeFile', { maxFilesize: maxFilesizeInMB });
-    // The assertion is the one the file dialog's branch makes: `value` is the union across every kind.
-    value = image as typeof value;
-    error = undefined;
-    onChange?.(value);
-    if (edits) onImageEdited?.(edits);
-  }
 
   function handleError(key: TranslationKey, payload?: TranslationsPayload): void {
     error = t(key, payload);

@@ -91,7 +91,7 @@ it('adds many with the numbers of the form and says how many were added', async 
     data: { type: 'added', organizations: 3, candidates: 12 }
   });
   await submit('admin-try-add-many');
-  expect(mocks.runCommand).toHaveBeenCalledWith('addTestContestants', { parties: 3, listSize: 2 });
+  expect(mocks.runCommand).toHaveBeenCalledWith('addTestContestants', { organizations: 3, listSize: 2 });
   await vi.waitFor(() =>
     expect(byTestId('admin-try-status')!.textContent).toContain(
       'adminApp.tryApps.outcome.addedOrganizations{"count":3} adminApp.tryApps.outcome.addedCandidates{"count":12}'
@@ -101,14 +101,14 @@ it('adds many with the numbers of the form and says how many were added', async 
   expect(mocks.track.mock.calls).toEqual([['adminTestContestants_added', { organizations: 3, candidates: 12 }]]);
 });
 
-it('adds one of the chosen kind and level, and explains a refusal', async () => {
+it('adds one of the chosen entity type and level, and explains a refusal', async () => {
   render({});
   byTestId<HTMLInputElement>('admin-try-kind-organization')!.click();
   byTestId<HTMLInputElement>('admin-try-level-all')!.click();
   flushSync();
-  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 422, data: { type: 'test-limit' } });
+  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 422, data: { type: 'test-contestant-limit' } });
   await submit('admin-try-add-one');
-  expect(mocks.runCommand).toHaveBeenCalledWith('addTestContestant', { kind: 'organization', level: 'all' });
+  expect(mocks.runCommand).toHaveBeenCalledWith('addTestContestant', { entityType: 'organization', level: 'all' });
   await vi.waitFor(() =>
     expect(byTestId('admin-try-status')!.textContent).toContain(
       `outcome.testLimit${JSON.stringify({ max: MAX_TEST_CONTESTANTS })}`
@@ -169,7 +169,7 @@ it('makes a preview link, shows its address once and explains a refusal', async 
   name.dispatchEvent(new Event('input', { bubbles: true }));
   flushSync();
   mocks.runCommand.mockClear();
-  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 422, data: { type: 'link-limit' } });
+  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 422, data: { type: 'preview-link-limit' } });
   await submit('admin-try-link-make');
   await vi.waitFor(() => expect(byTestId('admin-try-status')!.textContent).toContain('links.outcome.limit{"max":10}'));
   expect(mocks.track).toHaveBeenCalledTimes(1);

@@ -82,15 +82,22 @@ export async function openFilters(page: Page, prefix: string): Promise<void> {
 }
 
 /**
- * Choose an option of a picker by its label.
+ * Search a picker for an option and choose it. The options of a picker that takes several stay open.
  *
  * @param page - The page.
  * @param input - The picker's text box.
  * @param label - The option's label.
+ * @param options.exact - Whether the label is the option's whole name, rather than a part of it. @default true
  */
-export async function pickOption(page: Page, input: Locator, label: string): Promise<void> {
+export async function pickOption(
+  page: Page,
+  input: Locator,
+  label: string,
+  { exact = true }: { exact?: boolean } = {}
+): Promise<void> {
+  await input.click();
   await input.fill(label);
-  await page.getByRole('option', { name: label, exact: true }).click();
+  await page.getByRole('option', { name: label, exact }).first().click();
 }
 
 /**
@@ -104,15 +111,17 @@ export async function showPagePart(page: Page, prefix: string, part: string): Pr
   const panel = page.getByTestId(`${prefix}-panel-${part}`);
   await expect(panel).toBeAttached({ timeout: TIMEOUTS.slowPage });
   if (await panel.isHidden()) {
-    const { tabs, index } = await panel.evaluate((element) => ({
-      tabs: element.getAttribute('data-part-tabs'),
-      index: [...document.querySelectorAll(`[data-part-tabs="${element.getAttribute('data-part-tabs')}"]`)].indexOf(
-        element
-      )
-    }));
+    // The panels are siblings in the order of their tabs, and the one shown is labelled by its tab, whose id ends in its position.
+    const tabId = await panel.evaluate((element, panelPrefix) => {
+      const panels = [...element.parentElement!.children].filter((sibling) =>
+        sibling.getAttribute('data-testid')?.startsWith(panelPrefix)
+      );
+      const shownTabId = panels.find((each) => each.hasAttribute('aria-labelledby'))?.getAttribute('aria-labelledby');
+      return shownTabId?.replace(/\d+$/, String(panels.indexOf(element)));
+    }, `${prefix}-panel-`);
     // reason: a tab carries no test id of its part; its id is the tabs' id and its position, which reads no translated string.
     // eslint-disable-next-line playwright/no-restricted-locators
-    await page.locator(`[id="${tabs}-tab-${index}"]`).click();
+    await page.locator(`[id="${tabId}"]`).click();
   }
   await expect(panel).toBeVisible();
 }

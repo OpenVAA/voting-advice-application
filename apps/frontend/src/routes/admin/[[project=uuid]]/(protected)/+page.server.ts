@@ -16,5 +16,9 @@ export async function load({ fetch, locals, parent, untrack, url }) {
     readProjectAccess(writer),
     contestantAppOrigin({ url, untrack }, () => writer.getPrimaryHost())
   ]);
-  return { setupPending: pending, projectAccess, voterAppHref: origin === null ? null : `${origin}${ROUTE.Preview}` };
+  return {
+    setupPending: pending,
+    projectAccess,
+    voterAppHref: origin === null ? null : `${origin}${ROUTE.AppPreview}`
+  };
 }

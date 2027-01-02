@@ -12,7 +12,6 @@
       "translations": "Översättningar {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Rätta de här fälten för att fortsätta",
       "toFix": "Att rätta till: {count}",
       "show": "Visa",
       "hide": "Dölj"

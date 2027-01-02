@@ -45,7 +45,7 @@ const HOST_ROUTES: ReadonlyArray<HostRouteEntry> = Object.freeze([
   { routeId: `${API_ROOT}/oidc`, below: true, servedOn: 'tenant' },
   { routeId: `${API_ROOT}/usage`, below: false, servedOn: 'tenant' },
   { routeId: `${API_ROOT}/voter-session`, below: false, servedOn: 'tenant' },
-  { routeId: ROUTE.Preview, below: true, servedOn: 'tenant' },
+  { routeId: ROUTE.AppPreview, below: true, servedOn: 'tenant' },
   { routeId: ADMIN, below: true, servedOn: 'deployment' },
   { routeId: `${API_ROOT}/admin`, below: true, servedOn: 'deployment' },
   { routeId: EXTENSION_API_ROOT, below: true, servedOn: 'deployment' },

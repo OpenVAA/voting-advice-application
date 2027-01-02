@@ -11,9 +11,9 @@ const LOG_PREFIX = '[Admin App preview links]';
 /**
  * Make a preview link.
  * @param writer - The admin's writer.
- * @param appOrigin - The origin the project's Voter App is served on, or `null` when it has none yet.
+ * @param appOrigin - The absolute origin the project's Voter App is served on, or `null` when it has none yet.
  * @param options - The link's name and how many days it works.
- * @returns `{ type: 'created', href, expiresAt }` with the link's address, which is told here alone and never logged; 422 `link-limit`; 409 `feature-not-allowed` or `no-address`; 400, 403 or 500.
+ * @returns `{ type: 'created', href, expiresAt }` with the link's address, which is told here alone and never logged; 422 `preview-link-limit`; 409 `feature-not-allowed` or `no-address`; 400, 403 or 500.
  */
 export async function createPreviewLink(
   writer: Pick<AdminWriter, 'createPreviewLink'>,
@@ -22,12 +22,12 @@ export async function createPreviewLink(
 ) {
   if (appOrigin === null) return fail(409, { type: 'no-address' as const });
   const outcome = await writer.createPreviewLink(name, days);
-  if (outcome.type === 'link-limit') return fail(422, { type: outcome.type });
+  if (outcome.type === 'preview-link-limit') return fail(422, { type: outcome.type });
   if (outcome.type === 'feature-not-allowed') return fail(409, { type: outcome.type });
   if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'createPreviewLink');
   return {
     type: 'created' as const,
-    href: `${appOrigin}${ROUTE.Preview}/${outcome.secret}`,
+    href: new URL(`${ROUTE.AppPreview}/${outcome.secret}`, appOrigin).href,
     expiresAt: outcome.expiresAt
   };
 }

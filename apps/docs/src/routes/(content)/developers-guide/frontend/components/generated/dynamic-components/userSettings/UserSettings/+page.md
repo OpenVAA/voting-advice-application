@@ -11,7 +11,7 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 
 ### Deleting the account
 
-- "Delete my account" shows a second button that confirms it, which takes focus, and Cancel. Cancel returns focus to Delete my account. A confirmed deletion calls `onDeleted`; a refusal and a deletion that failed are each announced as an alert in their own words, and the buttons stay.
+- "Delete my account" is a `ButtonWithConfirmation`: pressing it asks in its place, with focus on the button that confirms, and Cancel returns focus to it. A confirmed deletion calls `onDeleted`; a refusal and a deletion that failed are each announced as an alert in their own words, and Delete my account is shown again with focus.
 
 ### Properties
 
@@ -28,7 +28,8 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 ### Accessibility
 
 - A current password that is missing or wrong is said on its own field, which takes focus.
-- The message that the password could not be changed is an alert, and the line that it was changed a status message; both regions are always rendered.
+- The button that updates the password stands outside the form and submits it, so Enter in a new-password field does the same as a press. It is unavailable only while a change is being saved. A press with a new password the form does not accept saves nothing: the field says why and takes focus.
+- The message that the password could not be changed is announced from an assertive live region, and the line that it was changed from a status region; both regions are always rendered.
 
 ### Usage
 

@@ -6,7 +6,7 @@ The parts of a page behind a bar of tabs that spans the page and stays at its to
 
 - The part shown is kept in the address, in the search parameter `part`, without a navigation.
 - A mark on a tab says that its part has unsaved changes (a dot) or something to fix (a warning icon).
-- A link on the page to an element inside a hidden part shows that part first, so an error summary's links reach their fields.
+- An error summary's link to a field in a hidden part shows that part first.
 - The tabs follow the tabs pattern: the arrow keys, Home and End move between them and show their parts.
 
 ### Properties
@@ -32,6 +32,7 @@ The parts of a page behind a bar of tabs that spans the page and stays at its to
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
+  import { onReveal } from '../errorSummary';
   import type { PartTabsProps } from './PartTabs.type';
 
   let { tabs, label, testIdPrefix = 'part', ...restProps }: PartTabsProps = $props();
@@ -62,17 +63,7 @@ The parts of a page behind a bar of tabs that spans the page and stays at its to
     // `goto` with `shallow` runs the navigation hooks (the leave guards, the pageview, the View Transition and the focus reset), which a change of tab must not start.
     replaceState(url, page.state);
   }
-
-  /** Shows the part that holds the target of a link within the page before the link is followed. */
-  function onLink(event: MouseEvent): void {
-    const link = (event.target as Element | null)?.closest?.('a[href^="#"]');
-    const target = link && document.getElementById(decodeURIComponent(link.getAttribute('href')!.slice(1)));
-    const panel = target?.closest<HTMLElement>(`[data-part-tabs="${uid}"]`);
-    if (panel?.hidden) show(panel.dataset.part!);
-  }
 </script>
-
-<svelte:document onclickcapture={onLink} />
 
 <Tabs
   {...restProps}
@@ -88,9 +79,8 @@ The parts of a page behind a bar of tabs that spans the page and stays at its to
     {...isShown ? tabPanelAttributes(uid, shown, current) : {}}
     hidden={!isShown}
     class={isShown ? 'gap-md flex flex-col' : undefined}
-    data-part-tabs={uid}
-    data-part={tab.id}
-    data-testid="{testIdPrefix}-panel-{tab.id}">
+    data-testid="{testIdPrefix}-panel-{tab.id}"
+    {@attach onReveal(() => show(tab.id))}>
     {@render tab.content()}
   </div>
 {/each}

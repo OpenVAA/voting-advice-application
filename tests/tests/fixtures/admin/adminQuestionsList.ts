@@ -170,6 +170,17 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
       return menu;
     },
 
+    /** Open the choice of columns in the header row. */
+    async openColumnPicker(): Promise<void> {
+      await openMenu(page.getByTestId(LIST_TEST_IDS.columns));
+      await expect(this.columnChoice('status')).toBeVisible();
+    },
+
+    /** The checkbox of a column in the choice of columns, by the column's id. */
+    columnChoice(id: string): Locator {
+      return page.getByTestId(`${LIST_TEST_IDS.columns}-${id}`);
+    },
+
     /** Wait until the address is the list's and carries exactly these filters. */
     async expectQuery(expected: Partial<Record<QuestionListFilter, string>>): Promise<void> {
       await expect(page).toHaveURL(

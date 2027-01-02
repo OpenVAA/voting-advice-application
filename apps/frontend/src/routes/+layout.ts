@@ -41,7 +41,7 @@ export async function load({ data, fetch }) {
       electionData: [],
       constituencyData: { groups: [], constituencies: [] },
       analytics: data.analytics,
-      preview: data.preview
+      appPreview: data.appPreview
     };
   }
 
@@ -77,6 +77,6 @@ export async function load({ data, fetch }) {
     // Forwarded for the same reason: the nested universal loads that take their client from `parent()` build their adapters for this project.
     projectId: data.projectId,
     // Forwarded for the same reason: the root layout lets a previewer past the maintenance page and shows the Preview button.
-    preview: data.preview
+    appPreview: data.appPreview
   };
 }

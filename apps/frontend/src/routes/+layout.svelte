@@ -14,7 +14,7 @@
 
 ### Settings
 
-- `access.underMaintenance`: If `true`, the Voter and Contestant Apps display a maintenance page instead of any content. The Admin App and the confirm page of mailed links stay open, and so do both apps for a visitor who administers or edits the project, who sees the Preview button over them.
+- `access.underMaintenance`: If `true`, the Voter and Contestant Apps display a maintenance page instead of any content. The Admin App, the confirm page of mailed links and the administrator's sign-in page on the project's host stay open, and so do both apps for a visitor who previews the project, by a grant to administer or edit it or by a preview link, and who sees the Preview button over them.
 -->
 
 <script lang="ts">
@@ -41,7 +41,7 @@
   import { ProjectTheme } from '#lib/dynamic-components/projectTheme/index.ts';
   import { SupportModal } from '#lib/dynamic-components/support/index.ts';
   import { prefixedHref } from '#lib/i18n/routing.ts';
-  import { previewReason } from '#lib/preview/preview.ts';
+  import { appPreviewReason } from '#lib/preview/preview.ts';
   import { isAdminRoute, isAdminSignInPage, isContestantRoute, ROUTE } from '#lib/routes/index.ts';
   import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
@@ -137,13 +137,6 @@
 
   const error = $derived('error' in validity ? validity.error : undefined);
   const ready = $derived(!('error' in validity));
-  // Read the MERGED settings (`appSettings`, aliased above), never the raw loader payload. `validity.appSettingsData` is the DB column alone, and a malformed column degrades to an empty object rather than to an `Error`, so reading it with an inline nullish-coalescing default would silently lift maintenance on a deployment whose build-time `dynamicSettings` set `underMaintenance: true`. The merged read falls back to that build-time value, the fail-safe direction; a column that explicitly carries `access` still overrides it.
-  //
-  // There is deliberately no inline default: duplicating the shipped default from `packages/app-shared/src/settings/dynamicSettings.ts` here would bypass the merge. The trailing `=== true` is a boolean narrowing of an optional member, not a default — it cannot substitute a value the merge did not supply.
-  //
-  // `appSettings` is read through the existing `$derived` alias and is never destructured (CLAUDE.md's Context Destructuring Rule). The alias is safe for this member because `appSettings` is value-replacing — its reference is replaced on every re-merge — so the identity-stable `dataRoot` carve-out does not apply here.
-  //
-  // The Admin App stays open, since it is where maintenance is ended, and so does the confirm page, through which its mailed links sign in.
   /** Whether this is a sign-in page an administrator uses on a project's own host, which stays open under maintenance. */
   const isAdminSignIn = $derived(
     isAdminSignInPage({
@@ -152,19 +145,26 @@
       redirectTo: page.url.searchParams.get('redirectTo')
     })
   );
+  // Read the MERGED settings (`appSettings`, aliased above), never the raw loader payload. `validity.appSettingsData` is the DB column alone, and a malformed column degrades to an empty object rather than to an `Error`, so reading it with an inline nullish-coalescing default would silently lift maintenance on a deployment whose build-time `dynamicSettings` set `underMaintenance: true`. The merged read falls back to that build-time value, the fail-safe direction; a column that explicitly carries `access` still overrides it.
+  //
+  // There is deliberately no inline default: duplicating the shipped default from `packages/app-shared/src/settings/dynamicSettings.ts` here would bypass the merge. The trailing `=== true` is a boolean narrowing of an optional member, not a default — it cannot substitute a value the merge did not supply.
+  //
+  // `appSettings` is read through the existing `$derived` alias and is never destructured (CLAUDE.md's Context Destructuring Rule). The alias is safe for this member because `appSettings` is value-replacing — its reference is replaced on every re-merge — so the identity-stable `dataRoot` carve-out does not apply here.
+  //
+  // The Admin App stays open, since it is where maintenance is ended, and so do the confirm page, through which its mailed links sign in, and the administrator's sign-in page on the project's host. A visitor who previews the project, by a grant or by a preview link, passes on every page.
   const underMaintenance = $derived(
     !('error' in validity) &&
       !staysOpen &&
       !isAdminSignIn &&
-      !data.preview &&
+      !data.appPreview &&
       appSettings.access?.underMaintenance === true
   );
   /** Why the public does not see the app this page belongs to, for a visitor who previews it. */
   const previewOf = $derived.by(() => {
-    if (!data.preview || staysOpen || 'error' in validity) return undefined;
+    if (!data.appPreview || staysOpen || 'error' in validity) return undefined;
     const app = isContestantRoute(page.route.id ?? '') ? 'contestant' : 'voter';
-    const reason = previewReason(data.preview, app, appSettings);
-    return reason && ({ app, reason, preview: data.preview } as const);
+    const reason = appPreviewReason(data.appPreview, app, appSettings);
+    return reason && ({ app, reason, preview: data.appPreview } as const);
   });
 
   // Document title: application name ALWAYS, with the maintenance state appended as a suffix rather than replacing the name (a maintenance window should not make the tab stop identifying the application).

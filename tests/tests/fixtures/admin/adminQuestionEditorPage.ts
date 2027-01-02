@@ -3,7 +3,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { fillLocalizedField, kitSaveRow } from './adminKit.fixture';
+import { fillLocalizedField, kitSaveRow, showPagePart } from './adminKit.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { EDITOR_DEFAULT_LOCALE, EDITOR_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
@@ -65,10 +65,7 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
 
     /** Show a part of the form, by its tab, when another is shown. */
     async showPart(part: EditorPart): Promise<void> {
-      const panel = page.getByTestId(`${EDITOR_TEST_IDS.panelPrefix}-${part}`);
-      if (await panel.isHidden())
-        await page.getByRole('tab', { name: messageOf(MESSAGES, `editor.sections.${part}`) }).click();
-      await expect(panel).toBeVisible();
+      await showPagePart(page, 'admin-question-editor', part);
     },
 
     /** The page's title. */

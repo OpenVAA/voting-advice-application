@@ -6,7 +6,7 @@ import { COOKIE } from '#lib/cookies/index.ts';
 import { PREVIEW_SECRET_PATTERN } from '#lib/preview/preview.ts';
 import { adminAppHost, adminAppHref } from '#lib/server/project/appOrigins.ts';
 import type { ServerLoadEvent } from '@sveltejs/kit';
-import type { Preview } from '#lib/preview/preview.ts';
+import type { AppPreview } from '#lib/preview/preview.ts';
 
 /**
  * Whether the request's visitor may see the project's apps while the public may not.
@@ -22,7 +22,7 @@ export async function readPreview({
   locals,
   untrack,
   url
-}: Pick<ServerLoadEvent, 'cookies' | 'fetch' | 'locals' | 'untrack' | 'url'>): Promise<Preview | null> {
+}: Pick<ServerLoadEvent, 'cookies' | 'fetch' | 'locals' | 'untrack' | 'url'>): Promise<AppPreview | null> {
   if (locals.projectId === undefined) return null;
   const all = cookies.getAll();
   const hasSession = all.some(({ name }) => name.startsWith(SUPABASE_COOKIE_PREFIX));

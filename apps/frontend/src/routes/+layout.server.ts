@@ -33,7 +33,7 @@
  *
  * ## The preview
  *
- * `preview` says why the visitor sees the project's apps while the public may not, `null` for everybody else: see `readPreview`. It is read once per document, and again when every load is rerun.
+ * `appPreview` says why the visitor sees the project's apps while the public may not, `null` for everybody else: see `readPreview`. It is read once per document, and again when every load is rerun.
  *
  * ## ⚠ Shadowing
  *
@@ -61,6 +61,6 @@ export async function load({ cookies, fetch, locals, params, untrack, url }) {
     analytics: locals.hostClass === 'deployment' ? INACTIVE_PROJECTION : analyticsProjection,
     localeRouting: locals.localeRouting,
     projectId: locals.projectId ?? null,
-    preview: await readPreview({ cookies, fetch, locals, untrack, url })
+    appPreview: await readPreview({ cookies, fetch, locals, untrack, url })
   };
 }

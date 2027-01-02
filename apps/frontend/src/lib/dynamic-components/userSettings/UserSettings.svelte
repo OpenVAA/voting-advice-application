@@ -16,7 +16,7 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 
 ### Deleting the account
 
-- "Delete my account" shows a second button that confirms it, which takes focus, and Cancel. Cancel returns focus to Delete my account. A confirmed deletion calls `onDeleted`; a refusal and a deletion that failed are each announced as an alert in their own words, and the buttons stay.
+- "Delete my account" is a `ButtonWithConfirmation`: pressing it asks in its place, with focus on the button that confirms, and Cancel returns focus to it. A confirmed deletion calls `onDeleted`; a refusal and a deletion that failed are each announced as an alert in their own words, and Delete my account is shown again with focus.
 
 ### Properties
 
@@ -33,7 +33,8 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 ### Accessibility
 
 - A current password that is missing or wrong is said on its own field, which takes focus.
-- The message that the password could not be changed is an alert, and the line that it was changed a status message; both regions are always rendered.
+- The button that updates the password stands outside the form and submits it, so Enter in a new-password field does the same as a press. It is unavailable only while a change is being saved. A press with a new password the form does not accept saves nothing: the field says why and takes focus.
+- The message that the password could not be changed is announced from an assertive live region, and the line that it was changed from a status region; both regions are always rendered.
 
 ### Usage
 
@@ -46,10 +47,11 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
   import { log } from '@openvaa/app-shared';
   import { tick } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { PasswordSetter } from '#lib/components/passwordSetter/index.ts';
-  import SuccessMessage from '#lib/components/successMessage/SuccessMessage.svelte';
+  import { SuccessMessage } from '#lib/components/successMessage/index.ts';
   import { getAuthContext } from '#lib/contexts/auth/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { SecondFactorForm } from '#lib/dynamic-components/secondFactor/index.ts';
@@ -74,26 +76,22 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 
   const uid = $props.id();
   const currentPasswordId = `${uid}-current-password`;
-  const deleteStartId = `${uid}-delete-start`;
-  const deleteConfirmId = `${uid}-delete-confirm`;
+  const newPasswordFormId = `${uid}-new-password`;
   const subheadingClass = 'text-lg mt-lg mb-md mx-md';
 
   ////////////////////////////////////////////////////////////////////
   // The password
   ////////////////////////////////////////////////////////////////////
 
-  let isNewPasswordValid = $state(false);
   let password = $state('');
   let currentPassword = $state('');
   let currentPasswordError = $state<string | undefined>(undefined);
-  let passwordSetterRef: { reset: () => void } | undefined = $state();
+  let passwordSetterRef: PasswordSetter | undefined = $state();
   let status = $state<ActionStatus>('idle');
-  let validationError = $state<string | undefined>(undefined);
 
-  let canSubmit = $derived(status !== 'loading' && isNewPasswordValid && !!password);
-
-  async function handleSubmit(): Promise<void> {
-    if (!canSubmit) return;
+  async function handleSubmit(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    if (status === 'loading' || !passwordSetterRef?.validate()) return;
     status = 'loading';
     currentPasswordError = undefined;
 
@@ -132,22 +130,10 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
   // The deletion
   ////////////////////////////////////////////////////////////////////
 
-  let deleteStatus = $state<'idle' | 'confirming' | 'deleting' | 'refused' | 'failed'>('idle');
-
-  async function handleStartDelete(): Promise<void> {
-    deleteStatus = 'confirming';
-    await tick();
-    document.getElementById(deleteConfirmId)?.focus();
-  }
-
-  async function handleCancelDelete(): Promise<void> {
-    deleteStatus = 'idle';
-    await tick();
-    document.getElementById(deleteStartId)?.focus();
-  }
+  let deleteStatus = $state<'idle' | 'refused' | 'failed'>('idle');
 
   async function handleDelete(): Promise<void> {
-    deleteStatus = 'deleting';
+    deleteStatus = 'idle';
     const result = await deleteAccount().catch((e) => {
       log.error(`Error deleting the account: ${e?.message}`);
       return undefined;
@@ -187,7 +173,7 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
     </div>
   {:else}
     <div class="flex flex-col items-center" data-testid="settings-new-password">
-      <!-- bind: keep — PasswordSetter.password is $bindable(''); bind:this is the component reference handleSubmit calls reset() on. Validity and the error message arrive through onValidityChange. -->
+      <!-- bind: keep — handleSubmit reads the field's value and writes its error. -->
       <Input
         bind:value={currentPassword}
         bind:error={currentPasswordError}
@@ -200,22 +186,20 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
         {onShadedBg}
         data-testid="settings-current-password"
         errorTestId="settings-current-password-error" />
+      <!-- bind: keep — PasswordSetter.password is $bindable(''); bind:this is the component reference handleSubmit calls validate() and reset() on. -->
       <PasswordSetter
+        id={newPasswordFormId}
         bind:password
         bind:this={passwordSetterRef}
         {username}
         {onShadedBg}
-        onValidityChange={({ valid, errorMessage }) => {
-          isNewPasswordValid = valid;
-          validationError = errorMessage;
-        }} />
+        onsubmit={handleSubmit} />
 
-      <!-- Both regions are always rendered, so that a message put into one is announced. -->
-      <div role="alert" data-testid="settings-password-error">
-        {#if status === 'error'}
-          <ErrorMessage inline message={t('common.account.setPassword.error')} class="mb-lg mt-md" />
-        {/if}
-      </div>
+      <LiveErrorMessage
+        class="mb-lg mt-md"
+        message={status === 'error' ? t('common.account.setPassword.error') : undefined}
+        data-testid="settings-password-error" />
+      <!-- Always rendered, so that a message put into it is announced. -->
       <div role="status" data-testid="settings-password-updated">
         {#if status === 'success'}
           <SuccessMessage inline message={t('common.account.settings.password.updated')} class="mb-lg mt-md" />
@@ -223,10 +207,12 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
       </div>
 
       <Button
-        onclick={handleSubmit}
-        disabled={!canSubmit}
+        type="submit"
+        form={newPasswordFormId}
         variant="main"
-        text={validationError || t('common.account.settings.password.update')}
+        text={t('common.account.settings.password.update')}
+        loading={status === 'loading'}
+        loadingText={t('common.saving')}
         data-testid="settings-update-password" />
 
       {#if supportHref}
@@ -242,32 +228,17 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 
 {@render sections?.()}
 
-<section class="mt-lg self-stretch" data-testid="settings-delete-account">
+<section class="mt-lg self-stretch">
   <h2 class={subheadingClass}>{t('common.account.settings.deleteAccount.title')}</h2>
   <p class="mx-md">{texts.deleteAccountInfo}</p>
   <div class="mt-md flex flex-col items-center">
-    {#if deleteStatus === 'idle'}
-      <Button
-        id={deleteStartId}
-        onclick={handleStartDelete}
-        color="warning"
-        text={t('common.account.settings.deleteAccount.start')}
-        data-testid="settings-delete-account-start" />
-    {:else}
-      <Button
-        id={deleteConfirmId}
-        onclick={handleDelete}
-        variant="main"
-        color="warning"
-        text={t('common.account.settings.deleteAccount.confirm')}
-        loading={deleteStatus === 'deleting'}
-        data-testid="settings-delete-account-confirm" />
-      <Button
-        onclick={handleCancelDelete}
-        disabled={deleteStatus === 'deleting'}
-        text={t('common.cancel')}
-        data-testid="settings-delete-account-cancel" />
-    {/if}
+    <ButtonWithConfirmation
+      color="warning"
+      text={t('common.account.settings.deleteAccount.start')}
+      modalTitle={t('common.account.settings.deleteAccount.title')}
+      confirmLabel={t('common.account.settings.deleteAccount.confirm')}
+      onConfirm={handleDelete}
+      data-testid="settings-delete-account" />
     <LiveErrorMessage
       class="my-md"
       message={deleteStatus === 'refused'

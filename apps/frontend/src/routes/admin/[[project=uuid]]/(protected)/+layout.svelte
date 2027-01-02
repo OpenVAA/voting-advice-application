@@ -6,6 +6,7 @@
 - Handles loading and error states
 - Renders the view of the gate the server load reported (see `#lib/admin/gates`) in place of the page, and moves focus to it when it replaced another view without a navigation
 - A request that names no project has no user data: its gate, the second factor a session owes, is rendered without any
+- Mounts the unsaved-work guard (`#lib/admin/unsaved`), which asks before a navigation leaves a page that registered unsaved work
 
 -->
 

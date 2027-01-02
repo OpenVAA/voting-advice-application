@@ -99,7 +99,7 @@ function byTestId(id: string): HTMLElement | null {
 
 /** Press "Delete my account" and the button that confirms it. */
 async function confirmDeletion(): Promise<void> {
-  byTestId('settings-delete-account-start')?.click();
+  byTestId('settings-delete-account')?.click();
   await vi.waitFor(() => expect(byTestId('settings-delete-account-confirm')).not.toBeNull());
   byTestId('settings-delete-account-confirm')?.click();
 }

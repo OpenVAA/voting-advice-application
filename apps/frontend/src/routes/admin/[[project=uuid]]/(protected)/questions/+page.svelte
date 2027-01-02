@@ -230,7 +230,8 @@ The project's questions in one table, below the headings of their categories, wi
         header: t('adminApp.questions.columns.status'),
         sortable: true,
         filter: 'status',
-        cell: statusCell
+        cell: statusCell,
+        headerTestId: `${TEST_ID}-status-header`
       }
     ];
   });
@@ -502,9 +503,15 @@ The project's questions in one table, below the headings of their categories, wi
    * Save an order, which the list shows at once.
    * @param order - The order, or `null` for a move that changes nothing.
    * @param onSaved - Called once the saved order is in the list.
+   * @param reordered - What was reordered, for the event of an order that moves no question to another category.
    * @param confirmed - Whether a move that changes what the results are based on has been agreed to.
    */
-  async function saveOrder(order: Arrangement | null, onSaved: () => void, confirmed = false): Promise<void> {
+  async function saveOrder(
+    order: Arrangement | null,
+    onSaved: () => void,
+    reordered: { kind: 'question' | 'category'; count: number } = { kind: 'question', count: 1 },
+    confirmed = false
+  ): Promise<void> {
     if (!order || (pendingOrder && !confirmed)) return;
     pendingOrder = order;
     status = null;
@@ -518,7 +525,10 @@ The project's questions in one table, below the headings of their categories, wi
       return;
     }
     if (result.type === 'success') {
-      if (moved.length) track('adminQuestions_changed', { kind: 'question', action: 'move', count: moved.length });
+      track(
+        'adminQuestions_changed',
+        moved.length ? { kind: 'question', action: 'move', count: moved.length } : { ...reordered, action: 'reorder' }
+      );
       await reload();
     }
     pendingOrder = null;
@@ -530,7 +540,10 @@ The project's questions in one table, below the headings of their categories, wi
 
   function handleDrop(drop: AdminTableDrop): void {
     if (drop.type === 'group')
-      saveOrder(moveCategory(arrangement, drop.id, drop.index), () => announceCategory(drop.id));
+      saveOrder(moveCategory(arrangement, drop.id, drop.index), () => announceCategory(drop.id), {
+        kind: 'category',
+        count: 1
+      });
     else if (drop.group !== undefined)
       saveOrder(placeQuestions(arrangement, [drop.id], drop.group, drop.index), () => announceQuestion(drop.id));
   }
@@ -561,11 +574,15 @@ The project's questions in one table, below the headings of their categories, wi
   /** Move questions to the end of a category. */
   function moveTo(ids: ReadonlyArray<string>, categoryId: string): void {
     const count = ids.length;
-    saveOrder(placeQuestions(arrangement, ids, categoryId), () => {
-      selection.clear();
-      status = { text: t('adminApp.questions.move.done', { count, category: categoryName(categoryId) }) };
-      focusQuestion(ids[0], categoryId);
-    });
+    saveOrder(
+      placeQuestions(arrangement, ids, categoryId),
+      () => {
+        selection.clear();
+        status = { text: t('adminApp.questions.move.done', { count, category: categoryName(categoryId) }) };
+        focusQuestion(ids[0], categoryId);
+      },
+      { kind: 'question', count }
+    );
   }
 
   /** Add a category for questions to move to, of the type of the first one's category, so that the move does not change what the answers are used for. */
@@ -640,10 +657,14 @@ The project's questions in one table, below the headings of their categories, wi
         testId: `${testId}-visibility`
       },
       ...moveItems(at, arrangement.categories.length, testId, (index) =>
-        saveOrder(moveCategory(arrangement, id, index), () => {
-          announceCategory(id);
-          focusTableMenu(id, 'group');
-        })
+        saveOrder(
+          moveCategory(arrangement, id, index),
+          () => {
+            announceCategory(id);
+            focusTableMenu(id, 'group');
+          },
+          { kind: 'category', count: 1 }
+        )
       ),
       {
         label: t('adminApp.questions.category.deleteAsk'),
@@ -927,7 +948,7 @@ The project's questions in one table, below the headings of their categories, wi
   onConfirm={() => {
     const asked = askedMove;
     askedMove = null;
-    if (asked) return saveOrder(asked.order, asked.onSaved, true);
+    if (asked) return saveOrder(asked.order, asked.onSaved, undefined, true);
   }}
   onClose={() => {
     if (askedMove) pendingOrder = null;

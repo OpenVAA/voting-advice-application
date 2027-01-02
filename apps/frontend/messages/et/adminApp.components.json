@@ -12,7 +12,6 @@
       "translations": "Tõlked {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Jätkamiseks paranda need väljad",
       "toFix": "Vajab parandamist: {count}",
       "show": "Näita",
       "hide": "Peida"

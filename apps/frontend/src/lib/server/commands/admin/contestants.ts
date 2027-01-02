@@ -153,12 +153,13 @@ export const contestantCommands = {
 
   removeTestContestants: ({ writer }) => removeTestContestants(writer),
 
-  createPreviewLink: async ({ writer, origin }, options) =>
-    createPreviewLink(
-      writer,
-      await contestantAppOrigin({ url: new URL(origin), untrack: (read) => read() }, () => writer.getPrimaryHost()),
-      options
-    ),
+  createPreviewLink: async ({ writer, origin }, options) => {
+    const appOrigin = await contestantAppOrigin({ url: new URL(origin), untrack: (read) => read() }, () =>
+      writer.getPrimaryHost()
+    );
+    // In `single` mode one origin serves every app, and the link needs it: it is sent to somebody.
+    return createPreviewLink(writer, appOrigin === '' ? origin : appOrigin, options);
+  },
 
   removePreviewLink: ({ writer }, { id }) => removePreviewLink(writer, id)
 } satisfies CommandHandlers<typeof CONTESTANT_COMMANDS, AdminCommandContext>;

@@ -201,7 +201,7 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
         p_candidates: candidates as Json
       }),
       AddedTestContestantsSchema,
-      ['testLimit', 'featureNotAllowed', 'invalid', 'forbidden']
+      ['testContestantLimit', 'featureNotAllowed', 'invalid', 'forbidden']
     );
     if (outcome.type !== 'success') return outcome;
     return {

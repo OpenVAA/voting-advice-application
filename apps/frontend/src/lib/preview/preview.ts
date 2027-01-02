@@ -19,7 +19,7 @@ export const PREVIEW_SECRET_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 /**
  * Why a visitor sees an app the public may not: they administer or edit the project, or they opened a preview link of it.
  */
-export type Preview =
+export type AppPreview =
   | {
       /** What lets the visitor in: a grant that opens the Admin App. */
       by: 'grant';
@@ -56,8 +56,8 @@ export type PreviewReason = 'maintenance' | 'closed';
  * @param appSettings - The project's settings, as the previewer reads them.
  * @returns Maintenance before the app's own closing.
  */
-export function previewReason(
-  preview: Preview | null | undefined,
+export function appPreviewReason(
+  preview: AppPreview | null | undefined,
   app: PreviewedApp,
   appSettings: Pick<DynamicSettings, 'access'>
 ): PreviewReason | undefined {

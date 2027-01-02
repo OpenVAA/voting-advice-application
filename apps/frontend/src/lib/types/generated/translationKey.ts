@@ -375,7 +375,6 @@ export type TranslationKey =
   | 'adminApp.components.editorForm.leave.confirm'
   | 'adminApp.components.editorForm.leave.title'
   | 'adminApp.components.editorForm.reload'
-  | 'adminApp.components.errorSummary.heading'
   | 'adminApp.components.errorSummary.hide'
   | 'adminApp.components.errorSummary.show'
   | 'adminApp.components.errorSummary.toFix'

@@ -12,7 +12,6 @@
       "translations": "Iwwersetzungen {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Verbessert dës Felder, fir weiderzefueren",
       "toFix": "Ze korrigéieren: {count}",
       "show": "Weisen",
       "hide": "Verstoppen"

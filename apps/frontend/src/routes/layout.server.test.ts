@@ -112,7 +112,7 @@ describe('root server load', () => {
       analytics: INACTIVE_PROJECTION,
       localeRouting: LOCALS_ROUTING,
       projectId: LOCALS_PROJECT,
-      preview: PREVIEW
+      appPreview: PREVIEW
     });
   });
 

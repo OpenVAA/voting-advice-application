@@ -5,7 +5,8 @@
  */
 
 import { expect } from '@playwright/test';
-import { openAdminPage, pickOption } from './adminCollection.fixture';
+import { openAdminPage } from './adminCollection.fixture';
+import { pickOption } from './adminKit.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { messageOf } from '../../utils/messages';
 import type { Page } from '@playwright/test';
@@ -59,7 +60,9 @@ export function createAdminNominationDialog(page: Page) {
     /** Add a confirmed nomination and wait until the page says that it was saved. */
     async addConfirmed({ election, constituency }: { election: string; constituency: string }): Promise<void> {
       await this.open(election);
-      await pickOption(page, page.getByTestId(NOMINATION_TEST_IDS.constituency), constituency);
+      await pickOption(page, page.getByTestId(NOMINATION_TEST_IDS.constituency), constituency, {
+        exact: false
+      });
       await page.getByTestId(NOMINATION_TEST_IDS.confirmed).check();
       await page.getByTestId(NOMINATION_TEST_IDS.save).click();
       await expect(page.getByTestId(NOMINATION_TEST_IDS.status)).not.toBeEmpty({ timeout: TIMEOUTS.slowPage });

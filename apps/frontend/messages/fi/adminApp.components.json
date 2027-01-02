@@ -12,7 +12,6 @@
       "translations": "Käännökset {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Korjaa nämä kentät jatkaaksesi",
       "toFix": "Korjattavaa: {count}",
       "show": "Näytä",
       "hide": "Piilota"

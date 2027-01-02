@@ -213,13 +213,13 @@ export const EventSchema = z.discriminatedUnion('name', [
     ...COMMON,
     attributes: z.strictObject({ written: RowCountSchema })
   }),
-  /** An administrator's change to questions or categories on the question pages landed: what was done, and to how many. A save counts the other questions that got its choices. It carries no id, name or text. */
+  /** An administrator's change to questions or categories on the question pages landed: what was done, and to how many. `move` is to another category, and `reorder` is within the order. A save counts the other questions that got its choices. It carries no id, name or text. */
   z.strictObject({
     name: z.literal('adminQuestions_changed'),
     ...COMMON,
     attributes: z.strictObject({
       kind: z.enum(['question', 'category']),
-      action: z.enum(['create', 'save', 'publish', 'unpublish', 'move', 'duplicate', 'delete']),
+      action: z.enum(['create', 'save', 'publish', 'unpublish', 'move', 'reorder', 'duplicate', 'delete']),
       count: RowCountSchema
     })
   }),

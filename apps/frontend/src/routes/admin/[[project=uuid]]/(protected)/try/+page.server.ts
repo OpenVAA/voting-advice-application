@@ -19,6 +19,6 @@ export async function load({ fetch, locals, parent, untrack, url }) {
       tests.type === 'success' ? { organizations: tests.organizations, candidates: tests.candidates } : null,
     links: links.type === 'success' ? links.links : null,
     contestantAppOrigin: origin,
-    voterAppHref: origin === null ? null : `${origin}${ROUTE.Preview}`
+    voterAppHref: origin === null ? null : `${origin}${ROUTE.AppPreview}`
   };
 }

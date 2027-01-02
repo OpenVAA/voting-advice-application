@@ -209,7 +209,7 @@ describe('the test candidates and parties', () => {
       p_candidates: []
     });
     const full = writerAnswering({ data: null, error: { code: 'OV030' } });
-    expect(await full.writer.addTestContestants(input)).toEqual({ type: 'test-limit' });
+    expect(await full.writer.addTestContestants(input)).toEqual({ type: 'test-contestant-limit' });
   });
 
   it('are removed by one call that answers how many were', async () => {
@@ -242,7 +242,7 @@ describe('the preview links', () => {
   });
 
   it.each([
-    ['OV031', 'link-limit'],
+    ['OV031', 'preview-link-limit'],
     ['OV109', 'feature-not-allowed'],
     ['42501', 'forbidden']
   ])('are made with a name and days, and refused with %s as %s', async (code, type) => {

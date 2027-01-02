@@ -72,6 +72,7 @@ Make it the last child of the form or section it acts for. With `sticky` it span
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { ErrorSummary } from '../errorSummary';
+  import { TONES } from '../statusBanner';
   import type { StatusBannerTone } from '../statusBanner';
   import type { FormActionsProps, FormStatus } from './FormActions.type';
 
@@ -155,13 +156,6 @@ Make it the last child of the form or section it acts for. With `sticky` it span
   function isGood({ tone = 'success' }: FormStatus): boolean {
     return tone === 'success';
   }
-
-  const TONE_CLASS: Record<StatusBannerTone, string> = {
-    success: 'text-success',
-    error: 'text-error',
-    warning: 'text-warning',
-    info: 'text-info'
-  };
 </script>
 
 <div
@@ -184,14 +178,14 @@ Make it the last child of the form or section it acts for. With `sticky` it span
   <div class="gap-x-md mx-auto flex min-h-60 w-full max-w-xl flex-wrap items-center py-6">
     <div class="min-w-0">
       {#key errorsKey}
-        <ErrorSummary {errors} folded data-testid={errorsTestId} />
+        <ErrorSummary {errors} data-testid={errorsTestId} />
       {/key}
       <div
-        class="flex items-center gap-6 {outcome.tone ? TONE_CLASS[outcome.tone] : ''}"
+        class="flex items-center gap-6 {outcome.tone ? TONES[outcome.tone].text : ''}"
         role={statusLive ? 'status' : undefined}
         data-testid={statusTestId}>
         {#if errors.length === 0 && outcome.text}
-          {#if outcome.tone}<Icon name={outcome.tone === 'success' ? 'check' : 'warning'} size="sm" />{/if}
+          {#if outcome.tone}<Icon name={TONES[outcome.tone].icon} size="sm" />{/if}
           {outcome.text}
         {/if}
       </div>

@@ -12,7 +12,6 @@
       "translations": "Oversættelser {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Ret disse felter for at fortsætte",
       "toFix": "Skal rettes: {count}",
       "show": "Vis",
       "hide": "Skjul"
