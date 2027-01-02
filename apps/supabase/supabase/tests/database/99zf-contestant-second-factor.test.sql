@@ -370,19 +370,15 @@ SELECT
     'a project admin who gave a second factor edits the entity under any contestant rule'
   );
 
+-- The predicate that takes any account's id
 SELECT
-  is (
-    (
-      SELECT
-        count(*)::integer
-      FROM
-        pg_proc p
-      WHERE
-        p.proname = 'get_caller_second_factor'
-        AND p.pronamespace = 'public'::regnamespace
-    ),
-    1,
-    'get_caller_second_factor has one signature'
+  reset_role ();
+
+SELECT
+  is_empty (
+    $$SELECT r FROM unnest(ARRAY['anon', 'authenticated', 'service_role']) r
+      WHERE has_function_privilege(r, 'private.user_has_second_factor(uuid)', 'EXECUTE')$$,
+    'no API role asks whether an account has a second factor'
   );
 
 SELECT

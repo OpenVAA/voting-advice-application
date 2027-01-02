@@ -75,7 +75,7 @@ CREATE FUNCTION pg_temp.as_user (p_user text) RETURNS void LANGUAGE sql AS $$
 $$;
 
 CREATE FUNCTION pg_temp.account_has_factor () RETURNS boolean LANGUAGE sql AS $$
-  SELECT (a ->> 'second_factor')::boolean
+  SELECT (a ->> 'second_factor_enrolled')::boolean
   FROM jsonb_array_elements(
     public.admin_contestant_account(test_id('project_a'), 'candidate', test_id('candidate_a'), NULL, 10, test_user_id('admin_a')) -> 'accounts'
   ) a

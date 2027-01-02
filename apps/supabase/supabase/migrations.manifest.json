@@ -472,6 +472,10 @@
     {
       "file": "00117_account_notice_throttle.sql",
       "sha256": "48e88da98af716afb497fba9f1436128791a22a343c1534a476c26dde6dd4403"
+    },
+    {
+      "file": "00118_user_has_second_factor.sql",
+      "sha256": "17badcadac339dcc30c1d53236265b134e18f9b90d10cee5911700154cf86375"
     }
   ]
 }

@@ -60,7 +60,7 @@ function account(overrides: Partial<ContestantAccountDetail> = {}): ContestantAc
     email: 'anna@example.org',
     email_confirmed: true,
     password_set: true,
-    second_factor: false,
+    second_factor_enrolled: false,
     sign_in_method: 'email',
     last_sign_in_at: '2026-11-30T10:00:00.000Z',
     preferred_locale: 'fi',
@@ -127,7 +127,7 @@ describe('AccountSummary', () => {
         email: null,
         email_confirmed: false,
         password_set: false,
-        second_factor: false,
+        second_factor_enrolled: false,
         last_sign_in_at: null,
         preferred_locale: null
       })
@@ -192,7 +192,7 @@ describe('AccountSummary', () => {
     expect(field(without, 'second-factor')).toBe('adminApp.contestants.account.secondFactorNotSet');
     expect(without.querySelector('[data-testid="admin-contestant-remove-second-factor"]')).toBeNull();
 
-    const target = render(account({ second_factor: true }));
+    const target = render(account({ second_factor_enrolled: true }));
     expect(field(target, 'second-factor')).toBe('adminApp.contestants.account.secondFactorSet');
     press(target, 'admin-contestant-remove-second-factor');
     const prompt = target.querySelector('[data-testid="admin-contestant-remove-second-factor-prompt"]');

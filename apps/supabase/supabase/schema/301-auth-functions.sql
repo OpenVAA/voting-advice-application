@@ -21,6 +21,7 @@
 -- - private.holds_global_grant() - whether the caller holds a grant on the whole deployment; executable by no API role
 -- - private.session_gave_second_factor() - whether the caller's token is at assurance level `aal2`
 -- - private.deployment_requires_second_factor() - whether the deployment requires a second factor of the caller, with or without a factor on the account
+-- - private.user_has_second_factor(uuid) - whether an account has a verified second factor; executable by no API role
 -- - private.second_factor_required() - whether the caller must give a second factor to act as an administrator
 -- - private.caller_gave_second_factor() - whether the caller's session, or the session that allowed the caller's program, gave a second factor
 -- - private.second_factor_owed() - whether the caller's session lacks a second factor it must give; user_can and user_has_account_grant then count no administrative grant
@@ -675,16 +676,27 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- user_has_second_factor: does an account have a verified second factor?
+--
+-- SECURITY DEFINER because it reads auth.mfa_factors, which no API role reads. It takes any account's id, so no API role may execute it: only definer functions call it.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.user_has_second_factor (p_user_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = p_user_id AND f.status = 'verified');
+$$;
+
+--------------------------------------------------------------------------------
 -- second_factor_required: must the caller give a second factor to act as an administrator?
 --
 -- True for an account with a verified factor and for a caller of whom the deployment requires one (private.deployment_requires_second_factor), whether or not the session gave it.
 --
--- SECURITY DEFINER because it reads auth.mfa_factors, which no API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+-- SECURITY DEFINER because private.user_has_second_factor is executable by its owner alone. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.second_factor_required () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
-  SELECT EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified')
+  SELECT private.user_has_second_factor((SELECT auth.uid()))
     OR private.deployment_requires_second_factor();
 $$;
 
@@ -753,7 +765,7 @@ $$;
 --
 -- While it is true, user_can counts none of the caller's entity grants in the project and private.caller_entity_ids names none of the caller's entities there. The deployment's rule for administrators (private.second_factor_owed) is apart from it and binds the other grants.
 --
--- SECURITY DEFINER because it reads auth.mfa_factors, which no API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+-- SECURITY DEFINER because private.user_has_second_factor is executable by its owner alone. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.contestant_second_factor_owed (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -763,9 +775,7 @@ SET
     ELSE
       CASE private.contestant_second_factor(p_project_id)
         WHEN 'required' THEN true
-        WHEN 'optional' THEN EXISTS (
-          SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified'
-        )
+        WHEN 'optional' THEN private.user_has_second_factor((SELECT auth.uid()))
         ELSE false
       END
   END;
@@ -776,13 +786,13 @@ $$;
 --
 -- Returns one jsonb object. Three keys are always there: `enrolled`, whether the caller's account has a verified factor; `owed`, as private.second_factor_owed answers it; and `required`, as private.deployment_requires_second_factor answers it, so that the Admin App does not offer to turn the factor off where the deployment would ask for a new one at once. With a project, a fourth, `contestant`, holds `mode`, as private.contestant_second_factor answers it for the project, and `owed`, as private.contestant_second_factor_owed does, for the Contestant App's gate.
 --
--- SECURITY DEFINER because it reads auth.mfa_factors. `authenticated` alone holds EXECUTE.
+-- SECURITY DEFINER because private.user_has_second_factor is executable by its owner alone. `authenticated` alone holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.get_caller_second_factor (p_project_id uuid DEFAULT NULL) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT jsonb_build_object(
-    'enrolled', EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified'),
+    'enrolled', private.user_has_second_factor((SELECT auth.uid())),
     'owed', private.second_factor_owed(),
     'required', private.deployment_requires_second_factor()
   ) || CASE
@@ -1244,7 +1254,7 @@ FROM
   authenticated,
   service_role;
 
--- The grant above also reaches the four helpers defined before it that no policy calls: private.grant_reaches_project, which user_can asks, private.project_contestant_app_closed, which invitation_mode_allowed and identity_provider_entity_types ask, private.contestant_data_date_reached, which project_contestant_app_closed and delete_contestant_data_due ask, and private.holds_global_grant, which deployment_requires_second_factor, allow_program and admit_program_request ask. Their callers are definer functions, so no role but the owner may execute them.
+-- The grant above also reaches the five helpers defined before it that no policy calls: private.grant_reaches_project, which user_can asks, private.project_contestant_app_closed, which invitation_mode_allowed and identity_provider_entity_types ask, private.contestant_data_date_reached, which project_contestant_app_closed and delete_contestant_data_due ask, private.holds_global_grant, which deployment_requires_second_factor, allow_program and admit_program_request ask, and private.user_has_second_factor, which second_factor_required, contestant_second_factor_owed, get_caller_second_factor and admin_contestant_account ask. Their callers are definer functions, so no role but the owner may execute them.
 REVOKE
 EXECUTE ON FUNCTION private.grant_reaches_project (
   public.grant_scope_type,
@@ -1254,7 +1264,8 @@ EXECUTE ON FUNCTION private.grant_reaches_project (
 ),
 private.project_contestant_app_closed (uuid),
 private.contestant_data_date_reached (jsonb),
-private.holds_global_grant ()
+private.holds_global_grant (),
+private.user_has_second_factor (uuid)
 FROM
   PUBLIC,
   anon,

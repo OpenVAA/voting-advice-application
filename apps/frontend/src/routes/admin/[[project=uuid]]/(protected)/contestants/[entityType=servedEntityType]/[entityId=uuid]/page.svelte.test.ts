@@ -118,7 +118,7 @@ function dataWithMails() {
       email: 'anna@example.com',
       email_confirmed: true,
       password_set: true,
-      second_factor: false,
+      second_factor_enrolled: false,
       sign_in_method: 'email',
       last_sign_in_at: null,
       preferred_locale: null,

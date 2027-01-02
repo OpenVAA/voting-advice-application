@@ -107,7 +107,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     </dd>
     <dd class="col-start-2" data-testid="admin-contestant-account-second-factor">
       {t(
-        account.second_factor
+        account.second_factor_enrolled
           ? 'adminApp.contestants.account.secondFactorSet'
           : 'adminApp.contestants.account.secondFactorNotSet'
       )}
@@ -201,7 +201,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
           testIdPrefix="admin-contestant" />
       {/each}
 
-      {#if account.second_factor}
+      {#if account.second_factor_enrolled}
         <form
           method="POST"
           use:commandForm={send('removeSecondFactor', () => commands.removeAccountSecondFactor(accountOf))}
