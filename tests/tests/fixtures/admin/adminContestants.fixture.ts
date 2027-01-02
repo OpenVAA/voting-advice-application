@@ -845,6 +845,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** Press an account's button that removes its second factor, which shows its prompt in place of the button, and return the prompt. */
     async openSecondFactorPrompt(account: Locator): Promise<Locator> {
+      await this.showPart('accounts');
       await account.getByTestId(PAGE_TEST_IDS.removeSecondFactor).click();
       const prompt = account.getByTestId(`${PAGE_TEST_IDS.removeSecondFactor}-prompt`);
       await expect(prompt).toBeVisible({ timeout: TIMEOUTS.page });
@@ -853,6 +854,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** In an account's open second-factor prompt, confirm removing the factor. */
     async confirmSecondFactorRemoval(account: Locator): Promise<void> {
+      await this.showPart('accounts');
       await account.getByTestId(`${PAGE_TEST_IDS.removeSecondFactor}-confirm`).click();
     },
 
