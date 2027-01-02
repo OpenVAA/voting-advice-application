@@ -480,6 +480,10 @@
     {
       "file": "00119_account_deletion_second_factor.sql",
       "sha256": "92ebba002efe757766334b2e229ab8339e84ca5e3c5ccb694cb14decbf5b73a2"
+    },
+    {
+      "file": "00120_contestant_owed_second_factor.sql",
+      "sha256": "fb4eb0a297db97eb7aa886d1e557b6db43085fbdb6e1deefaad702fd361980b8"
     }
   ]
 }

@@ -83,18 +83,22 @@ export function parseCallerAccountState(raw: unknown): CallerAccountState {
 }
 
 /** The answer of the `get_caller_second_factor` RPC. An answer that does not say whether the project requires the factor is read as not requiring it. */
-const SecondFactorStateSchema = z.object({
-  enrolled: z.boolean(),
-  owed: z.boolean(),
-  required: z.boolean().default(false),
-  contestant: z.object({ mode: z.enum(['off', 'optional', 'required']), owed: z.boolean() }).optional()
-});
+const SecondFactorStateSchema = z
+  .object({
+    enrolled: z.boolean(),
+    owed: z.boolean(),
+    required: z.boolean().default(false),
+    contestant_owed: z.boolean().optional()
+  })
+  .transform(({ contestant_owed, ...state }) =>
+    contestant_owed === undefined ? state : { ...state, contestantOwed: contestant_owed }
+  );
 
 /**
  * Narrow the answer of the `get_caller_second_factor` RPC.
  * @param raw - The unvalidated value the RPC returned.
- * @returns Whether the account has a verified factor, whether the session owes one and whether the deployment requires one of the account.
- * @throws Error when `enrolled` or `owed` is not a boolean, or `required` is present and not one.
+ * @returns Whether the account has a verified factor, whether the session owes one, whether the deployment requires one of the account and, when the answer says so, whether the session owes the project one as a contestant.
+ * @throws Error when `enrolled` or `owed` is not a boolean, or `required` or `contestant_owed` is present and not one.
  */
 export function parseSecondFactorState(raw: unknown): SecondFactorState {
   return parseRpcAnswer(SecondFactorStateSchema, raw, 'get_caller_second_factor');

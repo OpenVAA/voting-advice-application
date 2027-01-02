@@ -93,7 +93,7 @@ export async function load(event) {
       passwordNeedsSecondFactor,
       arrival,
       answersLocked,
-      secondFactorOwed: secondFactor?.contestant?.owed === true
+      secondFactorOwed: secondFactor?.contestantOwed === true
     },
     CONTESTANT_GATES
   );

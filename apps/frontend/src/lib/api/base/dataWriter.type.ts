@@ -1026,13 +1026,8 @@ export type SecondFactorState = {
   owed: boolean;
   /** Whether the deployment requires a second factor of the account, whether or not it has one. */
   required: boolean;
-  /** What the project asks of its contestants, when the read asked for it. */
-  contestant?: {
-    /** The rule: the stricter of the project's setting and the deployment's. */
-    mode: 'off' | 'optional' | 'required';
-    /** Whether this session must give a second factor before the caller's entities in the project count. */
-    owed: boolean;
-  };
+  /** Whether this session must give a second factor before the caller's entities in the project count, when the read asked for it. */
+  contestantOwed?: boolean;
 };
 
 /**

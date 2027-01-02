@@ -588,15 +588,15 @@ describe('SupabaseDataWriter', () => {
       expect(mockSupabase.rpc).toHaveBeenCalledWith('get_caller_second_factor', {});
     });
 
-    it('names the project and answers what it asks of its contestants when asked for it', async () => {
-      const state = { enrolled: false, owed: false, required: false, contestant: { mode: 'required', owed: true } };
-      mockSupabase.rpc.mockResolvedValue({ data: state, error: null });
-      expect(await writer.getSecondFactor({ contestant: true })).toEqual(state);
+    it('names the project and answers whether the caller owes it a second factor when asked for it', async () => {
+      const state = { enrolled: false, owed: false, required: false };
+      mockSupabase.rpc.mockResolvedValue({ data: { ...state, contestant_owed: true }, error: null });
+      expect(await writer.getSecondFactor({ contestant: true })).toEqual({ ...state, contestantOwed: true });
       expect(mockSupabase.rpc).toHaveBeenCalledWith('get_caller_second_factor', { p_project_id: PROJECT_ID });
     });
 
-    it('throws on a contestant rule it does not know', async () => {
-      const data = { enrolled: false, owed: false, contestant: { mode: 'sometimes', owed: true } };
+    it('throws when what a contestant owes is no boolean', async () => {
+      const data = { enrolled: false, owed: false, contestant_owed: 'sometimes' };
       mockSupabase.rpc.mockResolvedValue({ data, error: null });
       await expect(writer.getSecondFactor({ contestant: true })).rejects.toThrow();
     });

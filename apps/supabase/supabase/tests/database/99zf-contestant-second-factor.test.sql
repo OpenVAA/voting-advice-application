@@ -74,15 +74,15 @@ SELECT
 
 SELECT
   is (
-    get_caller_second_factor (test_id ('project_a')) -> 'contestant',
-    '{"mode": "off", "owed": false}'::jsonb,
+    get_caller_second_factor (test_id ('project_a')) -> 'contestant_owed',
+    'false'::jsonb,
     'with nothing asked, the contestant owes nothing'
   );
 
 SELECT
   ok (
-    NOT get_caller_second_factor () ? 'contestant',
-    'asked without a project, the answer names no contestant rule'
+    NOT get_caller_second_factor () ? 'contestant_owed',
+    'asked without a project, the answer does not say what a contestant owes'
   );
 
 -- Required by the project
@@ -156,8 +156,8 @@ SELECT
 
 SELECT
   is (
-    get_caller_second_factor (test_id ('project_a')) -> 'contestant',
-    '{"mode": "required", "owed": true}'::jsonb,
+    get_caller_second_factor (test_id ('project_a')) -> 'contestant_owed',
+    'true'::jsonb,
     'under required, a contestant with one factor owes the second'
   );
 
@@ -179,8 +179,8 @@ SELECT
 
 SELECT
   is (
-    get_caller_second_factor (test_id ('project_a')) -> 'contestant',
-    '{"mode": "required", "owed": false}'::jsonb,
+    get_caller_second_factor (test_id ('project_a')) -> 'contestant_owed',
+    'false'::jsonb,
     'under required, a contestant who gave the second factor owes nothing'
   );
 

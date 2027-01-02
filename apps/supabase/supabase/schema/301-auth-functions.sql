@@ -784,7 +784,7 @@ $$;
 --------------------------------------------------------------------------------
 -- get_caller_second_factor: what the apps ask the caller's second factor by
 --
--- Returns one jsonb object. Three keys are always there: `enrolled`, whether the caller's account has a verified factor; `owed`, as private.second_factor_owed answers it; and `required`, as private.deployment_requires_second_factor answers it, so that the Admin App does not offer to turn the factor off where the deployment would ask for a new one at once. With a project, a fourth, `contestant`, holds `mode`, as private.contestant_second_factor answers it for the project, and `owed`, as private.contestant_second_factor_owed does, for the Contestant App's gate.
+-- Returns one jsonb object. Three keys are always there: `enrolled`, whether the caller's account has a verified factor; `owed`, as private.second_factor_owed answers it; and `required`, as private.deployment_requires_second_factor answers it, so that the Admin App does not offer to turn the factor off where the deployment would ask for a new one at once. With a project, a fourth, `contestant_owed`, is private.contestant_second_factor_owed's answer for it, for the Contestant App's gate.
 --
 -- SECURITY DEFINER because private.user_has_second_factor is executable by its owner alone. `authenticated` alone holds EXECUTE.
 --------------------------------------------------------------------------------
@@ -798,10 +798,7 @@ SET
   ) || CASE
     WHEN p_project_id IS NULL THEN '{}'::jsonb
     ELSE jsonb_build_object(
-      'contestant', jsonb_build_object(
-        'mode', private.contestant_second_factor(p_project_id),
-        'owed', private.contestant_second_factor_owed(p_project_id)
-      )
+      'contestant_owed', private.contestant_second_factor_owed(p_project_id)
     )
   END;
 $$;

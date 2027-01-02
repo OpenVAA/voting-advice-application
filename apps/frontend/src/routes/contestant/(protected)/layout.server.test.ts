@@ -617,7 +617,7 @@ describe('routes/contestant/(protected)/+layout.server.ts — a user past the ga
       enrolled: false,
       owed: false,
       required: false,
-      contestant: { mode: 'required', owed: true }
+      contestantOwed: true
     };
     const getSecondFactor = vi.fn(async () => secondFactor);
     createDataWriter.mockReturnValue({
