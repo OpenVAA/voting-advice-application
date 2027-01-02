@@ -5,7 +5,7 @@
  *
  * What it pins: an anonymous visitor sees the existing `MaintenancePage` with `dynamic.voterAppNotAccessible` on the voter app, including on deep links, never the global `ErrorMessage`; the contestant app's login screen still renders its entries, its sign-in screen and the admin login their forms, and a candidate can log in and reach the candidate home, because candidates must be able to answer before a project opens. A grant holder (the admin stored session) sees the real voter app and the admin shell, because preview is decided by what RLS returns to the caller, not by a client-side role check. Over the voter app that grant holder is shown the Preview button, whose card leads back to the Admin App; the open card is scanned in both themes as `voter-home-preview`, which also pins the button's name, its description and its arrow keys.
  *
- * Preview links: the administrator adds a test party with a candidate and makes a preview link on the Admin App's page for trying the apps; a visitor with no session who opens the link reaches the voter app and finds the test candidate in the results; and once the link is withdrawn, the same visitor sees the closed notice again. The describe's `afterAll` withdraws every link and removes every test candidate and party.
+ * Preview links: the administrator adds a test party with a candidate and makes a preview link on the Admin App's page for trying the apps; a visitor with no session who opens the link reaches the voter app and finds a test candidate in the results; and once the link is withdrawn, the same visitor sees the closed notice again. The describe's `afterAll` withdraws every link and removes every test candidate and party.
  *
  * The project's branding on the entry screens: the closed project carries the `perm-branding` customization, and with no script, in light and in dark, an anonymous visitor's contestant login and admin login paint the brand's theme and font with its logo and favicon, and show the Contestant App poster and the Admin App poster with their alt texts, so the branding, posters included, reaches anon through `get_public_app_settings` before the project opens. Expected colours come from `deriveTheme(PERM_BRANDING_THEME)` and addresses from the customization the writer stored; the teardown empties the column and removes the branding objects.
  *
@@ -268,7 +268,8 @@ test.describe('a project that is not open for voters', () => {
       let visitorContext: BrowserContext;
       let visitor: Page;
       let linkAddress: string;
-      let testCandidate: string;
+      /** One in every constituency, so the visitor meets one wherever they choose. */
+      let testCandidates: Array<string>;
 
       test.beforeAll(async ({ browser }) => {
         visitorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
@@ -287,12 +288,12 @@ test.describe('a project that is not open for voters', () => {
       test('the administrator adds a test party with a candidate and makes a preview link', async ({ page }) => {
         const tryApps = createAdminTryApps(page);
         await tryApps.open();
-        [testCandidate] = await tryApps.addTestContestants({ parties: 1, listSize: 1 });
+        testCandidates = await tryApps.addTestContestants({ parties: 1, listSize: 1 });
         linkAddress = await tryApps.makeLink(LINK_NAME);
-        expect(testCandidate).not.toBe('');
+        expect(testCandidates).not.toContain('');
       });
 
-      test('a visitor with no session who opens the link reaches the voter app and finds the test candidate in the results', async () => {
+      test('a visitor with no session who opens the link reaches the voter app and finds a test candidate in the results', async () => {
         await visitor.goto(linkAddress);
         await createVoterHomePage(visitor).expectPageVisible();
         await expect(visitor.getByTestId(testIds.shared.maintenancePage)).toBeHidden();
@@ -302,7 +303,7 @@ test.describe('a project that is not open for voters', () => {
         await answerAndAdvanceToResults(visitor, 'max');
         const results = createResultsPage(visitor);
         await results.selectEntityTab('cands');
-        await expect(await results.getEntityCard(testCandidate)).toBeVisible();
+        await expect(await results.getEntityCard(new RegExp(testCandidates.join('|')))).toBeVisible();
       });
 
       test('the same visitor sees the closed notice again once the link is withdrawn', async ({ page }) => {

@@ -59,14 +59,15 @@ export function createAdminTryApps(page: Page) {
     },
 
     /**
-     * Add test parties with candidates of each, to a project that holds none and has one constituency of one election, and wait until the page lists them.
+     * Add test parties with candidates of each, to a project that holds no test contestant, and wait until the page lists them.
+     *
+     * The page adds the candidates in every constituency of every election, so how many there are follows from the datasets the project holds.
      *
      * @param options.parties - How many parties.
-     * @param options.listSize - How many candidates of each party.
-     * @returns The names of the test candidates.
+     * @param options.listSize - How many candidates of each party in one constituency.
+     * @returns The names of the test candidates, at least `parties * listSize`.
      */
     async addTestContestants({ parties, listSize }: { parties: number; listSize: number }): Promise<Array<string>> {
-      const candidates = parties * listSize;
       await page.getByTestId(TRY_APPS_TEST_IDS.parties).fill(String(parties));
       await page.getByTestId(TRY_APPS_TEST_IDS.listSize).fill(String(listSize));
       await page.getByTestId(TRY_APPS_TEST_IDS.addMany).click();
@@ -74,13 +75,15 @@ export function createAdminTryApps(page: Page) {
       await expect(status).toContainText(pluralMessageOf(MESSAGES, 'outcome.addedOrganizations', parties), {
         timeout: TIMEOUTS.slowPage
       });
-      await expect(status).toContainText(pluralMessageOf(MESSAGES, 'outcome.addedCandidates', candidates));
-      await expect(tests).toHaveCount(parties + candidates, { timeout: TIMEOUTS.slowPage });
-      const names: Array<string> = [];
       const candidateCell = page.getByRole('cell', { name: messageOf(MESSAGES, 'list.candidate'), exact: true });
-      for (const row of await tests.filter({ has: candidateCell }).all())
-        names.push((await row.getByRole('link').first().innerText()).trim());
-      expect(names, 'the names of the test candidates').toHaveLength(candidates);
+      const candidates = tests.filter({ has: candidateCell });
+      await expect(candidates.nth(parties * listSize - 1)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      const count = await candidates.count();
+      expect(count % (parties * listSize), 'candidates beyond the same number in every constituency').toBe(0);
+      await expect(status).toContainText(pluralMessageOf(MESSAGES, 'outcome.addedCandidates', count));
+      await expect(tests).toHaveCount(parties + count);
+      const names: Array<string> = [];
+      for (const row of await candidates.all()) names.push((await row.getByRole('link').first().innerText()).trim());
       return names;
     },
 
