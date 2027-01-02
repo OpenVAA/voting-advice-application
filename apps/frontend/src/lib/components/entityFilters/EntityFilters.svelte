@@ -5,6 +5,7 @@
 
 - `filterGroup`: The filters applied to the contents.
 - `targets`: The target entitiess of the filter objects. Note that these will only be used to get value options, not for actual filtering.
+- `onSet`: Called with the filter the user sets and how, in place of setting it here.
 - Any valid attributes of a `<div>` element.
 
 ### Usage
@@ -21,9 +22,10 @@
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { AnyEntityVariant } from '@openvaa/data';
+  import type { FilterRules } from '#lib/utils/filterRules.ts';
   import type { EntityFiltersProps } from './EntityFilters.type';
 
-  let { filterGroup, targets, ...restProps }: EntityFiltersProps = $props();
+  let { filterGroup, targets, onSet, ...restProps }: EntityFiltersProps = $props();
 
   const { t } = getComponentContext();
 
@@ -42,6 +44,7 @@
 
 <div {...concatClass(restProps, 'flex flex-col gap-md')}>
   {#each filterGroup.filters as filter}
+    {@const set = onSet && ((rules: FilterRules) => onSet(filter, rules))}
     <Expander
       title={filter.name}
       variant="question"
@@ -50,15 +53,15 @@
       data-testid="entity-filter-row">
       {#if _isTextFilter(filter)}
         {#await import('./text') then { TextEntityFilter }}
-          <TextEntityFilter {filter} label={filter.name} />
+          <TextEntityFilter {filter} label={filter.name} onSet={set} />
         {/await}
       {:else if isFilterType(filter, FILTER_TYPE.NumberQuestionFilter)}
         {#await import('./numeric') then { NumericEntityFilter }}
-          <NumericEntityFilter {filter} label={filter.name} {targets} />
+          <NumericEntityFilter {filter} label={filter.name} {targets} onSet={set} />
         {/await}
       {:else if _isEnumeratedFilter(filter)}
         {#await import('./enumerated') then { EnumeratedEntityFilter }}
-          <EnumeratedEntityFilter {filter} label={filter.name} {targets} />
+          <EnumeratedEntityFilter {filter} label={filter.name} {targets} onSet={set} />
         {/await}
       {:else}
         <ErrorMessage message={t('entityFilters.error')} />

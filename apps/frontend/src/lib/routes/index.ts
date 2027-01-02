@@ -1,3 +1,4 @@
+export * from './addressIds';
 export * from './addressWithoutUnknownIds';
 export * from './appGates';
 export * from './buildRoute';
@@ -14,4 +15,3 @@ export * from './resultsRoutes';
 export * from './route';
 export * from './selectionData';
 export * from './selectionOrder';
-export * from './voterAppPath';

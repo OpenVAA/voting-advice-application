@@ -5,11 +5,11 @@
 Signs in a user who entered a registration code that somebody has claimed, with that code and a password, and leads a user who has not set a password, or does not remember it, to the forgot-password page.
 
 - The page shows its screen only while the entry flow holds a registration code that was checked and found used. Otherwise, as after a reload or a visit by address, it renders nothing and leads to the registration page in place of this history entry.
-- The sign-in is a form posted to this route's server action. The held code travels in a hidden field of that form, so it is in the post's body and never in an address.
+- The sign-in is a form that posts to this route's server action before the page's script has loaded. The script signs in with the context's `signInWithCode` instead, which posts there too. The held code travels in the body of either post and never in an address.
 - The page asks for no email address and shows none: the address the code was claimed with is never sent to the browser.
 - A press with the password missing sends nothing: the field says what to enter and takes focus. A second submit while a sign-in runs sends nothing either.
 - A refused sign-in shows one sentence chosen by the status of the refusal, and focus stays where it was. A wrong password, an account with no password and a spent attempt budget are refused alike and share one sentence, which points at the links below. The same sentence is shown from the `form` prop when the page is rendered after a post its script did not make.
-- A sign-in follows the action's redirect, and the entry flow is cleared when that navigation has ended. Clearing it first would lead this page to the registration page while the redirect is being followed.
+- A sign-in follows the action's redirect, and the entry flow is cleared when that navigation has ended. Clearing it earlier would lead this page to the registration page while the redirect is being followed.
 - The form holds the link to the forgot-password page and, when the settings allow the email or the identity-provider registration mode for a served entity type, the link for a user who has not set a password, which leads to the same page. The screen holds no address, so neither link carries one, and the page asks for nothing itself.
 
 ## Settings
@@ -28,9 +28,6 @@ Signs in a user who entered a registration code that somebody has claimed, with 
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { applyAction, enhance } from '$app/forms';
-  import { goto } from '$app/navigation';
-  import type { SubmitFunction } from '$app/forms';
   import type { ActionData } from './$types';
 
   let { form }: { form: ActionData } = $props();
@@ -41,7 +38,7 @@ Signs in a user who entered a registration code that somebody has claimed, with 
 
   // Stable references are destructured. `entryFlow` and `appSettings` are reactive accessors, read as `contestantCtx.X` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();
-  const { clearEntryFlow, getRoute, t } = contestantCtx;
+  const { getRoute, signInWithCode, t } = contestantCtx;
   const contestantAppName = $derived(getContestantAppName({ appSettings: contestantCtx.appSettings, t }));
   const linkOffered = $derived(signInLinkOffered(contestantCtx.appSettings));
   const { pageStyles } = getLayoutContext();
@@ -54,10 +51,6 @@ Signs in a user who entered a registration code that somebody has claimed, with 
   const usedCode = $derived.by(() => {
     const held = contestantCtx.entryFlow?.code;
     return held?.status === 'used' ? held.code : undefined;
-  });
-
-  $effect(() => {
-    if (!usedCode) void goto(getRoute.current('ContestantAppRegister'), { replace: true });
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -92,15 +85,13 @@ Signs in a user who entered a registration code that somebody has claimed, with 
   }
 
   /**
-   * Called with a submit of the form before it is posted. Cancels a post made while a sign-in runs or with the password missing, and otherwise answers with the handler of the post's result.
+   * Signs in with the held code and the password in the form, or says that the password is missing. Before this script has loaded, the browser posts the form itself.
    */
-  function handleSignIn({ formData, cancel }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
-    if (outcome.state === 'submitting') {
-      cancel();
-      return;
-    }
-    if (!formData.get('password')) {
-      cancel();
+  async function handleSignIn(event: SubmitEvent & { currentTarget: HTMLFormElement }): Promise<void> {
+    event.preventDefault();
+    if (outcome.state === 'submitting' || !usedCode) return;
+    const password = String(new FormData(event.currentTarget).get('password') ?? '');
+    if (!password) {
       passwordError = t('contestantApp.login.passwordRequired');
       passwordSignIn?.focus();
       return;
@@ -108,18 +99,11 @@ Signs in a user who entered a registration code that somebody has claimed, with 
     // The submit button is natively disabled while the sign-in runs, and a browser may drop the focus of a button that becomes disabled.
     const focused = document.activeElement;
     scriptedOutcome = { state: 'submitting' };
-    return async ({ result }) => {
-      if (result.type === 'failure') {
-        scriptedOutcome = { state: 'failed', status: result.status };
-        await tick();
-        if (focused instanceof HTMLElement && document.activeElement === document.body) focused.focus();
-        return;
-      }
-      await applyAction(result);
-      // Only now: this page leaves for the registration page as soon as the held code goes.
-      if (result.type !== 'error') clearEntryFlow();
-      scriptedOutcome = { state: 'idle' };
-    };
+    const { refused } = await signInWithCode({ code: usedCode, password });
+    scriptedOutcome = refused === undefined ? { state: 'idle' } : { state: 'failed', status: refused };
+    if (refused === undefined) return;
+    await tick();
+    if (focused instanceof HTMLElement && document.activeElement === document.body) focused.focus();
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -143,7 +127,7 @@ Signs in a user who entered a registration code that somebody has claimed, with 
 
     <p class="text-center">{t('contestantApp.register.signIn.ingress')}</p>
 
-    <form id={formId} method="POST" novalidate use:enhance={handleSignIn} class="gap-md flex w-full flex-col">
+    <form id={formId} method="POST" novalidate onsubmit={handleSignIn} class="gap-md flex w-full flex-col">
       <input type="hidden" name="code" value={usedCode} />
       <PasswordSignIn
         bind:this={passwordSignIn}

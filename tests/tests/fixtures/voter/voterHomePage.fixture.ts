@@ -1,7 +1,7 @@
 /**
  * @file voterHomePage fixture.
  *
- * Function-fixture for the voter app front page (`apps/frontend/src/routes/(voters)/+page.svelte`), carrying the canonical `goToPage(locale?)` + `expectPageVisible(visible?)` paradigm.
+ * Function-fixture for the voter app front page (`HomeScreen`), carrying the canonical `goToPage(locale?)` + `expectPageVisible(visible?)` paradigm.
  *
  * The page is opened at `localePath`'s address: unprefixed in the instance's default locale and under `/<locale>/` in any other, so the fixture serves English whichever locale is the default.
  *

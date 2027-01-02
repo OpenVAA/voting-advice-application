@@ -36,25 +36,17 @@ type Submission = {
   answer: (result: Record<string, unknown>) => Promise<void>;
 };
 
-const {
-  applyAction,
-  checkInvitationCode,
-  goto,
-  holdEntryCode,
-  getLocale,
-  leaveByFullLoad,
-  sendEntryLink,
-  submissions
-} = vi.hoisted(() => ({
-  applyAction: vi.fn(),
-  checkInvitationCode: vi.fn(),
-  getLocale: vi.fn(() => 'en'),
-  goto: vi.fn(),
-  holdEntryCode: vi.fn(),
-  leaveByFullLoad: vi.fn(),
-  sendEntryLink: vi.fn(),
-  submissions: new Array<unknown>()
-}));
+const { applyAction, checkInvitationCode, goto, getLocale, leaveByFullLoad, sendEntryLink, submissions } = vi.hoisted(
+  () => ({
+    applyAction: vi.fn(),
+    checkInvitationCode: vi.fn(),
+    getLocale: vi.fn(() => 'en'),
+    goto: vi.fn(),
+    leaveByFullLoad: vi.fn(),
+    sendEntryLink: vi.fn(),
+    submissions: new Array<unknown>()
+  })
+);
 
 /** The posts the fake `enhance` saw, oldest first. */
 const posts = submissions as Array<Submission>;
@@ -111,7 +103,6 @@ let heldData: { registered: boolean } = { registered: false };
 const { context, box } = fakeContestantContext({ appSettings: settingsFor([]) }, () => ({
   getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
   checkInvitationCode,
-  holdEntryCode,
   sendEntryLink
 }));
 
@@ -462,7 +453,6 @@ describe('several modes', () => {
 
     expect(sendEntryLink).not.toHaveBeenCalled();
     expect(checkInvitationCode).not.toHaveBeenCalled();
-    expect(holdEntryCode).not.toHaveBeenCalled();
     expect(goto).not.toHaveBeenCalled();
   });
 
@@ -637,7 +627,6 @@ describe('the email mode', () => {
     expect(sendEntryLink.mock.calls).toEqual([[{ origin: 'register', email: ADDRESS }]]);
     expect(goto.mock.calls).toEqual([[EMAIL_SENT_ROUTE]]);
     expect(checkInvitationCode).not.toHaveBeenCalled();
-    expect(holdEntryCode).not.toHaveBeenCalled();
   });
 
   it('opens the "email sent" screen only once the request has settled, and reads Continue as loading until then', async () => {
@@ -735,13 +724,8 @@ describe('the code mode', () => {
   it.each<['valid' | 'used', string]>([
     ['valid', EMAIL_ENTRY_ROUTE],
     ['used', CODE_SIGN_IN_ROUTE]
-  ])('holds a %s code with its status and then leads to %s', async (status, route) => {
+  ])('leads a %s code to %s', async (status, route) => {
     checkInvitationCode.mockResolvedValue(status);
-    const order = new Array<string>();
-    holdEntryCode.mockImplementation(() => order.push('hold'));
-    goto.mockImplementation(async () => {
-      order.push('goto');
-    });
     const target = render(['email', 'code']);
     choose(target, 'code');
     type(target, CODE, `  ${TYPED_CODE} `);
@@ -750,9 +734,7 @@ describe('the code mode', () => {
     await settle();
 
     expect(checkInvitationCode.mock.calls).toEqual([[{ code: TYPED_CODE }]]);
-    expect(holdEntryCode.mock.calls).toEqual([[{ code: TYPED_CODE, status }]]);
     expect(goto.mock.calls).toEqual([[route]]);
-    expect(order).toEqual(['hold', 'goto']);
     expect(target.querySelectorAll(CODE_ERROR)).toHaveLength(0);
     expect(sendEntryLink).not.toHaveBeenCalled();
   });
@@ -780,7 +762,6 @@ describe('the code mode', () => {
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(input);
     expect(one(target, FRAME).getAttribute('data-register-state')).toBe('idle');
-    expect(holdEntryCode).not.toHaveBeenCalled();
     expect(goto).not.toHaveBeenCalled();
   });
 
@@ -808,7 +789,6 @@ describe('the code mode', () => {
         expect(translate).toHaveBeenCalledWith('common.account.tooManyAttempts', { minutes });
         expect(input.value).toBe(TYPED_CODE);
         expect(document.activeElement).toBe(input);
-        expect(holdEntryCode).not.toHaveBeenCalled();
         expect(goto).not.toHaveBeenCalled();
       } finally {
         translate.mockRestore();

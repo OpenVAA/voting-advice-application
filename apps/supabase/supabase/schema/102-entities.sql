@@ -25,7 +25,9 @@ CREATE TABLE public.organizations (
   -- `StoredAnswers` from @openvaa/app-shared: `{ "<question id>": { value, info? } }`, validated per changed key by validate_answers_jsonb (105-answers.sql).
   answers jsonb DEFAULT '{}'::jsonb,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
-  external_id text
+  external_id text,
+  -- What an address names the row by: unique per project, given on insert and never changed (504-short-ids.sql). The default only lets a writer leave the column out.
+  short_id text NOT NULL DEFAULT ''
 );
 
 CREATE TRIGGER set_updated_at
@@ -85,7 +87,9 @@ CREATE TABLE public.candidates (
   -- `StoredAnswers` from @openvaa/app-shared: `{ "<question id>": { value, info? } }`, validated per changed key by validate_answers_jsonb (105-answers.sql).
   answers jsonb DEFAULT '{}'::jsonb,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
-  external_id text
+  external_id text,
+  -- What an address names the row by: unique per project, given on insert and never changed (504-short-ids.sql). The default only lets a writer leave the column out.
+  short_id text NOT NULL DEFAULT ''
 );
 
 CREATE TRIGGER set_updated_at
@@ -146,7 +150,9 @@ CREATE TABLE public.factions (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
-  external_id text
+  external_id text,
+  -- What an address names the row by: unique per project, given on insert and never changed (504-short-ids.sql). The default only lets a writer leave the column out.
+  short_id text NOT NULL DEFAULT ''
 );
 
 CREATE TRIGGER set_updated_at
@@ -204,7 +210,9 @@ CREATE TABLE public.alliances (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
-  external_id text
+  external_id text,
+  -- What an address names the row by: unique per project, given on insert and never changed (504-short-ids.sql). The default only lets a writer leave the column out.
+  short_id text NOT NULL DEFAULT ''
 );
 
 CREATE TRIGGER set_updated_at

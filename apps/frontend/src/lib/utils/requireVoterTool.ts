@@ -1,9 +1,9 @@
-import { dynamicSettings, resolveVoterTools, staticSettings } from '@openvaa/app-shared';
-import { redirect } from '@sveltejs/kit';
+import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
+import { leadFromViewNotOffered } from '#lib/voterFlow/follow.ts';
+import { settingsOf } from '#lib/voterFlow/readFacts.ts';
 import { mergeInitialAppSettings } from './settings';
-import type { VoterTools } from '@openvaa/app-shared';
 
 /**
  * Lead to the results when the project's settings do not allow a voter tool. For the `load` of the tool's page.
@@ -11,10 +11,11 @@ import type { VoterTools } from '@openvaa/app-shared';
  * @param options.search - The search of the page's address, which the results keep.
  */
 export async function requireVoterTool(
-  tool: keyof VoterTools,
+  tool: 'bookmarks' | 'comparison',
   { appSettingsData, search }: { appSettingsData: Parameters<typeof mergeInitialAppSettings>[2]; search: string }
 ): Promise<void> {
   const appSettings = mergeInitialAppSettings(staticSettings, dynamicSettings, appSettingsData);
-  if (!resolveVoterTools(appSettings)[tool])
-    redirect(307, buildRoute({ route: 'Results', locale: getLocale() }, { url: { search } }));
+  leadFromViewNotOffered(tool, settingsOf(appSettings), (route) =>
+    buildRoute({ route, locale: getLocale() }, { url: { search } })
+  );
 }

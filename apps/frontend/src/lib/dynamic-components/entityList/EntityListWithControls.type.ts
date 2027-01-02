@@ -2,6 +2,7 @@ import type { Id } from '@openvaa/core';
 import type { FilterGroup } from '@openvaa/filters';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { CardAction } from '#lib/dynamic-components/entityCard/index.ts';
+import type { FilterRules } from '#lib/utils/filterRules.ts';
 
 /**
  * Props for the compound `EntityListWithControls` component.
@@ -33,4 +34,10 @@ export type EntityListWithControlsProps<TEntity extends MaybeWrappedEntityVarian
     currentId?: Id;
     /** What a press on the card of the open entity does (forwarded to `EntityList`). */
     currentAction?: CardAction;
+    /** Called with the id of the filter the user sets and how, in place of setting it here. The callback must set it. */
+    onSetFilter?: (filterId: string, rules: FilterRules) => void;
+    /** Called when the user resets the filters, in place of resetting them here. */
+    onResetFilters?: () => void;
+    /** Called with the text the user searches the list for, in place of searching here. The callback must set it on the `searchFilter` of the filter context. */
+    onSearch?: (text: string) => void;
   };

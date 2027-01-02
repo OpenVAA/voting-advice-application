@@ -35,7 +35,6 @@ The Contact support item opens the support dialog, and is shown while the root l
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
-  import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { LanguageSelection } from '../languages';
   import type { VoterNavProps } from './VoterNav.type';
 
@@ -43,17 +42,17 @@ The Contact support item opens the support dialog, and is shown while the root l
 
   const { navigation } = getLayoutContext();
 
-  // The reactive context getters (constituenciesSelectable, electionsSelectable, resultsAvailable, selectedElections, selectedConstituencies) are read via voterCtx.X.
+  // The reactive context getters (resultsAvailable, flow) are read via voterCtx.X.
   const voterCtx = getVoterContext();
   // `appSettings` is a bare reactive accessor — read via voterCtx.X / $derived, never destructure (destructuring captures the mount-time snapshot and freezes when mergeAppSettings returns a new object). Stable members (answerSaving, getRoute, openFeedbackModal, openSupportModal, surveyLink, t) destructure safely; the members of `answerSaving` are read as `answerSaving.X`.
   const { answerSaving, getRoute, openFeedbackModal, openSupportModal, surveyLink, t } = voterCtx;
   const appSettings = $derived(voterCtx.appSettings);
-  const elections = $derived(voterCtx.selectedElections);
-  const constituencies = $derived(voterCtx.selectedConstituencies);
-  // Whether the constituency is selected before the elections: `startFromConstituencyGroup` names a group the data root holds.
-  const constituencyFirst = $derived(
-    !!usesSingleConstituencyGroup({ appSettings, constituencyGroups: voterCtx.dataRoot.constituencyGroups })
-  );
+  // What is listed and what is open is the view controller's to say: the menu holds no condition of its own.
+  const flow = voterCtx.flow;
+  const elections = $derived(flow.menuItem('elections'));
+  const constituencies = $derived(flow.menuItem('constituencies'));
+  // Whether the constituency is selected before the elections.
+  const constituencyFirst = $derived(flow.facts.selection?.first === 'constituencies');
 </script>
 
 <Navigation {onKeyboardFocusOut} {...restProps}>
@@ -61,37 +60,41 @@ The Contact support item opens the support dialog, and is shown while the root l
   <NavGroup>
     <NavItem href={getRoute.current('Home')} icon="home" text={t('common.home')} />
     <!-- Elections are selected either before or after constituencies depending on `startFromConstituencyGroup` -->
-    {#if voterCtx.electionsSelectable && !constituencyFirst}
-      <NavItem href={getRoute.current('Elections')} icon="election" text={t('elections.title')} />
-    {/if}
-    {#if voterCtx.constituenciesSelectable}
+    {#if elections.offered && !constituencyFirst}
       <NavItem
-        disabled={!constituencyFirst && !elections.length}
+        disabled={!elections.open}
+        href={getRoute.current('Elections')}
+        icon="election"
+        text={t('elections.title')} />
+    {/if}
+    {#if constituencies.offered}
+      <NavItem
+        disabled={!constituencies.open}
         href={getRoute.current('Constituencies')}
         icon="constituency"
         text={t('constituencies.title')} />
     {/if}
-    {#if voterCtx.electionsSelectable && constituencyFirst}
+    {#if elections.offered && constituencyFirst}
       <NavItem
-        disabled={!constituencies.length}
+        disabled={!elections.open}
         href={getRoute.current('Elections')}
         icon="election"
         text={t('elections.title')} />
     {/if}
     <NavItem
-      disabled={!(elections.length && constituencies.length)}
+      disabled={!flow.menuItem('questionsIntro').open}
       href={getRoute.current('Questions')}
       icon="opinion"
       text={t('questions.title')} />
     <NavItem
-      disabled={!(elections.length && constituencies.length)}
-      href={getRoute.current('Results')}
+      disabled={!flow.menuItem('results').open}
+      href={flow.href({ view: 'results' })}
       icon="results"
       text={voterCtx.resultsAvailable ? t('results.title.results') : t('results.title.browse')}
       data-testid="voter-nav-results" />
-    {#if voterCtx.voterTools.bookmarks}
+    {#if flow.menuItem('bookmarks').offered}
       <NavItem
-        disabled={!(elections.length && constituencies.length)}
+        disabled={!flow.menuItem('bookmarks').open}
         href={getRoute.current('Bookmarks')}
         icon="bookmarks"
         text={t('bookmarks.title')}
@@ -116,7 +119,7 @@ The Contact support item opens the support dialog, and is shown while the root l
   <NavGroup>
     <NavItem href={getRoute.current('Info')} icon="election" text={t('info.title')} />
     <NavItem href={getRoute.current('About')} icon="info" text={t('about.title')} />
-    {#if appSettings.entities.showAllNominations}
+    {#if flow.menuItem('nominations').offered}
       <NavItem href={getRoute.current('Nominations')} icon="search" text={t('dynamic.nominations.title')} />
     {/if}
     <NavItem href={getRoute.current('Privacy')} icon="privacy" text={t('privacy.title')} />

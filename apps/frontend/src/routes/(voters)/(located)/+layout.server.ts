@@ -13,6 +13,7 @@
  */
 
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
+import { SELECTION_COOKIE } from '#lib/voterFlow/selectionCookie.ts';
 import type { UniversalCookie } from '#lib/api/dataProvider.ts';
 
 export async function load({ cookies, locals }) {
@@ -23,5 +24,7 @@ export async function load({ cookies, locals }) {
     .map(({ name, value }) => ({ name, value }));
 
   // The request's project, a public id; `null` when the request names none, and the universal load then answers 404.
-  return { supabaseCookies, projectId: locals.projectId ?? null };
+  // The voter's kept selection, which the universal load reads without waiting for its parent. It holds ids of elections and constituencies and is not `httpOnly`.
+  const voterSelection = requestCookies.find(({ name }) => name === SELECTION_COOKIE)?.value ?? null;
+  return { supabaseCookies, projectId: locals.projectId ?? null, voterSelection };
 }

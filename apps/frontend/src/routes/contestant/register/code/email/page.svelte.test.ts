@@ -199,17 +199,12 @@ describe('without a valid code held', () => {
     ['nothing', undefined],
     ['a used code', flowWith('used')],
     ['a link request and no code', { request: HELD_REQUEST }]
-  ])(
-    'leads to the registration page in place of this history entry over %s, and still renders nothing',
-    (_name, held) => {
-      const target = render(held);
-      expect(goto).toHaveBeenCalledTimes(1);
-      expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replace: true });
-      expect(target.querySelector(FRAME)).toBeNull();
-      expect(target.textContent?.trim()).toBe('');
-      expect(sendEntryLink).not.toHaveBeenCalled();
-    }
-  );
+  ])('renders nothing over %s', (_name, held) => {
+    const target = render(held);
+    expect(target.querySelector(FRAME)).toBeNull();
+    expect(target.textContent?.trim()).toBe('');
+    expect(sendEntryLink).not.toHaveBeenCalled();
+  });
 
   it('stays where it is over a valid code', () => {
     const target = render();
@@ -217,13 +212,11 @@ describe('without a valid code held', () => {
     expect(goto).not.toHaveBeenCalled();
   });
 
-  it('leaves the screen when the held code goes while it is shown', () => {
+  it('renders nothing once the held code goes while it is shown', () => {
     const target = render();
     box.set({ entryFlow: undefined });
     flushSync();
     expect(target.querySelector(FRAME)).toBeNull();
-    expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replace: true });
   });
 });
 

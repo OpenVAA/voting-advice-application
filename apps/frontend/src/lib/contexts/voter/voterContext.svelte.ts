@@ -1,4 +1,5 @@
 import {
+  DEFAULT_QUESTION_WEIGHT,
   getCustomData,
   getQuestionWeightOptions,
   log,
@@ -8,11 +9,25 @@ import {
 } from '@openvaa/app-shared';
 import { MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { untrack } from 'svelte';
+import { createCommandCallers } from '#lib/commands/index.ts';
 import { answerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
 import { voterDataState } from '#lib/privacy/voterDataState.svelte.ts';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
 import { toDistanceMetric } from '#lib/utils/matching/index.ts';
 import { QUESTION_ORDER } from '#lib/utils/questions/index.ts';
+import { voterTransport } from '#lib/voterFlow/commandHandlers.ts';
+import { createVoterPort } from '#lib/voterFlow/port.ts';
+import {
+  decodeSelection,
+  encodeSelection,
+  NO_SELECTION,
+  readSelectionCookie,
+  selectionInForce,
+  writeSelectionCookie
+} from '#lib/voterFlow/selectionCookie.ts';
+import { VoterFlow } from '#lib/voterFlow/voterFlow.svelte.ts';
+import { browser, dev } from '$app/env';
+import { invalidateAll } from '$app/navigation';
 import { page } from '$app/state';
 import { answerState } from './answerState.svelte';
 import { bookmarkState } from './bookmarkState.svelte';
@@ -22,7 +37,6 @@ import { electionDatesOf } from './electionDatesOf';
 import { filterState } from './filters/filterState.svelte';
 import { matchState } from './matchState.svelte';
 import {
-  currentResultsElectionOf,
   nominationAndQuestionState,
   nominationCountsOf,
   reportUnknownPreviewElection,
@@ -30,22 +44,26 @@ import {
 } from './nominationAndQuestionState.svelte';
 import { pinnedQuestionState } from './pinnedQuestionState.svelte';
 import { questionWeightState } from './questionWeightState.svelte';
-import { resolveResultsEntityType } from './resultsEntityType';
 import { savedSelectionState } from './savedSelectionState.svelte';
 import { getAppContext } from '../../contexts/app';
-import { getFilterContext, initFilterContext } from '../filter';
+import { initFilterContext } from '../filter';
+import { actingThrough } from '../utils/actingThrough';
 import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
-import { paramState } from '../utils/paramState.svelte';
 import { toQuestionBlocks } from '../utils/questionBlocks';
 import { rollUpQuestionCategories } from '../utils/questionRollup';
 import { sameRefs } from '../utils/sameRefs';
 import type { Id } from '@openvaa/core';
 import type { Answers, AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
+import type { CommandResult } from '#lib/commands/index.ts';
+import type { VoterAppCommands } from '#lib/commands/voter/index.ts';
 import type { AnswerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
 import type { Frozen } from '#lib/utils/freeze.ts';
 import type { QuestionOrder } from '#lib/utils/questions/index.ts';
+import type { VoterCommandContext } from '#lib/voterFlow/commandHandlers.ts';
+import type { ChosenSelection } from '#lib/voterFlow/selectionCookie.ts';
 import type { AppContext } from '../app';
+import type { FilterContext } from '../filter';
 import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { Bookmark } from './bookmarkState.type';
 import type { MatchState } from './matchState.svelte';
@@ -71,18 +89,25 @@ export class VoterContextProvider implements VoterContext {
   // Private $state backings + persisted/param handles
   ////////////////////////////////////////////////////////////
 
-  // `$state` mirrors written by `$effect` blocks in the constructor. A lookup that throws during navigation clears the mirror inside the effect instead of throwing from a derivation.
-  #selectedElections = $state<Array<Election>>([]);
-  #selectedConstituencies = $state<Array<Constituency>>([]);
-
   // `$state` mirrors written by one `$effect` in the constructor from the shared question rollup.
   #opinionQuestionCategories = $state<Array<QuestionCategory>>([]);
   #opinionQuestions = $state<Array<AnyQuestionVariant>>([]);
   #selectedQuestionBlocks = $state<QuestionBlocks>(toQuestionBlocks([]));
 
-  // Param-based collection stores (class instances; read via `.value`).
-  #electionId = paramState('electionId');
-  #constituencyId = paramState('constituencyId');
+  // The selection in force: the one kept for the visit, or what an address made earlier names. The cookie is read anew after every navigation, because a load may have kept a selection on the way, and when `chooseSelection` bumps the version.
+  #selectionVersion = $state(0);
+  #selectionKey = $derived.by(() => {
+    void this.#selectionVersion;
+    return encodeSelection(selectionInForce(page.url, browser ? readSelectionCookie() : page.data.voterSelection));
+  });
+  // Derived from a string, so that a navigation that leaves the selection as it is wakes no reader of it.
+  #chosenSelection = $derived<ChosenSelection>(decodeSelection(this.#selectionKey));
+  #electionId = {
+    value: (): Array<Id> => this.#chosenSelection.electionId as Array<Id>
+  };
+  #constituencyId = {
+    value: (): Array<Id> => this.#chosenSelection.constituencyId as Array<Id>
+  };
 
   ////////////////////////////////////////////////////////////
   // The app context and its stable references, declared before the producers and projections below that read them.
@@ -101,6 +126,38 @@ export class VoterContextProvider implements VoterContext {
     return this.#appContext.dataRoot;
   }
   #t = this.#appContext.t;
+
+  // The elections and constituencies chosen or implied. Derived rather than written by an effect, so that the server has them too.
+  #selectedElections = $derived.by(() => {
+    const dataRoot = this.#dataRoot;
+    const ids = this.#electionId.value();
+    return this.#keepElections(
+      lookUp('elections', dataRoot.elections.length > 0, () =>
+        (ids.length
+          ? ids
+          : (getImpliedElectionIds({
+              appSettings: this.#appSettings,
+              dataRoot,
+              selectedConstituencyIds: this.#constituencyId.value()
+            }) ?? [])
+        ).map((id) => dataRoot.getElection(id))
+      )
+    );
+  });
+  #selectedConstituencies = $derived.by(() => {
+    const dataRoot = this.#dataRoot;
+    const ids = this.#constituencyId.value();
+    return this.#keepConstituencies(
+      lookUp('constituencies', dataRoot.constituencies.length > 0, () =>
+        (ids.length
+          ? ids
+          : (getImpliedConstituencyIds({ dataRoot, selectedElectionIds: this.#electionId.value() }) ?? [])
+        ).map((id) => dataRoot.getConstituency(id))
+      )
+    );
+  });
+  #keepElections = keepingSame<Election>();
+  #keepConstituencies = keepingSame<Constituency>();
 
   // The metric's name as a primitive, so a settings change that keeps the same metric leaves `#algorithm` and every match cell as they are.
   #distanceMetricName = $derived(this.#appSettings.matching.distanceMetric);
@@ -232,21 +289,11 @@ export class VoterContextProvider implements VoterContext {
   // currentResultsElection
   ////////////////////////////////////////////////////////////
   //
-  // The election whose results page is rendered, from the route segment `page.params.electionTab`. It is distinct from `selectedElections`, the elections available to the voter, which come from the `electionId` search param.
-  //
-  // A `$derived.by` suffices here, unlike the `selectedElections` mirror: it only looks the tab up in the already-resolved `selectedElections`, so nothing can throw during navigation.
-  //
-  // Resolution:
-  //   1. The route segment is present and found in `selectedElections`: that election.
-  //   2. The route segment is absent and exactly one selected election has nominations: that election.
-  //   3. Otherwise `undefined`. When the segment is stale, `(voters)/(located)/results/[[electionTab]]/+layout.ts` normally redirects first; this covers late updates.
-  #currentResultsElection = $derived.by<Election | undefined>(() =>
-    currentResultsElectionOf({
-      tab: page.params.electionTab,
-      selectedElections: this.#selectedElections,
-      electionsWithNominations: this.#electionsWithNominations
-    })
-  );
+  // The election whose results are shown, as the view controller places the results: the one the address names, or the only selected election with nominations. `undefined` when the address names an election that is not selected, or when none or several have nominations. It is distinct from `selectedElections`, the elections available to the voter.
+  #currentResultsElection = $derived.by<Election | undefined>(() => {
+    const { electionId } = this.#flow.resultsPlace;
+    return electionId ? this.#selectedElections.find((e) => e.id === electionId) : undefined;
+  });
 
   #resultsAvailable = $derived.by(() => {
     const settings = this.#appSettings;
@@ -307,22 +354,85 @@ export class VoterContextProvider implements VoterContext {
   /** The method with which organizations, factions and alliances are matched. */
   #organizationMatchingMethod = $derived(this.#appSettings.matching.organizationMatching);
 
-  // The entity type shown for `currentResultsElection`: the type named by `page.params.entityTab` when the election has it, otherwise the election's first type. `undefined` when there is no election or it has no entity types. It reads the election's entity types only, so it never computes matches.
+  // The entity type of the list shown for `currentResultsElection`, as the view controller places the results: the type the address names when the election has it, otherwise the election's first type. `undefined` when there is no election or it has no entity types. It never computes matches.
   //
-  // It lives here rather than in the route layout so the URL need not carry `entityTab`: filling it in would redirect `/results/{e}` to `/results/{e}/candidates`, which loops with consumers that emit URLs of the same shape. `filterContext` resolves its scope from this value for the same reason.
+  // The address need not name the list, so `filterContext` resolves its scope from this value.
   //
   // Read it as `ctx.currentResultsEntityType`; never destructure it (CLAUDE.md, Context Destructuring Rule).
-  #currentResultsEntityType = $derived.by<EntityType | undefined>(() => {
-    if (!this.#currentResultsElection) return undefined;
-    return resolveResultsEntityType({
-      availableTypes: this.#matches.entityTypes(this.#currentResultsElection.id),
-      entityTab: page.params.entityTab
-    });
-  });
+  #currentResultsEntityType = $derived.by<EntityType | undefined>(() =>
+    this.#currentResultsElection ? this.#flow.resultsPlace.tab : undefined
+  );
 
   ////////////////////////////////////////////////////////////
   // Inherited app context members, declared for `implements VoterContext` and installed by `inheritContextMembers` in the constructor, hence the definite-assignment `!`.
   ////////////////////////////////////////////////////////////
+
+  // The browser's side of the view controller. It reads this context when asked, not when built.
+  #flow = new VoterFlow(this);
+
+  #filterContext: FilterContext;
+
+  /** The Commands, which alone change the voter's data. What the context offers for changing it calls them. */
+  readonly commands = createCommandCallers<VoterAppCommands>(
+    voterTransport(() => this.#commandContext, this.#appContext.appCommands)
+  );
+
+  /** The door for a program that reads and drives the app. */
+  readonly port = createVoterPort(this);
+
+  #commandContext: VoterCommandContext = {
+    ctx: this,
+    states: {
+      answers: this.#answers,
+      answerSaving: this.#answerSaving,
+      bookmarks: this.#bookmarks,
+      pinnedQuestions: this.#pinnedQuestions,
+      questionWeights: this.#questionWeights,
+      keepSelection: (selection) => this.#keepSelection(selection),
+      selectCategories: (ids) => this.#categorySelection.select(ids),
+      setFirstQuestion: (id) => this.#firstQuestionId.set(id),
+      setQuestionOrder: (order) => this.#pickedQuestionOrder.set(order),
+      setResultsPreviewOpen: (open) => this.#resultsPreviewOpen.set(open),
+      clear: (options) => this.#clearData(options)
+    }
+  };
+
+  // The voter's states as the app gets them: read as they are, and changed by a Command.
+  readonly answers = actingThrough(this.#answers, {
+    setAnswer: (questionId, value) =>
+      value == null
+        ? run('deleteAnswer', this.commands.deleteAnswer({ questionId }))
+        : run('answerQuestion', this.commands.answerQuestion({ questionId, value })),
+    deleteAnswer: (questionId) => run('deleteAnswer', this.commands.deleteAnswer({ questionId })),
+    reset: () => this.resetVoterData({ keepBookmarks: true })
+  });
+  readonly answerSaving = actingThrough<AnswerSavingState>(this.#answerSaving, {
+    choose: (keep, from) => run('chooseAnswerSaving', this.commands.chooseAnswerSaving({ keep, from }))
+  });
+  readonly bookmarks = actingThrough(this.#bookmarks, {
+    toggle: (nomination) => {
+      if (!this.#bookmarks.canBookmark(nomination)) return;
+      const { entityType, entityId, electionId, constituencyId } = nomination.data as Bookmark;
+      const saved = !this.#bookmarks.isBookmarked(nomination);
+      run('saveEntity', this.commands.saveEntity({ entityType, entityId, electionId, constituencyId, saved }));
+    },
+    remove: (bookmarks) =>
+      run('removeSaved', this.commands.removeSaved(bookmarks ? { bookmarks: bookmarks.map((b) => ({ ...b })) } : {}))
+  });
+  readonly pinnedQuestions = actingThrough(this.#pinnedQuestions, {
+    toggle: (questionId) => {
+      if (!this.#pinnedQuestions.enabled) return;
+      const pinned = !this.#pinnedQuestions.isPinned(questionId);
+      run('pinQuestion', this.commands.pinQuestion({ questionId, pinned }));
+    }
+  });
+  readonly questionWeights = actingThrough(this.#questionWeights, {
+    setWeight: (questionId, weight) => run('setImportance', this.commands.setImportance({ questionId, weight })),
+    resetWeight: (questionId) => {
+      if (this.#questionWeights.getWeight(questionId) === DEFAULT_QUESTION_WEIGHT) return;
+      run('setImportance', this.commands.setImportance({ questionId, weight: DEFAULT_QUESTION_WEIGHT }));
+    }
+  });
 
   readonly appType!: AppContext['appType'];
   readonly appSettings!: AppContext['appSettings'];
@@ -346,6 +456,7 @@ export class VoterContextProvider implements VoterContext {
   readonly resetAllEvents!: AppContext['resetAllEvents'];
   readonly setPageVisible!: AppContext['setPageVisible'];
   readonly analyticsPolicy!: AppContext['analyticsPolicy'];
+  readonly appCommands!: AppContext['appCommands'];
   readonly sendFeedback!: AppContext['sendFeedback'];
   readonly fileSupportTicket!: AppContext['fileSupportTicket'];
   readonly setDataConsent!: AppContext['setDataConsent'];
@@ -356,6 +467,8 @@ export class VoterContextProvider implements VoterContext {
   readonly popupQueue!: AppContext['popupQueue'];
 
   constructor() {
+    if (browser && dev) Object.assign(window, { __voterFlow: this.port });
+
     ////////////////////////////////////////////////////////////
     // Inheritance from other Contexts
     ////////////////////////////////////////////////////////////
@@ -364,72 +477,13 @@ export class VoterContextProvider implements VoterContext {
     inheritContextMembers(this, this.#appContext);
 
     ////////////////////////////////////////////////////////////
-    // Elections and Constituencies push-based $state mirrors
+    // Saving the selection with the answers
     ////////////////////////////////////////////////////////////
-
-    $effect(() => {
-      const dr = this.#dataRoot;
-      const settings = this.#appSettings;
-      const electionId = this.#electionId.value;
-      const constituencyId = this.#constituencyId.value;
-      if (!dr.elections.length) {
-        if (this.#selectedElections.length !== 0) this.#selectedElections = [];
-        return;
-      }
-      const ids = electionId?.length
-        ? electionId
-        : getImpliedElectionIds({
-            appSettings: settings,
-            dataRoot: dr,
-            selectedConstituencyIds: constituencyId
-          });
-      if (!ids?.length) {
-        if (this.#selectedElections.length !== 0) this.#selectedElections = [];
-        return;
-      }
-      try {
-        const next = ids.map((id) => dr.getElection(id));
-        // Every URL change yields fresh param arrays, so keep the current array when it holds the same elections: a new one would wake every reader and rebuild the filter groups, dropping their active rules.
-        if (!sameRefs(next, this.#selectedElections)) this.#selectedElections = next;
-      } catch (e) {
-        // The lookup throws transiently during navigation, when the new params arrive before the loader has provided their data. A `goto` from here would race the navigation, so clear the mirror and leave any redirect to the route's `+page.ts` / `+layout.ts`.
-        log.error(`[selectedElections] Error fetching election: ${e}`);
-        if (this.#selectedElections.length !== 0) this.#selectedElections = [];
-      }
-    });
-
-    $effect(() => {
-      const dr = this.#dataRoot;
-      const constituencyId = this.#constituencyId.value;
-      const electionId = this.#electionId.value;
-      if (!dr.constituencies.length) {
-        if (this.#selectedConstituencies.length !== 0) this.#selectedConstituencies = [];
-        return;
-      }
-      const ids = constituencyId?.length
-        ? constituencyId
-        : getImpliedConstituencyIds({
-            dataRoot: dr,
-            selectedElectionIds: electionId
-          });
-      if (!ids?.length) {
-        if (this.#selectedConstituencies.length !== 0) this.#selectedConstituencies = [];
-        return;
-      }
-      try {
-        const next = ids.map((id) => dr.getConstituency(id));
-        if (!sameRefs(next, this.#selectedConstituencies)) this.#selectedConstituencies = next;
-      } catch (e) {
-        // Transient during navigation, as for the elections: clear the mirror and leave any redirect to the route.
-        log.error(`[selectedConstituencies] Error fetching constituency: ${e}`);
-        if (this.#selectedConstituencies.length !== 0) this.#selectedConstituencies = [];
-      }
-    });
 
     // The choice is saved only with answers or bookmarks, so a voter who has neither leaves nothing behind. An address that names no choice, such as the front page's on a later visit, keeps what is saved.
     $effect(() => {
-      const electionId = this.#electionId.value ?? [];
-      const constituencyId = this.#constituencyId.value ?? [];
+      const electionId = this.#electionId.value();
+      const constituencyId = this.#constituencyId.value();
       if (!this.#hasAnswers && !this.#bookmarks.items.length) return;
       if (!this.#selectedElections.length || !this.#selectedConstituencies.length) return;
       if (electionId.length || constituencyId.length)
@@ -494,9 +548,26 @@ export class VoterContextProvider implements VoterContext {
     ////////////////////////////////////////////////////////////
 
     // The filter context reads the filter tree and the current entity type through these thunks, so it resolves its scope without `entityTab` in the URL. `initFilterContext` throws a 500 when called a second time.
-    initFilterContext({
+    this.#filterContext = initFilterContext({
       entityFilters: () => this.#entityFilters.value,
-      currentEntityType: () => this.#currentResultsEntityType
+      currentEntityType: () => this.#currentResultsEntityType,
+      currentElectionId: () => this.#chosenSelection.electionId[0]
+    });
+
+    this.#voterData.add('chosenSelection', () => this.#keepSelection(NO_SELECTION));
+
+    // A kept selection that names an election or a constituency the project does not hold, such as one kept before it was removed, is forgotten, and the loads read again.
+    $effect(() => {
+      const dr = this.#dataRoot;
+      if (!browser || !dr.elections.length || !dr.constituencies.length) return;
+      void this.#chosenSelection;
+      const kept = selectionInForce({ search: '' }, readSelectionCookie());
+      const unknown =
+        kept.electionId.some((id) => !dr.elections.some((e) => e.id === id)) ||
+        kept.constituencyId.some((id) => !dr.constituencies.some((c) => c.id === id));
+      if (!unknown) return;
+      untrack(() => this.#keepSelection(NO_SELECTION));
+      void invalidateAll();
     });
 
     this.#voterData.add('resultFilters', () => {
@@ -506,15 +577,42 @@ export class VoterContextProvider implements VoterContext {
   }
 
   ////////////////////////////////////////////////////////////
-  // Resetting voter data (arrow field — survives detach as onclick)
+  // What the Commands do to the states of the context itself
   ////////////////////////////////////////////////////////////
 
-  resetVoterData = ({ keepBookmarks = false }: { keepBookmarks?: boolean } = {}): void => {
+  #keepSelection(selection: Partial<ChosenSelection>): void {
+    writeSelectionCookie({ ...untrack(() => this.#chosenSelection), ...selection });
+    this.#selectionVersion++;
+  }
+
+  #clearData({ keepBookmarks }: { keepBookmarks: boolean }): void {
     const numBookmarks = this.#bookmarks.items.length;
     this.#answers.reset();
     this.#voterData.clear({ keepBookmarks: keepBookmarks && numBookmarks > 0 });
     if (numBookmarks && !keepBookmarks) this.#appContext.track('bookmarks_clear', { numBookmarks });
-  };
+  }
+
+  ////////////////////////////////////////////////////////////
+  // Changing the voter's data, each by its Command (arrow fields, which survive detach as onclick)
+  ////////////////////////////////////////////////////////////
+
+  chooseSelection = ({ electionId, constituencyId }: Partial<ChosenSelection>): Promise<void> =>
+    run(
+      'chooseSelection',
+      this.commands.chooseSelection({
+        ...(electionId && { electionId: [...electionId] }),
+        ...(constituencyId && { constituencyId: [...constituencyId] })
+      })
+    );
+
+  startFromQuestion = (questionId: Id | null): void =>
+    void run('startFromQuestion', this.commands.startFromQuestion({ questionId }));
+
+  setResultsPreviewOpen = (open: boolean): void =>
+    void run('openResultsPreview', this.commands.openResultsPreview({ open }));
+
+  resetVoterData = ({ keepBookmarks = false }: { keepBookmarks?: boolean } = {}): void =>
+    void run('clearAnswers', this.commands.clearAnswers({ keepBookmarks }));
 
   ////////////////////////////////////////////////////////////
   // Single-cell match reads (arrow fields — stable when destructured)
@@ -531,18 +629,10 @@ export class VoterContextProvider implements VoterContext {
       (q) => !getCustomData(q).hidden
     );
 
-  setResultsPreviewOpen = (open: boolean): void => this.#resultsPreviewOpen.set(open);
-
   ////////////////////////////////////////////////////////////
   // Surface members (prototype accessors)
   ////////////////////////////////////////////////////////////
 
-  get answers() {
-    return this.#answers;
-  }
-  get answerSaving(): AnswerSavingState {
-    return this.#answerSaving;
-  }
   get autoAdvance() {
     return this.#autoAdvance;
   }
@@ -558,26 +648,17 @@ export class VoterContextProvider implements VoterContext {
   get electionsSelectable() {
     return this.#electionsSelectable;
   }
-  get bookmarks() {
-    return this.#bookmarks;
-  }
   get electionsWithNominations() {
     return this.#electionsWithNominations;
   }
   get entityFilters() {
     return this.#entityFilters.value;
   }
-  /**
-   * The filter context, read through `getFilterContext()` on every access, so this exposes the same instance without capturing it at construction.
-   */
   get filterContext() {
-    return getFilterContext();
+    return this.#filterContext;
   }
   get firstQuestionId() {
     return this.#firstQuestionId.current;
-  }
-  set firstQuestionId(v) {
-    this.#firstQuestionId.set(v);
   }
   get matches() {
     return this.#matches.value;
@@ -594,13 +675,6 @@ export class VoterContextProvider implements VoterContext {
   get opinionQuestions() {
     return this.#opinionQuestions;
   }
-  get pinnedQuestions() {
-    return this.#pinnedQuestions;
-  }
-
-  get questionWeights() {
-    return this.#questionWeights;
-  }
   get resultsPreview() {
     return this.#resultsPreview;
   }
@@ -611,13 +685,16 @@ export class VoterContextProvider implements VoterContext {
     return this.#pickedQuestionOrder.current;
   }
   set pickedQuestionOrder(v) {
-    this.#pickedQuestionOrder.set(v);
+    run('orderQuestions', this.commands.orderQuestions({ of: 'details', order: v }));
   }
   get resultsPreviewOpen() {
     return this.#resultsPreviewOpen.current;
   }
   get resultsAvailable() {
     return this.#resultsAvailable;
+  }
+  get chosenSelection() {
+    return this.#chosenSelection;
   }
   get savedSelection() {
     return this.#savedSelection.current;
@@ -635,11 +712,42 @@ export class VoterContextProvider implements VoterContext {
     return this.#categorySelection.selected;
   }
   set selectedQuestionCategoryIds(v) {
-    this.#categorySelection.select(v);
+    run('chooseCategories', this.commands.chooseCategories({ categoryIds: [...v] }));
   }
   get voterTools() {
     return this.#voterTools;
   }
+  get flow() {
+    return this.#flow;
+  }
+}
+
+/**
+ * Looks up the objects of a selection, once the data root holds any. A lookup fails while an address names an object whose data is not provided yet or that the project does not hold: nothing is then selected, and any redirect is the route's.
+ */
+function lookUp<TObject>(what: string, isProvided: boolean, read: () => Array<TObject>): Array<TObject> {
+  if (!isProvided) return [];
+  try {
+    return read();
+  } catch (e) {
+    log.error(`[selected ${what}] Error looking up: ${e}`);
+    return [];
+  }
+}
+
+/**
+ * Answers the array given last for as long as a new one holds the same objects: a new array would wake every reader and rebuild the filter groups, dropping their active rules.
+ */
+function keepingSame<TObject>(): (next: Array<TObject>) => Array<TObject> {
+  let kept: Array<TObject> = [];
+  return (next) => (sameRefs(next, kept) ? kept : (kept = next));
+}
+
+/** Reports a Command the app itself asked for that was not done, since the controls offer none that is refused. */
+function run(command: string, result: Promise<CommandResult<unknown, unknown>>): Promise<void> {
+  return result.then((reply) => {
+    if (reply.type === 'failure') log.error('A Command of the app was refused.', { command, reply });
+  });
 }
 
 export function getVoterContext(): VoterContext {

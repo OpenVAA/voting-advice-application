@@ -17,13 +17,12 @@
 
 import { log } from '@openvaa/app-shared';
 import { removeDuplicates } from '@openvaa/data';
-import { redirect } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { hasNomination } from '#lib/contestant/tasks/index.ts';
 import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
+import { followData } from '#lib/contestantFlow/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { buildRoute } from '#lib/routes/index.ts';
 import { redirectToAdminApp } from '#lib/server/project/appOrigins.ts';
 
 export async function load({ depends, fetch, locals, params, parent }) {
@@ -32,20 +31,17 @@ export async function load({ depends, fetch, locals, params, parent }) {
   // Stage 1: the parent, which decides whether an entity is read at all.
   const parentData = await parent();
   if (parentData.gate !== null) return {};
-  const { entities, actAs } = parentData;
+  const { actAs } = parentData;
 
   // The two params that name the entity, and the load's only param reads.
   const { entityType, entityId } = params;
 
   const lang = getLocale();
-  /** Where every refusal of an entity the user may not edit leads. */
-  const appRoot = buildRoute({ route: 'ContestantAppHome', locale: lang });
+  const intent = { view: 'entityHome', entity: { type: entityType, id: entityId } } as const;
 
-  // Stage 2: the entity the URL names must be one the user is listed with, or the one the parent decided an admin acts as.
-  const target = actAs
-    ? { type: actAs.entityType, id: actAs.entityId }
-    : entities?.find((entity) => entity.type === entityType && entity.id === entityId);
-  if (!target) redirect(307, appRoot);
+  // Stage 2: the entity the URL names must be one the user is listed with, or the one the parent decided an admin acts as. The view controller leads anyone else away.
+  followData(intent, parentData);
+  const target = actAs ? { type: actAs.entityType, id: actAs.entityId } : intent.entity;
 
   // A writer this request alone holds, over the cookie-bearing client `hooks.server.ts` built for this request, so the authenticated read below runs on THIS user's session cookies and cannot be rebound by a concurrent request.
   const dataWriter = createDataWriter({ fetch, locals });
@@ -62,13 +58,11 @@ export async function load({ depends, fetch, locals, params, parent }) {
   if (read.failed) return { entityReadFailed: true as const };
   const userData = read.value;
   if (!userData) {
-    if (actAs) redirectToAdminApp(307, actAs.adminApp, { route: 'AdminAppContestants', locale: lang });
-    // The app root sends a user with one entity to that entity, so a redirect there would loop.
-    if (entities?.length === 1) {
-      log.error("The user's only listed entity was not found or its nominations were refused");
-      return { entityReadFailed: true as const };
-    }
-    redirect(307, appRoot);
+    const gone = followData(intent, { ...parentData, contestantUserData: null });
+    if (gone?.leaves) redirectToAdminApp(307, actAs?.adminApp, { route: 'AdminAppContestants', locale: lang });
+    // Shown in place, since the app root sends a user with one entity to that entity.
+    log.error("The user's only listed entity was not found or its nominations were refused");
+    return { entityReadFailed: true as const };
   }
 
   // Stage 4: the questions. An entity with no nomination has no election to scope a question read by, so none is made and no question of the project is served to it.

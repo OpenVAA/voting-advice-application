@@ -30,6 +30,7 @@ import { expect, test as base } from '@playwright/test';
 import { FIRST_QUESTION_ID } from '../../../../apps/frontend/src/lib/routes/route';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import { idOfAddress } from '../../utils/addressId';
 import { buildRoute } from '../../utils/buildRoute';
 import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
 import { voterQuestionRanking } from '../../utils/ranking';
@@ -168,8 +169,8 @@ async function answerAndAdvanceToResults(
     }
     // SETTLE-BEFORE-COUNT. On a Q→Q param-only nav SvelteKit REUSES questions/[questionId]/+page.svelte (the page derives `question` via `$derived` rather than remounting), so the OUTGOING question's `[data-testid=question-choice]` options stay mounted until the PREVIOUS click's deferred `goto` resolves and the incoming options swap in. A bare `answerOption.count()` therefore captures the OUTGOING question's option count, and `.nth(count-1)` points at a stale index that the INCOMING question (fewer options — e.g. Likert4 after Likert5) never has, so the click waits until the test times out.
     //
-    // Anchor to the CURRENT question deterministically: each choice's `name` ends in `questionChoices-<questionId>` and the questionId is the last `/questions/` path segment. Scope the option locator to that questionId so the count + `.nth()` only ever see the INCOMING question's options. Mirrors the voter-journey spec's SETTLE-BEFORE-COUNT rationale (specs/voter/voter-journey.spec.ts) — a deterministic settle, NOT a View-Transition workaround (reduced-motion does not fix this and the Playwright option does not reach the app's matchMedia anyway).
-    let questionId = new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? '';
+    // Anchor to the CURRENT question deterministically: each choice's `name` ends in `questionChoices-<questionId>` and `idOfAddress` reads the id from the address. Scope the option locator to that questionId so the count + `.nth()` only ever see the INCOMING question's options. Mirrors the voter-journey spec's SETTLE-BEFORE-COUNT rationale (specs/voter/voter-journey.spec.ts) — a deterministic settle, NOT a View-Transition workaround (reduced-motion does not fix this and the Playwright option does not reach the app's matchMedia anyway).
+    let questionId = await idOfAddress(page);
     // The first-question alias (`/questions/__first__`) renders the first question under a placeholder id, so the choices carry the real id. No question precedes it, so nothing stale can be mounted: resolve its surface and read the real id off a rendered choice. A number or ranking question has no choice to read and keeps the alias, which the slider branch below handles.
     if (questionId === FIRST_QUESTION_ID) {
       const anyChoice = page.getByTestId(testIds.voter.questions.answerOption).first();

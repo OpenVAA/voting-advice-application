@@ -9,10 +9,11 @@
  * - A logo stored for one language is that language's mail's, and the others keep the default.
  * - With only an SVG light logo, the mail names the app in text in place of the image and keeps the button.
  * - With an empty customization, the mail is the plain html: no image, no background colour, no table.
+ * - The project's own texts are inserted as text, in the mail's locale alone; a mail in another locale keeps the shipped texts, with the app name of the one language that has one.
  *
  * Expected values are derived, never copied: the colours from `deriveTheme` over the template's own theme, the logo's address from the path stored in the customization, the app names from the template.
  *
- * Restore layers: `beforeAll` removes the users and candidates under the spec's prefix and brands the project from the template's customization, uploading its logo again, so a worker that restarts after a failed test starts from the brand however the failed test left the column; the SVG and unbranded tests put that brand back once they have read their mail; `afterAll` restores `customization: {}`, removes the users and candidates and asserts that none is left; the teardown project empties the column and removes the branding objects again.
+ * Restore layers: `beforeAll` removes the users and candidates under the spec's prefix and brands the project from the template's customization, uploading its logo again, so a worker that restarts after a failed test starts from the brand however the failed test left the column; the tests that store another customization put the brand back once they have read their mail; `afterAll` restores `customization: {}`, removes the users and candidates and asserts that none is left; the teardown project empties the column and removes the branding objects again.
  *
  * The tests are independent: each sends its mail to an address of its own, so a failing test leaves the others to run.
  *
@@ -147,6 +148,20 @@ test.describe('perm-branding-mail: the account mails in the project’s brand', 
     await dataset.createCandidateEditedBy(user.id, { firstName, lastName: CANDIDATE_LAST_NAME });
   }
 
+  /** Register a candidate's editor at a fresh address, ask for a recovery mail for it and return the mail. */
+  async function recoveryMail(locale: Locale, firstName: string): Promise<EmailRecord> {
+    const email = freshInvitationAddress(BRANDING_MAIL_ADDRESS_PREFIX);
+    await registerCandidateEditor(email, firstName);
+
+    const witness = await dataset.openLinkWitness();
+    expect(await requestRecovery({ projectId, email, locale, witness })).toEqual({
+      status: 200,
+      body: { accepted: true }
+    });
+    expect(await dataset.awaitLinkWitness(witness)).toBe('sent');
+    return createEmailBucket(null, email).getEmail(0);
+  }
+
   /** Write a customization, after the application's validator accepts it, and read it back. */
   async function storeCustomization(customization: Record<string, unknown>): Promise<void> {
     const valid = validateStoredCustomization(customization);
@@ -180,16 +195,7 @@ test.describe('perm-branding-mail: the account mails in the project’s brand', 
     });
 
     test(`the recovery mail is branded in ${locale}`, async () => {
-      const email = freshInvitationAddress(BRANDING_MAIL_ADDRESS_PREFIX);
-      await registerCandidateEditor(email, `Recovery ${locale}`);
-
-      const witness = await dataset.openLinkWitness();
-      expect(await requestRecovery({ projectId, email, locale, witness })).toEqual({
-        status: 200,
-        body: { accepted: true }
-      });
-      expect(await dataset.awaitLinkWitness(witness)).toBe('sent');
-      expectBrandedHtml(await createEmailBucket(null, email).getEmail(0), locale, { logoUrl });
+      expectBrandedHtml(await recoveryMail(locale, `Recovery ${locale}`), locale, { logoUrl });
     });
   }
 
@@ -227,6 +233,31 @@ test.describe('perm-branding-mail: the account mails in the project’s brand', 
     await storeCustomization({});
 
     expectPlainHtml(await signInMail('en'), 'en');
+
+    await storeCustomization(branded);
+  });
+
+  test('a mail carries the project’s own texts, inserted as text, and the name of another language before the shipped sentence', async () => {
+    const appName = { sv: `${RUN_TAG} Valkompass` };
+    await storeCustomization({
+      translationOverrides: {
+        'dynamic.appName': appName,
+        'accountAccess.recovery.subject': { sv: `{appName}: ${RUN_TAG} återställ <b>x</b>` },
+        'accountAccess.recovery.intro': { sv: '<i>Hej</i> från {appName}:' }
+      }
+    });
+
+    const own = await recoveryMail('sv', 'Own');
+    expect(own.subject).toBe(`${appName.sv}: ${RUN_TAG} återställ <b>x</b>`);
+    expect(own.text).toContain(`<i>Hej</i> från ${appName.sv}:`);
+    expect(own.html).toContain('&lt;i&gt;Hej&lt;/i&gt;');
+    expect(own.html).not.toContain('<i>Hej');
+    expect(own.text.split('/sv/auth/confirm?').length - 1).toBe(1);
+    expectPlainHtml(own, 'sv');
+
+    const shipped = await recoveryMail('fi', 'Shipped');
+    expect(shipped.subject).toBe(`${appName.sv}: Salasanan palautus`);
+    expectPlainHtml(shipped, 'fi');
 
     await storeCustomization(branded);
   });

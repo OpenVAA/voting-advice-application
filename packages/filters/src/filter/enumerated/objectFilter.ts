@@ -23,6 +23,7 @@ export class ObjectFilter<
    * @param keyProperty - The key property of the object, usually id
    * @param labelProperty - The label property of the object, usually name or shortName
    * @param objects - A list of all the possible objects, e.g. parties
+   * @param id - Optional id by which the filter is found among others
    * @param name - Optional name for use when displaying the filter
    * @param locale - The locale is used for value sorting
    */
@@ -32,16 +33,18 @@ export class ObjectFilter<
       keyProperty,
       labelProperty,
       objects,
+      id,
       name,
       entityGetter
     }: {
       property: PropertyFilterOptions['property'];
+      id?: string;
       name?: string;
       entityGetter?: (target: TEntity) => Entity;
     } & ObjOptions<TObject>,
     public locale: string
   ) {
-    super({ property, subProperty: keyProperty, name, entityGetter, type: 'string' });
+    super({ property, subProperty: keyProperty, id, name, entityGetter, type: 'string' });
     this.objOptions = { keyProperty, labelProperty, objects };
   }
 

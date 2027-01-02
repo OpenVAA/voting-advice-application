@@ -492,6 +492,13 @@ test('ChoiceQuestionFilter: multipleVAlues', () => {
   ).toEqual(people.map(() => MISSING_FILTER_VALUE));
 });
 
+test('The id of a filter is the one given, or its question’s', () => {
+  const objects = [new Party('0', 'Party')];
+  const options = { property: 'party', keyProperty: 'id', labelProperty: 'name', objects } as const;
+  expect(new ObjectFilter<PartyMember, Party>({ ...options, id: 'party' }, 'fi').id).toBe('party');
+  expect(new ObjectFilter<PartyMember, Party>(options, 'fi').id).toBeUndefined();
+});
+
 test('ObjectFilter', () => {
   const partyData = [
     { id: '0', name: 'M party' }, // 3rd in alhabetical order in the 'fi' locale

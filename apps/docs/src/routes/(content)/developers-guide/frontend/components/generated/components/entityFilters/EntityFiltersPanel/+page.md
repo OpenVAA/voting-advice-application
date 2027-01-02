@@ -9,6 +9,7 @@ The filters of a list with the buttons that close and reset them, as the content
 - `filterGroup`: The filters.
 - `targets`: The entities the filters are for.
 - `numActive`: The number of filters in use.
+- `onSet`: Called with the filter the user sets and how, in place of setting it here.
 - `onClose`: Called when the user is done.
 - `onReset`: Called when the user resets the filters.
 

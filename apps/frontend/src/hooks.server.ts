@@ -16,6 +16,7 @@ import {
   loginRedirectTargetOf,
   resolveAppGate
 } from '#lib/routes/index.ts';
+import { addressIdsHandle } from '#lib/server/addressIds/addressIdsHandle.ts';
 import { analyticsConfigProblems } from '#lib/server/analytics/env.ts';
 import { bodySizeHandle } from '#lib/server/http/bodySizeHandle.ts';
 import { securityHeadersHandle } from '#lib/server/http/securityHeaders.ts';
@@ -217,6 +218,7 @@ export const handle: Handle = sequence(
   inFlightHandle,
   projectResolutionHandle,
   supabaseHandle,
+  addressIdsHandle,
   logoutDeadlineHandle((event) => createSessionWriter(event).signOut()),
   namedProjectHandle,
   projectLocalesHandle,

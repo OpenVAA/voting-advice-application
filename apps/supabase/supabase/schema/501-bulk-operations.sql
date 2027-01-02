@@ -141,7 +141,7 @@ DECLARE
 
   -- Columns to skip (managed by DB, not by import)
   skip_columns text[] := ARRAY[
-    'id', 'created_at', 'updated_at', 'project_id', 'entity_type'
+    'id', 'created_at', 'updated_at', 'project_id', 'entity_type', 'short_id'
   ];
 BEGIN
   -- Define relationship mappings per table

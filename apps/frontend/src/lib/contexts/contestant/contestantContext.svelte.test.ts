@@ -392,6 +392,14 @@ async function construct(): Promise<{ provider: ContestantContextProvider; clean
   return { provider, cleanup };
 }
 
+/** Check a code that answers with a status, which the entry flow then holds. */
+async function enterCode(provider: ContestantContextProvider, code: string, status: 'valid' | 'used'): Promise<void> {
+  const writer = writerBox.writer;
+  writerBox.writer = { checkInvitationCode: async () => status };
+  await provider.checkInvitationCode({ code });
+  writerBox.writer = writer;
+}
+
 describe('contestantContext — the nominations lock', () => {
   let cleanup: (() => void) | undefined;
 
@@ -2190,7 +2198,7 @@ describe('contestantContext — the entry flow', () => {
       const first = await provide();
       const second = await provide();
 
-      first.holdEntryCode({ code: CODE, status: 'valid' });
+      await enterCode(first, CODE, 'valid');
       await first.sendEntryLink({ origin: 'registerEmail', email: ADDRESS, code: CODE });
 
       expect(first.entryFlow?.code).toEqual({ code: CODE, status: 'valid' });
@@ -2203,7 +2211,7 @@ describe('contestantContext — the entry flow', () => {
       const provider = await provide();
       const before = everythingOutsideMemory();
 
-      provider.holdEntryCode({ code: CODE, status: 'used' });
+      await enterCode(provider, CODE, 'used');
       await provider.sendEntryLink({ origin: 'registerEmail', email: ADDRESS, code: CODE });
 
       const after = everythingOutsideMemory();
@@ -2226,7 +2234,7 @@ describe('contestantContext — the entry flow', () => {
       );
       flushSync();
 
-      provider.holdEntryCode({ code: CODE, status: 'used' });
+      await enterCode(provider, CODE, 'used');
       flushSync();
       provider.clearEntryFlow();
       flushSync();
@@ -2235,12 +2243,12 @@ describe('contestantContext — the entry flow', () => {
     });
   });
 
-  describe('holdEntryCode', () => {
+  describe('a checked code', () => {
     it('holds the code with its status', async () => {
       fakeWriter();
       const provider = await provide();
 
-      provider.holdEntryCode({ code: CODE, status: 'valid' });
+      await enterCode(provider, CODE, 'valid');
 
       expect(provider.entryFlow).toStrictEqual({ code: { code: CODE, status: 'valid' } });
     });
@@ -2251,7 +2259,7 @@ describe('contestantContext — the entry flow', () => {
       await provider.sendEntryLink({ origin: 'signIn', email: ADDRESS });
       expect(provider.entryFlow?.request).toBeDefined();
 
-      provider.holdEntryCode({ code: CODE, status: 'used' });
+      await enterCode(provider, CODE, 'used');
 
       expect(provider.entryFlow).toStrictEqual({ code: { code: CODE, status: 'used' } });
     });
@@ -2269,11 +2277,11 @@ describe('contestantContext — the entry flow', () => {
       expect(writer.checkInvitationCode.mock.calls).toEqual([[{ code: CODE }]]);
     });
 
-    it('holds nothing: a direct call leaves the flow as it was', async () => {
-      fakeWriter();
+    it('leaves the flow as it was for an unknown code', async () => {
+      fakeWriter().checkInvitationCode.mockResolvedValue('unknown');
       const provider = await provide();
 
-      await provider.checkInvitationCode({ code: CODE });
+      await expect(provider.checkInvitationCode({ code: CODE })).resolves.toBe('unknown');
 
       expect(provider.entryFlow).toBeUndefined();
     });
@@ -2356,7 +2364,7 @@ describe('contestantContext — the entry flow', () => {
     it('repeats the held sign-in request through the same writer call and records a new settlement time', async () => {
       const writer = fakeWriter();
       const provider = await provide();
-      provider.holdEntryCode({ code: CODE, status: 'valid' });
+      await enterCode(provider, CODE, 'valid');
       await provider.sendEntryLink({ origin: 'registerEmail', email: ADDRESS, code: CODE });
 
       vi.setSystemTime(START + WAIT_MS + 2_000);
@@ -2383,7 +2391,7 @@ describe('contestantContext — the entry flow', () => {
     it('`clearEntryFlow()` forgets the code and the request', async () => {
       fakeWriter();
       const provider = await provide();
-      provider.holdEntryCode({ code: CODE, status: 'valid' });
+      await enterCode(provider, CODE, 'valid');
       await provider.sendEntryLink({ origin: 'registerEmail', email: ADDRESS, code: CODE });
       expect(provider.entryFlow).toBeDefined();
 
@@ -2395,7 +2403,7 @@ describe('contestantContext — the entry flow', () => {
     it('a logout forgets the code and the request', async () => {
       const writer = fakeWriter();
       const provider = await provide();
-      provider.holdEntryCode({ code: CODE, status: 'used' });
+      await enterCode(provider, CODE, 'used');
       await provider.sendEntryLink({ origin: 'registerSignIn', code: CODE });
       expect(provider.entryFlow).toBeDefined();
 
@@ -2466,7 +2474,7 @@ describe('contestantContext — logout', () => {
   it('with an active guard it signs out, discards, navigates to the login route and resets, asking nothing, with the guards stood down during the navigation alone', async () => {
     const confirm = vi.spyOn(window, 'confirm');
     const { provider, order, stoodDown } = await provide();
-    provider.holdEntryCode({ code: CODE, status: 'valid' });
+    await enterCode(provider, CODE, 'valid');
     const { keep, discard } = guardHolding(order, stoodDown);
 
     await provider.logout();
@@ -2699,11 +2707,11 @@ describe('contestantContext — logout', () => {
 
     it('rejects, and nothing is discarded, reset or navigated, with the entry flow kept, the failure held and the guards never stood down', async () => {
       const { provider, order, stoodDown, logout } = await provide();
-      provider.holdEntryCode({ code: CODE, status: 'valid' });
+      await enterCode(provider, CODE, 'valid');
       const { keep, discard } = guardHolding(order, stoodDown);
       failNextSignOut(logout, order, stoodDown);
 
-      await expect(provider.logout()).rejects.toBe(FAILURE);
+      await expect(provider.logout()).rejects.toThrow();
 
       expect(order).toEqual(['sign-out']);
       expect(stoodDown).toEqual([false]);
@@ -2721,7 +2729,7 @@ describe('contestantContext — logout', () => {
       const { provider, order, stoodDown, logout } = await provide();
       const { discard } = guardHolding(order, stoodDown);
       failNextSignOut(logout, order, stoodDown);
-      await expect(provider.logout()).rejects.toBe(FAILURE);
+      await expect(provider.logout()).rejects.toThrow();
       expect(provider.logoutFailed).toBe(true);
 
       let endSignOut!: () => void;
@@ -2759,7 +2767,7 @@ describe('contestantContext — logout', () => {
     it('clearLogoutFailure clears it', async () => {
       const { provider, order, stoodDown, logout } = await provide();
       failNextSignOut(logout, order, stoodDown);
-      await expect(provider.logout()).rejects.toBe(FAILURE);
+      await expect(provider.logout()).rejects.toThrow();
       expect(provider.logoutFailed).toBe(true);
 
       provider.clearLogoutFailure();

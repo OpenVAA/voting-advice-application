@@ -75,7 +75,7 @@ Both `hooks.server.ts` and `hooks.client.ts` also set the shared logger's level 
 
 | App            | Route root               | Routes with an extra condition                                                                         |
 | -------------- | ------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Voter App      | `src/routes/(voters)/`   | `(voters)/(located)/` redirects to the selection pages until elections and constituencies are selected |
+| Voter App      | `src/routes/(voters)/`   | `(voters)/(located)/` shows the steps of the selection until elections and constituencies are selected |
 | Contestant App | `src/routes/contestant/` | `contestant/(protected)/` needs a signed-in session                                                    |
 | Admin App      | `src/routes/admin/`      | `admin/[[project=uuid]]/(protected)/` needs a signed-in session                                        |
 | Server routes  | `src/routes/api/`        | Each endpoint makes its own checks                                                                     |
@@ -96,6 +96,9 @@ From the repo root, `yarn dev` starts the whole development stack. See [Running 
 
 - [Routing](/developers-guide/frontend/routing)
 - [Contexts](/developers-guide/frontend/contexts)
+- [View controllers](/developers-guide/frontend/view-controllers)
+- [Commands](/developers-guide/frontend/commands)
+- [Short ids in addresses](/developers-guide/frontend/short-ids)
 - [Data API and adapters](/developers-guide/frontend/data-api-and-adapters)
 - [Components](/developers-guide/frontend/components)
 - [Styling](/developers-guide/frontend/styling)

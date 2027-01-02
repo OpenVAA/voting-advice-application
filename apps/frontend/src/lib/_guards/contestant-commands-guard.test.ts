@@ -1,5 +1,5 @@
 /**
- * Everything the Contestant App stores for its user goes through a Command: no browser code writes with the data writer, and each Command is carried out through the abstract writer alone, which knows no database. The details an identity-provider account saves on arrival, which its endpoint stores, and the preferred locale, which the server stores while it loads a protected page, are no Commands.
+ * Everything the Contestant App stores for its user goes through a Command: no browser code writes with the data writer, and each Command is carried out through the abstract writer alone, which knows no database. What the user does with the session and the account is a Command too, run in the browser over the writer, and the identity provider's redirect is the one act that is none. The preferred locale, which the server stores while it loads a protected page, is no act of the user.
  *
  * @vitest-environment node
  */
@@ -15,6 +15,9 @@ const COMMAND_RECEIVERS = ['#commands', 'contestantCtx'];
 
 /** The file whose `source` is the context. */
 const NOTICES_FILE = 'lib/contestant/utils/entityNotices.svelte.ts';
+
+/** The page whose form leads to the identity provider. */
+const IDENTITY_PROVIDER_PAGE = 'routes/contestant/register/+page.svelte';
 
 /** A call of a write on any receiver but those given. */
 function writeOutside(receivers: ReadonlyArray<string>): RegExp {
@@ -33,6 +36,20 @@ describe('the writes of the Contestant App', () => {
 
   it('are found on a writer held in a variable of any name', () => {
     expect('const dw = prepareDataWriter(); return dw.acceptTermsOfUse();').toMatch(writeOutside(COMMAND_RECEIVERS));
+  });
+});
+
+describe('the acts on the session and the account', () => {
+  const contestantCode = ['lib/contestant', 'routes/contestant']
+    .flatMap(sourcesUnder)
+    .filter(({ file }) => !/\.server\.ts$/.test(file));
+
+  it('are made by no screen with a writer or an auth context of its own', () => {
+    expect(filesMatching(contestantCode, /\bgetAuthContext\b|\bprepareDataWriter\b/)).toEqual([]);
+  });
+
+  it("are posted by no form of a screen's own but the identity provider's redirect", () => {
+    expect(filesMatching(contestantCode, /use:enhance|\bapplyAction\b/)).toEqual([IDENTITY_PROVIDER_PAGE]);
   });
 });
 

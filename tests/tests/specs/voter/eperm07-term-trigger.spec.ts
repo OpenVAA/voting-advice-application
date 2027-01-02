@@ -24,6 +24,7 @@
 import { expect, test } from '../../fixtures/voter/views';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { expectClientNavigation, TIMEOUTS } from '../../helpers';
+import { idOfAddress } from '../../utils/addressId';
 import { testIds } from '../../utils/testIds';
 import type { CDPSession, Page } from '@playwright/test';
 import type { CaptureNavigationBaseline } from '../../helpers';
@@ -108,7 +109,7 @@ async function gateOnQuestionAndAnswerLastOption(
 ): Promise<void> {
   await expect(page.getByTestId(testIds.voter.questions.heading)).toHaveText(text, { timeout: TIMEOUTS.element });
 
-  const questionId = new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? '';
+  const questionId = await idOfAddress(page);
   // reason: a testid+name conjunction is not expressible via getByTestId/getByRole; mirrors the identical scoped locator at voter-journey.spec.ts:267.
   // eslint-disable-next-line playwright/no-restricted-locators
   const answerOptions = page.locator(

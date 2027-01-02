@@ -121,7 +121,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
       void leaveByFullLoad(authorizeUrl);
       return;
     }
-    await goto(getRoute.current({ route: 'ContestantAppIdentityProviderError', error: OIDC_ERROR.registrationFailed }));
+    await contestantCtx.goTo({ route: 'ContestantAppIdentityProviderError', error: OIDC_ERROR.registrationFailed });
   }
 
   /**

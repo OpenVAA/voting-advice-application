@@ -1,4 +1,6 @@
 import type { StoredSettings } from '@openvaa/app-shared';
+import type { Id } from '@openvaa/core';
+import type { EntityType } from '@openvaa/data';
 import type { StoredProjectLocales } from '#lib/i18n/projectLocales.ts';
 import type { DPDataType } from './dataTypes';
 import type {
@@ -60,6 +62,21 @@ export interface DataProvider {
    * @throws Error on failure.
    */
   getNominationCounts: () => DPReturnType<'nominationCounts'>;
+
+  /**
+   * Get where a candidate or party is nominated: the election and constituency of each of its confirmed nominations.
+   * @returns A `Promise` resolving to the places, empty when it is nominated nowhere.
+   * @throws Error on failure.
+   */
+  getNominationPlaces: (options: { entityType: EntityType; entityId: Id }) => DPReturnType<'nominationPlaces'>;
+
+  /**
+   * Get the ids of the rows that short ids of an address name.
+   * @param shortIds - Short ids in their stored form.
+   * @returns A `Promise` resolving to an object of each short id and its id, without the ones that name no row the caller may read.
+   * @throws Error on failure.
+   */
+  getIdsOfShortIds: (shortIds: ReadonlyArray<string>) => Promise<Record<string, Id>>;
 
   /**
    * Get `AnyEntityVariantData` for providing to the `DataRoot`.

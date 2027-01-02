@@ -24,7 +24,9 @@ const state = $state({
 });
 
 /** The page's route id, read by the layout as it mounts. */
-const { page } = vi.hoisted(() => ({ page: { route: { id: '/(voters)' } } }));
+const { page } = vi.hoisted(() => ({
+  page: { route: { id: '/(voters)' }, params: {}, url: new URL('http://localhost/') }
+}));
 vi.mock('$app/state', () => ({ page }));
 vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 
@@ -46,7 +48,11 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 }));
 
 // The components the layout renders or queues, none of which these cases look into. Each stand-in renders nothing.
-vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined, MaintenancePage: () => undefined }));
+vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined }));
+vi.mock('#lib/voterFlow/VoterViewHost.svelte', () => ({ default: () => undefined }));
+vi.mock('#lib/voterFlow/screens.ts', () => ({
+  SCREENS: new Proxy({}, { get: (_, view) => ({ bare: view === 'maintenance' }) })
+}));
 vi.mock('#lib/components/notification/index.ts', () => ({ Notification: () => undefined }));
 vi.mock('#lib/dynamic-components/clearAnswers/index.ts', () => ({ ClearAnswersModal: () => undefined }));
 vi.mock('#lib/dynamic-components/dataConsent/popup/index.ts', () => ({ DataConsentPopup: () => undefined }));
@@ -59,6 +65,7 @@ const { trackingService } = await import('#lib/contexts/app/tracking/index.ts');
 const { DataConsentPopup } = await import('#lib/dynamic-components/dataConsent/popup/index.ts');
 const { SavedAnswersPopup } = await import('#lib/dynamic-components/savedAnswers/index.ts');
 const { Notification } = await import('#lib/components/notification/index.ts');
+const { withFlow } = await import('#lib/voterFlow/voterFlow.testUtils.svelte.ts');
 const VoterLayout = (await import('./+layout.svelte')).default;
 
 let teardown: (() => void) | undefined;
@@ -100,7 +107,7 @@ function mountLayout() {
       routeId: () => '/(voters)',
       trackingId: () => state.trackingId
     });
-    contextHolder.current = {
+    contextHolder.current = withFlow({
       appType: { set: () => undefined },
       popupQueue,
       t: (key: string) => key,
@@ -113,7 +120,7 @@ function mountLayout() {
       get appSettings() {
         return settings();
       }
-    };
+    });
   });
   const target = document.createElement('div');
   document.body.appendChild(target);

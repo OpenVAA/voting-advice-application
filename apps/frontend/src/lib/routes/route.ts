@@ -134,7 +134,7 @@ export const ROUTE = {
   //   - entityTab     (matcher etPl)          — `candidates` | `organizations` | `alliances` (list tab).
   //   - entity        (matcher etSg)          — `candidate`  | `organization`  | `alliance`  (drawer entity type).
   //   - id            (any)                   — entity id for the drawer.
-  // Name-disjoint dissociation: `electionTab` (route key, SELECTED singular) and `electionId` (search key, AVAILABLE array; PERSISTENT_SEARCH_PARAMS member at `params.ts`) are literally different identifiers throughout the codebase — they never alias. `constituencyId` continues to travel as a persistent search param.
+  // Name-disjoint dissociation: `electionTab` (route key, SELECTED singular) and `electionId` (search key, AVAILABLE array; see `params.ts`) are literally different identifiers throughout the codebase — they never alias.
   ResultEntity: `${VOTER_LOCATED}/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]`,
   Results: `${VOTER_LOCATED}/results`,
 

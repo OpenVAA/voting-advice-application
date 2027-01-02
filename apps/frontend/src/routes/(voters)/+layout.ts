@@ -7,7 +7,9 @@
 import { redirect } from '@sveltejs/kit';
 import { addressWithoutUnknownIds, parseParams, selectionDataOf } from '#lib/routes/index.ts';
 
-export async function load({ params, parent, untrack, url }) {
+export async function load({ data, params, parent, untrack, url }) {
+  // What this load returns is the data of this layout, so the server load's is handed on.
+  const handedOn = { voterSelection: data.voterSelection };
   // Read untracked, so that this load does not rerun on every navigation within the Voter App. The application's own pages offer only ids it holds.
   const { electionTab, pathname, search } = untrack(() => ({
     electionTab: params.electionTab,
@@ -15,7 +17,7 @@ export async function load({ params, parent, untrack, url }) {
     search: url.search
   }));
   const { electionId, constituencyId } = parseParams({ url: { search } });
-  if (!electionId?.length && !constituencyId?.length && !electionTab) return;
+  if (!electionId?.length && !constituencyId?.length && !electionTab) return handedOn;
 
   const { appSettingsData, constituencyData, electionData } = await parent();
   const selectionData = selectionDataOf({
@@ -24,12 +26,13 @@ export async function load({ params, parent, untrack, url }) {
     constituencyData: await constituencyData
   });
   // The root layout shows the error of a failed read.
-  if (!selectionData) return;
+  if (!selectionData) return handedOn;
   const { appSettings, dataRoot } = selectionData;
 
   // A closed project answers no elections to compare the ids with, so a full selection is kept for when it opens. A single id is still checked, because implying the other one from an unknown id throws.
-  if (appSettings.projectClosed && electionId?.length && constituencyId?.length) return;
+  if (appSettings.projectClosed && electionId?.length && constituencyId?.length) return handedOn;
 
   const known = addressWithoutUnknownIds({ dataRoot, pathname, search, electionTab });
   if (known) redirect(307, known);
+  return handedOn;
 }

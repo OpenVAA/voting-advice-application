@@ -558,7 +558,7 @@ export const testIds = {
     consentPrompt: 'voter-consent-prompt',
     home: {
       startButton: 'voter-home-start',
-      // stable page-content load anchor on the home `MainContent` root <div> (apps/frontend/src/routes/(voters)/+page.svelte). Unlike `startButton` (an action that is HIDDEN on the maintenance page of a closed project), this anchor confirms "the home page content loaded" so `voterHomePage.expectPageVisible()` checks page-load, not action presence.
+      // stable page-content load anchor on the home `MainContent` root <div> (`HomeScreen`). Unlike `startButton` (an action that is HIDDEN on the maintenance page of a closed project), this anchor confirms "the home page content loaded" so `voterHomePage.expectPageVisible()` checks page-load, not action presence.
       page: 'voter-home',
       // The front page's links to Info and About, below the steps.
       infoLink: 'voter-home-info-link',
@@ -591,11 +591,11 @@ export const testIds = {
       fewNominations: 'voter-constituencies-few-nominations',
       fewNominationsWarning: 'voter-constituencies-few-nominations-warning'
     },
-    // Shown by (voters)/(located)/+layout.svelte when one or more selected elections lacks any nomination in the selected constituency — opens automatically on first /questions or /results entry after the layout's nomination-availability check settles.
+    // Shown by `LocatedData` when one or more selected elections lacks any nomination in the selected constituency — opens automatically on first /questions or /results entry after the layout's nomination-availability check settles.
     missingNominationsModal: 'voter-missing-nominations-modal',
     intro: {
       startButton: 'voter-intro-start',
-      // stable page-content load anchor on the intro `MainContent` root <div> (apps/frontend/src/routes/(voters)/intro/+page.svelte). Confirms the intro page content loaded, independent of the action button.
+      // stable page-content load anchor on the intro `MainContent` root <div> (`IntroScreen`). Confirms the intro page content loaded, independent of the action button.
       page: 'voter-intro',
       // The `<ol>` of the steps on /intro (IntroSteps), the same list the front page shows.
       steps: 'voter-intro-steps',
@@ -683,6 +683,12 @@ export const testIds = {
       argumentGroup: 'voter-questions-argument-group',
       termTrigger: 'voter-questions-term-trigger',
       termPopup: 'voter-questions-term-popup'
+    },
+    /** The notice for a link to a candidate or party outside the voter's selection. */
+    linkedEntity: {
+      notice: 'voter-linked-entity-notice',
+      choose: 'voter-linked-entity-choose',
+      leave: 'voter-linked-entity-leave'
     },
     results: {
       list: 'voter-results-list',
@@ -821,7 +827,7 @@ export const testIds = {
     info: {
       content: 'voter-info-content',
       returnButton: 'voter-info-return',
-      // Data-dependent anchor on the info page's `{#each ctx.dataRoot.elections}` election region (apps/frontend/src/routes/(voters)/info/+page.svelte).
+      // Data-dependent anchor on the info page's `{#each ctx.dataRoot.elections}` election region (`InfoScreen`).
       // Distinct from the static `voter-info-content` {@html} div — this region is EMPTY when dataRoot.elections is stale, so it is the correct cold-entry regression anchor.
       electionList: 'voter-info-election-list',
       // The page's hero, under the same rule as `voter.intro.hero`.

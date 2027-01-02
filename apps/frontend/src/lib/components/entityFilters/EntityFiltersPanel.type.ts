@@ -1,6 +1,6 @@
 import type { EntityFiltersProps } from './EntityFilters.type';
 
-export type EntityFiltersPanelProps = Pick<EntityFiltersProps, 'filterGroup' | 'targets'> & {
+export type EntityFiltersPanelProps = Pick<EntityFiltersProps, 'filterGroup' | 'targets' | 'onSet'> & {
   /**
    * The number of filters in use.
    */

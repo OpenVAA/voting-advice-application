@@ -31,6 +31,7 @@ import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { createEntityDetails } from '../../fixtures/voter/entityDetails.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
+import { idOfAddress } from '../../utils/addressId';
 import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { expectFocusOutline } from '../../utils/keyboardWalk';
@@ -172,13 +173,6 @@ function storedAnswers(page: Page): Promise<Record<string, { value?: unknown }>>
 /** The ids of the questions the voter has answered. */
 async function answeredIds(page: Page): Promise<Array<string>> {
   return Object.keys(await storedAnswers(page));
-}
-
-/** The question id at the end of a question URL. The first question's URL carries a placeholder instead, so read its id from storage. */
-function questionIdOf(url: string): string {
-  const id = new URL(url).pathname.split('/').pop();
-  if (!id) throw new Error(`perm-question-weights: no question id in ${url}`);
-  return id;
 }
 
 /**
@@ -385,7 +379,7 @@ test.describe('perm-question-weights: question weights and answering by keyboard
       const q1Url = page.url();
       await page.getByTestId(testIds.voter.questions.nextButton).click();
       await expectOnQuestion(page, Q2_NAME);
-      const q2Id = questionIdOf(page.url());
+      const q2Id = await idOfAddress(page);
 
       await pickWeight(page, '2×');
       await answerChoices(page).nth(4).click();
@@ -424,7 +418,8 @@ test.describe('perm-question-weights: question weights and answering by keyboard
       await client.updateAppSettings(WEIGHTS_ON);
       const { q1Url, q2Url, resultsUrl } = await answerToResults(page);
       await expectCandidateScore(page, 75);
-      const q1Ids = (await answeredIds(page)).filter((id) => id !== questionIdOf(q2Url));
+      const q2Id = await idOfAddress(page, q2Url);
+      const q1Ids = (await answeredIds(page)).filter((id) => id !== q2Id);
       expect(q1Ids).toHaveLength(1);
       await page.evaluate(
         ({ answersKey, weightsKey, questionId }) => {
@@ -670,13 +665,13 @@ test.describe('perm-question-weights: question weights and answering by keyboard
           await page.setViewportSize(NARROW_PHONE);
           await createPageGeometry(page).expectNothingClipped();
 
-          const url = page.url();
+          const questionId = await idOfAddress(page);
           await answerChoices(page).nth(0).focus();
           await page.keyboard.press('ArrowDown');
           await expect(answerChoices(page).nth(1)).toBeChecked();
           await expect(answerChoices(page).nth(1)).toBeFocused();
           await expectFocusOutline(answerChoices(page).nth(1), 'the focused answer');
-          await expect.poll(async () => (await storedAnswers(page))[questionIdOf(url)]?.value).toBe('2');
+          await expect.poll(async () => (await storedAnswers(page))[questionId]?.value).toBe('2');
           await expectNoAdvance(page, () => page.keyboard.press('ArrowUp'));
           await expect(answerChoices(page).nth(0)).toBeChecked();
 

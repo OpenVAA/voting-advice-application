@@ -1,7 +1,7 @@
 /**
  * Load the data for a signed-in user of the Contestant App (server-side). Five stages decide who the user is and what they may edit:
  *
- * 1. **Session.** A request without a session is redirected to the login page.
+ * 1. **Session.** A request without a session is led where the view controller says, the login page.
  * 2. **The admin's grants in this project.** For a session whose token holds a grant of `ADMIN_GRANTS` somewhere, the grants that reach this project are read once, before any user-level data. A read that fails is logged and the request continues as any user's would. On those grants:
  *    - **Acting as an entity.** When the route names an entity and `isActAs` says the user acts as it (an admin grant reaches the project and no editor grant names that entity), the load serves the admin, not the entity's own users. The user-level data is read as below, and a failed read signs the user out as below. The admin's own gates, `ADMIN_GATES`, are decided on it, and a needed one redirects to the entity's page in the Admin App, as does an entity type the project does not serve. Otherwise the load returns `{ gate: null, user, entities: [], actAs }`, where `actAs` names the entity and the lock that holds for its own users. The contestant's gates are never asked and the preferred locale is not stored: both belong to the entity's own users, not to the admin. Nothing of this is stored between requests: every request decides it again from its route and the grants.
  *    - **Admin-only, no entity.** A session whose grants open the Admin App and not this one, as `isAdminOnly` reads them, on a page that names no entity, is redirected to the Admin App's contestant list, so such a user never meets this app's gates or its empty entity list. A user who also edits a candidate or an organization here stays, on their own entities and on the app's root alike.
@@ -19,7 +19,7 @@
  */
 
 import { CONTESTANT_EDITING, getContestantEditing, getServedEntityTypes, log } from '@openvaa/app-shared';
-import { redirect } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { CONTESTANT_GATES } from '#contestant/gates/gates.ts';
 import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
@@ -27,9 +27,9 @@ import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { firstNeededGate } from '#lib/auth/gates/index.ts';
 import { contestantLockOf, isActAs, isAdminOnly, readAdminProjectGrants } from '#lib/auth/index.ts';
 import { passwordNeedsSecondFactor as needsSecondFactor } from '#lib/auth/passwordSecondFactor.ts';
+import { follow } from '#lib/contestantFlow/index.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { buildRoute } from '#lib/routes/index.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
 import { signOutToLogin } from '#lib/server/contestant/signOutToLogin.ts';
 import { adminAppHost, redirectToAdminApp } from '#lib/server/project/appOrigins.ts';
@@ -52,14 +52,10 @@ export async function load(event) {
 
   // Stage 1: the session.
   const { session, user: account } = await locals.safeGetSession();
-  if (!session)
-    return redirect(
-      307,
-      buildRoute({
-        route: 'ContestantAppLogin',
-        locale: lang
-      })
-    );
+  if (!session) {
+    follow({ signedIn: false }, { view: 'home' });
+    return error(500, 'The view controller served a protected view without a session.');
+  }
 
   const passwordNeedsSecondFactor = needsSecondFactor({ session, user: account });
 
@@ -71,7 +67,8 @@ export async function load(event) {
   );
   if (projectGrants && entityType && entityId && isActAs(projectGrants, entityType, entityId))
     return await actAsData(entityType, entityId);
-  if (projectGrants && isAdminOnly(projectGrants))
+  const adminOnly = projectGrants && isAdminOnly(projectGrants);
+  if (adminOnly && follow({ signedIn: true, admin: { kind: 'only' } }, { view: 'home' })?.leaves)
     return redirectToAdminApp(303, adminAppHost(event), { route: 'AdminAppContestants', locale: lang });
 
   // Stage 3: the user-level data, which the gates are decided on with four facts of the request.

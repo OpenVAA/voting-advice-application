@@ -40,7 +40,9 @@ CREATE TABLE public.question_categories (
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
   external_id text,
   -- An editorial state: a draft category, and every question in it, is hidden from everyone who may not edit the project's questions (302-rls.sql), and get_questions excludes them for every caller. A draft hides the questions, not the answers already stored: they stay on the entity rows, which voters read whole, until the question is deleted or the answers are removed.
-  draft boolean NOT NULL DEFAULT false
+  draft boolean NOT NULL DEFAULT false,
+  -- What an address names the row by: unique per project, given on insert and never changed (504-short-ids.sql). The default only lets a writer leave the column out.
+  short_id text NOT NULL DEFAULT ''
 );
 
 CREATE TRIGGER set_updated_at
@@ -145,7 +147,9 @@ CREATE TABLE public.questions (
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
   external_id text,
   -- An editorial state: a draft question is hidden from everyone who may not edit the project's questions (302-rls.sql), get_questions excludes it for every caller, and it takes no new answers (105-answers.sql). A draft hides the question, not the answers already stored: they stay on the entity rows, which voters read whole, until the question is deleted or the answers are removed.
-  draft boolean NOT NULL DEFAULT false
+  draft boolean NOT NULL DEFAULT false,
+  -- What an address names the row by: unique per project, given on insert and never changed (504-short-ids.sql). The default only lets a writer leave the column out.
+  short_id text NOT NULL DEFAULT ''
 );
 
 CREATE TRIGGER set_updated_at

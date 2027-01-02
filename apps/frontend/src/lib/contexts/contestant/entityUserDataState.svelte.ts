@@ -120,7 +120,8 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     const {
       entity: { answers = {}, ...rest },
       localizedNames,
-      nominations
+      nominations,
+      version
     } = this.#savedData;
     // The staged image, colour and person names are shown on the entity. The staged names of an organization are shown by locale, beside it: the entity's own name is one locale's text.
     const entity = {
@@ -140,7 +141,8 @@ class EntityUserDataStateImpl implements EntityUserDataState {
               shortName: shortName !== undefined ? shortName : (localizedNames?.shortName ?? null)
             }
           : undefined,
-        nominations
+        nominations,
+        version
       })
     ) as EntityUserData<true>;
   });

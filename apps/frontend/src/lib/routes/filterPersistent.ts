@@ -1,18 +1,12 @@
-import { isPersistentSearchParam, isRouteParam } from './params';
+import { isRouteParam } from './params';
 import type { Params } from './params';
 
 /**
- * Filter out any non-persistent search parameters from the given params. Used to remove them from the `current` route when updating the URL.
- *
- * Name-disjoint dissociation rule:
- * ----------------------------------------------------------------
- * `electionId` lives ONLY in `PERSISTENT_SEARCH_PARAMS` (the AVAILABLE-array search-side surface), and `electionTab` lives ONLY in `ROUTE_PARAMS` (the SELECTED-singular route-side surface). This function preserves BOTH via the simple `isRouteParam(key) || isPersistentSearchParam(key)` concatenation below, with no name collision because the two arrays are name-disjoint. See the block comment in `params.ts` for the full dissociation contract.
+ * Keep the params that persist between route changes: the route params. Used to take them from the `current` route when building another address. No search parameter persists.
  *
  * @param params - Combined params.
- * @returns A new object with all route params and persistent search parameters.
+ * @returns A new object with the route params.
  */
 export function filterPersistent(params: Partial<Params>): Partial<Params> {
-  return Object.fromEntries(
-    Object.entries(params).filter(([key]) => isRouteParam(key) || isPersistentSearchParam(key))
-  );
+  return Object.fromEntries(Object.entries(params).filter(([key]) => isRouteParam(key)));
 }

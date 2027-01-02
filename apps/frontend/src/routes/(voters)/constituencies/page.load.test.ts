@@ -6,6 +6,7 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NO_SELECTION, writeSelectionCookie } from '#lib/voterFlow/selectionCookie.ts';
 import type { ConstituencyData, ConstituencyGroupData, ElectionData } from '@openvaa/data';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 
@@ -93,6 +94,7 @@ async function outcomeOf(
 describe('(voters)/constituencies/+page.ts — nomination counts for the few-nominations warning', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    writeSelectionCookie(NO_SELECTION);
     getNominationCounts.mockImplementation(async () => COUNTS);
   });
 

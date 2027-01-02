@@ -28,7 +28,6 @@ Takes the email address that a holder of a registration code nobody has claimed 
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { goto } from '$app/navigation';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -48,10 +47,6 @@ Takes the email address that a holder of a registration code nobody has claimed 
   const validCode = $derived.by(() => {
     const held = contestantCtx.entryFlow?.code;
     return held?.status === 'valid' ? held.code : undefined;
-  });
-
-  $effect(() => {
-    if (!validCode) void goto(getRoute.current('ContestantAppRegister'), { replace: true });
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -84,7 +79,7 @@ Takes the email address that a holder of a registration code nobody has claimed 
       );
       return;
     }
-    await goto(getRoute.current('ContestantAppEmailSent'));
+    await contestantCtx.goTo('ContestantAppEmailSent');
     requesting = false;
   }
 

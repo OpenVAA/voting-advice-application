@@ -32,8 +32,15 @@ export abstract class Filter<TTarget extends MaybeWrappedEntity = MaybeWrappedEn
   constructor(public readonly options: FilterOptions<TTarget>) {}
 
   /////////////////////////////////////////////////////////////////////////////////
-  // NAME
+  // ID AND NAME
   /////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * The id by which the filter is found among others: the one given, or the id of its question.
+   */
+  get id(): string | undefined {
+    return this.options.id ?? this.options.question?.id;
+  }
 
   /**
    * Get the optional name for use when displaying the filter. Has no effect on it's functionality.

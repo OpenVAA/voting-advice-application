@@ -13,7 +13,7 @@
  *
  * `voterContext.svelte.ts` and `contestantContext.svelte.ts` share one `questionCategories` rollup utility. Both rollups read the data root, so both could reintroduce the alias-skip above, and the two elections/info cases do not cover them. One case per rollup consumer covers them.
  *
- * Neither route is reachable by a BARE `page.goto`, and that is a property of the product's route guards rather than a gap in this control — measured, not assumed: `/en/results` and `/en/questions` both 307 to `/elections?next=…` on a cold hit, because the located routes carry their election and constituency selection in the URL and there is nothing to imply from on a multi-election dataset. The contestant app additionally requires a session. So each case reaches its cold entry differently, and each keeps the cold property intact:
+ * Neither view is shown for a BARE `page.goto`: on a cold hit `/en/results` and `/en/questions` show the first step of the selection in their place, because there is nothing to imply the selection from on a multi-election dataset. The contestant app additionally requires a session. So each case reaches its cold entry differently, and each keeps the cold property intact:
  *
  *   - The RESULTS case discovers the located URL by walking once on `page`, then asserts in a BRAND-NEW browser context that shares nothing with that walk but the URL string. The walk is URL discovery, never the observation. The warm-walk masking this file warns about comes from data being present in the SAME document before the alias first computes; a fresh context performing a full document load has no such carry-over.
  *   - The CANDIDATE case is a genuinely bare hard navigation, carrying only a stored session cookie — the cold entry a returning candidate performs when they open a bookmark. It runs under its own Playwright project (`cold-entry-dataroot-contestant`) because it needs `storageState`, mirroring the split the a11y family already makes for exactly this reason. The `@contestant-session` tag in its describe title is what routes it there.
@@ -39,6 +39,7 @@ import { expect, test } from '@playwright/test';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
+import { linkWithSelection } from '../../utils/keptSelection';
 import { RUN_ADDRESS_TAG, runScopedAddress } from '../../utils/runAddressTag';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
@@ -200,10 +201,9 @@ test.describe('cold-entry-dataroot', () => {
     page,
     browser
   }) => {
-    // URL DISCOVERY ONLY, and deliberately on a page nothing is asserted against. The located routes keep their selection in the URL, so the cold target cannot be spelled until the seeded election and constituency ids are known, and the suite knows the seed by external_id rather than by database id.
+    // LINK DISCOVERY ONLY, and deliberately on a page nothing is asserted against: the cold target names the seeded elections and constituencies by their database ids, which the suite learns from the walk's own selection.
     await walkUntilQuestionsIntro(page);
-    const located = new URL(page.url());
-    const coldTarget = new URL(`/en/results${located.search}`, located.origin).toString();
+    const coldTarget = await linkWithSelection(page, '/en/results');
 
     // COLD: a full document load in a context with no cookies, no local storage and no prior mount — the walk above cannot mask anything here.
     const coldContext = await browser.newContext();
@@ -288,6 +288,26 @@ test.describe('cold-entry-dataroot', () => {
     await page.goto(new URL(page.url()).pathname);
     const documentLoad = await settledIntroSteps(page);
     expect(documentLoad, 'the step lists shown on a document load').toEqual(clientSide);
+  });
+});
+
+test.describe('the first response, with scripts off', () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const path of ['/elections', '/questions', '/results'])
+    test(`${path} holds the elections to choose from, at its own address`, async ({ page }) => {
+      await page.goto(path);
+      expect(new URL(page.url()).pathname).toBe(path);
+      await expect(page.getByTestId(testIds.voter.elections.option).first()).toBeVisible();
+      // No script has taken the page over, so a press would be lost.
+      const list = page.getByTestId(testIds.voter.elections.list);
+      expect(await list.evaluate((element) => !!element.closest('[inert]'))).toBe(true);
+    });
+
+  test('the front page holds its page and its start button', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId(testIds.voter.home.page)).toBeVisible();
+    await expect(page.getByTestId(testIds.voter.home.startButton)).toBeVisible();
   });
 });
 

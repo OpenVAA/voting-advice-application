@@ -28,9 +28,9 @@ The translation function `t`; the route helper `getRoute` (still a `{ current }`
 lifecycle functions (`logout`, `track`, `*Countdown`). On the contestant
 context also the two nomination functions, `setEntityNominations` and `getNominationParentOptions`:
 each is a stable arrow function that reads the selected entity when it is called, so a destructured
-copy acts on the entity the route names at that moment. And the five functions of the entry flow:
-`checkInvitationCode`, which forwards to the data writer, and `holdEntryCode`, `sendEntryLink`,
-`resendEntryLink` and `clearEntryFlow`, which write the flow state (see `entryFlow` below).
+copy acts on the entity the route names at that moment. And the functions of the entry flow, which write
+the flow state (see `entryFlow` below): `checkInvitationCode`, `signIn`, `signInWithCode`,
+`sendEntryLink`, `resendEntryLink` and `clearEntryFlow`. Each but the last calls a Command.
 On the voter context also the three results preview functions: `getMatches(electionId, entityType)`,
 `getMatchAnswerCount(electionId, entityType)` and `setResultsPreviewOpen(open)`. `getMatches` and
 `getMatchAnswerCount` read reactively when called, so call them inside a `$derived.by` or the
@@ -48,6 +48,10 @@ after each navigation to take `?testCondition=` and `?trackingId=` into the tab'
 ```ts
 const { t, getRoute } = getVoterContext();
 ```
+
+On the voter context also `flow`, `commands` and `port`, and on the contestant context `flow`: the
+objects are stable, while `flow`'s members (`resolution`, `facts`, `steps`, `resultsPlace`, `question`
+and the rest) are reactive and must be read as `flow.X`.
 
 ### 1b. Reactive accessors — MUST be read via direct property access
 
@@ -142,7 +146,7 @@ re-invoke the getter inside the tracking scope each time, preserving the reactiv
 ## 2. Canonical pattern
 
 Reproduced verbatim from
-`apps/frontend/src/routes/(voters)/(located)/results/[[electionTab]]/+layout.svelte:46-52`:
+`apps/frontend/src/lib/voterFlow/screens/results/ResultsFrame.svelte`:
 
 ```ts
 const voterCtx = getVoterContext();
@@ -211,14 +215,12 @@ first computes; cold entry exposes it because the data arrives after mount.)
 tracking scope (`$derived.by` thunk / template `{#if}` / `{#each}` / `{@const}` / `$effect`) so the
 consumer itself takes the `#version` dependency — **never bind** it to an intermediate read alias.
 Canonical analog, the derivation of `elections` in
-`apps/frontend/src/routes/(voters)/elections/+page.svelte`, which reads `voterCtx.dataRoot` inside the
-`$derived` expression itself, in both branches:
+`apps/frontend/src/lib/voterFlow/screens/ElectionsScreen.svelte`, which reads `voterCtx.dataRoot` inside the
+`$derived` expression itself:
 
 ```ts
 let elections = $derived(
-  constituencyFirst
-    ? voterCtx.dataRoot.getElectionsHeldIn(voterCtx.selectedConstituencies)
-    : voterCtx.dataRoot.elections
+  listedElections({ appSettings, dataRoot: voterCtx.dataRoot, constituencies: voterCtx.selectedConstituencies })
 );
 ```
 

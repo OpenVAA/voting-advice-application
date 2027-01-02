@@ -4,7 +4,7 @@
 
 Signs a user in with an email address and a password, and leads a user who has no password yet, or does not remember it, to the forgot-password page.
 
-- The sign-in is a form posted to this route's server action, so it works before the page's script has loaded. The submit button is among the page's actions and tied to the form by the form's id.
+- The sign-in is a form that posts to this route's server action, so it works before the page's script has loaded. The script signs in with the context's `signIn` instead, which posts there too. The submit button is among the page's actions and tied to the form by the form's id.
 - A press with the address or the password missing sends nothing: the field says what to enter, and the first such field takes focus. What is missing is read from the posted form, so a value the browser filled in is read as the browser posts it.
 - A refused sign-in shows one sentence chosen by the status of the refusal, and focus stays where it was. The same sentence is shown from the `form` prop when the page is rendered after a post its script did not make.
 - The form holds the link to the forgot-password page and, when the settings allow the email or the identity-provider registration mode for a served entity type, whatever the answers lock says, the link for a user who has not set a password, which leads to the same page. Both carry the address typed so far, so that the page's field holds it, and neither needs one. The page asks for nothing itself.
@@ -27,16 +27,13 @@ Signs a user in with an email address and a password, and leads a user who has n
   import { signInLinkOffered } from '#contestant/utils/registrationOffer.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { AUTH_RATE_LIMIT_MINUTES } from '#lib/auth/index.ts';
-  import { BOT_CHECK_FIELD, takeBotCheckToken } from '#lib/botCheck/index.ts';
   import { BotCheck } from '#lib/components/botCheck/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailField } from '#lib/components/emailField/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { applyAction, enhance } from '$app/forms';
   import { page } from '$app/state';
-  import type { SubmitFunction } from '$app/forms';
   import type { ActionData } from './$types';
 
   let { form }: { form: ActionData } = $props();
@@ -47,7 +44,7 @@ Signs a user in with an email address and a password, and leads a user who has n
 
   // Stable references are destructured. `appSettings` and `answersLocked` are reactive accessors, read as `contestantCtx.X` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();
-  const { clearEntryFlow, getRoute, t } = contestantCtx;
+  const { getRoute, signIn, t } = contestantCtx;
   const contestantAppName = $derived(getContestantAppName({ appSettings: contestantCtx.appSettings, t }));
   const linkOffered = $derived(signInLinkOffered(contestantCtx.appSettings));
   const { pageStyles } = getLayoutContext();
@@ -89,22 +86,18 @@ Signs a user in with an email address and a password, and leads a user who has n
     return t('contestantApp.login.unknownError');
   }
 
-  /** The address in the email field, read from the form as the browser would post it. */
-  function postedAddress(formData: FormData): string {
-    return String(formData.get('email') ?? '').trim();
-  }
-
   /**
-   * Called with a submit of the form before it is posted. Cancels a post with something missing, and otherwise answers with the handler of the post's result.
+   * Signs in with what the form holds, read as the browser would post it, or says what is missing. Before this script has loaded, the browser posts the form itself.
    */
-  async function handleSignIn({
-    formData,
-    cancel
-  }: Parameters<SubmitFunction>[0]): Promise<Awaited<ReturnType<SubmitFunction>>> {
-    const addressMissing = !postedAddress(formData);
-    const passwordMissing = !formData.get('password');
+  async function handleSignIn(event: SubmitEvent & { currentTarget: HTMLFormElement }): Promise<void> {
+    event.preventDefault();
+    if (outcome.state === 'submitting') return;
+    const formData = new FormData(event.currentTarget);
+    const address = String(formData.get('email') ?? '').trim();
+    const password = String(formData.get('password') ?? '');
+    const addressMissing = !address;
+    const passwordMissing = !password;
     if (addressMissing || passwordMissing) {
-      cancel();
       if (addressMissing) emailError = t('common.account.emailRequired');
       if (passwordMissing) passwordError = t('contestantApp.login.passwordRequired');
       if (addressMissing) emailField?.focus();
@@ -114,19 +107,11 @@ Signs a user in with an email address and a password, and leads a user who has n
     // The submit button is natively disabled while the sign-in runs, and a browser may drop the focus of a button that becomes disabled.
     const focused = document.activeElement;
     scriptedOutcome = { state: 'submitting' };
-    const token = await takeBotCheckToken();
-    if (token) formData.set(BOT_CHECK_FIELD, token);
-    return async ({ result }) => {
-      if (result.type === 'failure') {
-        scriptedOutcome = { state: 'failed', status: result.status };
-        await tick();
-        if (focused instanceof HTMLElement && document.activeElement === document.body) focused.focus();
-        return;
-      }
-      if (result.type !== 'error') clearEntryFlow();
-      await applyAction(result);
-      scriptedOutcome = { state: 'idle' };
-    };
+    const { refused } = await signIn({ email: address, password, ...(redirectTo && { redirectTo }) });
+    scriptedOutcome = refused === undefined ? { state: 'idle' } : { state: 'failed', status: refused };
+    if (refused === undefined) return;
+    await tick();
+    if (focused instanceof HTMLElement && document.activeElement === document.body) focused.focus();
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -152,7 +137,7 @@ Signs a user in with an email address and a password, and leads a user who has n
     <p class="text-center">{t('contestantApp.login.enterEmailAndPassword')}</p>
   {/if}
 
-  <form id={formId} method="POST" novalidate use:enhance={handleSignIn} class="gap-md flex w-full flex-col">
+  <form id={formId} method="POST" novalidate onsubmit={handleSignIn} class="gap-md flex w-full flex-col">
     <input type="hidden" name="redirectTo" value={redirectTo} />
     <EmailField
       bind:this={emailField}

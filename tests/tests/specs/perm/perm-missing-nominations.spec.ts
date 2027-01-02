@@ -25,6 +25,7 @@ import { expectLandedOn } from '../../helpers';
 import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { stepTexts } from '../../utils/frontPage';
+import { keptSelection } from '../../utils/keptSelection';
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import { attachFullPage } from '../../utils/pageScreenshot';
@@ -83,14 +84,6 @@ async function expectFirstElectionNamed(page: Page): Promise<void> {
   await expect(page.getByTestId(testIds.voter.results.electionAccordion)).toHaveCount(0);
 }
 
-/** The `electionId` values of the page's URL, sorted: one value is written `electionId=`, several `electionId[i]=`. */
-function electionIdsInUrl(url: string): Array<string> {
-  return [...new URL(url).searchParams]
-    .filter(([key]) => /^electionId(\[\d+\])?$/.test(key))
-    .map(([, value]) => value)
-    .sort();
-}
-
 test.describe('perm-missing-nominations', () => {
   test('the empty election is listed disabled with its note and Continue opens no modal', async ({
     page,
@@ -128,7 +121,7 @@ test.describe('perm-missing-nominations', () => {
     // The heading renders once the nomination check has settled, which is when the modal would open.
     await expect(page.getByTestId(testIds.voter.questions.heading)).toBeVisible();
     await expect(page.getByTestId(testIds.voter.missingNominationsModal)).toHaveCount(0);
-    expect(electionIdsInUrl(page.url())).toEqual([el1, el3].sort());
+    expect((await keptSelection(page)).electionId).toEqual([el1, el3].sort());
   });
 
   test('a deep link with the empty election shows the some-variant modal and no election tabs', async ({ page }) => {
@@ -190,12 +183,10 @@ test.describe('perm-missing-nominations', () => {
       await expectLandedOn(page, /\/questions/);
       await expect(page.getByTestId(testIds.voter.questions.heading)).toBeVisible();
       await expect(page.getByTestId(testIds.voter.missingNominationsModal)).toHaveCount(0);
-      const search = new URL(page.url()).searchParams;
-      // One value is written `electionId=`, several `electionId[i]=`.
-      expect([...search].filter(([key]) => key.startsWith('electionId'))).toEqual([['electionId', el1]]);
+      expect((await keptSelection(page)).electionId).toEqual([el1]);
 
-      // reason: the results under the selection the flow put in the URL.
-      await page.goto(`${localePath('en')}${buildRoute({ route: 'Results', locale: 'en' })}?${search}`);
+      // reason: the results under the selection the flow kept.
+      await page.goto(`${localePath('en')}${buildRoute({ route: 'Results', locale: 'en' })}`);
       await expect(page.getByTestId(testIds.voter.results.ingress)).toBeVisible();
       await expectFirstElectionNamed(page);
       await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible();

@@ -22,7 +22,6 @@ Shows the entity the user edits a preview of its own profile, using the `EntityD
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { EntityDetails } from '#lib/dynamic-components/entityDetails/index.ts';
   import { ensureColors, recolorForTheme } from '#lib/utils/color/ensureColors.ts';
-  import { goto } from '$app/navigation';
   import type { AnyEntityVariant } from '@openvaa/data';
 
   ////////////////////////////////////////////////////////////////////
@@ -30,7 +29,7 @@ Shows the entity the user edits a preview of its own profile, using the `EntityD
   ////////////////////////////////////////////////////////////////////
 
   const ctx = getContestantContext();
-  const { getRoute, t, userData } = ctx;
+  const { t, userData } = ctx;
   // `locale` is a scalar, value-replacing accessor, so a read alias over it is safe. `dataRoot` is NOT: it is identity-stable behind a `#version` bridge, so an alias hands back the same reference on every bump and Svelte skips downstream notification. It is read at its point of use in `loadEntity` instead (see the Context Destructuring Rule in CLAUDE.md).
   const locale = $derived(ctx.locale);
   const { pageStyles, topBarSettings } = getLayoutContext();
@@ -104,7 +103,7 @@ Shows the entity the user edits a preview of its own profile, using the `EntityD
     actions: {
       return: 'show',
       returnButtonLabel: t('contestantApp.preview.close'),
-      returnButtonCallback: () => goto(getRoute.current('ContestantAppEntityHome'))
+      returnButtonCallback: () => ctx.goTo('ContestantAppEntityHome')
     }
   });
 </script>

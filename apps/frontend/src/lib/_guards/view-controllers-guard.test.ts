@@ -1,0 +1,82 @@
+/**
+ * What a caller of a Voter App or Contestant App address is shown is decided by the app's view controller (`#lib/voterFlow`, `#lib/contestantFlow`), written against the kernel in `#lib/flow`. No load, page or layout of the two apps redirects or moves the user on a rule of its own; the files listed here still do, and each list only shrinks.
+ *
+ * @vitest-environment node
+ */
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { filesMatching, sourcesUnder } from './sources.testUtils';
+
+const SRC = path.resolve(import.meta.dirname, '../..');
+function sources(directory: string): ReturnType<typeof sourcesUnder> {
+  return existsSync(path.join(SRC, directory)) ? sourcesUnder(directory) : [];
+}
+
+const APP_ROUTES = ['routes/(voters)', 'routes/contestant', 'lib/voterFlow/screens'].flatMap(sources);
+/** A route file, or a screen of the Voter App, which holds what its route files held. */
+const ROUTE_FILE = /\/\+(?:page|layout)(?:\.server)?\.(?:ts|svelte)$|^lib\/voterFlow\/screens\/.*(?<!\.test)\.svelte$/;
+
+/** A call of SvelteKit's `redirect`. */
+const REDIRECT = /(?<![\w$.])redirect\s*\(/;
+/** A call of SvelteKit's `goto`. */
+const GOTO = /(?<![\w$.])goto\s*\(/;
+
+/** The loads that answer with a redirect they decide themselves. */
+const LOADS_THAT_REDIRECT = [
+  'routes/(voters)/+layout.ts',
+  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/constituencies/+page.ts',
+  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/details/+page.ts',
+  'routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/elections/+page.ts',
+  'routes/contestant/register/code/sign-in/+page.server.ts'
+];
+
+/** The pages, layouts and screens that move the user with `goto` themselves. The Contestant App's login page leaves for the Voter App with it. */
+const PAGES_THAT_MOVE = ['routes/contestant/login/+page.svelte'];
+
+describe('the routes of the Voter App and the Contestant App', () => {
+  const routeFiles = APP_ROUTES.filter(({ file }) => ROUTE_FILE.test(file));
+
+  it('are read by the guard', () => {
+    expect(routeFiles.length).toBeGreaterThan(40);
+  });
+
+  it('redirect in no load but the listed ones', () => {
+    expect(filesMatching(routeFiles, REDIRECT)).toEqual([...LOADS_THAT_REDIRECT].sort());
+  });
+
+  it('move the user in no page or layout but the listed ones', () => {
+    expect(filesMatching(routeFiles, GOTO).sort()).toEqual([...PAGES_THAT_MOVE].sort());
+  });
+
+  it('are found to redirect and to move however the call is written', () => {
+    expect('if (x) redirect (307, a);').toMatch(REDIRECT);
+    expect('throw redirect(307, a)').toMatch(REDIRECT);
+    expect('void goto(url)').toMatch(GOTO);
+    expect('flow.goto(url); preredirect(1)').not.toMatch(GOTO);
+    expect('flow.redirect(1)').not.toMatch(REDIRECT);
+  });
+});
+
+describe('the view controllers', () => {
+  /** The kernel's types and helpers and each app's facts, views and controller: what decides, apart from what reads and draws. */
+  const pure = [
+    ...sources('lib/flow').filter(({ file }) => /\/(?:flow\.type|resolution)\.ts$/.test(file)),
+    ...['lib/voterFlow', 'lib/contestantFlow']
+      .flatMap(sources)
+      .filter(({ file }) => /\/(?:facts|views|controller)\.ts$/.test(file))
+  ];
+
+  it('are pure: they import no Svelte, no SvelteKit, no context and no data reader', () => {
+    expect(pure.length).toBeGreaterThan(0);
+    expect(
+      filesMatching(pure, /from\s+'(?:svelte|@sveltejs\/kit|\$app\/|#lib\/(?:api|contexts|paraglide|server)\/)[^']*'/)
+    ).toEqual([]);
+  });
+
+  it('do not import each other: what they share is in the kernel', () => {
+    expect(filesMatching(sources('lib/voterFlow'), /contestantFlow/)).toEqual([]);
+    expect(filesMatching(sources('lib/contestantFlow'), /voterFlow/)).toEqual([]);
+    expect(filesMatching(sources('lib/flow'), /voterFlow|contestantFlow/)).toEqual([]);
+  });
+});

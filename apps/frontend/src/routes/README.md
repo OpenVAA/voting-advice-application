@@ -6,10 +6,16 @@ This directory contains the SvelteKit route structure for the OpenVAA frontend a
 
 Locale handling is managed by Paraglide JS via the reroute hook in `src/hooks.ts`. Locale prefixes are added/stripped transparently.
 
-- Voters app routes are in `(voters)/`, with those requiring a selected election and constituency under `(voters)/(located)/`
+- Voters app routes are in `(voters)/`, with those requiring a selected election and constituency under `(voters)/(located)/`. Their pages are empty: they are the grammar of the address, and `#lib/voterFlow` decides and draws the view
 - Contestant app routes are in `contestant/`, and the ones requiring a signed-in user under `contestant/(protected)/`, where the pages of one entity are under `contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/`
 - Admin app routes are in `admin/`, and the ones open only to a user with an admin grant that reaches the project (`ADMIN_GRANTS`) under `admin/[[project=uuid]]/(protected)/`, whose optional `project` segment names the project on the central host and is absent in `single` mode
 - Server endpoints are in `api/` — `api/admin/[[project=uuid]]/commands/[command]` (every change an Admin App page makes) and `api/admin/[[project=uuid]]/jobs/**` (the state of the jobs), each open only to a verified user with an admin grant that reaches the project, `api/auth/**`, `api/oidc/**` (the identity provider's authorize endpoint, its callback, which registers or finds the account, and the central callback, which in `host` mode sends the provider's answer on to the project's own host), `api/contestant/identity-provider` (the save, resend and acknowledge of the identity provider's gate), plus `api/health`, `api/diagnostics` and `api/usage`
+
+## Loads and pages decide nothing by themselves
+
+What a user of the Voter App or the Contestant App is shown is decided by the app's view controller, `#lib/voterFlow` or `#lib/contestantFlow`. A load asks it through `follow.ts` there and calls no `redirect` of its own, and a page moves the user through a Command or the controller, not with `goto`. `#lib/_guards/view-controllers-guard.test.ts` holds this. See [View controllers](https://openvaa.org/developers-guide/frontend/view-controllers) (or [locally](</apps/docs/src/routes/(content)/developers-guide/frontend/view-controllers/+page.md>)).
+
+Route params hold the ids of rows; the address shows their short ids, which `buildRoute` writes and the reroute hook in `src/hooks.ts` turns back.
 
 The only non-route file directly in this directory is `+error.svelte`. The app
 shell components live outside the router's namespace, at

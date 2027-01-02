@@ -120,9 +120,9 @@ async function continueToResults(page: Page): Promise<void> {
   await expectCandidateList(page);
 }
 
-/** Open the question `questionId` in the scope the page is located in. */
+/** Open the question `questionId`, with the selection the visit keeps. */
 async function gotoQuestion(page: Page, questionId: string): Promise<void> {
-  await page.goto(`/questions/${questionId}${new URL(page.url()).search}`);
+  await page.goto(`/questions/${questionId}`);
   await expect(page.getByTestId(testIds.voter.questions.heading)).toBeVisible();
 }
 

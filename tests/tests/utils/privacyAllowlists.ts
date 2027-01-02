@@ -106,7 +106,9 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
       'registered',
       'logout-pending',
       'logout-deadline',
-      'voter-session'
+      'voter-session',
+      // The elections and constituencies the voter chose, kept until the browser closes.
+      'openvaa-voter-selection'
     ],
     prefixes: [],
     patterns: [SUPABASE_AUTH_COOKIE]

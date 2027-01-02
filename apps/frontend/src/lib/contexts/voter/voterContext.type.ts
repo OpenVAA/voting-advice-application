@@ -1,8 +1,12 @@
 import type { ResolvedResultsPreview, VoterTools } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
+import type { VoterAppCommands } from '#lib/commands/voter/index.ts';
 import type { AnswerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
 import type { QuestionOrder } from '#lib/utils/questions/index.ts';
+import type { VoterPort } from '#lib/voterFlow/port.ts';
+import type { ChosenSelection } from '#lib/voterFlow/selectionCookie.ts';
+import type { VoterFlow } from '#lib/voterFlow/voterFlow.svelte.ts';
 import type { AppContext } from '../app';
 import type { FilterContext } from '../filter/filterContext.type';
 import type { QuestionBlocks } from '../utils/questionBlocks';
@@ -58,7 +62,17 @@ export type VoterContext = AppContext & {
    */
   constituenciesSelectable: boolean | undefined;
   /**
-   * The elections and constituencies kept with the voter's answers and bookmarks, for when the address names none. `undefined` when none are saved or the project no longer has them all.
+   * The elections and constituencies the voter chose, kept for the visit, or what an address made earlier names. An empty list is a choice not made or left to be implied. See `#lib/voterFlow/selectionCookie.ts`.
+   *
+   * A reactive accessor: read it as `ctx.chosenSelection` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  chosenSelection: ChosenSelection;
+  /**
+   * Keep a selection for the visit. A member left out stays as it is; an empty list forgets it.
+   */
+  chooseSelection: (selection: Partial<ChosenSelection>) => Promise<void>;
+  /**
+   * The elections and constituencies kept with the voter's answers and bookmarks, for when none is chosen on this visit. `undefined` when none are saved or the project no longer has them all.
    *
    * A reactive accessor: read it as `ctx.savedSelection` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
    */
@@ -68,21 +82,20 @@ export type VoterContext = AppContext & {
    */
   selectedElections: Array<Election>;
   /**
-   * The currently-SELECTED election (singular) whose results are being rendered, derived from the `page.params.electionTab` route segment.
-   * When the route param is absent and exactly one of `electionsWithNominations` exists, it is that election. It is `undefined` when none or several selected elections have nominations, or when the param names an election not in `selectedElections`.
+   * The election whose results are shown, as the view controller places the results (`flow.resultsPlace`): the one the address names, or without one the only selected election with nominations. It is `undefined` when none or several selected elections have nominations, or when the address names an election not in `selectedElections`.
    *
-   * SEMANTIC DISSOCIATION (NAME-DISJOINT): `selectedElections` (existing field above) returns the AVAILABLE array (zero-or-more) sourced from the SEARCH-side `?electionId=…` / `electionId[N]=…` surface; `currentResultsElection` (this field) returns the SELECTED singular sourced from the ROUTE-side `page.params.electionTab` surface. The two keys (`electionId` vs `electionTab`) are literally different identifiers throughout the codebase — they never alias.
+   * It is distinct from `selectedElections`, the elections available to the voter.
    *
-   * Read via `ctx.currentResultsElection` per the CLAUDE.md Context Destructuring Rule (Svelte 5) — this is a reactive accessor and MUST NOT be destructured out of the context object (the getter would be invoked ONCE at component-init time and the captured value would not react to subsequent URL changes).
+   * Read via `ctx.currentResultsElection` per the CLAUDE.md Context Destructuring Rule (Svelte 5): a reactive accessor that must not be destructured.
    */
   currentResultsElection: Election | undefined;
   /**
-   * The singular `EntityType` implied for the currently active results election. URL-first: when `page.params.entityTab` names a plural (`candidates` / `organizations` / `alliances`) that is available for `currentResultsElection`, the mapped singular wins; otherwise this default-picks the first available entity type of the election. It reads the election's entity types only and computes no matches.
-   * Returns `undefined` when there is no active election OR the election has no entity types.
+   * The `EntityType` of the list shown for `currentResultsElection`, as the view controller places the results: the type the address names when the election has it, otherwise the election's first type. It computes no matches.
+   * Returns `undefined` when there is no active election or the election has no entity types.
    *
-   * This exists to break a route-shape redirect loop: force-filling `/candidates` into the results URL whenever `entityTab` was absent (`+layout.ts` GUARD 2 / GUARD 4 + the leaf coupling-guard + `buildListRoute`) makes those force-fills bounce navigation when consumers re-emit same-shape URLs without the segment. Keeping the implied-tab semantics on voterContext means the URL can carry `entityTab` ONLY when the user has explicitly selected one, and consumers (filterContext, layout.svelte's `activeEntityType`) read the implied value uniformly.
+   * The address carries the list only when the voter has chosen one, so consumers such as `filterContext` read the implied value here.
    *
-   * Read via `ctx.currentResultsEntityType` per the CLAUDE.md Context Destructuring Rule (Svelte 5) — reactive accessor; MUST NOT be destructured.
+   * Read via `ctx.currentResultsEntityType` per the CLAUDE.md Context Destructuring Rule (Svelte 5): a reactive accessor that must not be destructured.
    */
   currentResultsEntityType: EntityType | undefined;
   /**
@@ -180,7 +193,11 @@ export type VoterContext = AppContext & {
   /**
    * The first question id if not the default one. This may be set by a query parameter on the `.../[questionId]/` route.
    */
-  firstQuestionId: Id | null;
+  readonly firstQuestionId: Id | null;
+  /**
+   * Begin the answering from a question, with every category chosen; `null` begins from the first question again.
+   */
+  startFromQuestion: (questionId: Id | null) => void;
   /**
    * The `Question`s in the selected `QuestionCategory`s as well as some utility methods.
    */
@@ -198,4 +215,16 @@ export type VoterContext = AppContext & {
    * @param options.keepBookmarks - Whether the bookmarks stay, with the elections and constituencies they were made for. @default false
    */
   resetVoterData: (options?: { keepBookmarks?: boolean }) => void;
+  /**
+   * The browser's side of the Voter App's view controller: what is shown for the address, the steps from it, and what else can be opened.
+   */
+  readonly flow: VoterFlow;
+  /**
+   * The Commands: everything a voter can do in the app. They alone change the voter's data; the members of this context that change it, such as `answers.setAnswer`, call them.
+   */
+  readonly commands: VoterAppCommands;
+  /**
+   * The door for a program that reads and drives the app, such as a chat assistant: a guide, a description of where the voter is, and the Commands as tools.
+   */
+  readonly port: VoterPort;
 };

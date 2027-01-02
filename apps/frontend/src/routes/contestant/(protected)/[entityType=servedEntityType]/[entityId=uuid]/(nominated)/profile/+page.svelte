@@ -46,7 +46,6 @@ Which fields a profile has, and every text that differs between the two entity t
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import { overrideLang } from '#lib/i18n/overrides.ts';
-  import { goto } from '$app/navigation';
   import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
@@ -383,7 +382,7 @@ Which fields a profile has, and every text that differs between the two entity t
       if (result.listedPropertySaved) await rereadPageData(LOG_LABEL);
       status = 'success';
       // The target is asked only now, of the state the save and the list's re-read left.
-      goto(getRoute.current(profileSaveTarget(contestantCtx.taskState).route));
+      contestantCtx.goTo(profileSaveTarget(contestantCtx.taskState).route);
       return;
     }
     // The question a refused answer was given to, which the message names.
@@ -438,7 +437,7 @@ Which fields a profile has, and every text that differs between the two entity t
   function handleCancel(): void {
     bypassPreventNavigation = true;
     userData.resetUnsaved({ keep: autosave.coveredIds });
-    goto(getRoute.current('ContestantAppEntityHome')).then(() => (bypassPreventNavigation = false));
+    contestantCtx.goTo('ContestantAppEntityHome').then(() => (bypassPreventNavigation = false));
   }
 
   /**

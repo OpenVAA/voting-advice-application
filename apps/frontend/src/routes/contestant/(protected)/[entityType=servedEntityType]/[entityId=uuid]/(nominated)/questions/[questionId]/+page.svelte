@@ -59,7 +59,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
   import { QuestionInfo } from '#lib/dynamic-components/questionInfo/index.ts';
   import { parseParams } from '#lib/routes/index.ts';
-  import { beforeNavigate, goto } from '$app/navigation';
+  import { beforeNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
@@ -325,10 +325,11 @@ A write refused because the entity was changed elsewhere since it was read says 
       }
       // The open answer held from a deleted ranking goes with the deleted answer, so leading on does not ask about it.
       if (deletesStoredAnswer) stager.drop();
-      await goto(getRoute.current(prospectiveTarget.route)).catch((e) => {
+      const moved = await contestantCtx.goTo(prospectiveTarget.route);
+      if (moved.type === 'error') {
         refreshed.forget();
-        log.error(`[Contestant app question page] Error leading on from the question: ${(e as Error)?.message}`);
-      });
+        log.error(`[Contestant app question page] Error leading on from the question: ${moved.error.message}`);
+      }
     } finally {
       leading = false;
     }
@@ -340,7 +341,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   function handleCancel(): void {
     bypassPreventNavigation = true;
     stager.drop();
-    goto(getRoute.current('ContestantAppQuestions')).then(() => (bypassPreventNavigation = false));
+    contestantCtx.goTo('ContestantAppQuestions').then(() => (bypassPreventNavigation = false));
   }
 
   ////////////////////////////////////////////////////////////////////

@@ -6,6 +6,12 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  NO_SELECTION,
+  readSelectionCookie,
+  selectionInForce,
+  writeSelectionCookie
+} from '#lib/voterFlow/selectionCookie.ts';
 import type { ConstituencyData, ConstituencyGroupData, ElectionData } from '@openvaa/data';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 
@@ -91,9 +97,9 @@ async function outcomeOf(
   }
 }
 
-/** The election ids of a redirect target's search. */
-function electionIdsOf(location: string): Array<string> {
-  return new URL(location, 'https://vaa.test').searchParams.getAll('electionId');
+/** The election ids that the load kept for the visit. */
+function keptElectionIds(): ReadonlyArray<string> {
+  return selectionInForce({ search: '' }, readSelectionCookie()).electionId;
 }
 
 const CONSTITUENCY_FIRST = { elections: { startFromConstituencyGroup: 'g12' } };
@@ -101,6 +107,7 @@ const CONSTITUENCY_FIRST = { elections: { startFromConstituencyGroup: 'g12' } };
 describe('(voters)/elections/+page.ts — elections on offer by nominations', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    writeSelectionCookie(NO_SELECTION);
     getNominationCounts.mockImplementation(async () => []);
   });
 
@@ -128,15 +135,7 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
     const { redirect } = await outcomeOf(runLoad({ elections: electionsOf('e1', 'e2') }));
     expect(redirect?.status).toBe(307);
     expect(redirect?.location).toMatch(/constituencies/);
-    expect(electionIdsOf(redirect!.location)).toEqual(['e1']);
-  });
-
-  it('forwards `next` when it skips the picker', async () => {
-    getNominationCounts.mockResolvedValue([candidates('e1', 'c1', 3)]);
-    const { redirect } = await outcomeOf(
-      runLoad({ elections: electionsOf('e1', 'e2'), search: `?next=${encodeURIComponent('/results')}` })
-    );
-    expect(new URL(redirect!.location, 'https://vaa.test').searchParams.get('next')).toBe('/results');
+    expect(keptElectionIds()).toEqual(['e1']);
   });
 
   it('names the only election with nominations when the constituency comes first', async () => {
@@ -145,7 +144,7 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
       runLoad({ elections: electionsOf('e1', 'e2'), search: '?constituencyId=c1', appSettings: CONSTITUENCY_FIRST })
     );
     expect(redirect?.location).toMatch(/questions/);
-    expect(electionIdsOf(redirect!.location)).toEqual(['e1']);
+    expect(keptElectionIds()).toEqual(['e1']);
   });
 
   it('names only the elections held in the chosen constituency when the selection is disallowed', async () => {
@@ -158,7 +157,7 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
       })
     );
     expect(redirect?.location).toMatch(/questions/);
-    expect(electionIdsOf(redirect!.location)).toEqual(['e1']);
+    expect(keptElectionIds()).toEqual(['e1']);
   });
 
   it.each([
@@ -183,7 +182,7 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
     const { redirect } = await outcomeOf(runLoad({ elections: electionsOf('e1') }));
     expect(getNominationCounts).not.toHaveBeenCalled();
     expect(redirect?.location).toMatch(/constituencies/);
-    expect(electionIdsOf(redirect!.location)).toEqual(['e1']);
+    expect(keptElectionIds()).toEqual(['e1']);
   });
 
   it('offers every election and logs once when the counts cannot be read', async () => {

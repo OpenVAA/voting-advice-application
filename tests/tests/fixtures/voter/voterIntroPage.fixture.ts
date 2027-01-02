@@ -1,7 +1,7 @@
 /**
  * @file voterIntroPage fixture.
  *
- * Function-fixture for the voter app intro page (`apps/frontend/src/routes/(voters)/intro/+page.svelte`), carrying the canonical `goToPage(locale?)` + `expectPageVisible(visible?)` paradigm.
+ * Function-fixture for the voter app intro page (`IntroScreen`), carrying the canonical `goToPage(locale?)` + `expectPageVisible(visible?)` paradigm.
  * Locale-aware via `buildRoute({ route: 'Intro', locale })`.
  *
  * Load anchor: `testIds.voter.intro.page` ('voter-intro') — the always-rendered `MainContent` root content div (NOT `startButton`, an action).

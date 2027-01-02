@@ -159,32 +159,9 @@ export function nominationCountsOf(tree: NominationAndQuestionTree): {
 }
 
 /**
- * The election whose results are shown:
- *   1. the election the `electionTab` route segment names, when it is selected;
- *   2. without the segment, the only election with nominations, when exactly one has them;
- *   3. otherwise `undefined`.
- * @param tab - The `electionTab` route segment, if any.
- * @param selectedElections - The selected elections.
- * @param electionsWithNominations - The selected elections that have nominations.
- */
-export function currentResultsElectionOf({
-  tab,
-  selectedElections,
-  electionsWithNominations
-}: {
-  tab: string | undefined;
-  selectedElections: Array<Election>;
-  electionsWithNominations: Array<Election>;
-}): Election | undefined {
-  if (tab) return selectedElections.find((e) => e.id === tab);
-  if (electionsWithNominations.length === 1) return electionsWithNominations[0];
-  return undefined;
-}
-
-/**
  * The election whose matches the results preview shows. An election has a list when it has nominations of the preview's entity type. The first of these that is selected and has a list:
  *   1. the election `questions.resultsPreview.electionId` names;
- *   2. the election whose results are shown (see {@link currentResultsElectionOf});
+ *   2. the election whose results are shown (`VoterContext.currentResultsElection`);
  *   3. the first selected election with a list;
  *   4. otherwise `undefined`.
  * @param electionId - The election id of the setting, if any.

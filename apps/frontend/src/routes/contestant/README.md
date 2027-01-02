@@ -12,6 +12,8 @@
 
 This directory contains the routes of the Contestant App, where the editors of candidates and organizations register, sign in, and manage their entity's profile and answers.
 
+What an address shows, or where it leads, is decided by the app's view controller, `resolve` in `#lib/contestantFlow/controller.ts`; the loads below read its facts and follow it. See [View controllers](https://openvaa.org/developers-guide/frontend/view-controllers) (or [locally](</apps/docs/src/routes/(content)/developers-guide/frontend/view-controllers/+page.md>)).
+
 - The pages that need no session are directly here: the entry screens below, `help` and `privacy`.
 - The pages that need a signed-in user are under `(protected)/`. Its server load reads the user-level data, asks the gate list, and then reads the list of the entities the user edits. For an admin whose grants reach the project, it first decides act-as: on an entity's page the admin is served that entity, past the admin's own gates and with no entity list, and an admin with nothing to edit here is sent to the Admin App's contestant list. See [Acting as a contestant](https://openvaa.org/developers-guide/admin-app#acting-as-a-contestant) (or [locally](</apps/docs/src/routes/(content)/developers-guide/admin-app/+page.md>)) for the rest.
 

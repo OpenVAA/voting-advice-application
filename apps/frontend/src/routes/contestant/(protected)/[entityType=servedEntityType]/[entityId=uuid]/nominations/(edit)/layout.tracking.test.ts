@@ -71,7 +71,12 @@ const TURNED_AWAY: Array<{ title: string; facts: NominationScope }> = [
 
 /** The parent loads' data of an ungated user whose entity has the facts given. */
 function ungated(nominationScope: NominationScope | undefined): Record<string, unknown> {
-  return { gate: null, nominationScope };
+  return {
+    gate: null,
+    entities: [{ type: ENTITY_PARAMS.entityType, id: ENTITY_PARAMS.entityId }],
+    contestantUserData: { nominations: [] },
+    nominationScope
+  };
 }
 
 describe('contestant/(protected)/[entityType]/[entityId]/nominations/(edit)/+layout.ts load dependency tracking', () => {
@@ -145,7 +150,10 @@ describe('contestant/(protected)/[entityType]/[entityId]/nominations/(edit)/+lay
 
     expect(await load(event)).toEqual({});
     expect(trackedReads).toEqual([]);
-    expect(paramReads, 'no target is built, so no param is read').toEqual([]);
+    expect([...new Set(paramReads)].sort(), 'the view asked for is stated with the two entity params').toEqual([
+      'entityId',
+      'entityType'
+    ]);
     expect([...new Set(eventReads)].sort()).toEqual(['params', 'parent']);
   });
 });

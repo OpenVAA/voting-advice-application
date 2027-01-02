@@ -43,6 +43,7 @@ const HOST_ROUTES: ReadonlyArray<HostRouteEntry> = Object.freeze([
   // Before the `/api/oidc` entry, which would otherwise match it: the first matching entry wins.
   { routeId: ROUTE.ContestantAppIdentityProviderCentralCallback, below: false, servedOn: 'deployment' },
   { routeId: `${API_ROOT}/oidc`, below: true, servedOn: 'tenant' },
+  { routeId: `${API_ROOT}/address-ids`, below: false, servedOn: 'tenant' },
   { routeId: `${API_ROOT}/usage`, below: false, servedOn: 'tenant' },
   { routeId: `${API_ROOT}/voter-session`, below: false, servedOn: 'tenant' },
   { routeId: ADMIN, below: true, servedOn: 'deployment' },

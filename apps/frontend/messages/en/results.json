@@ -85,6 +85,20 @@
         }
       ]
     },
+    "linkedEntity": {
+      "elsewhereTitle": "Not on the ballot in your constituency",
+      "elsewhere": "{name} is not on the ballot in {current}, but is in {place}.",
+      "missingTitle": "Not found",
+      "missing": "The candidate or party this link points to is not on the ballot in these elections.",
+      "suggestTitle": "Use the link's constituency?",
+      "suggest": "The link you opened points to {name}, who is on the ballot in {place}.",
+      "switchTo": "Switch to {place}",
+      "choose": "Choose {place}",
+      "stay": "Stay in {current}",
+      "chooseOther": "Choose another constituency",
+      "backToResults": "Back to results",
+      "fallbackName": "The candidate or party"
+    },
     "missingNominations": {
       "noNominations": {
         "title": "There are no candidates or parties in your constituency who have responded to the Election Compass",

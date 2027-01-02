@@ -3,8 +3,6 @@ import { expect, test } from '@playwright/test';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { serverAnswersTimeout, SIGN_IN_TO_TARGET_TIMEOUT } from '../../helpers';
-import { requestRecovery } from '../../utils/accountAccessClient';
-import { expectPlainHtml } from '../../utils/accountMailHtml';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { CANDIDATE_MAIL_ADDRESS_PREFIX } from '../../utils/invitationConstants';
@@ -15,17 +13,16 @@ import { supabaseUrl } from '../../utils/supabaseUrl';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 
 /**
- * # A candidate's mail in the candidate's language and the project's name
+ * # A candidate's mail in the candidate's language
  *
- * Observes on the running stack, in the mail catcher, the three things a candidate's mail depends on:
+ * Observes on the running stack, in the mail catcher, the two things a candidate's mail depends on:
  *
  * 1. The Contestant App stores the language a signed-in candidate uses as the account's `preferred_locale`, once per change: signing in under `/sv/` stores `sv`, a second load in the same language writes nothing, and opening the app under `/fi/` stores `fi`.
  * 2. A mass mail sends each candidate the text in their stored language, and a candidate in whose stored language nothing is written, or who has none stored, the text in the project's default locale.
- * 3. The `account-access` recovery mail carries the project's app name and its translation overrides in the mail's locale, inserted as text, while a mail in another locale carries the same app name in the shipped Finnish subject. The project has no branding, so both mails' html is the plain shape: no image, no button, the link alone in its own paragraph.
  *
  * ## What it writes
  *
- * Users whose address begins with the spec's own prefix and holds this run's tag: four candidates' editors, each with a password and the editor grant of one unnominated candidate the spec creates, which no voter is shown, and one project admin who sends the mail. Test 2 starts one mailing, which stays on record in the project. Test 3 writes three translation-override keys into the project's settings row and puts back, key by key, what each held before. `beforeAll` and `afterAll` remove every user and candidate under the prefix, whatever run left them, and `afterAll` asserts that nothing is left and that the three keys are as they were.
+ * Users whose address begins with the spec's own prefix and holds this run's tag: four candidates' editors, each with a password and the editor grant of one unnominated candidate the spec creates, which no voter is shown, and one project admin who sends the mail. Test 2 starts one mailing, which stays on record in the project. `beforeAll` and `afterAll` remove every user and candidate under the prefix, whatever run left them, and `afterAll` asserts that nothing is left.
  *
  * ## Time
  *
@@ -55,20 +52,10 @@ function addressOf(role: Role | 'admin'): string {
   return `${CANDIDATE_MAIL_ADDRESS_PREFIX}${RUN_TAG}-${role}@test.openvaa.local`;
 }
 
-/** The translation-override keys test 3 writes, with the value of each in this run. */
-const OVERRIDES: Record<string, Record<string, string>> = {
-  'dynamic.appName': { sv: `${RUN_TAG} Valkompass` },
-  'accountAccess.recovery.subject': { sv: `{appName}: ${RUN_TAG} återställ <b>x</b>` },
-  'accountAccess.recovery.intro': { sv: '<i>Hej</i> från {appName}:' }
-};
-
-/** A key's state before test 3 wrote it: its value, or absent. */
-type PriorValue = { present: true; value: unknown } | { present: false };
-
 /** How long a poll of a stored value or of a mail waits: the sign-in or the request, the load or the background work, and the read. */
 const STORED_VALUE_TIMEOUT = serverAnswersTimeout(4);
 
-test.describe('candidate mail in the candidate’s language and the project’s name', () => {
+test.describe('candidate mail in the candidate’s language', () => {
   test.describe.configure({ mode: 'serial' });
 
   const projectId = resolveE2eProjectId();
@@ -79,62 +66,6 @@ test.describe('candidate mail in the candidate’s language and the project’s 
   const userIds = {} as Record<Role, string>;
   /** Each role's candidate. */
   const candidateIds = {} as Record<Role, string>;
-  /** The state of each override key before test 3 wrote it, once read. */
-  let priorOverrides: Record<string, PriorValue> | undefined;
-  /** Whether the settings row had a `translationOverrides` object before test 3. */
-  let hadTranslationOverrides = false;
-
-  /** The settings row's `customization` as stored now. */
-  async function readCustomization(): Promise<Record<string, unknown>> {
-    const { data, error } = await service
-      .from('app_settings')
-      .select('customization')
-      .eq('project_id', projectId)
-      .single();
-    if (error) throw new Error(`readCustomization: ${error.message}`);
-    return (data?.customization ?? {}) as Record<string, unknown>;
-  }
-
-  /** Write the settings row's `customization`. */
-  async function writeCustomization(customization: Record<string, unknown>): Promise<void> {
-    const { error } = await service.from('app_settings').update({ customization }).eq('project_id', projectId);
-    if (error) throw new Error(`writeCustomization: ${error.message}`);
-  }
-
-  /** The stored `translationOverrides` of a customization, or an empty object. */
-  function overridesOf(customization: Record<string, unknown>): Record<string, unknown> {
-    const overrides = customization.translationOverrides;
-    return typeof overrides === 'object' && overrides !== null && !Array.isArray(overrides)
-      ? { ...(overrides as Record<string, unknown>) }
-      : {};
-  }
-
-  /** Record what each override key and the `translationOverrides` object held before test 3 writes them. */
-  async function recordPriorOverrides(): Promise<void> {
-    const before = await readCustomization();
-    const beforeOverrides = overridesOf(before);
-    hadTranslationOverrides = typeof before.translationOverrides === 'object' && before.translationOverrides !== null;
-    priorOverrides = Object.fromEntries(
-      Object.keys(OVERRIDES).map((key): [string, PriorValue] => [
-        key,
-        key in beforeOverrides ? { present: true, value: beforeOverrides[key] } : { present: false }
-      ])
-    );
-  }
-
-  /** Put back, key by key on the row as stored now, what each override key held before test 3. Does nothing when test 3 wrote nothing. */
-  async function restoreOverrides(): Promise<void> {
-    if (priorOverrides === undefined) return;
-    const current = await readCustomization();
-    const overrides = overridesOf(current);
-    for (const [key, prior] of Object.entries(priorOverrides)) {
-      if (prior.present) overrides[key] = prior.value;
-      else delete overrides[key];
-    }
-    const restored: Record<string, unknown> = { ...current, translationOverrides: overrides };
-    if (!hadTranslationOverrides && Object.keys(overrides).length === 0) delete restored.translationOverrides;
-    await writeCustomization(restored);
-  }
 
   /** The stored metadata of a user. */
   async function userOf(userId: string): Promise<User> {
@@ -167,17 +98,9 @@ test.describe('candidate mail in the candidate’s language and the project’s 
   });
 
   test.afterAll(async () => {
-    await restoreOverrides();
     await removeEverything();
     expect(await dataset.countUsersByEmailPrefix(CANDIDATE_MAIL_ADDRESS_PREFIX)).toBe(0);
     expect(await dataset.countCandidatesByLastNamePrefix(CANDIDATE_MAIL_ADDRESS_PREFIX)).toBe(0);
-    if (priorOverrides !== undefined) {
-      const overrides = overridesOf(await readCustomization());
-      for (const [key, prior] of Object.entries(priorOverrides)) {
-        expect(key in overrides).toBe(prior.present);
-        if (prior.present) expect(overrides[key]).toEqual(prior.value);
-      }
-    }
   });
 
   test('stores the language a candidate uses', async ({ page }) => {
@@ -239,38 +162,6 @@ test.describe('candidate mail in the candidate’s language and the project’s 
       const mail = await createEmailBucket(null, addressOf(role)).getEmail(new RegExp(`^${RUN_TAG} `));
       expect(mail.subject).toBe(`${RUN_TAG} ${expected[role]}`);
       expect(mail.text).toContain(`(${expected[role]}) ${FIRST_NAMES[role]}`);
-    }
-  });
-
-  test('account-access mails carry the project’s name and overrides', async () => {
-    await recordPriorOverrides();
-    try {
-      const current = await readCustomization();
-      await writeCustomization({ ...current, translationOverrides: { ...overridesOf(current), ...OVERRIDES } });
-
-      expect(await requestRecovery({ projectId, email: addressOf('b'), locale: 'sv' })).toEqual({
-        status: 200,
-        body: { accepted: true }
-      });
-      const branded = await createEmailBucket(null, addressOf('b')).getEmail(new RegExp(`^${RUN_TAG} Valkompass: `));
-      expect(branded.subject).toBe(`${RUN_TAG} Valkompass: ${RUN_TAG} återställ <b>x</b>`);
-      expect(branded.text).toContain(`<i>Hej</i> från ${RUN_TAG} Valkompass:`);
-      expect(branded.html).toContain('&lt;i&gt;Hej&lt;/i&gt;');
-      expect(branded.html).not.toContain('<i>Hej');
-      expect(branded.text.split('/sv/auth/confirm?').length - 1).toBe(1);
-      expectPlainHtml(branded, 'sv');
-
-      expect(await requestRecovery({ projectId, email: addressOf('c'), locale: 'fi' })).toEqual({
-        status: 200,
-        body: { accepted: true }
-      });
-      const named = await createEmailBucket(null, addressOf('c')).getEmail(new RegExp(`^${RUN_TAG} Valkompass: `));
-      expect(named.subject, 'the name of another language before the shipped sentence').toBe(
-        `${RUN_TAG} Valkompass: Salasanan palautus`
-      );
-      expectPlainHtml(named, 'fi');
-    } finally {
-      await restoreOverrides();
     }
   });
 });

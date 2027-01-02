@@ -9,7 +9,7 @@
 - Queues the possible Voter App notification
 - Queues the data consent popup while the voter has a choice to make, again if a research tracking id arrives that the given consent does not cover
 - Renders the popup that asks whether to save the voter's answers (`AnswerSavingPopup`)
-- Shows a maintenance page while the project is closed for voters
+- Shows a maintenance page while the view controller says so: the project is closed for voters
 - Puts the link-preview tags in the page head on every Voter App page, the maintenance page included (`OpenGraphTags`)
 
 ### Settings
@@ -24,7 +24,7 @@
 
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { Layout, MaintenancePage } from '#layouts/main/index.ts';
+  import { Layout } from '#layouts/main/index.ts';
   import { Notification } from '#lib/components/notification/index.ts';
   import { shouldShowVoterPrompt } from '#lib/contexts/app/tracking/sendPolicy.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -38,6 +38,9 @@
   import { VoterTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
   import { storedVoterData } from '#lib/privacy/index.ts';
   import { VOTER_LOCATED } from '#lib/routes/index.ts';
+  import { SCREENS } from '#lib/voterFlow/screens.ts';
+  import VoterViewHost from '#lib/voterFlow/VoterViewHost.svelte';
+  import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
@@ -47,7 +50,10 @@
 
   // appSettings is a reactive accessor — read via `ctx.appSettings`; destructuring it captures one value at init and stops updating.
   const ctx = initVoterContext();
-  const { appType, popupQueue, t } = ctx;
+
+  // An address made earlier may name the selection: it is kept for the visit and taken out of the address.
+  afterNavigate(() => void ctx.flow.keepNamedSelection());
+  const { appType, popupQueue } = ctx;
   const appSettings = $derived(ctx.appSettings);
   appType.set('voter');
 
@@ -131,7 +137,7 @@
 
 <OpenGraphTags />
 
-{#if !appSettings.projectClosed}
+{#if !SCREENS[ctx.flow.resolution.view].bare}
   <Layout {menuId} drawers bind:isMenuOpen>
     {#snippet menu()}
       <VoterNav
@@ -144,13 +150,10 @@
       <VoterTopBarActions />
       <AnswerSavingPopup />
     {/snippet}
-    {@render children?.()}
+    <VoterViewHost {children} />
   </Layout>
 
   <ClearAnswersModal bind:this={clearAnswersModal} />
 {:else}
-  <MaintenancePage
-    reason="closed"
-    title={t('dynamic.voterAppNotAccessible.title')}
-    content={t('dynamic.voterAppNotAccessible.content')} />
+  <VoterViewHost {children} />
 {/if}

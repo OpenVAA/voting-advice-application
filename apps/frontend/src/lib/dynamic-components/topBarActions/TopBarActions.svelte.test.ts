@@ -108,6 +108,7 @@ vi.mock('#lib/contexts/voter/index.ts', () => ({
         return Array(fake.numBookmarks);
       }
     },
+    flow: { href: ({ view }: { view: string }) => `/${view}` },
     get resultsAvailable() {
       return fake.resultsAvailable;
     }

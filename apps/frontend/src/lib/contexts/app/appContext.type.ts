@@ -1,5 +1,6 @@
 import type { FeedbackWriter } from '#lib/api/base/feedbackWriter.type.ts';
 import type { FileTicketInput, FileTicketOutcome } from '#lib/api/base/supportWriter.type.ts';
+import type { AppCommands } from '#lib/commands/app/index.ts';
 import type { SupportOpenInput } from '#lib/support/supportOpenInput.ts';
 import type { ComponentContext } from '../component';
 import type { DataContext } from '../data';
@@ -79,11 +80,15 @@ export type AppContext = ComponentContext &
      */
     openSupportModal: WritableHandle<((input?: SupportOpenInput) => void) | undefined>;
     /**
-     * Send feedback using the `FeedbackWriter` api.
+     * The Commands every app has, whoever uses it: those that send something to the people who run the project.
+     */
+    appCommands: AppCommands;
+    /**
+     * Send feedback: the `sendFeedback` Command.
      */
     sendFeedback: FeedbackWriter['postFeedback'];
     /**
-     * File a support ticket using the `SupportWriter` api, in the project named: a request is retried in the project it was begun in, and an error page's data names none.
+     * File a support ticket, the `fileSupportTicket` Command, in the project named: a request is retried in the project it was begun in, and an error page's data names none.
      */
     fileSupportTicket: (projectId: string, input: FileTicketInput) => Promise<FileTicketOutcome>;
     /**

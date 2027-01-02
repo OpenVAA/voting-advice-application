@@ -307,7 +307,9 @@ const ORG_MATCHING_SPECS = /[\\/](perm-org-matching|perm-results-preview|perm-vo
  *
  * `admin-a11y-scan` is in the anchor too. Its pages read the settings row `data-setup-base` stores, which every perm setup REPLACEs, and the contestant page it scans is that of a base candidate, which the head's `test-` pre-clear deletes. The spec must therefore finish before the first perm setup starts. Its entry is conditional on `PLAYWRIGHT_NO_A11Y` for the same reason as that of `contestant-a11y-scan`.
  *
- * `candidate-mail` is in the anchor too. Its third test writes translation-override keys into the `app_settings` singleton and restores them by read-modify-write, and its users and candidates live in the base dataset's project: every perm setup REPLACEs the settings row, and the head's `test-` pre-clear deletes base rows. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
+ * `candidate-mail` is in the anchor too. Its users and candidates live in the base dataset's project, whose settings row every perm setup REPLACEs and whose rows the head's `test-` pre-clear deletes. The spec must therefore finish before the first perm setup starts.
+ *
+ * `contestant-commands` is in the anchor too. Its candidate is nominated in the base dataset's elections and answers its questions, under the settings row every perm setup REPLACEs. The spec must therefore finish before the first perm setup starts.
  *
  * `support-fallback` is in the anchor too. Its email link goes to the contact the settings row publishes, which every perm setup REPLACEs, and it shares the suite project's support throttle rows with the other support projects, so the support projects run one after another through their dependency chain, with `support-fallback` first. The spec must therefore finish before the first perm setup starts.
  *
@@ -330,6 +332,7 @@ const PERM_CHAIN_ANCHOR = [
   'admin-nomination-review',
   'admin-questions',
   'candidate-mail',
+  'contestant-commands',
   'eperm07-term-trigger',
   'voter-pageview-only',
   'client-error-reporting',
@@ -363,7 +366,7 @@ const PERM_CHAIN: Array<Omit<DataTriadOptions, 'after'>> = [
   { name: 'perm-branding' },
   // The Admin App's branding editor as a project admin and a project editor, the voter app on its next load, the refusals of users without the permission and axe in light and dark; each test starts from an empty customization and its `afterAll` restores one.
   { name: 'perm-branding-editor' },
-  // The account-access sign-in and recovery mails branded in every supported locale, the SVG logo's app-name fallback and the plain unbranded mail, read in Mailpit; its `afterAll` restores an empty customization.
+  // The account-access sign-in and recovery mails branded in every supported locale, the SVG logo's app-name fallback, the plain unbranded mail and the project's own mail texts, read in Mailpit; its `afterAll` restores an empty customization.
   { name: 'perm-branding-mail' },
   // The front page's content, steps, intro skip and partner logos, the link-preview tags, the share action and the login posters, with no script and after hydration; its `afterAll` restores the seeded settings and an empty customization.
   { name: 'perm-front-page' },
@@ -739,6 +742,24 @@ const BASE_PROJECTS: Array<Project> = [
     dependencies: ['data-setup-base']
   },
 
+  // voter-commands — LEAF. The walk from the front page to the results through the Voter App's Commands alone, with no click. Reads the base dataset only.
+  {
+    name: 'voter-commands',
+    testDir: './tests/specs/voter',
+    testMatch: /voter-commands\.spec\.ts/,
+    use: { ...devices['Desktop Chrome'] },
+    dependencies: ['data-setup-base']
+  },
+
+  // voter-short-ids — LEAF. The short ids of the Voter App's addresses: written by its links, read on arrival. Reads the base dataset only.
+  {
+    name: 'voter-short-ids',
+    testDir: './tests/specs/voter',
+    testMatch: /voter-short-ids\.spec\.ts/,
+    use: { ...devices['Desktop Chrome'] },
+    dependencies: ['data-setup-base']
+  },
+
   // voter-journey-mobile — LEAF. The viewport-agnostic 'max' voter walk under a mobile descriptor. The descriptor lives here at project scope (explicit 390×844 isMobile/hasTouch, matching visual-regression — NOT devices['Pixel 5']); the walk itself is unchanged.
   // Read-only on the base dataset.
   {
@@ -834,7 +855,7 @@ const BASE_PROJECTS: Array<Project> = [
     dependencies: ['data-setup-base']
   },
 
-  // candidate-mail — LEAF. A candidate's mail in the candidate's language and the project's name, observed in the mail catcher: the language a signed-in candidate uses is stored with the account, a mass mail sends each candidate the text of their stored language or of the project's default locale, and the `account-access` recovery mail carries the project's app name and translation overrides. It creates its own users, unnominated candidates and one project admin under an address prefix of its own, writes three translation-override keys into the settings row and restores them key by key, and removes everything it created, asserting nothing is left, so it has no teardown project. It depends on `data-setup-base` for the suite's project and its settings, which places it in the scheduling phase of the other base leaves; it is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup REPLACEs the settings row. Its first test signs in from scratch, hence the empty stored session. `testMatch` names the one spec file it shares a `testDir` with others for. One serial walk, hence `fullyParallel: false`.
+  // candidate-mail — LEAF. A candidate's mail in the candidate's language, observed in the mail catcher: the language a signed-in candidate uses is stored with the account, a mass mail sends each candidate the text of their stored language or of the project's default locale. It creates its own users, unnominated candidates and one project admin under an address prefix of its own and removes everything it created, asserting nothing is left, so it has no teardown project. It depends on `data-setup-base` for the suite's project and its settings, which places it in the scheduling phase of the other base leaves; it is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup REPLACEs the settings row. Its first test signs in from scratch, hence the empty stored session. `testMatch` names the one spec file it shares a `testDir` with others for. One serial walk, hence `fullyParallel: false`.
   {
     name: 'candidate-mail',
     testDir: './tests/specs/contestant',
@@ -844,6 +865,15 @@ const BASE_PROJECTS: Array<Project> = [
       ...devices['Desktop Chrome'],
       storageState: { cookies: [], origins: [] }
     },
+    dependencies: ['data-setup-base']
+  },
+
+  // contestant-commands — LEAF. The walk from the sign-in screen to the preview through the Contestant App's Commands alone, with no click. It makes its own candidate and editor in the base dataset's project and removes them, so it has no teardown project; it is in `PERM_CHAIN_ANCHOR`, because every perm setup REPLACEs the settings row and the questions it answers.
+  {
+    name: 'contestant-commands',
+    testDir: './tests/specs/contestant',
+    testMatch: /contestant-commands\.spec\.ts/,
+    use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
     dependencies: ['data-setup-base']
   },
 

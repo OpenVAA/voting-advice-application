@@ -2,7 +2,6 @@ import { log } from '@openvaa/app-shared';
 import { DataRoot, ENTITY_TYPE, QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  currentResultsElectionOf,
   nominationAndQuestionState,
   nominationCountsOf,
   reportUnknownPreviewElection,
@@ -515,38 +514,6 @@ const tree = {
 describe('nominationCountsOf', () => {
   it('counts the nominations of each election and entity type', () => {
     expect(nominationCountsOf(tree)).toEqual({ e1: { candidate: 3, organization: 1 }, e2: { candidate: 0 } });
-  });
-});
-
-describe('currentResultsElectionOf', () => {
-  it('picks the only election with nominations when there is no tab', () => {
-    expect(
-      currentResultsElectionOf({ tab: undefined, selectedElections: [e1, e2], electionsWithNominations: [e1] })
-    ).toBe(e1);
-  });
-
-  it('picks the election the tab names', () => {
-    expect(
-      currentResultsElectionOf({ tab: 'e2', selectedElections: [e1, e2], electionsWithNominations: [e1, e2] })
-    ).toBe(e2);
-  });
-
-  it('picks none when the tab names an unselected election', () => {
-    expect(
-      currentResultsElectionOf({ tab: 'e3', selectedElections: [e1, e2], electionsWithNominations: [e1] })
-    ).toBeUndefined();
-  });
-
-  it('picks none without a tab when several elections have nominations', () => {
-    expect(
-      currentResultsElectionOf({ tab: undefined, selectedElections: [e1, e2], electionsWithNominations: [e1, e2] })
-    ).toBeUndefined();
-  });
-
-  it('picks none without a tab when no election has nominations', () => {
-    expect(
-      currentResultsElectionOf({ tab: undefined, selectedElections: [e1], electionsWithNominations: [] })
-    ).toBeUndefined();
   });
 });
 

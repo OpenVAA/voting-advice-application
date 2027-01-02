@@ -51,6 +51,7 @@ import { expect, test } from '@playwright/test';
 import { createEntityFilters } from '../../fixtures/voter/entityFilters.fixture';
 import { voterJourneyTest, walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import { idOfAddress } from '../../utils/addressId';
 import { withUncoveredBackgrounds } from '../../utils/axeContrast';
 import { assertAxeScan, assertDarkThemeApplied, judgeTextContrast, withNoTransition } from '../../utils/axeScan';
 import { advancePastCategoryIntro, skipToBaseRankingQuestion } from '../../utils/baseRankingQuestion';
@@ -477,10 +478,8 @@ async function assertRouteDerivedAnnouncer(page: Page): Promise<void> {
   expect(questionLabel.length).toBeGreaterThan(0);
   expect(questionLabel).not.toBe(introLabel);
 
-  // The announcer must NOT leak the opaque DB questionId slug. Extract the slug from the question route URL (last path segment, query/hash stripped) and assert it is absent from the spoken label.
-  const slug = decodeURIComponent(
-    new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? ''
-  );
+  // The announcer must NOT leak the question's opaque id.
+  const slug = await idOfAddress(page);
   expect(slug.length).toBeGreaterThan(0);
   expect(questionLabel).not.toContain(slug);
 

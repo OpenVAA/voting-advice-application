@@ -41,7 +41,6 @@ Lists the ways the project lets a visitor register, and leads each where it must
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { applyAction, enhance } from '$app/forms';
-  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { ContestantAppNameKey, RegistrationMode, ServedEntityType } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
@@ -56,7 +55,7 @@ Lists the ways the project lets a visitor register, and leads each where it must
 
   // Stable references are destructured. `appSettings` is a reactive accessor, read as `contestantCtx.appSettings` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();
-  const { checkInvitationCode, getRoute, holdEntryCode, sendEntryLink, t } = contestantCtx;
+  const { checkInvitationCode, getRoute, sendEntryLink, t } = contestantCtx;
   const contestantAppName = $derived(getContestantAppName({ appSettings: contestantCtx.appSettings, t }));
   const { pageStyles } = getLayoutContext();
 
@@ -228,7 +227,7 @@ Lists the ways the project lets a visitor register, and leads each where it must
       return;
     }
     const error = response?.status === 403 ? OIDC_ERROR.modeNotAllowed : OIDC_ERROR.registrationFailed;
-    await goto(getRoute.current({ route: 'ContestantAppIdentityProviderError', error }));
+    await contestantCtx.goTo({ route: 'ContestantAppIdentityProviderError', error });
   }
 
   /**
@@ -270,7 +269,7 @@ Lists the ways the project lets a visitor register, and leads each where it must
       emailField?.focus();
       return;
     }
-    await goto(getRoute.current('ContestantAppEmailSent'));
+    await contestantCtx.goTo('ContestantAppEmailSent');
     requesting = false;
   }
 
@@ -292,10 +291,8 @@ Lists the ways the project lets a visitor register, and leads each where it must
       return undefined;
     });
     if (status === 'valid' || status === 'used') {
-      // The code is held before the navigation: the screen it leads to renders only over a held code.
-      holdEntryCode({ code: typed, status });
-      await goto(
-        getRoute.current(status === 'valid' ? 'ContestantAppRegisterCodeEmail' : 'ContestantAppRegisterCodeSignIn')
+      await contestantCtx.goTo(
+        status === 'valid' ? 'ContestantAppRegisterCodeEmail' : 'ContestantAppRegisterCodeSignIn'
       );
       checking = false;
       return;

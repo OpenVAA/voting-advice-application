@@ -3,23 +3,28 @@
  */
 
 import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
-import { DataRoot } from '@openvaa/data';
+import { DataRoot, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VoterContextProvider } from './voterContext.svelte';
-import type { AnyNominationVariant } from '@openvaa/data';
 
-const { app, page, filterGroup } = vi.hoisted(() => ({
+const { app, page, filterGroup, resetFilters } = vi.hoisted(() => ({
+  resetFilters: vi.fn(),
   filterGroup: { filters: [], reset: vi.fn() },
   app: { current: undefined as unknown },
-  page: { params: {}, url: { search: '?electionId=e1&constituencyId=c1' }, data: {} }
+  page: {
+    params: {},
+    route: { id: '/(voters)/(located)/results' },
+    url: { search: '?electionId=e1&constituencyId=c1' },
+    data: {}
+  }
 }));
 
 vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 vi.mock('$app/state', () => ({ page }));
 vi.mock('../../contexts/app', () => ({ getAppContext: () => app.current }));
 vi.mock('./filters/filterState.svelte', () => ({ filterState: () => ({ value: { e1: { candidate: filterGroup } } }) }));
-vi.mock('../filter', () => ({ getFilterContext: () => undefined, initFilterContext: () => undefined }));
+vi.mock('../filter', () => ({ initFilterContext: () => ({ filterGroup, resetFilters }) }));
 
 const dataRoot = new DataRoot();
 dataRoot.provideElectionData([
@@ -34,9 +39,22 @@ dataRoot.provideConstituencyData({
   ]
 });
 
-const nomination = {
-  data: { entityType: 'candidate', entityId: 'a', electionId: 'e1', constituencyId: 'c1' }
-} as unknown as AnyNominationVariant;
+dataRoot.provideEntityData([{ type: 'candidate', id: 'a', firstName: 'Ada', lastName: 'Alpha', answers: {} }]);
+dataRoot.provideNominationData([
+  { id: 'n', entityType: 'candidate', entityId: 'a', electionId: 'e1', constituencyId: 'c1' }
+]);
+dataRoot.provideQuestionData({
+  categories: [{ id: 'views', name: 'Views', type: 'opinion' }],
+  questions: ['q1', 'q2'].map((id, order) => ({
+    id,
+    name: id,
+    order,
+    type: QUESTION_TYPE.Boolean,
+    categoryId: 'views'
+  }))
+});
+
+const nomination = dataRoot.candidateNominations![0];
 
 describe('VoterContextProvider', () => {
   const track = vi.fn();
@@ -82,7 +100,7 @@ describe('VoterContextProvider', () => {
 
   it('keeps the chosen elections and constituencies with the bookmarks when the answers are cleared', () => {
     const ctx = setup();
-    ctx.answers.setAnswer('q1', 1);
+    ctx.answers.setAnswer('q1', true);
     ctx.bookmarks.toggle(nomination);
     flushSync();
     // The page the voter clears from names no choice, so nothing saves it again.
@@ -96,6 +114,53 @@ describe('VoterContextProvider', () => {
     expect(next.bookmarks.items).toHaveLength(1);
     expect(savedIds(next)).toEqual(['e1', 'c1']);
     expect(track).not.toHaveBeenCalledWith('bookmarks_clear', expect.anything());
+  });
+
+  it('changes the data by Commands, which a program can call as well', async () => {
+    const ctx = setup();
+    ctx.answers.setAnswer('q1', false);
+    expect(ctx.answers.answers.q1?.value).toBe(false);
+    await ctx.commands.answerQuestion({ questionId: 'q1', value: true });
+    expect(ctx.answers.answers.q1?.value).toBe(true);
+    ctx.answers.deleteAnswer('q1');
+    expect(ctx.answers.answers).toEqual({});
+    ctx.startFromQuestion(null);
+    expect(ctx.firstQuestionId).toBeNull();
+    ctx.selectedQuestionCategoryIds = ['views'];
+    expect(ctx.selectedQuestionCategoryIds).toEqual(['views']);
+    ctx.bookmarks.toggle(nomination);
+    expect(ctx.bookmarks.isBookmarked(nomination)).toBe(true);
+    ctx.bookmarks.remove();
+    expect(ctx.bookmarks.items).toEqual([]);
+  });
+
+  it('lets a Command reach the filters from outside a component', async () => {
+    expect(await setup().commands.resetFilters({})).toMatchObject({ type: 'success' });
+    expect(resetFilters).toHaveBeenCalledOnce();
+  });
+
+  it('keeps what a Command refuses out of the data', () => {
+    const ctx = setup();
+    ctx.answers.setAnswer('q1', 'perhaps');
+    ctx.answers.setAnswer('none', true);
+    expect(ctx.answers.answers).toEqual({});
+  });
+
+  it('describes itself to a program in plain data', () => {
+    const ctx = setup();
+    ctx.answers.setAnswer('q1', true);
+    const { port } = ctx;
+    const described = port.describe();
+    expect(described).toEqual(structuredClone(described));
+    expect(described.selection).toMatchObject({ elections: [{ id: 'e1' }], constituencies: [{ id: 'c1' }] });
+    expect(described.answers).toMatchObject({ given: 1, questions: 2 });
+    for (const { view } of described.views) expect(port.guide()).toContain(`- ${view}: `);
+    const names = port.tools().map(({ name }) => name);
+    expect(names).toEqual(expect.arrayContaining(['goTo', 'answerQuestion', 'sendFeedback']));
+    expect(names).not.toContain('fileSupportTicket');
+    expect(port.tools().find(({ name }) => name === 'answerQuestion')?.payload).toMatchObject({
+      required: expect.arrayContaining(['questionId'])
+    });
   });
 
   it('returns the order of the opinions to the default and resets the result filters when the data is cleared', () => {

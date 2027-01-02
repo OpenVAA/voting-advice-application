@@ -116,6 +116,7 @@ const TABLE_COLUMNS = {
     'multiple_rounds',
     'name',
     'project_id',
+    'short_id',
     'short_name',
     'sort_order',
     'subtype',
@@ -148,6 +149,7 @@ const TABLE_COLUMNS = {
     'name',
     'parent_id',
     'project_id',
+    'short_id',
     'short_name',
     'sort_order',
     'subtype',
@@ -165,6 +167,7 @@ const TABLE_COLUMNS = {
     'info',
     'name',
     'project_id',
+    'short_id',
     'short_name',
     'sort_order',
     'subtype',
@@ -181,6 +184,7 @@ const TABLE_COLUMNS = {
     'info',
     'name',
     'project_id',
+    'short_id',
     'short_name',
     'sort_order',
     'subtype',
@@ -198,6 +202,7 @@ const TABLE_COLUMNS = {
     'name',
     'organization_id',
     'project_id',
+    'short_id',
     'short_name',
     'sort_order',
     'subtype',
@@ -216,6 +221,7 @@ const TABLE_COLUMNS = {
     'info',
     'last_name',
     'project_id',
+    'short_id',
     'short_name',
     'sort_order',
     'subtype',
@@ -237,6 +243,7 @@ const TABLE_COLUMNS = {
     'info',
     'name',
     'project_id',
+    'short_id',
     'short_name',
     'sort_order',
     'subtype',
@@ -260,6 +267,7 @@ const TABLE_COLUMNS = {
     'info',
     'name',
     'project_id',
+    'short_id',
     'required',
     'settings',
     'short_name',
@@ -290,6 +298,7 @@ const TABLE_COLUMNS = {
     'organization_id',
     'parent_nomination_id',
     'project_id',
+    'short_id',
     'short_name',
     'sort_order',
     'subtype',
@@ -570,11 +579,23 @@ export const SKIP_COLUMNS_SOURCE = 'apps/supabase/supabase/schema/501-bulk-opera
  * ⚠ **This map is deliberately NOT the RPC's `skip_columns` array.** Seeding it literally rejects every row in the repository: `project_id` is emitted by every generator on every row, and the RPC drops the payload's copy only to re-supply its own from its `p_project_id` parameter. The four columns that are skipped-but-not-denied live in {@link SKIP_COLUMNS_NOT_DENIED} with a reason each, and a spec asserts that the two sets together reproduce the SQL array exactly, in both directions — so a future `skip_columns` addition cannot pass unnoticed.
  *
  * `entity_type` is denied on `nominations` alone. Three tables declare a column of that name, and it is two different things. On `nominations` it is generated from whichever entity reference the row carries, so no writer can set it and the RPC skips the key. On `question_categories` and `questions` it is a filter list the RPC carries and the database validates, so there the key is permitted and typed as an {@link EntityTypeList}. The condition in `_bulk_upsert_record` that exempts those two tables from the skip and this map state one rule and change together. On any other table the key is simply unknown, and the allow-list catches it with the allow-list's own message.
+ *
+ * `short_id` is denied on every table that has it: the database numbers each project's rows itself (`504-short-ids.sql`), and the RPC skips the key.
  */
 export const DENIED_BY_TABLE = {
-  nominations: ['entity_type']
+  elections: ['short_id'],
+  constituencies: ['short_id'],
+  question_categories: ['short_id'],
+  questions: ['short_id'],
+  organizations: ['short_id'],
+  candidates: ['short_id'],
+  factions: ['short_id'],
+  alliances: ['short_id'],
+  nominations: ['entity_type', 'short_id']
 } as const satisfies {
-  [C in 'nominations']: ReadonlyArray<Extract<keyof TablesInsert<C>, string>>;
+  [C in Exclude<CollectionKey, 'constituency_groups' | 'app_settings' | 'feedback'>]: ReadonlyArray<
+    Extract<keyof TablesInsert<C>, string>
+  >;
 };
 
 /**

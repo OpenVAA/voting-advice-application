@@ -578,6 +578,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { LanguageSelection } from '#lib/dynamic-components/navigation/languages/index.ts';`
 
+- [LinkedEntityNotice](/developers-guide/frontend/components/generated/dynamic-components/linkedEntity/LinkedEntityNotice)
+
+  `import { LinkedEntityNotice } from '#lib/dynamic-components/linkedEntity/index.ts';`
+
 - [LogoutButton](/developers-guide/frontend/components/generated/dynamic-components/logoutButton/LogoutButton)
 
   `import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';`
@@ -626,6 +630,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { PasswordResetScreen } from '#lib/dynamic-components/accountScreens/index.ts';`
 
+- [PasswordResetSecondFactor](/developers-guide/frontend/components/generated/dynamic-components/accountScreens/PasswordResetSecondFactor)
+
+  Internal: not exported from a barrel.
+
 - [PasswordSaveForm](/developers-guide/frontend/components/generated/dynamic-components/passwordSaveForm/PasswordSaveForm)
 
   `import { PasswordSaveForm } from '#lib/dynamic-components/passwordSaveForm/index.ts';`
@@ -661,6 +669,14 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [SavedAnswersPopup](/developers-guide/frontend/components/generated/dynamic-components/savedAnswers/SavedAnswersPopup)
 
   `import { SavedAnswersPopup } from '#lib/dynamic-components/savedAnswers/index.ts';`
+
+- [SecondFactorForm](/developers-guide/frontend/components/generated/dynamic-components/secondFactor/SecondFactorForm)
+
+  `import { SecondFactorForm } from '#lib/dynamic-components/secondFactor/index.ts';`
+
+- [SecondFactorGate](/developers-guide/frontend/components/generated/dynamic-components/gates/SecondFactorGate)
+
+  `import { SecondFactorGate } from '#lib/dynamic-components/gates/index.ts';`
 
 - [SendFallback](/developers-guide/frontend/components/generated/dynamic-components/sendFallback/SendFallback)
 
@@ -778,4 +794,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 191 components
+Total: 195 components

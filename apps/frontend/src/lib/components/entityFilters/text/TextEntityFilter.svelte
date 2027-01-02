@@ -8,6 +8,7 @@
 - `placeholder`: The placeholder text. Default: `t('entityFilters.text.placeholder')`
 - `status`: What the text has led to, such as that nothing matches, read to assistive technology once the typing pauses. Show the same text on the page. `undefined` reads nothing.
 - `variant`: The styling variant for the text field. Default: `'default'`
+- `onSet`: Called with how the user sets the filter, in place of setting it here.
 - Any valid attributes of a `<div>` element.
 
 ### Usage
@@ -18,13 +19,23 @@
 -->
 
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
   import { createLiveAnnouncer, TYPING_ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { setFilterRules } from '#lib/utils/filterRules.ts';
   import type { TextEntityFilterProps } from './TextEntityFilter.type';
 
-  let { filter, label, placeholder, status, variant = 'default', ...restProps }: TextEntityFilterProps = $props();
+  let {
+    filter,
+    label,
+    placeholder,
+    status,
+    variant = 'default',
+    onSet = (rules) => setFilterRules(filter, rules),
+    ...restProps
+  }: TextEntityFilterProps = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -42,7 +53,8 @@
 
   // Update filter values when selection changes
   $effect(() => {
-    filter.include = value;
+    const text = value;
+    untrack(() => onSet({ text }));
   });
 
   // Wire onChange in an effect so the cleanup handler runs symmetrically (matches the pattern used elsewhere in the filter components).

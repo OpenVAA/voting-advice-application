@@ -1,7 +1,7 @@
 /**
  * Everything the Voter App keeps about its user in the browser: where each item is kept, and what removes it. The one place that decides both, so add an item here before keeping anything new.
  *
- * `voterDataState` keeps and clears the items that the voter can clear, and `storedVoterData` makes the handles of the others, except that `answerSavingState` keeps the choice and the time of the last change, and `#lib/support/supportDraft.ts` the support draft, under this key and the project's id. Not listed is the cookie that the server sets when it has counted a visit (`routes/api/voter-session`).
+ * `voterDataState` keeps and clears the items that the voter can clear, and `storedVoterData` makes the handles of the others, except that `answerSavingState` keeps the choice and the time of the last change, and `#lib/support/supportDraft.ts` the support draft, under this key and the project's id. `chosenSelection` is kept by `#lib/voterFlow/selectionCookie.ts`. Not listed is the cookie that the server sets when it has counted a visit (`routes/api/voter-session`).
  */
 export const VOTER_DATA = {
   answers: { key: 'VoterContext-answerStore', keptIn: 'chosen', clearedWith: 'answers' },
@@ -15,6 +15,8 @@ export const VOTER_DATA = {
   resultFilters: { keptIn: 'page', clearedWith: 'answers' },
 
   bookmarks: { key: 'VoterContext-bookmarks', keptIn: 'chosen', clearedWith: 'bookmarks' },
+  /** The elections and constituencies chosen on this visit, in a cookie that the server reads too, so that no address carries them. */
+  chosenSelection: { key: 'openvaa-voter-selection', keptIn: 'visitCookie', clearedWith: 'bookmarks' },
   /** The elections and constituencies the bookmarks and answers were made for. */
   selection: { key: 'VoterContext-selection', keptIn: 'chosen', clearedWith: 'bookmarks' },
 
@@ -52,8 +54,8 @@ export type VoterDataItem = {
   | {
       /** The storage key. */
       key: string;
-      /** `chosen`: on the device or in the tab, as the voter's choice says. `tab`: until the tab is closed. `device`: until it is removed. */
-      keptIn: 'chosen' | 'tab' | 'device';
+      /** `chosen`: on the device or in the tab, as the voter's choice says. `tab`: until the tab is closed. `device`: until it is removed. `visitCookie`: in a cookie, until the browser is closed. */
+      keptIn: 'chosen' | 'tab' | 'device' | 'visitCookie';
     }
   | {
       /** In memory, until the app is left or reloaded. */

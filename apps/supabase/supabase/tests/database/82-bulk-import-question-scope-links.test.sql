@@ -224,7 +224,7 @@ SELECT
       'row',
       (
         SELECT
-          to_jsonb(q) - 'id' - 'created_at' - 'updated_at' - 'external_id'
+          to_jsonb(q) - 'id' - 'short_id' - 'created_at' - 'updated_at' - 'external_id'
         FROM
           questions q
         WHERE
@@ -237,7 +237,7 @@ SELECT
       'row',
       (
         SELECT
-          to_jsonb(q) - 'id' - 'created_at' - 'updated_at' - 'external_id'
+          to_jsonb(q) - 'id' - 'short_id' - 'created_at' - 'updated_at' - 'external_id'
         FROM
           questions q
         WHERE

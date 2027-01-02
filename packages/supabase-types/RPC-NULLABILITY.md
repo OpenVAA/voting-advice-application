@@ -37,7 +37,7 @@ apps/supabase/supabase/schema/400-storage.sql:1130  referenced_storage_fields  (
    1. field  text
    2. path   text
 
-apps/supabase/supabase/schema/503-entity-rpcs.sql:32  get_nominations  (RETURNS TABLE at :38, 31 columns)
+apps/supabase/supabase/schema/503-entity-rpcs.sql:32  get_nominations  (RETURNS TABLE at :38, 33 columns)
    1. id                    uuid
    2. name                  jsonb
    3. short_name            jsonb
@@ -69,8 +69,10 @@ apps/supabase/supabase/schema/503-entity-rpcs.sql:32  get_nominations  (RETURNS 
   29. entity_answers        jsonb
   30. entity_first_name     text
   31. entity_last_name      text
+  32. short_id              text
+  33. entity_short_id       text
 
-apps/supabase/supabase/schema/503-entity-rpcs.sql:325  get_entity_user_data  (RETURNS TABLE at :329, 15 columns)
+apps/supabase/supabase/schema/503-entity-rpcs.sql:329  get_entity_user_data  (RETURNS TABLE at :333, 15 columns)
    1. id           uuid
    2. project_id   uuid
    3. name         jsonb
@@ -87,6 +89,11 @@ apps/supabase/supabase/schema/503-entity-rpcs.sql:325  get_entity_user_data  (RE
   14. updated_at   timestamptz
   15. confirmed    boolean
 
+apps/supabase/supabase/schema/504-short-ids.sql:213  resolve_short_ids  (RETURNS TABLE at :213, 3 columns)
+   1. short_id  text
+   2. kind      text
+   3. id        uuid
+
 apps/supabase/supabase/schema/505-question-rpcs.sql:101  admin_question_answer_counts  (RETURNS TABLE at :101, 3 columns)
    1. question_id         uuid
    2. candidate_count     integer
@@ -99,15 +106,15 @@ apps/supabase/supabase/schema/505-question-rpcs.sql:367  admin_question_answers_
 
 <!-- END DERIVED -->
 
-## 1. `get_nominations` — 31 columns, 13 overridden, 18 no-change
+## 1. `get_nominations` — 33 columns, 13 overridden, 20 no-change
 
 Declared in `apps/supabase/supabase/schema/503-entity-rpcs.sql` as `public.get_nominations
 (p_project_id, p_election_id, p_constituency_id, p_include_unconfirmed, p_election_round)`; generated
 `Returns` under `get_nominations` in `Functions` of `src/database.ts`; the `nominations` table `Row`
 in the same file. Every citation in this section is by content, not by line number.
 
-**Whole-RPC disposition: 13 columns widened, 18 dispositioned "no change needed"** — 13 of those are
-`jsonb`/`Json` and already nullable by type, and 5 are scalars proven non-null.
+**Whole-RPC disposition: 13 columns widened, 20 dispositioned "no change needed"** — 13 of those are
+`jsonb`/`Json` and already nullable by type, and 7 are scalars proven non-null.
 
 Three of these dispositions are non-obvious and would otherwise be "fixed" by the next reader:
 
@@ -158,6 +165,8 @@ Three of these dispositions are non-obvious and would otherwise be "fixed" by th
 | 29  | `entity_answers`       | `jsonb`              | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                                                                   | No change needed — nullable by type.                                                                                                                        |
 | 30  | `entity_first_name`    | `text`               | `string`     | **Yes**                | **SQL body** — `c.first_name AS entity_first_name` reads through the `LEFT JOIN public.candidates c`, which does not match on an organization, faction or alliance row. The table Row is `NOT NULL` and would mislead.            | **OVERRIDE**                                                                                                                                                |
 | 31  | `entity_last_name`     | `text`               | `string`     | **Yes**                | **SQL body** — `c.last_name AS entity_last_name`, through the same `LEFT JOIN public.candidates c`. The table Row is `NOT NULL` and would mislead.                                                                                | **OVERRIDE**                                                                                                                                                |
+| 32  | `short_id`             | `text`               | `string`     | No                     | **Table Row** — `nominations` `Row` `short_id: string`, `NOT NULL`, projected unchanged as `n.short_id`.                                                                                                                          | No change needed — a required key.                                                                                                                          |
+| 33  | `entity_short_id`      | `text`               | `string`     | No                     | **SQL body** — `COALESCE(c.short_id, o.short_id, f.short_id, a.short_id)`: `NOT NULL` in each of the four tables, and the leak guard keeps only rows where one of the four joins resolved.                                        | No change needed — non-null only because of the same leak guard as `entity_id`.                                                                             |
 
 ## 2. `get_entity_user_data` — 15 columns, 4 overridden, 11 no-change
 
@@ -260,6 +269,24 @@ function's own comment says so: "A path that is absent comes back as NULL".
 | --- | ------- | -------- | ------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | 1   | `field` | `text`   | `string`     | No                     | **SQL body** — the literal `'image'` on the first branch and `a.key`, a key `jsonb_each` answered, on the second; an object's key is never NULL.                          | No change needed — a literal or an object's key.       |
 | 2   | `path`  | `text`   | `string`     | **Yes**                | **SQL body** — `p_row -> 'image' ->> k.key` and `a.value -> 'value' ->> k.key`, for both keys of every image; NULL for a row with no image, or an image with no dark one. | **OVERRIDE** — evidence is the SQL body; no table Row. |
+
+## 7. `resolve_short_ids` — 3 columns, 0 overridden, 3 no-change
+
+Declared in `apps/supabase/supabase/schema/504-short-ids.sql` as
+`public.resolve_short_ids (p_project_id, p_short_ids)`; generated `Returns` under
+`resolve_short_ids` in `src/database.ts`. Every citation in this section is by content, not by line
+number.
+
+**The decisive body fact.** The function is a `UNION ALL` of nine branches of one form, each over a
+single table with no join: `SELECT r.short_id, '<kind>', r.id`.
+
+**Whole-RPC disposition: 0 columns widened, 3 dispositioned "no change needed".**
+
+| #   | Column     | SQL type | Generated TS | Semantically nullable? | Evidence                                                    | Disposition                        |
+| --- | ---------- | -------- | ------------ | ---------------------- | ----------------------------------------------------------- | ---------------------------------- |
+| 1   | `short_id` | `text`   | `string`     | No                     | **SQL body** — `r.short_id`, `NOT NULL` in all nine tables. | No change needed — a required key. |
+| 2   | `kind`     | `text`   | `string`     | No                     | **SQL body** — a literal on every branch.                   | No change needed — a literal.      |
+| 3   | `id`       | `uuid`   | `string`     | No                     | **SQL body** — `r.id`, the primary key of all nine tables.  | No change needed — a primary key.  |
 
 ## Attribution note — one nearby cast that is not this file's business
 

@@ -1,6 +1,8 @@
+import type { Id } from '@openvaa/core';
 import type { EntityType } from '@openvaa/data';
-import type { FilterGroup } from '@openvaa/filters';
+import type { FilterGroup, TextFilter } from '@openvaa/filters';
 import type { FilterTree } from '#lib/contexts/voter/filters/filterState.svelte.ts';
+import type { FilterRules } from '#lib/utils/filterRules.ts';
 
 /**
  * Symbol-keyed Svelte context exposing the active `FilterGroup` for the current (`electionId`, `entityTab`) URL scope (`entityTab` renamed from `entityTypePlural`), plus a `$state` version counter that bridges `FilterGroup.onChange` imperative notifications into `$derived` reactivity. See `filterContext.svelte.ts` for the implementation analog (`dataContext.svelte.ts` lines 33-50).
@@ -20,10 +22,15 @@ export type FilterContext = {
    */
   readonly version: number;
   /**
-   * Set a filter rule by filter name/id. Routes through `filter.setRule()` to preserve the `onChange` emission that drives the version counter.
-   * This is the typed mutator surface intended for the future LLM chat integration; UI components today still call `filter.setRule()` directly via the `EntityFilters` component.
+   * The filter of the search over the list on the screen; `undefined` while no list is shown. Set by the list.
    */
-  setFilter(id: string, value: unknown): void;
+  searchFilter: TextFilter<MaybeWrappedEntityVariant> | undefined;
+  /**
+   * Set a filter of the active group by its id.
+   * @param rules - How the filter is set. See `FilterRules`.
+   * @returns Whether it was set: `false` when the group has no such filter or the rules are for one of another kind.
+   */
+  setFilter(id: string, rules: FilterRules): boolean;
   /**
    * Reset all filters in the active `FilterGroup`. Calls `FilterGroup.reset()`, which itself emits `onChange` and bumps the version counter.
    */
@@ -48,4 +55,8 @@ export type InitFilterContextArgs = {
    * Optional getter returning the singular `EntityType` implied for the current results election. When provided, filterContext resolves its `(electionId, entityType)` scope tuple by reading this getter instead of `page.params.entityTab`. This lets the results route stop force-filling `entityTab` into URLs (which produced a redirect loop). When omitted, filterContext falls back to the legacy URL-derived scope so existing tests + direct entry points keep working.
    */
   currentEntityType?: () => EntityType | undefined;
+  /**
+   * Optional getter returning the election of the scope. When omitted, the first `electionId` the address names is used.
+   */
+  currentElectionId?: () => Id | undefined;
 };

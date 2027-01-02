@@ -18,7 +18,7 @@ The election step's address is the editor's entry: every link into the editor na
 
 The group is below `nominations` and outside the `(nominated)` group, which redirects an entity with no nomination to its home. An entity with no nomination must be able to open the editor, because the editor is where it gets one.
 
-The selection travels in the address, in two search parameters that may each be repeated: `nominationElectionId` and `nominationConstituencyId`. They are the editor's own names and are not persistent search parameters, so they are dropped by every route that is built without them. An id counts only when it names an election that admits the entity's type, or a constituency of such an election or of the constituency group that is chosen first. Any other id is dropped before anything is decided, and no error page is shown for it.
+The selection travels in the address, in two search parameters that may each be repeated: `nominationElectionId` and `nominationConstituencyId`. They are the editor's own names and are not kept between pages, so they are dropped by every route that is built without them. An id counts only when it names an election that admits the entity's type, or a constituency of such an election or of the constituency group that is chosen first. Any other id is dropped before anything is decided, and no error page is shown for it.
 
 ## The facts and the guard
 

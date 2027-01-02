@@ -7,7 +7,7 @@ import type { DataRoot } from '@openvaa/data';
 /**
  * The address without the election and constituency ids that name nothing in the data root, such as those of a link to an earlier election's application.
  *
- * The Voter App's layout load redirects to it before the selection is decided, so that neither the lookups by id, the voter context, which reads the ids from the address, nor a `next=` target made of the address meets an unknown id. The ids that are known and every other search parameter are kept. A results path whose election segment names no election is cut back to the results page itself, because the segments after it belong to that election.
+ * The Voter App's layout load redirects to it before the selection is decided, so that neither the lookups by id nor the voter context, which reads the ids from the address, meets an unknown id. The ids that are known and every other search parameter are kept. A results path whose election segment names no election is cut back to the results page itself, because the segments after it belong to that election.
  *
  * @param dataRoot - The data root that holds the elections and the constituencies.
  * @param pathname - The path of the address, whose locale prefix is kept.

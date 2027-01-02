@@ -176,6 +176,20 @@ matches. The two storage buckets are created by the migration; a deployment's ow
    - Used by `bulk_import` for idempotent upsert matching.
    - Source: `apps/supabase/supabase/schema/500-external-id.sql`.
 
+6b. **Short id**: `short_id` on the nine tables an address can name a row of (elections, constituencies,
+   question_categories, questions, organizations, candidates, factions, alliances, nominations; not
+   constituency_groups), unique within the project across all nine.
+   - The database alone gives it: the trigger `assign_short_id` ignores a value a writer states, in an
+     insert, an update and an import. It never changes while the row stays in its project. The column's
+     default `''` only lets a writer leave it out.
+   - One counter per project (`private.short_id_counters`). An insert holds the project's counter row until
+     its transaction ends, so two long transactions inserting into one project take turns.
+   - `resolve_short_ids(project, short_ids)` reads rows by it under the caller's own read rules;
+     `get_nominations` answers `short_id` and `entity_short_id`.
+   - A new table an address can name a row of gets the column, the trigger, the unique index and an arm of
+     `resolve_short_ids`, and its rows in a migration are filled as `00122_short_ids.sql` does.
+   - Source: `apps/supabase/supabase/schema/504-short-ids.sql`; `99ze-short-ids.test.sql`.
+
 7. **Nominations CHECK constraint**: The nominations table uses separate FK columns
    (candidate_id, organization_id, faction_id, alliance_id) with a CHECK constraint enforcing
    exactly one is NOT NULL. A generated `entity_type` column derives from whichever FK is set.
@@ -2665,3 +2679,5 @@ three Edge Function directories are `account-access`, `identity-callback` and
 **Updated 2026-12-29** (the review fixes of the security stack): `00107`–`00110`. The retention periods are five `retention_*_days` columns of `private.deployment_settings` and the clean-up is `private.run_retention` in `534-retention.sql`, with one job `openvaa-run-retention`; a project whose `privacy.deleteContestantDataOn` is reached counts as one whose Contestant App is closed. No upload takes more than 20 MiB, an image question's own limit is `custom_data.maxUploadBytes`, and the storage trigger is `enforce_upload_limits`. `get_caller_second_factor` answers `required` too, `program_access.second_factor` is `allowed_with_second_factor`, and the key `allow_again` of the two program lists is `must_allow_again`. `get_public_app_settings` answers `privacy` at its top level. A text a language model wrote is kept in `private.question_ai_drafts` until `resolve_question_ai_drafts` approves it (`535-question-ai-drafts.sql`), and no writer stores an unapproved one in `questions.custom_data`; the program rule is `enforce_program_ai_drafts`. pgTAP: 147 files, 6595 tests, PASS. No other count of this file was rechecked.
 
 **Reviewed 2026-12-30** (merge of the security audit's Edge Function slice). The audit reported `DRIFT 1 commits, 18 files`, all under `apps/supabase/supabase/functions/`: a mailed link carries its token in the fragment (`_shared/signInLink.ts`), `voter-session` compares the server credential through `voter-session/credential.ts`, as this file already says, and `identity-callback` pins the key-management and signature algorithms of an ID token (`identity-callback/verifyConfig.ts`). No schema, migration, policy or count of this file moved with it.
+
+**Updated 2027-01-02** (short ids): `00122_short_ids.sql` adds `short_id` to nine tables, `private.short_id_counters`, `public.resolve_short_ids` (SECURITY INVOKER, so no definer census changes) and two columns of `get_nominations` (Schema Conventions § 6b). pgTAP 148 files, all passing on an isolated, seeded database. The counts above were not measured again.

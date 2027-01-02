@@ -14,10 +14,13 @@ import type {
   SetEntityNominationsResult,
   UserEntity
 } from '#lib/api/base/dataWriter.type.ts';
-import type { EntryFlow, EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
+import type { EntryFlow, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
 import type { ActAsState } from '#lib/auth/index.ts';
+import type { ContestantMoveCommands } from '#lib/commands/contestant/moves.ts';
 import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
 import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
+import type { RouteTarget } from '#lib/contestantFlow/address.ts';
+import type { ContestantFlow } from '#lib/contestantFlow/contestantFlow.svelte.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
 import type { QuestionBlocks } from '../utils/questionBlocks';
@@ -77,9 +80,19 @@ export type ContestantContext = AppContext &
     ////////////////////////////////////////////////////////////////////
 
     /**
-     * Ask what a registration code names. A stable function, safe to destructure.
+     * Sign in with an address and a password, forget what the entry flow holds and go to the app, or to `redirectTo` in it. A page that calls it holds a `BotCheck`. A stable function, safe to destructure.
+     * @returns A `Promise` resolving once the navigation has ended, or to the status the sign-in was `refused` with: 500 when it got no answer. It never rejects.
+     */
+    signIn: (credentials: { email: string; password: string; redirectTo?: string }) => Promise<{ refused?: number }>;
+    /**
+     * Sign in with a used registration code and the password of the account that used it, otherwise as `signIn` does. A stable function, safe to destructure.
+     * @returns A `Promise` that resolves as that of `signIn` does.
+     */
+    signInWithCode: (credentials: { code: string; password: string }) => Promise<{ refused?: number }>;
+    /**
+     * Ask what a registration code names, and hold a valid or used one in the entry flow for the screen that uses it next, in place of what the flow held. A stable function, safe to destructure.
      * @param code - The code as the user gave it.
-     * @returns A `Promise` resolving to `'valid'`, `'used'` or `'unknown'`, and rejecting when the request fails.
+     * @returns A `Promise` resolving to `'valid'`, `'used'` or `'unknown'`, and rejecting when the request fails: with a `TooManyRequestsError` over the per-caller limit.
      */
     checkInvitationCode: (opts: { code: string }) => ReturnType<DataWriter['checkInvitationCode']>;
     /**
@@ -191,11 +204,6 @@ export type ContestantContext = AppContext &
      */
     readonly entryFlow: EntryFlow | undefined;
     /**
-     * Hold a checked registration code with its status for the screen that uses it next. A request held before is removed. A stable function, safe to destructure.
-     * @param code - The code and what the check answered for it.
-     */
-    holdEntryCode: (code: EntryHeldCode) => void;
-    /**
      * Ask for a link to be mailed, and hold the request so that it can be repeated. The origin decides which request is made: a password-recovery link for the forgot-password page, a sign-in link for every other origin. A stable function, safe to destructure.
      *
      * The returned promise tells its caller nothing of an answer about the address: it resolves alike when the request succeeded, when it failed, and when it had not answered within the settle bound, and nothing of an answer is kept. The one outcome it passes on is a refusal over the per-caller limit, which the function makes before it reads the address: the promise then resolves to the wait, and the request is not held. A screen shows that wait and stays; otherwise it moves on.
@@ -263,6 +271,18 @@ export type ContestantContext = AppContext &
      * @returns A fresh state.
      */
     taskStateWith: (overrides: TaskStateOverrides) => TaskState;
+    /**
+     * The browser's side of the app's view controller: what the address asks for, what is shown for it, what is open and the next step, with a port for a program that drives the app.
+     *
+     * A stable reference whose members are reactive: read them as `contestantCtx.flow.X` inside the tracking scope.
+     */
+    readonly flow: ContestantFlow;
+    /**
+     * Go to a view of the app, through its view controller: the `goTo` Command. A page names the view by its route, with the params the route takes; the entity is the one on the screen unless the target names one.
+     *
+     * A stable function. It resolves when the navigation has ended, with what the controller shows for the view; a navigation that failed is an `error` result.
+     */
+    goTo: (to: RouteTarget, options?: { replace?: boolean }) => ReturnType<ContestantMoveCommands['goTo']>;
   };
 
 /**
