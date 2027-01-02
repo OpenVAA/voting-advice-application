@@ -1,6 +1,6 @@
 -- 99zg-admin-removes-second-factor.test.sql: an administrator removes the second factor of a contestant who lost it
 --
--- admin_remove_editor_second_factor is for a holder of `project.manage_editors` on the entity's project, which a project's editor is not, and for an editor account that holds nothing more than contestant editing there. It deletes the account's factors, queues a notice to its owner and writes one audit row. admin_contestant_account says whether each account has a factor.
+-- admin_remove_editor_second_factor is for a holder of `project.manage_editors` on the entity's project, which a project's editor is not, and for an editor account that holds nothing more than contestant editing there. It deletes the account's factors and sessions, queues a notice to its owner and writes one audit row. admin_contestant_account says whether each account has a factor.
 --
 -- Depends on: 00-helpers.test.sql (set_test_user, test_set_aal, reset_role, create_test_data, test_id, test_user_id, test_seed_fixture_grants)
 BEGIN;
@@ -12,7 +12,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (13);
+  plan (15);
 
 SELECT
   create_test_data ();
@@ -54,6 +54,20 @@ VALUES
     now(),
     'secret'
   );
+
+INSERT INTO
+  auth.sessions (id, user_id, created_at, updated_at)
+VALUES
+  (
+    gen_random_uuid(),
+    test_user_id ('candidate_a'),
+    now(),
+    now()
+  );
+
+CREATE FUNCTION pg_temp.account_sessions () RETURNS integer LANGUAGE sql AS $$
+  SELECT count(*)::integer FROM auth.sessions WHERE user_id = test_user_id('candidate_a');
+$$;
 
 CREATE FUNCTION pg_temp.as_user (p_user text) RETURNS void LANGUAGE sql AS $$
   SELECT set_test_user('authenticated', test_user_id(p_user));
@@ -153,6 +167,13 @@ SELECT
 SELECT
   reset_role ();
 
+SELECT
+  is (
+    pg_temp.account_sessions (),
+    1,
+    'a refused removal signs nobody out'
+  );
+
 DELETE FROM public.grants
 WHERE
   user_id = test_user_id ('candidate_a')
@@ -190,6 +211,13 @@ SELECT
     ),
     0,
     'the account has no factor left'
+  );
+
+SELECT
+  is (
+    pg_temp.account_sessions (),
+    0,
+    'the account is signed out everywhere'
   );
 
 SELECT

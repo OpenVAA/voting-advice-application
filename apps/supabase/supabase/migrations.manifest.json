@@ -464,6 +464,10 @@
     {
       "file": "00115_admin_removes_second_factor.sql",
       "sha256": "90e6cc3d115a9694aa38e0c326216896dab9c9dcaa7f41d2e4074586d4bf73d5"
+    },
+    {
+      "file": "00116_second_factor_removal_signs_out.sql",
+      "sha256": "346e78700290822ffaafb380713b779d2e75a263c71ff77b000a81ecfe2c9849"
     }
   ]
 }
