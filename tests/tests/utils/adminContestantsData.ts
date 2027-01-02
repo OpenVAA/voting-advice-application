@@ -269,7 +269,7 @@ export const FIELD_TEST_IDS: Readonly<Record<ContestantPageFieldColumn, string>>
 
 /** The test id of one account field on the contestant page. */
 export type AccountField =
-  'email' | 'email-confirmed' | 'password' | 'method' | 'last-sign-in' | 'locale' | 'identifier';
+  'email' | 'email-confirmed' | 'password' | 'second-factor' | 'method' | 'last-sign-in' | 'locale' | 'identifier';
 
 /** The test id of an account field's value. */
 export function accountFieldTestId(field: AccountField): string {

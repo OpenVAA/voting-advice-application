@@ -56,6 +56,7 @@ import {
   RESERVED_CANDIDATES,
   RESERVED_NOMINATIONS
 } from '../../utils/adminContestantsData';
+import { signInWithSecondFactor } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { routeUntilEnded } from '../../utils/endableRoute';
 import { freshInvitationAddress } from '../../utils/invitationConstants';
@@ -93,6 +94,7 @@ import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fi
  * - `link:` a copied link is shown only after the warning, opens the Contestant App once and fails the second time; a send right after a copy is refused by the shared throttle.
  * - `reveal:` the identity-provider account's identifier is masked until revealed, and the reveal is in the history.
  * - `detach:` the prompt in place of the button names the person and the contestant; the detached user's write is refused; a new address is invited in the same flow.
+ * - `second factor:` the account summary says whether the account has one; an admin removes it through a prompt that names the person, the summary then says it has none and offers no removal, and the history names the removal.
  * - `invitation:` an unclaimed invitation is reissued to a changed address; the same request posted from another contestant's page is refused and changes nothing.
  * - `refusal:` a candidate and another project's admin are refused the contestant page, each of its Commands (403) and the admin write functions.
  * - Axe scans, light and dark: the contestant page, its confirmation and copy-link dialogs, and its detach prompt.
@@ -495,6 +497,7 @@ const PAGE_COMMANDS = [
   'saveRow',
   'confirmNominations',
   'detachAccount',
+  'removeAccountSecondFactor',
   'createInvitation',
   'replaceInvitation',
   'changeAccountEmail',
@@ -991,6 +994,36 @@ test.describe('the contestant page', () => {
     await expect(contestant.invitations().filter({ hasText: invited })).toHaveCount(1);
   });
 
+  test('second factor: an admin removes the second factor of a contestant, and the summary and the history say so', async ({
+    page,
+    adminContestantPage: contestant
+  }) => {
+    await signInWithSecondFactor(personas.candidate);
+
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    const account = contestant.account(personas.candidate.email);
+    await expect(contestant.accountField(account, 'second-factor')).toHaveText(
+      messageOf(MESSAGES, 'account.secondFactorSet')
+    );
+    const removal = account.getByTestId('admin-contestant-remove-second-factor');
+    await removal.click();
+    await expect(account.getByTestId('admin-contestant-remove-second-factor-prompt')).toContainText(
+      personas.candidate.email
+    );
+    await account.getByTestId('admin-contestant-remove-second-factor-confirm').click();
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.secondFactorRemoved'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    await expect(contestant.accountField(account, 'second-factor')).toHaveText(
+      messageOf(MESSAGES, 'account.secondFactorNotSet')
+    );
+    await expect(removal).toHaveCount(0);
+    await expect(contestant.historyEntries().first()).toContainText(
+      messageOf(MESSAGES, 'history.actions.editorSecondFactorRemove')
+    );
+  });
+
   test("invitation: an unclaimed invitation is re-issued to a changed address, and is refused from another contestant's page", async ({
     page,
     adminContestants,
@@ -1097,6 +1130,7 @@ test.describe('the contestant page', () => {
       expect(await versionOf(), 'the refused write left the row as it was').toBe(version);
       const calls: Array<[string, Record<string, unknown>]> = [
         ['admin_detach_entity_editor', { p_entity_type: 'candidate', p_entity_id: id, p_user_id: unknownUser }],
+        ['admin_remove_editor_second_factor', { p_entity_type: 'candidate', p_entity_id: id, p_user_id: unknownUser }],
         [
           'admin_create_invitation',
           {
