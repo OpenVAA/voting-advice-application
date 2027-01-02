@@ -152,6 +152,7 @@ variables {
     BODY_SIZE_LIMIT                  = "16M"
     SHUTDOWN_TIMEOUT                 = "25"
     PUBLIC_LOG_LEVEL                 = "warn"
+    PUBLIC_CAPTCHA_SITE_ID           = ""
     ANALYTICS_PROVIDER               = "none"
     ANALYTICS_CONSENT_MODE           = "gated"
     ANALYTICS_VISIT_ID_MODE          = "memory"
@@ -180,9 +181,9 @@ run "environment_split" {
   assert {
     condition = (
       sort([for s in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].secrets : s.name])
-      == tolist(["ANALYTICS_POSTHOG_KEY", "PUBLIC_SUPABASE_PUBLISHABLE_KEY"])
+      == tolist(["ANALYTICS_POSTHOG_KEY", "IDENTITY_CALLBACK_SERVER_SECRET", "PUBLIC_SUPABASE_PUBLISHABLE_KEY"])
     )
-    error_message = "The container's secrets must be exactly the publishable key and the PostHog key."
+    error_message = "The container's secrets must be exactly the publishable key, the PostHog key and the server's secret."
   }
 
   assert {
@@ -229,7 +230,7 @@ run "connected_programs_on" {
   assert {
     condition = (
       sort([for s in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].secrets : s.name])
-      == tolist(["ANALYTICS_POSTHOG_KEY", "CONNECTED_PROGRAMS_SECRET", "PUBLIC_SUPABASE_PUBLISHABLE_KEY"])
+      == tolist(["ANALYTICS_POSTHOG_KEY", "CONNECTED_PROGRAMS_SECRET", "IDENTITY_CALLBACK_SERVER_SECRET", "PUBLIC_SUPABASE_PUBLISHABLE_KEY"])
     )
     error_message = "With connected programs switched on, the secrets must add the one that proves the server to the database."
   }
@@ -357,7 +358,7 @@ run "omit_removes_a_parameter" {
   }
 
   assert {
-    condition     = [for s in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].secrets : s.name] == ["PUBLIC_SUPABASE_PUBLISHABLE_KEY"]
+    condition     = [for s in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].secrets : s.name] == ["PUBLIC_SUPABASE_PUBLISHABLE_KEY", "IDENTITY_CALLBACK_SERVER_SECRET"]
     error_message = "An omitted parameter must not reach the container's secrets."
   }
 }
@@ -429,6 +430,7 @@ run "omitted_value_needs_no_value" {
       BODY_SIZE_LIMIT                  = "16M"
       SHUTDOWN_TIMEOUT                 = "25"
       PUBLIC_LOG_LEVEL                 = "warn"
+      PUBLIC_CAPTCHA_SITE_ID           = ""
       ANALYTICS_PROVIDER               = "none"
       ANALYTICS_CONSENT_MODE           = "gated"
       ANALYTICS_VISIT_ID_MODE          = "memory"
@@ -480,6 +482,7 @@ run "host_mode_from_the_tenant_zone" {
       BODY_SIZE_LIMIT                  = "16M"
       SHUTDOWN_TIMEOUT                 = "25"
       PUBLIC_LOG_LEVEL                 = "warn"
+      PUBLIC_CAPTCHA_SITE_ID           = ""
       ANALYTICS_PROVIDER               = "none"
       ANALYTICS_CONSENT_MODE           = "gated"
       ANALYTICS_VISIT_ID_MODE          = "memory"
@@ -535,6 +538,7 @@ run "host_mode_value_given_by_the_root_fails" {
       BODY_SIZE_LIMIT                  = "16M"
       SHUTDOWN_TIMEOUT                 = "25"
       PUBLIC_LOG_LEVEL                 = "warn"
+      PUBLIC_CAPTCHA_SITE_ID           = ""
       ANALYTICS_PROVIDER               = "none"
       ANALYTICS_CONSENT_MODE           = "gated"
       ANALYTICS_VISIT_ID_MODE          = "memory"
@@ -563,6 +567,7 @@ run "prior_consent_declaration_fails_with_a_tenant_zone" {
       BODY_SIZE_LIMIT                  = "16M"
       SHUTDOWN_TIMEOUT                 = "25"
       PUBLIC_LOG_LEVEL                 = "warn"
+      PUBLIC_CAPTCHA_SITE_ID           = ""
       ANALYTICS_PROVIDER               = "none"
       ANALYTICS_CONSENT_MODE           = "gated"
       ANALYTICS_VISIT_ID_MODE          = "memory"

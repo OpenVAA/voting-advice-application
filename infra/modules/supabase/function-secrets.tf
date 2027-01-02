@@ -12,9 +12,9 @@ locals {
 
   # The names only, built from literals and the same condition as the secrets, so they carry no sensitive mark and can be output.
   function_secret_names = concat(
-    ["PUBLIC_PROJECT_ID", "SITE_URL", "ASSETS_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME"],
+    ["PUBLIC_PROJECT_ID", "SITE_URL", "ASSETS_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME", "IDENTITY_CALLBACK_SERVER_SECRET"],
     var.smtp == null ? [] : ["SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASS"],
-    var.identity_provider == null ? [] : ["IDENTITY_PROVIDER_TYPE", "IDENTITY_PROVIDER_CLIENT_ID", "IDENTITY_PROVIDER_JWKS_URI", "IDENTITY_PROVIDER_ISSUER", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "IDENTITY_CALLBACK_SERVER_SECRET"],
+    var.identity_provider == null ? [] : ["IDENTITY_PROVIDER_TYPE", "IDENTITY_PROVIDER_CLIENT_ID", "IDENTITY_PROVIDER_JWKS_URI", "IDENTITY_PROVIDER_ISSUER", "IDENTITY_PROVIDER_DECRYPTION_JWKS"],
     local.identity_match_mask == null ? [] : ["IDENTITY_MATCH_MASK"],
     var.tenant_zone == null ? [] : ["PROJECT_RESOLUTION", "ADMIN_ORIGIN"],
     var.mail_reply_to == null ? [] : ["MAIL_REPLY_TO"],
@@ -32,6 +32,7 @@ resource "supabase_edge_function_secrets" "this" {
       { name = "ASSETS_URL", value = coalesce(var.assets_url, "https://${supabase_project.this.id}.supabase.co") },
       { name = "FUNCTIONS_SECRET_KEY_NAME", value = var.functions_secret_key_name },
       { name = "FUNCTIONS_PUBLISHABLE_KEY_NAME", value = var.functions_publishable_key_name },
+      { name = "IDENTITY_CALLBACK_SERVER_SECRET", value = var.identity_callback_server_secret },
     ],
     var.smtp == null ? [] : [
       { name = "SMTP_HOST", value = var.smtp.host },
@@ -46,7 +47,6 @@ resource "supabase_edge_function_secrets" "this" {
       { name = "IDENTITY_PROVIDER_JWKS_URI", value = var.identity_provider.jwks_uri },
       { name = "IDENTITY_PROVIDER_ISSUER", value = var.identity_provider.issuer },
       { name = "IDENTITY_PROVIDER_DECRYPTION_JWKS", value = var.identity_provider_decryption_jwks },
-      { name = "IDENTITY_CALLBACK_SERVER_SECRET", value = var.identity_callback_server_secret },
     ],
     local.identity_match_mask == null ? [] : [
       { name = "IDENTITY_MATCH_MASK", value = local.identity_match_mask },

@@ -84,7 +84,20 @@ AWS documents that a new account sends from the SES sandbox, which delivers only
 
 Create the project by hand in the Supabase dashboard, and choose its region first: a project's region cannot be changed later ([Step 8](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-8-choose-the-region-and-create-the-project)). Write its ref, organisation slug, name and region into `infra/envs/<your-environment>/supabase/terraform.tfvars`, with `public_origin` set to `https://<your-domain>`. The root's `import` block imports the project, so no plan of it ever creates one.
 
-**The root's settings.** One plan and one apply import the project and write its auth and API settings, its two hooks, the function secrets of `infra/modules/supabase/function-secrets.tf` (the SMTP ones among them) and, only while the send-email hook is off, the auth service's SMTP settings. The SMTP credentials come from the zone-and-mail root's outputs:
+**The root's settings.** One plan and one apply import the project and write its auth and API settings, its two hooks, the function secrets of `infra/modules/supabase/function-secrets.tf` (the SMTP ones among them) and, only while the send-email hook is off, the auth service's SMTP settings. The SMTP credentials come from the zone-and-mail root's outputs.
+
+The root also needs the server's secret, `IDENTITY_CALLBACK_SERVER_SECRET`: the frontend server proves with it that a call to `password-sign-in`, `voter-session` or `identity-callback` is its own, so the functions and the task must hold the same value. Every deployment has one, with or without bank authentication. Make it once, as a parameter of the task, so that it reaches no command line and no file:
+
+```bash
+P=/openvaa/<your-environment>/frontend
+openssl rand -hex 32 | tr -d '\n' | aws ssm put-parameter \
+  --name "$P/IDENTITY_CALLBACK_SERVER_SECRET" \
+  --type SecureString --value file:///dev/stdin \
+  --tags Key=Project,Value=openvaa Key=Environment,Value=<your-environment> \
+  > /dev/null; echo "put_exit=$?"
+```
+
+It prints `put_exit=0`. A parameter that already exists is refused with `ParameterAlreadyExists` and keeps its value. The plan reads it back:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
@@ -94,8 +107,12 @@ printf 'access token: '; read -rs SUPABASE_ACCESS_TOKEN; echo
 printf 'database password: '; read -rs TF_VAR_database_password; echo
 TF_VAR_smtp_user=$(terraform -chdir="$D" output -raw smtp_username)
 TF_VAR_smtp_password=$(terraform -chdir="$D" output -raw smtp_password)
+TF_VAR_identity_callback_server_secret=$(aws ssm get-parameter \
+  --name "/openvaa/<your-environment>/frontend/IDENTITY_CALLBACK_SERVER_SECRET" \
+  --with-decryption --query Parameter.Value --output text)
 export SUPABASE_ACCESS_TOKEN TF_VAR_database_password \
-  TF_VAR_smtp_user TF_VAR_smtp_password
+  TF_VAR_smtp_user TF_VAR_smtp_password \
+  TF_VAR_identity_callback_server_secret
 terraform -chdir="$T" init -input=false
 terraform -chdir="$T" plan -input=false -out=tfplan
 terraform -chdir="$T" apply -input=false tfplan; echo "apply_exit=$?"
@@ -162,7 +179,7 @@ It prints `global_admin_grants=1` and exits 0, and a second run adds nothing. Th
 
 ### The two parameters
 
-The task reads two values from the AWS parameter store, both SecureStrings under `/openvaa/<your-environment>/frontend/`: the project's publishable key and the PostHog project key. They are created outside Terraform, each typed at a prompt so that it reaches no command line and no file:
+Beside the server's secret of [The Supabase project](#the-supabase-project), the task reads two values from the AWS parameter store, both SecureStrings under `/openvaa/<your-environment>/frontend/`: the project's publishable key and the PostHog project key. They are created outside Terraform, each typed at a prompt so that it reaches no command line and no file:
 
 ```bash
 P=/openvaa/<your-environment>/frontend
@@ -227,11 +244,10 @@ Idura is the one provider implemented; Signicat or another provider must be conf
 
 1. Generate the key pairs with `keygen` ([`docs/key-generation.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/docs/key-generation.md), Step 1), and save each output to a file outside the checkout or to your password manager. Each run prints two blocks: the private JWK, already wrapped in `[...]`, which becomes the variable's value, and the public JWK, under `# Public JWK — register in the provider dashboard`.
 2. At the provider, register `https://<your-domain>/api/oidc/callback`, the deployment's `ORIGIN` followed by `/api/oidc/callback`, as the client's redirect URI (a deployment with a `tenant_zone` registers the central callback as well, as [Bank authentication in host mode](#bank-authentication-in-host-mode) describes), and register both public JWKs as one `{ "keys": [...] }` document under Application > OpenID Connect > Client JWKS ([`docs/key-generation.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/docs/key-generation.md), Step 3). The public JWKs go nowhere else.
-3. Generate the callback secret once and create the secret parameters under the AWS root's `parameter_path`. The frontend server sends the callback secret to `identity-callback`, which refuses every call without it, so both sides must hold the same value, and no root reads the other's. A standard parameter holds at most 4 KB; a larger key set needs `--tier Advanced`. With the private JWK arrays in `idura-decryption-jwks.json` and `idura-signing-jwks.json`:
+3. Create the two secret parameters under the AWS root's `parameter_path`. The server's secret, `IDENTITY_CALLBACK_SERVER_SECRET`, is already there ([The Supabase project](#the-supabase-project)). A standard parameter holds at most 4 KB; a larger key set needs `--tier Advanced`. With the private JWK arrays in `idura-decryption-jwks.json` and `idura-signing-jwks.json`:
 
    ```bash
    P=/openvaa/<your-environment>/frontend
-   CALLBACK_SECRET=$(openssl rand -hex 32)
    put() {
      aws ssm put-parameter --name "$P/$1" \
        --type SecureString --value "file://$2" \
@@ -240,17 +256,12 @@ Idura is the one provider implemented; Signicat or another provider must be conf
    }
    put IDENTITY_PROVIDER_DECRYPTION_JWKS ~/secrets/idura-decryption-jwks.json
    put IDURA_SIGNING_JWKS ~/secrets/idura-signing-jwks.json
-   printf '%s' "$CALLBACK_SECRET" | aws ssm put-parameter \
-     --name "$P/IDENTITY_CALLBACK_SERVER_SECRET" \
-     --type SecureString --value file:///dev/stdin \
-     --tags Key=Project,Value=openvaa Key=Environment,Value=<your-environment> \
-     > /dev/null; echo "IDENTITY_CALLBACK_SERVER_SECRET put_exit=$?"
    ```
 
    A parameter that already exists is refused with `ParameterAlreadyExists` and keeps its value.
 
 4. In the AWS root's `terraform.tfvars`, set `identity_provider_type` to `idura-ftn` and add the provider's values to `environment_values`: `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_JWKS_URI`, `IDENTITY_PROVIDER_ISSUER`, `IDURA_DOMAIN` and `IDURA_SIGNING_KEY_KID`. These values are public: the client id appears in every authorization URL, and the rest in the provider's `openid-configuration`. The module sets `PUBLIC_IDENTITY_PROVIDER_TYPE` from `identity_provider_type`, and refuses a plan that lacks one of these values or sets one the type does not select. The example root's `terraform.tfvars` carries them as comments.
-5. In the Supabase root's `terraform.tfvars`, set `identity_provider` to the same type, client id, `jwks_uri` and issuer. In the shell that plans and applies it, export the two secrets. Both are read back from the parameters of step 3, so the two roots get the same values and the shell of step 3 need not still be open:
+5. In the Supabase root's `terraform.tfvars`, set `identity_provider` to the same type, client id, `jwks_uri` and issuer. In the shell that plans and applies it, export the two secrets. Both are read back from the task's parameters, so the two roots get the same values:
 
    ```bash
    P=/openvaa/<your-environment>/frontend
@@ -266,9 +277,9 @@ Idura is the one provider implemented; Signicat or another provider must be conf
      && echo "identity_secrets_read=yes"
    ```
 
-   It prints `identity_secrets_read=yes` and no secret. Step 3's `CALLBACK_SECRET` is then no longer needed: `unset CALLBACK_SECRET` in that shell.
+   It prints `identity_secrets_read=yes` and no secret.
 
-   The module then sends the six secrets `identity-callback` reads, and refuses a plan with `identity_provider` set and either secret missing.
+   The module then sends the six secrets `identity-callback` reads, and refuses a plan with `identity_provider` set and the decryption keys missing.
 
 6. Apply the Supabase root, then the AWS root. A candidate can sign in this way only where the project's candidate registration modes include `identity_provider`, which `BOOTSTRAP_CANDIDATE_REGISTRATION_MODES` sets on the bootstrap's first run, or the app settings switch on afterwards.
 
@@ -382,6 +393,7 @@ A deployment whose database ends at migration `00093` takes the migrations from 
 
 **What to set.** Each of these has a default that changes what the deployment did before:
 
+- **The server's secret.** Every deployment now holds `IDENTITY_CALLBACK_SERVER_SECRET`, as a parameter of the task and as `TF_VAR_identity_callback_server_secret` of the Supabase root, which refuses a plan without it. A deployment with bank authentication already has it; any other creates the parameter as in [The Supabase project](#the-supabase-project) before step 1. A root that lists it in `omit_environment` gives the task none, and that server signs visitors in at the auth service directly and counts no visit.
 - **The second factor.** Every user of the Admin App is asked for one. To ask only the holders of a global grant, run the bootstrap with [`BOOTSTRAP_ADMIN_SECOND_FACTOR=global`](/developers-guide/configuration/environmental-variables).
 - **The AI provider.** `LLM_PROVIDER` now defaults to `bedrock`. A deployment that only sets `LLM_OPENAI_API_KEY` loses its AI tools until it sets `LLM_PROVIDER=openai`, or gives the task a Bedrock role with the `llm` input ([Admin app § The AI provider](/developers-guide/admin-app#the-ai-provider)).
 - **The retention periods.** They ship unset, which keeps everything. Set them with `infra/scripts/retention.sql` ([Operations § Retention periods](/developers-guide/deployment/operations#retention-periods)).
@@ -519,7 +531,7 @@ So the provider holds one registration for every project of the deployment, and 
 
 **The central host.** The central host is the first entry of `DEPLOYMENT_HOSTS`, which the module sets to `admin.<tenant_zone>`. No other variable names it, and the scheme and port of the request are kept. Its label must be reserved, so that no project can take it as its subdomain: `admin` is one of the built-in reserved labels. The central host completes no bank authentication itself: it relays the return to the project's own host, and its Contestant App routes answer 404. Administrators sign in there with their address and password. In `single` mode the central callback answers 404 on every host.
 
-**No new resource.** The wildcard certificate, the distribution alias and the DNS record of [Serving a tenant zone](#serving-a-tenant-zone) already cover the central host, and the state's key is derived from `IDENTITY_CALLBACK_SERVER_SECRET`, which every deployment with bank authentication already holds. No Terraform input, secret or variable is added.
+**No new resource.** The wildcard certificate, the distribution alias and the DNS record of [Serving a tenant zone](#serving-a-tenant-zone) already cover the central host, and the state's key is derived from `IDENTITY_CALLBACK_SERVER_SECRET`, which every deployment holds. No Terraform input, secret or variable is added.
 
 **The hosted proof.** After the tenant zone's applies and the registration, give a third project a subdomain under the zone and register a test identity on that subdomain's Contestant App, changing nothing at the provider: the sign-in should land on the new subdomain, signed in there. Until it has, the central callback has been run only against the local mock issuer.
 

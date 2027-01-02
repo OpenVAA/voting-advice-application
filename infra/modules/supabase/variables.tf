@@ -173,7 +173,7 @@ variable "public_project_id" {
 }
 
 variable "identity_provider" {
-  description = "The non-secret settings of bank authentication, which identity-callback reads: the provider type, idura-ftn, the client id the token's audience must be, the URL of the provider's signing key set and its issuer, the last two verbatim from its live openid-configuration. Sent to the function as IDENTITY_PROVIDER_TYPE, IDENTITY_PROVIDER_CLIENT_ID, IDENTITY_PROVIDER_JWKS_URI and IDENTITY_PROVIDER_ISSUER, with the two secrets identity_provider_decryption_jwks and identity_callback_server_secret. The optional identity_match_mask, a JSON object such as {\"keepStart\":7,\"keepEnd\":1,\"mask\":\"***\"}, sets how contestant-admin masks an identifier the provider matched on (the characters kept at its start and end, 0 to 64, and the text between them, at most 16 characters); it is sent as IDENTITY_MATCH_MASK only when set, and unset means that default. Each must equal the frontend task's value of the same name, PUBLIC_IDENTITY_PROVIDER_TYPE and PUBLIC_IDENTITY_PROVIDER_CLIENT_ID for the first two. Null, the default, sends no identity-provider secret, and identity-callback refuses every call."
+  description = "The non-secret settings of bank authentication, which identity-callback reads: the provider type, idura-ftn, the client id the token's audience must be, the URL of the provider's signing key set and its issuer, the last two verbatim from its live openid-configuration. Sent to the function as IDENTITY_PROVIDER_TYPE, IDENTITY_PROVIDER_CLIENT_ID, IDENTITY_PROVIDER_JWKS_URI and IDENTITY_PROVIDER_ISSUER, with the secret identity_provider_decryption_jwks. The optional identity_match_mask, a JSON object such as {\"keepStart\":7,\"keepEnd\":1,\"mask\":\"***\"}, sets how contestant-admin masks an identifier the provider matched on (the characters kept at its start and end, 0 to 64, and the text between them, at most 16 characters); it is sent as IDENTITY_MATCH_MASK only when set, and unset means that default. Each must equal the frontend task's value of the same name, PUBLIC_IDENTITY_PROVIDER_TYPE and PUBLIC_IDENTITY_PROVIDER_CLIENT_ID for the first two. Null, the default, sends no identity-provider secret, and identity-callback refuses every call."
   type = object({
     type                = string
     client_id           = string
@@ -226,14 +226,14 @@ variable "identity_provider_decryption_jwks" {
 }
 
 variable "identity_callback_server_secret" {
-  description = "The secret the frontend server sends to identity-callback, password-sign-in and voter-session, taken from TF_VAR_identity_callback_server_secret in the operator's shell and never written to a tracked file. Used only when identity_provider is set, and then required. Sent to the function as IDENTITY_CALLBACK_SERVER_SECRET. The operator generates it once (for example openssl rand -hex 32), stores it as the frontend task's IDENTITY_CALLBACK_SERVER_SECRET parameter, and passes the same value here: no root reads the other's."
+  description = "The secret the frontend server sends to identity-callback, password-sign-in and voter-session, taken from TF_VAR_identity_callback_server_secret in the operator's shell and never written to a tracked file. Required of every deployment, with or without bank authentication: password-sign-in and voter-session answer only a server that holds it. Sent to the functions as IDENTITY_CALLBACK_SERVER_SECRET. The operator generates it once (for example openssl rand -hex 32), stores it as the frontend task's IDENTITY_CALLBACK_SERVER_SECRET parameter, and passes the same value here: no root reads the other's."
   type        = string
   sensitive   = true
   default     = null
 
   validation {
-    condition     = var.identity_provider == null || (var.identity_callback_server_secret != null && length(coalesce(var.identity_callback_server_secret, "")) >= 32)
-    error_message = "identity_provider is set, so identity_callback_server_secret must be set too, at least 32 characters: export TF_VAR_identity_callback_server_secret in the shell that plans."
+    condition     = try(length(var.identity_callback_server_secret), 0) >= 32
+    error_message = "identity_callback_server_secret must be set, at least 32 characters: export TF_VAR_identity_callback_server_secret in the shell that plans."
   }
 }
 

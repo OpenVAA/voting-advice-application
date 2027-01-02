@@ -32,6 +32,8 @@ variables {
   database_password = "unused-placeholder"
   public_origin     = "https://staging.example.org"
   public_project_id = "00000000-0000-0000-0000-000000000001"
+
+  identity_callback_server_secret = "0123456789abcdef0123456789abcdef"
 }
 
 run "defaults" {
@@ -80,7 +82,7 @@ run "defaults" {
   }
 
   assert {
-    condition     = length(supabase_settings.smtp_secret) == 0 && sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "ASSETS_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME"])
+    condition     = length(supabase_settings.smtp_secret) == 0 && sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "ASSETS_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME", "IDENTITY_CALLBACK_SERVER_SECRET"])
     error_message = "An SMTP credential or an SMTP function secret is sent although smtp is null, or a key-name secret is missing."
   }
 
@@ -360,7 +362,7 @@ run "smtp_with_send_email_hook" {
   }
 
   assert {
-    condition     = sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "ASSETS_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME", "SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASS"])
+    condition     = sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "ASSETS_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME", "IDENTITY_CALLBACK_SERVER_SECRET", "SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASS"])
     error_message = "The Edge Function secrets are not the project id, the site address, the two key names and the five SMTP secrets."
   }
 
@@ -373,16 +375,17 @@ run "smtp_with_send_email_hook" {
     condition = alltrue([
       for s in supabase_edge_function_secrets.this.secrets :
       nonsensitive(s.value) == lookup({
-        PUBLIC_PROJECT_ID              = "00000000-0000-0000-0000-000000000001"
-        SITE_URL                       = "https://staging.example.org"
-        ASSETS_URL                     = "https://exampleref.supabase.co"
-        FUNCTIONS_SECRET_KEY_NAME      = "default"
-        FUNCTIONS_PUBLISHABLE_KEY_NAME = "default"
-        SMTP_HOST                      = "smtp.example.org"
-        SMTP_PORT                      = "587"
-        SMTP_FROM                      = "noreply@example.org"
-        SMTP_USER                      = "example-user"
-        SMTP_PASS                      = "unused-placeholder"
+        PUBLIC_PROJECT_ID               = "00000000-0000-0000-0000-000000000001"
+        SITE_URL                        = "https://staging.example.org"
+        ASSETS_URL                      = "https://exampleref.supabase.co"
+        FUNCTIONS_SECRET_KEY_NAME       = "default"
+        FUNCTIONS_PUBLISHABLE_KEY_NAME  = "default"
+        IDENTITY_CALLBACK_SERVER_SECRET = "0123456789abcdef0123456789abcdef"
+        SMTP_HOST                       = "smtp.example.org"
+        SMTP_PORT                       = "587"
+        SMTP_FROM                       = "noreply@example.org"
+        SMTP_USER                       = "example-user"
+        SMTP_PASS                       = "unused-placeholder"
       }, s.name, null)
     ])
     error_message = "A function secret does not hold its variable's value."
@@ -670,7 +673,7 @@ run "identity_match_mask_refuses_a_string_count" {
   expect_failures = [var.identity_provider]
 }
 
-run "identity_provider_null_sends_no_identity_provider_secret" {
+run "identity_provider_null_sends_the_server_secret_alone" {
   command = plan
 
   variables {
@@ -679,8 +682,8 @@ run "identity_provider_null_sends_no_identity_provider_secret" {
   }
 
   assert {
-    condition     = length([for s in supabase_edge_function_secrets.this.secrets : s.name if startswith(s.name, "IDENTITY_")]) == 0
-    error_message = "An identity-provider secret is sent although identity_provider is null."
+    condition     = [for s in supabase_edge_function_secrets.this.secrets : s.name if startswith(s.name, "IDENTITY_")] == ["IDENTITY_CALLBACK_SERVER_SECRET"]
+    error_message = "With identity_provider null, the server's secret alone is sent of the IDENTITY_ secrets."
   }
 }
 
