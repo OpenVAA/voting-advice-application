@@ -684,6 +684,12 @@ export const testIds = {
       termTrigger: 'voter-questions-term-trigger',
       termPopup: 'voter-questions-term-popup'
     },
+    /** The notice for a link to a candidate or party outside the voter's selection. */
+    linkedEntity: {
+      notice: 'voter-linked-entity-notice',
+      choose: 'voter-linked-entity-choose',
+      leave: 'voter-linked-entity-leave'
+    },
     results: {
       list: 'voter-results-list',
       // The results list's OUTER container — the node ABOVE the deliberate `{#key}` remount in the results leaf `+page.svelte`. `list` beside it sits on `EntityListWithControls`, which that `{#key}` remounts ON PURPOSE when the `election:entityType` scope tuple changes, so per-scope filter UI state is discarded. A did-not-remount (node-identity) assertion across an ENTITY-TAB SWITCH must therefore target THIS id; aiming it at `list` produces a test that fails for a correct reason and then gets "fixed" by weakening it. For the entity open/close case `list` is the right node — nothing keys on the `entity`/`id` params.

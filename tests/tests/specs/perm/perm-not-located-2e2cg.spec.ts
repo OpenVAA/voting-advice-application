@@ -7,6 +7,8 @@
  *   3. /results?electionId=<uuid> → only the constituencies' step, the election kept for the visit
  *   4. ids that name nothing in the project → dropped, and the voter chooses and reaches /results
  *   5. /elections?next=<external> → the parameter leads nowhere, and the steps lead on to the questions
+ *   6. a link to a candidate, with nothing chosen → a notice offers its constituency, which opens the candidate
+ *   7. the same link with another constituency chosen → a notice offers to switch, or to stay in the results
  *
  * Rigidity contract: every assertion is HARD.
  */
@@ -61,6 +63,18 @@ test.describe.configure({ mode: 'serial' });
 test.describe('perm-not-located-2e2cg', () => {
   let adminClient: SupabaseAdminClient;
   let electionUuid: string | undefined;
+  /** The results' address of a candidate nominated in `[CO1B] Region South` alone. */
+  let candidateLink: string;
+  /** The results' address with the first election and `[CO1A] Region North` chosen. */
+  let otherConstituencyLink: string;
+
+  /** The id of a row of the dataset. */
+  async function idOf(collection: string, externalId: string): Promise<string> {
+    const result = await adminClient.findData(collection, { externalId: { $eq: externalId } });
+    const id = result.data?.[0]?.id as string | undefined;
+    expect(id, `the dataset holds ${externalId}`).toBeTruthy();
+    return id!;
+  }
 
   test.beforeAll(async () => {
     adminClient = new SupabaseAdminClient();
@@ -72,6 +86,10 @@ test.describe('perm-not-located-2e2cg', () => {
     );
     electionUuid = electionResult.data?.[0]?.id as string | undefined;
     expect(electionUuid, 'perm-not-located-2e2cg requires a discoverable EL-1 UUID').toBeTruthy();
+    const candidateId = await idOf('candidates', 'e2e-perm-notloc-ca-1-1b');
+    candidateLink = `/results/${electionUuid}/candidates/candidate/${candidateId}`;
+    const constituencyId = await idOf('constituencies', 'e2e-perm-notloc-co-1a');
+    otherConstituencyLink = `/results?electionId=${electionUuid}&constituencyId=${constituencyId}`;
   });
 
   test('/results shows the steps of the selection in its place, and then itself', async ({ page }) => {
@@ -135,5 +153,39 @@ test.describe('perm-not-located-2e2cg', () => {
     await fillAllConstituencies(page);
     await page.getByTestId(testIds.voter.constituencies.continue).click();
     await expectLandedOn(page, /^http:\/\/[^/]+(\/[a-z]{2})?\/questions\b/);
+  });
+
+  test('a link to a candidate, with nothing chosen, offers its constituency and opens it', async ({ page }) => {
+    test.setTimeout(STEPS_TEST_MAX);
+
+    await page.goto(candidateLink);
+    const notice = page.getByTestId(testIds.voter.linkedEntity.notice);
+    await expect(notice).toContainText('[CO1B] Region South', { timeout: TIMEOUTS.slowPage });
+    await notice.getByTestId(testIds.voter.linkedEntity.choose).click();
+    await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    expect((await keptSelection(page)).electionId).toEqual([electionUuid]);
+  });
+
+  test('a link to a candidate of another constituency offers to switch there or to stay', async ({ page }) => {
+    test.setTimeout(STEPS_TEST_MAX);
+
+    const notice = page.getByTestId(testIds.voter.linkedEntity.notice);
+    const details = page.getByTestId(testIds.voter.results.entityDetails);
+    await page.goto(otherConstituencyLink);
+    await expect(page.getByTestId(testIds.voter.results.ingress)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    const kept = await keptSelection(page);
+
+    await page.goto(candidateLink);
+    await expect(notice).toContainText('[CO1A] Region North', { timeout: TIMEOUTS.slowPage });
+    await notice.getByTestId(testIds.voter.linkedEntity.leave).click();
+    await expect(notice).toHaveCount(0);
+    await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    await expect(details).toHaveCount(0);
+    expect(await keptSelection(page)).toEqual(kept);
+
+    await page.goto(candidateLink);
+    await notice.getByTestId(testIds.voter.linkedEntity.choose).click({ timeout: TIMEOUTS.slowPage });
+    await expect(details).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    expect((await keptSelection(page)).constituencyId).not.toEqual(kept.constituencyId);
   });
 });
