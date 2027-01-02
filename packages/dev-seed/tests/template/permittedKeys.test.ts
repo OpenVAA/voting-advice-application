@@ -399,18 +399,20 @@ function messageOf(fn: () => unknown): string {
   return '';
 }
 
-describe('deniedKeys — entity_type, on the one table where the RPC discards it', () => {
-  it('declares one denied column on one table', () => {
-    expect(DENIED_BY_TABLE).toEqual({ nominations: ['entity_type'] });
+describe('deniedKeys — the columns the RPC discards', () => {
+  it('declares entity_type on one table and short_id on the nine that have it', () => {
+    const denied = Object.values(DENIED_BY_TABLE).flatMap((columns) => [...columns]);
+    expect(denied.filter((column) => column === 'entity_type')).toHaveLength(1);
+    expect(denied.filter((column) => column === 'short_id')).toHaveLength(9);
   });
 
   it('denies both spellings on nominations, where the column is generated', () => {
-    expect([...deniedKeys('nominations')].sort()).toEqual(['entityType', 'entity_type']);
+    expect([...deniedKeys('nominations')].sort()).toEqual(['entityType', 'entity_type', 'shortId', 'short_id']);
   });
 
-  it('denies nothing on the two question tables, where the column is a filter list the RPC carries', () => {
+  it('does not deny entity_type on the two question tables, where the column is a filter list the RPC carries', () => {
     for (const collection of ['questions', 'question_categories', 'questionCategories']) {
-      expect([...deniedKeys(collection)], collection).toEqual([]);
+      expect([...deniedKeys(collection)].sort(), collection).toEqual(['shortId', 'short_id']);
       // Permitted and not denied: the key reaches the write under either spelling.
       expect(permittedKeys(collection).has('entity_type'), collection).toBe(true);
       expect(permittedKeys(collection).has('entityType'), collection).toBe(true);

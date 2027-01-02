@@ -180,6 +180,7 @@ export type Database = {
           info: Json | null;
           name: Json | null;
           project_id: string;
+          short_id: string;
           short_name: Json | null;
           sort_order: number | null;
           subtype: string | null;
@@ -197,6 +198,7 @@ export type Database = {
           info?: Json | null;
           name?: Json | null;
           project_id: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -213,6 +215,7 @@ export type Database = {
           info?: Json | null;
           name?: Json | null;
           project_id?: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -281,6 +284,7 @@ export type Database = {
           info: Json | null;
           last_name: string;
           project_id: string;
+          short_id: string;
           short_name: Json | null;
           sort_order: number | null;
           subtype: string | null;
@@ -300,6 +304,7 @@ export type Database = {
           info?: Json | null;
           last_name: string;
           project_id: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -318,6 +323,7 @@ export type Database = {
           info?: Json | null;
           last_name?: string;
           project_id?: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -346,6 +352,7 @@ export type Database = {
           name: Json | null;
           parent_id: string | null;
           project_id: string;
+          short_id: string;
           short_name: Json | null;
           sort_order: number | null;
           subtype: string | null;
@@ -364,6 +371,7 @@ export type Database = {
           name?: Json | null;
           parent_id?: string | null;
           project_id: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -381,6 +389,7 @@ export type Database = {
           name?: Json | null;
           parent_id?: string | null;
           project_id?: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -654,6 +663,7 @@ export type Database = {
           name: Json | null;
           nomination_shape: Database['public']['Enums']['nomination_shape'];
           project_id: string;
+          short_id: string;
           short_name: Json | null;
           sort_order: number | null;
           subtype: string | null;
@@ -675,6 +685,7 @@ export type Database = {
           name?: Json | null;
           nomination_shape?: Database['public']['Enums']['nomination_shape'];
           project_id: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -695,6 +706,7 @@ export type Database = {
           name?: Json | null;
           nomination_shape?: Database['public']['Enums']['nomination_shape'];
           project_id?: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -723,6 +735,7 @@ export type Database = {
           name: Json | null;
           organization_id: string;
           project_id: string;
+          short_id: string;
           short_name: Json | null;
           sort_order: number | null;
           subtype: string | null;
@@ -741,6 +754,7 @@ export type Database = {
           name?: Json | null;
           organization_id: string;
           project_id: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -758,6 +772,7 @@ export type Database = {
           name?: Json | null;
           organization_id?: string;
           project_id?: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -939,6 +954,7 @@ export type Database = {
           organization_id: string | null;
           parent_nomination_id: string | null;
           project_id: string;
+          short_id: string;
           short_name: Json | null;
           sort_order: number | null;
           subtype: string | null;
@@ -967,6 +983,7 @@ export type Database = {
           organization_id?: string | null;
           parent_nomination_id?: string | null;
           project_id: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -994,6 +1011,7 @@ export type Database = {
           organization_id?: string | null;
           parent_nomination_id?: string | null;
           project_id?: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -1071,6 +1089,7 @@ export type Database = {
           info: Json | null;
           name: Json | null;
           project_id: string;
+          short_id: string;
           short_name: Json | null;
           sort_order: number | null;
           subtype: string | null;
@@ -1089,6 +1108,7 @@ export type Database = {
           info?: Json | null;
           name?: Json | null;
           project_id: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -1106,6 +1126,7 @@ export type Database = {
           info?: Json | null;
           name?: Json | null;
           project_id?: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -1225,6 +1246,7 @@ export type Database = {
           info: Json | null;
           name: Json | null;
           project_id: string;
+          short_id: string;
           short_name: Json | null;
           sort_order: number | null;
           subtype: string | null;
@@ -1247,6 +1269,7 @@ export type Database = {
           info?: Json | null;
           name?: Json | null;
           project_id: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -1268,6 +1291,7 @@ export type Database = {
           info?: Json | null;
           name?: Json | null;
           project_id?: string;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -1304,6 +1328,7 @@ export type Database = {
           project_id: string;
           required: boolean | null;
           settings: Json | null;
+          short_id: string;
           short_name: Json | null;
           sort_order: number | null;
           subtype: string | null;
@@ -1331,6 +1356,7 @@ export type Database = {
           project_id: string;
           required?: boolean | null;
           settings?: Json | null;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -1357,6 +1383,7 @@ export type Database = {
           project_id?: string;
           required?: boolean | null;
           settings?: Json | null;
+          short_id?: string;
           short_name?: Json | null;
           sort_order?: number | null;
           subtype?: string | null;
@@ -1967,6 +1994,7 @@ export type Database = {
           entity_info: Json;
           entity_last_name: string;
           entity_name: Json;
+          entity_short_id: string;
           entity_short_name: Json;
           entity_sort_order: number;
           entity_subtype: string;
@@ -1978,6 +2006,7 @@ export type Database = {
           name: Json;
           organization_id: string;
           parent_nomination_id: string;
+          short_id: string;
           short_name: Json;
           sort_order: number;
           subtype: string;
@@ -2112,6 +2141,14 @@ export type Database = {
           p_question_id: string;
         };
         Returns: undefined;
+      };
+      resolve_short_ids: {
+        Args: { p_project_id: string; p_short_ids: string[] };
+        Returns: {
+          id: string;
+          kind: string;
+          short_id: string;
+        }[];
       };
       resume_account: { Args: { p_account_id: string; p_reason: string }; Returns: undefined };
       resume_project: { Args: { p_project_id: string; p_reason: string }; Returns: undefined };

@@ -66,7 +66,9 @@ CREATE OR REPLACE FUNCTION public.get_nominations (
   entity_custom_data jsonb,
   entity_answers jsonb,
   entity_first_name text,
-  entity_last_name text
+  entity_last_name text,
+  short_id text,
+  entity_short_id text
 ) LANGUAGE sql STABLE SECURITY INVOKER
 SET
   search_path = '' AS $$
@@ -88,7 +90,9 @@ SET
     COALESCE(c.custom_data, o.custom_data, f.custom_data, a.custom_data) AS entity_custom_data,
     COALESCE(c.answers, o.answers) AS entity_answers,
     c.first_name AS entity_first_name,
-    c.last_name AS entity_last_name
+    c.last_name AS entity_last_name,
+    n.short_id,
+    COALESCE(c.short_id, o.short_id, f.short_id, a.short_id) AS entity_short_id
   FROM public.nominations n
   -- The project term belongs in the JOIN condition, not the WHERE clause. These are LEFT joins and three of the four aliases are NULL on any row, so a WHERE predicate on a right-hand table would discard every nomination whose entity is of another type. In the ON clause a non-matching entity resolves to NULL, which the trailing COALESCE filter handles.
   LEFT JOIN public.candidates c ON n.candidate_id = c.id AND c.project_id = p_project_id

@@ -226,7 +226,13 @@ describe('assertKnownRowProps — source (4): the RPC relationship references ar
 // The deny-list and its documented, non-throwing exclusion table
 // -----------------------------------------------------------------------------
 
-describe('assertKnownRowProps — entity_type is denied on nominations, the other four skip_columns are excluded', () => {
+function tablesDenying(column: string): Array<string> {
+  return Object.entries(DENIED_BY_TABLE)
+    .filter(([, columns]) => (columns as ReadonlyArray<string>).includes(column))
+    .map(([table]) => table);
+}
+
+describe('assertKnownRowProps — entity_type is denied on nominations, short_id wherever it is, the other four skip_columns are excluded', () => {
   it('throws the DENY message for entity_type on the one table that denies it', () => {
     for (const [collection, externalId] of [['nominations', 'nom-1']] as const) {
       const message = messageOf(() =>
@@ -261,6 +267,17 @@ describe('assertKnownRowProps — entity_type is denied on nominations, the othe
     }
   });
 
+  it('throws the DENY message for short_id, in both spellings, on every table that has the column', () => {
+    const tables = TOPO_ORDER.filter((table) => permittedKeys(table).has('short_id'));
+    expect(tables).toHaveLength(9);
+    for (const table of tables) {
+      for (const key of ['short_id', 'shortId'] as const) {
+        const message = messageOf(() => assertKnownRowProps({ [table]: [{ external_id: 'row-1', [key]: '123' }] }));
+        expect(message, `${table}.${key}`).toMatch(/skip_columns/);
+      }
+    }
+  });
+
   it('PERMITS entity_type, in both spellings, on the two question tables, where the RPC carries it', () => {
     // On `questions` and `question_categories` the column is a filter list, not a generated value: the RPC stores it and the database validates it. The value is an array, the only shape the column accepts beyond null.
     for (const collection of ['questions', 'question_categories'] as const) {
@@ -282,8 +299,8 @@ describe('assertKnownRowProps — entity_type is denied on nominations, the othe
       for (const column of declared) expect(derived).toContain(column);
       // Direction 2: every derived key resolves onto a declared column.
       for (const key of derived) expect(declared).toContain(PROPERTY_MAP[key as never] ?? key);
-      // And the one column declared today is denied under both spellings.
-      expect(derived.sort()).toEqual(['entityType', 'entity_type']);
+      // And each declared column is denied under both spellings.
+      expect(derived).toHaveLength(declared.length * 2);
     }
   });
 
@@ -354,8 +371,8 @@ describe('assertKnownRowProps — entity_type is denied on nominations, the othe
     expect(union).toEqual([...new Set(fromSql)].sort());
     // Direction 2: nothing is denied or excluded that the SQL does not skip.
     for (const key of union) expect(fromSql).toContain(key);
-    // And the split is the specified one: exactly one honest deny entry.
-    expect([...denied].sort()).toEqual(['entity_type']);
+    // And the split is the specified one.
+    expect([...denied].sort()).toEqual(['entity_type', 'short_id']);
   });
 
   it('the RPC exempts entity_type from the skip on every table that declares it, DENIED_BY_TABLE aside', () => {
@@ -368,14 +385,14 @@ describe('assertKnownRowProps — entity_type is denied on nominations, the othe
 
     // `entity_type` is admitted by no source but the column list, so a table admits it exactly when it declares the column.
     const declaring = TOPO_ORDER.filter((table) => permittedKeys(table).has('entity_type'));
-    const denying = new Set<string>(Object.keys(DENIED_BY_TABLE));
+    const denying = new Set<string>(tablesDenying('entity_type'));
     expect(exempted).toEqual(declaring.filter((table) => !denying.has(table)).sort());
 
     for (const table of exempted) expect(permittedKeys(table).has('entity_type'), table).toBe(true);
   });
 
   it('denies entity_type on nominations alone, the one table where the column is generated', () => {
-    expect(Object.keys(DENIED_BY_TABLE).sort()).toEqual(['nominations']);
+    expect(tablesDenying('entity_type')).toEqual(['nominations']);
   });
 });
 

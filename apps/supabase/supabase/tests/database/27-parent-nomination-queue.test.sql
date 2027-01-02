@@ -103,6 +103,7 @@ WHERE
   AND column_name NOT IN (
     'id', -- the row identity
     'created_at', -- a timestamp
+    'short_id', -- each row's own number
     'updated_at', -- a timestamp
     'custom_data', -- the column under test
     'candidate_id' -- forced apart by nominations_entity_parent_contest_key; see the header

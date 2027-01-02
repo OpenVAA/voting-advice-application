@@ -1441,7 +1441,8 @@ SELECT
         AND (t.tgtype & 16) <> 0
         AND (t.tgtype & 1) <> 0
     ),
-    'alliances.cleanup_image_on_update
+    'alliances.assign_short_id
+alliances.cleanup_image_on_update
 alliances.enforce_entity_admin_columns
 alliances.enforce_entity_immutability
 alliances.enforce_external_id_immutability
@@ -1451,6 +1452,7 @@ alliances.set_updated_at
 alliances.validate_entity_color
 alliances.validate_entity_size
 alliances.validate_upload_slot_field
+candidates.assign_short_id
 candidates.cleanup_answer_files_on_update
 candidates.cleanup_image_on_update
 candidates.enforce_entity_admin_columns
@@ -1463,6 +1465,7 @@ candidates.validate_answers_before_insert_or_update
 candidates.validate_entity_color
 candidates.validate_entity_size
 candidates.validate_upload_slot_field
+factions.assign_short_id
 factions.cleanup_image_on_update
 factions.enforce_entity_admin_columns
 factions.enforce_entity_immutability
@@ -1473,6 +1476,7 @@ factions.set_updated_at
 factions.validate_entity_color
 factions.validate_entity_size
 factions.validate_upload_slot_field
+organizations.assign_short_id
 organizations.cleanup_answer_files_on_update
 organizations.cleanup_image_on_update
 organizations.enforce_entity_admin_columns

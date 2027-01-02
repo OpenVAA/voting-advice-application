@@ -60,6 +60,8 @@ CREATE TABLE public.nominations (
   confirmed boolean NOT NULL DEFAULT false,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
   external_id text,
+  -- What an address names the row by: unique per project, given on insert and never changed (504-short-ids.sql). The default only lets a writer leave the column out.
+  short_id text NOT NULL DEFAULT '',
   -- Exactly one entity FK must be set
   CHECK (
     num_nonnulls (

@@ -54,6 +54,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - nomination_shape: public.nomination_shape NOT NULL DEFAULT 'organization_list_and_independents' — which entity types the election admits as nominees. Four members: organization_only / candidate_only / organization_list / organization_list_and_independents. `public.nomination_shape_rule` (011) is the one statement in SQL of what each admits, and the triggers `validate_nomination` and `nominations_parent_required` enforce it on every write of a nomination; changing an election's nomination shape re-checks nothing. The frontend adapter maps the column to `ElectionData.nominationShape`. A value that is not a member of the type is rejected by PostgreSQL. `subtype` on the same table is a DIFFERENT axis and is not this.
 - multiple_rounds: boolean DEFAULT false, current_round: integer DEFAULT 1
 - external_id: text (015)
+- short_id: text NOT NULL, given by the database (504)
 
 **constituency_groups** (101-elections.sql)
 
@@ -74,6 +75,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - keywords: jsonb
 - parent_id: uuid FK constituencies(id) ON DELETE SET NULL
 - external_id: text (015)
+- short_id: text NOT NULL, given by the database (504)
 
 **constituency_group_constituencies** (101-elections.sql) -- join table
 
@@ -108,6 +110,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - created_at: timestamptz NOT NULL DEFAULT now(), updated_at: timestamptz NOT NULL DEFAULT now()
 - answers: jsonb DEFAULT '{}'::jsonb
 - external_id: text NOT NULL, default `organization-` and 12 random characters (500)
+- short_id: text NOT NULL, given by the database (504)
 
 **candidates** (102-entities.sql)
 
@@ -120,6 +123,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - created_at: timestamptz NOT NULL DEFAULT now(), updated_at: timestamptz NOT NULL DEFAULT now()
 - answers: jsonb DEFAULT '{}'::jsonb
 - external_id: text NOT NULL, default `candidate-` and 12 random characters (500)
+- short_id: text NOT NULL, given by the database (504)
 - No entity table carries a terms-of-use column. Acceptance is a row of `terms_of_use_acceptances` (see Auth), per user and project.
 
 **factions** (102-entities.sql)
@@ -132,6 +136,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - confirmed: boolean NOT NULL DEFAULT false
 - created_at: timestamptz NOT NULL DEFAULT now(), updated_at: timestamptz NOT NULL DEFAULT now()
 - external_id: text NOT NULL, default `faction-` and 12 random characters (500)
+- short_id: text NOT NULL, given by the database (504)
 
 **alliances** (102-entities.sql)
 
@@ -142,6 +147,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - confirmed: boolean NOT NULL DEFAULT false
 - created_at: timestamptz NOT NULL DEFAULT now(), updated_at: timestamptz NOT NULL DEFAULT now()
 - external_id: text NOT NULL, default `alliance-` and 12 random characters (500)
+- short_id: text NOT NULL, given by the database (504)
 
 ### Questions
 
@@ -155,6 +161,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - category_type: category_type NOT NULL DEFAULT 'opinion' (`info` or `opinion`)
 - election_ids: jsonb, election_rounds: jsonb, constituency_ids: jsonb, entity_type: jsonb
 - external_id: text (015)
+- short_id: text NOT NULL, given by the database (504)
 - draft: boolean NOT NULL DEFAULT false (00033) -- last column; a draft category, and every question in it, is hidden from everyone without `project.edit_questions`
 
 **questions** (103-questions.sql)
@@ -170,6 +177,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - election_ids: jsonb, election_rounds: jsonb, constituency_ids: jsonb, entity_type: jsonb
 - allow_open: boolean DEFAULT true, required: boolean DEFAULT true
 - external_id: text (015)
+- short_id: text NOT NULL, given by the database (504)
 - draft: boolean NOT NULL DEFAULT false (00033) -- last column; a draft question is hidden from everyone without `project.edit_questions` and takes no answers (OV011); answers already stored stay on the entity rows, which voters read whole
 
 `draft` is an editorial state, not a publication column: the anon read policies require it false (and, for
@@ -240,6 +248,7 @@ on these two tables.
 - CHECK (num_nonnulls(candidate_id, organization_id, faction_id, alliance_id) = 1)
 - CONSTRAINT nominations_entity_parent_contest_key UNIQUE NULLS NOT DISTINCT (the four entity FKs, parent_nomination_id, election_id, constituency_id, election_round)
 - external_id: text (015)
+- short_id: text NOT NULL, given by the database (504)
 
 ### Auth
 
@@ -682,6 +691,7 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 | validate_election_shape_change              | elections                               | AFTER, constraint, DEFERRED | validate_election_shape_change() -- stored nominations fit the shape (OV015); a signed-in user's statement only | 514 |
 | enforce_row_version                         | elections, constituency_groups, constituencies, organizations, candidates, factions, alliances, questions, question_categories | BEFORE UPDATE OF updated_at | enforce_row_version() -- a named `updated_at` must be the stored one (OV007; 22023 for NULL); sorts before set_updated_at | 101, 102, 103 |
 | enforce_external_id_immutability            | all 11 content tables                   | BEFORE UPDATE        | enforce_external_id_immutability()         | 015    |
+| assign_short_id | elections, constituencies, question_categories, questions, organizations, candidates, factions, alliances, nominations | BEFORE INSERT OR UPDATE OF short_id, project_id | private.assign_short_id() | 504 |
 | enforce_entity_immutability                 | candidates, organizations, factions, alliances | BEFORE UPDATE OF the protected columns and confirmed | enforce_entity_immutability(protected columns) | 011, 102 |
 | validate_entity_color                       | candidates, organizations, factions, alliances | BEFORE INSERT/UPDATE OF color | validate_entity_color()           | 011, 102 |
 | validate_entity_type_list                   | question_categories, questions          | BEFORE INSERT/UPDATE OF entity_type | validate_entity_type_list()  | 011, 103 |
@@ -715,6 +725,8 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 **FK B-tree** (200-indexes.sql): idx*projects_account_id, idx_candidates_organization_id, idx_questions_category_id, idx_constituencies_parent_id, idx_nominations*{candidate_id, organization_id, faction_id, alliance_id, election_id, constituency_id, parent_nomination_id}.
 
 **External ID composite unique partial** (500-external-id.sql): idx\_{table}\_external_id ON (project_id, external_id) WHERE external_id IS NOT NULL on all 11 content tables.
+
+**Short ID unique** (504-short-ids.sql): idx\_{table}\_short_id ON (project_id, short_id) on the nine tables an address can name a row of.
 
 **grants** (300-auth-tables.sql): idx_grants_scope_target -- the reverse lookup "who holds a grant on this target", which the UNIQUE cannot serve because it leads with user_id. There is deliberately no index on user_id alone: the UNIQUE already leads with it. idx_grants_one_candidate_editor -- UNIQUE partial on (target_id) WHERE scope = 'entity' AND target_type = 'candidate' AND role = 'editor': at most one editor per candidate.
 
@@ -810,9 +822,13 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | cleanup_entity_storage_files()                                               | 400  | SECURITY DEFINER | Trigger: deletes storage files on entity DELETE                                                                    |
 | cleanup_old_image_file()                                                     | 400  | SECURITY DEFINER | Trigger: deletes old image file on UPDATE                                                                          |
 | enforce_external_id_immutability()                                           | 500  | -                | Trigger: prevents external_id changes once set                                                                     |
+| private.short_id_encode(bigint) | 504 | IMMUTABLE | A row number's short id: 29 characters without vowels and lookalikes, at least two and a check character; the frontend's `shortId.ts` writes the same form |
+| private.next_short_id(uuid) | 504 | - | The project's next short id, from `private.short_id_counters`; a transaction takes numbers in doubling blocks up to 256 |
+| private.assign_short_id() | 504 | SECURITY DEFINER | Trigger: gives the short id on insert, ignores a stated one, gives a new one when `project_id` changes, and takes no number for an upsert by `external_id` |
+| resolve_short_ids(uuid, text[]) -> TABLE (short_id, kind, id) | 504 | SECURITY INVOKER, STABLE | The rows a project's short ids name that the caller may read; at most 100 are read; anon and authenticated |
 | resolve_external_ref(jsonb, text, uuid)                                      | 501  | -                | Resolves external_id reference to UUID                                                                             |
 | private.resolve_project_ref(jsonb, text, uuid) -> uuid                       | 501  | -                | `resolve_external_ref`, but NULL for a row outside the given project; asked by `bulk_import` for the two join link keys and the scope keys. authenticated and service_role hold EXECUTE |
-| bulk_import(jsonb)                                                           | 501  | SECURITY INVOKER | Bulk upsert via external_id; skips `id`, `created_at`, `updated_at` and, on `nominations`, `entity_type`; writes the two constituency join tables from the link keys `constituency_groups` (elections) and `constituencies` (constituency groups) before nominations; resolves the scope keys `elections` and `constituencies` on question categories and questions in the item's project into `election_ids` / `constituency_ids` before the upsert (`[]` = all, absent = unchanged; a non-array, another project's row or the key beside its id column is refused) |
+| bulk_import(jsonb)                                                           | 501  | SECURITY INVOKER | Bulk upsert via external_id; skips `id`, `created_at`, `updated_at`, `short_id` and, on `nominations`, `entity_type`; writes the two constituency join tables from the link keys `constituency_groups` (elections) and `constituencies` (constituency groups) before nominations; resolves the scope keys `elections` and `constituencies` on question categories and questions in the item's project into `election_ids` / `constituency_ids` before the upsert (`[]` = all, absent = unchanged; a non-array, another project's row or the key beside its id column is refused) |
 | bulk_delete(jsonb)                                                           | 501  | SECURITY INVOKER | Bulk delete by prefix/ids/external_ids                                                                             |
 | account_access_mail_settings(uuid) -> jsonb                                  | 502  | invoker, STABLE, PL/pgSQL | `{defaultLocale, locales, overrides, branding, senderName, adminContact}` of a project for the account-access mails: `locales` the stored `projects.locales`, a JSON null for no subset (every supported locale); `overrides` only the `dynamic.appName` and `accountAccess.*` keys of `app_settings.customization.translationOverrides`, object values with string members only; `branding` is exactly `{lightTheme, lightLogoPath, lightLogoPathByLocale}`, the light theme inputs `customization.theme.light` when an object and the light logo's storage path `customization.publisherLogo.path` when a string, each JSON null otherwise, and the string `path` of each `customization.publisherLogo.byLocale` member by locale, `{}` for none (types checked only; the Edge Functions validate the values), and no other customisation member; `senderName` the stored `mail.senderName` when it is a string of 1 to 64 characters (`char_length`) with no control character, none of `<`, `>`, `"`, backslash, and not blank (the rule of `isMailSenderName`), else null; `adminContact` the answer of `project_admin_contact` (explicit `admin.email` or null, never an opted-in admin). NULL for an unknown project, empty `overrides` and null `branding` members with no settings row. PL/pgSQL so the call to `project_admin_contact` (512) resolves at run time. The mailing functions send as them: `mailIdentity` (`apps/supabase/supabase/functions/_shared/mailTransport.ts`) puts `senderName` on the From address and gives `adminContact`, else `MAIL_REPLY_TO`, as Reply-To; a support notice replaces that Reply-To with the reporter's verified address or none. EXECUTE: `service_role` only; outside the definer censuses of `07-rpc-security.test.sql`; pinned by `63-candidate-mail-locale.test.sql` and `78-account-mail-branding.test.sql`; two-project tests `95-per-project-settings.test.sql` and `96-project-locales.test.sql` (the subset) |
 | get_nominations(uuid, uuid, uuid, boolean, integer)                          | 503  | SECURITY INVOKER | Nominations with entity data; `p_project_id` required                                                              |

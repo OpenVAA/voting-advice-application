@@ -264,7 +264,7 @@ SELECT
   is (
     (
       SELECT
-        to_jsonb(e) - 'id' - 'external_id' - 'created_at' - 'updated_at'
+        to_jsonb(e) - 'id' - 'short_id' - 'external_id' - 'created_at' - 'updated_at'
       FROM
         elections e
       WHERE
@@ -272,7 +272,7 @@ SELECT
     ),
     (
       SELECT
-        to_jsonb(e) - 'id' - 'external_id' - 'created_at' - 'updated_at'
+        to_jsonb(e) - 'id' - 'short_id' - 'external_id' - 'created_at' - 'updated_at'
       FROM
         elections e
       WHERE

@@ -207,8 +207,8 @@ SELECT
         n.nspname = 'public'
         AND p.proname = 'get_nominations'
     ),
-    31,
-    'get_nominations declares 31 output columns'
+    33,
+    'get_nominations declares 33 output columns'
   );
 
 SELECT

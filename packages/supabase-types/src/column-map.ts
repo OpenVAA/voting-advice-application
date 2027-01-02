@@ -61,7 +61,10 @@ export const COLUMN_MAP = {
   question_id: 'questionId',
 
   // External ID (used across all content tables)
-  external_id: 'externalId'
+  external_id: 'externalId',
+
+  // What an address names the row by (every table an address can name a row of)
+  short_id: 'shortId'
 } as const;
 
 /** Database column name (snake_case) */

@@ -452,6 +452,10 @@
     {
       "file": "00112_voter_tools_settings.sql",
       "sha256": "22106af8ed079f04b5743d0a18b0d2af447d796f84ea2617249b94495c68a504"
+    },
+    {
+      "file": "00113_short_ids.sql",
+      "sha256": "cefcaa7de28de9b986b55270adac00a99e37693a98999a0e3877baa17b59d7fe"
     }
   ]
 }

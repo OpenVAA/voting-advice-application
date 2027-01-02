@@ -31,7 +31,9 @@ CREATE TABLE public.elections (
   -- The round in progress, counted from 1.
   current_round integer DEFAULT 1,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
-  external_id text
+  external_id text,
+  -- What an address names the row by: unique per project, given on insert and never changed (504-short-ids.sql). The default only lets a writer leave the column out.
+  short_id text NOT NULL DEFAULT ''
 );
 
 CREATE TRIGGER set_updated_at
@@ -103,7 +105,9 @@ CREATE TABLE public.constituencies (
   -- The constituency this one is nested in, when elections run on different regional levels; set to null when the parent is deleted.
   parent_id uuid REFERENCES public.constituencies (id) ON DELETE SET NULL,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
-  external_id text
+  external_id text,
+  -- What an address names the row by: unique per project, given on insert and never changed (504-short-ids.sql). The default only lets a writer leave the column out.
+  short_id text NOT NULL DEFAULT ''
 );
 
 CREATE TRIGGER set_updated_at

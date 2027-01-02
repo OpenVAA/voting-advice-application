@@ -48,6 +48,7 @@ SELECT
       'project_for_host',
       'project_locale_settings',
       'project_open_for_voters',
+      'resolve_short_ids',
       'storage_path_can',
       'storage_path_is_public',
       'user_can',
