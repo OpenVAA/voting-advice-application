@@ -2,12 +2,17 @@
 
 # User settings
 
-The signed-in user's own settings, the same in the Contestant App and the Admin App: the account's address, which cannot be edited here, the form that changes the password, and the deletion of the account. The page around it gives the title, the sentences that differ between the apps and the functions that store the changes.
+The signed-in user's own settings, the same in the Contestant App and the Admin App: the account's address, which cannot be edited here, the form that changes the password, and the deletion of the account. The page around it gives the title, the sentences that differ between the apps and what follows a deletion.
+
+### Dynamic component
+
+- Accesses the `AuthContext` to store the password and delete the account.
+- Reruns the loads once the second factor is given.
 
 ### The password
 
 - The form asks for the current password, which is not needed when the session began from a mailed link.
-- The auth service refuses a new password until the session has given the account's second factor. While `secondFactorNeeded` says so, a form for the authenticator app's code stands in place of the password fields; a right code calls `onSecondFactorGiven`, and focus moves to the first of the fields.
+- The auth service refuses a new password until the session has given the account's second factor. While `secondFactorNeeded` says so, a form for the authenticator app's code stands in place of the password fields; a right code reruns the loads, and focus moves to the first of the fields.
 
 ### Deleting the account
 
@@ -19,8 +24,8 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 - `email`: the address shown in the locked field.
 - `username`: the address given to a password manager with the new password.
 - `emailExtra`: rendered below the address.
-- `secondFactorNeeded`, `onSecondFactorGiven`: see above.
-- `setPassword`, `deleteAccount`, `onDeleted`: the functions that store the changes.
+- `secondFactorNeeded`: see above.
+- `onDeleted`: called after the account is deleted, to sign the user out.
 - `supportHref`: where support is asked.
 - `sections`: sections rendered between the password and the deletion.
 - `onShadedBg`: set on a dark background. @default false
@@ -34,7 +39,7 @@ The signed-in user's own settings, the same in the Contestant App and the Admin 
 ### Usage
 
 ```tsx
-<UserSettings {texts} email={user.email} secondFactorNeeded={data.secondFactorNeeded} onSecondFactorGiven={refreshAll} {setPassword} {deleteAccount} onDeleted={logout} />
+<UserSettings {texts} email={user.email} secondFactorNeeded={data.secondFactorNeeded} onDeleted={logout} />
 ```
 
 ## Source
