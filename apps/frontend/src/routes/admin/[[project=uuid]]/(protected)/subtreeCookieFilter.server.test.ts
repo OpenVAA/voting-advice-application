@@ -137,6 +137,7 @@ describe('the registry this spec derives its forbidden set from', () => {
       'oidc_locale',
       'oidc_nonce',
       'oidc_state',
+      'openvaa-preview',
       'registered',
       'voter-session'
     ]);

@@ -14,12 +14,14 @@ The form a constituency group is edited and deleted with.
 
   let { data, form }: { data: PageData; form: CollectionEditorReply } = $props();
 
-  // `getRoute` is a stable reference.
-  const { getRoute } = getAdminContext();
+  // `t` and `getRoute` are stable references.
+  const { t, getRoute } = getAdminContext();
 </script>
 
 <CollectionEditor
   collection={CONSTITUENCY_GROUPS}
   {data}
   {form}
-  listHref={getRoute.current('AdminAppConstituencyGroups')} />
+  icon="constituency"
+  listHref={getRoute.current('AdminAppConstituencies')}
+  back={{ href: getRoute.current('AdminAppConstituencies'), label: t('adminApp.structure.constituencies.title') }} />

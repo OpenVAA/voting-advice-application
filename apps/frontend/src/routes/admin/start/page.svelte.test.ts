@@ -22,10 +22,7 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => context }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({
-  getLayoutContext: () => ({ pageStyles: { use: () => undefined } })
-}));
-vi.mock('#layouts/main/index.ts', () => ({
-  MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
+  getLayoutContext: () => ({ setRouteTitle: () => undefined, pageStyles: { use: () => undefined } })
 }));
 vi.mock('$app/forms', () => ({
   enhance: (_form: HTMLFormElement, submit: typeof enhanced.submit) => {

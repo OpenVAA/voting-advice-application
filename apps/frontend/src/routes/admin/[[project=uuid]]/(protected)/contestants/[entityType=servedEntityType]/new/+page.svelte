@@ -14,12 +14,12 @@ The form a candidate or a party is created with, its first nomination and an inv
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { CopyableValue } from '#lib/admin/contestants/components/index.ts';
   import { invitationModes } from '#lib/admin/contestants/invitationModes.ts';
-  import { contestantListHref } from '#lib/admin/contestants/listQuery.ts';
   import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
   import { NominationFields } from '#lib/admin/nominations/components/index.ts';
   import { draftOf, missingFields, nominationInput } from '#lib/admin/nominations/nominationDraft.ts';
   import { redirectOnSuccess } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { isEmailLike } from '#lib/utils/email.ts';
   import type { CollectionEditorReply, CollectionFormExtra } from '#lib/admin/collections/components/index.ts';
@@ -39,7 +39,7 @@ The form a candidate or a party is created with, its first nomination and an inv
   const emailId = `${uid}-invitation-email`;
   const codeId = `${uid}-code`;
 
-  const listHref = $derived(contestantListHref(getRoute.current('AdminAppContestants'), params.entityType));
+  const listHref = $derived(getRoute.current({ route: 'AdminAppContestantList', entityType: params.entityType }));
   const modes = $derived(invitationModes(ctx.appSettings, params.entityType));
 
   let draft = $state.raw(draftOf());
@@ -92,7 +92,7 @@ The form a candidate or a party is created with, its first nomination and an inv
 {#snippet fields()}
   {#if data.choices}
     <fieldset class="gap-md flex flex-col" data-testid="admin-new-contestant-nomination">
-      <legend class="text-md mb-sm font-bold">{t('adminApp.nominations.first')}</legend>
+      <legend class={labelClass}>{t('adminApp.nominations.first')}</legend>
       <NominationFields
         choices={data.choices}
         type={params.entityType}
@@ -111,7 +111,7 @@ The form a candidate or a party is created with, its first nomination and an inv
       data-testid="admin-nomination-choices-failed" />
   {/if}
   <fieldset class="gap-md flex flex-col" data-testid="admin-new-contestant-invitation">
-    <legend class="text-md mb-sm font-bold">{t('adminApp.invitations.title')}</legend>
+    <legend class={labelClass}>{t('adminApp.invitations.title')}</legend>
     {#if modes.length === 0}
       <p>{t('adminApp.invitations.notAllowed')}</p>
     {:else}

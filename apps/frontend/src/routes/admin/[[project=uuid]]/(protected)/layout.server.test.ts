@@ -6,22 +6,24 @@
  * 1. **No session** redirects to the login page with no error, and nothing is read.
  * 2. **Admission is a match of the grants that reach this project against the Admin App's grant shapes.** A session whose token holds neither an admin nor a contestant grant is answered `{ admitted: false }` with no read and no gate, and the project's grants are not asked for. One whose token holds an admin grant is admitted only when the writer's read of the grants that reach this project holds one: an admin of another project only is answered `{ admitted: false }`, and an admin grant beside an editor grant is admitted, and so is a project editor of this project. A read of those grants that fails is answered as a failed read of the user-level data is (5).
  * 3. **A refused user at home in the Contestant App alone** is answered `{ admitted: false, home: 'contestant' }`, with no user-level data read: a candidate editor here, and an admin of another project whose only grant here is a candidate editor grant. A contestant token whose grants here open neither app, and one whose read of those grants fails, which is logged, are answered `{ admitted: false }`.
- * 4. **The gate.** An admitted user whose account has no password, on a proved address, gets the set-password gate; one with a password gets none. Either way the answer holds the user-level data and no part of the session. A caller who may create a project, on a request with no project, whose session owes a second factor is answered that gate with no user-level data, before the accounts are asked for.
+ * 4. **The gate.** An admitted user whose account has no password, on a proved address, gets the set-password gate; one with a password gets none. Either way the answer holds the user-level data and no part of the session. A caller who may create a project, on a request with no project, whose session owes a second factor is answered that gate with no user-level data, before the accounts are asked for. One who owes none is served their own settings with no gate, and redirected to the start page from any other page.
  * 5. **A failed read signs nobody out.** A read that answers nothing, of the user-level data or of the second factor, or user-level data that does not say as a boolean whether the account has a password, asks the request's client whether a session is left: none redirects to the login page with `loginFailed`; one left ends on a 503 in the reader's language.
  * 6. **The preferred locale.** An admitted user whose stored preferred locale differs from the request's is stored the request's, before the gate; one whose stored locale is the request's is written nothing, and nobody is while the project's locales are not known.
- * 7. **The load reads `params.project` and no other part of the URL.** It reads the param first, so SvelteKit reruns it when the URL names another project and not on a navigation within one; the event's getters for `url` and `route`, and for any other param, throw in every case.
- * 8. **The project choices.** The caller's projects are read for an admitted caller alone: the permissions on the request's project are answered as `permissions`, `null` when the read failed. Only with a project selection registered are the projects answered as `projectChoices`: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line. With no selection registered the answer has no `projectChoices`.
+ * 7. **The load reads `params.project` and no other part of the URL.** It reads the param first, so SvelteKit reruns it when the URL names another project and not on a navigation within one; the event's getter for `url`, and for any other param, throws in every case, and the one for `route.id` in every case with a project.
+ * 8. **The project choices.** The caller's projects are read for an admitted caller alone: the permissions on the request's project are answered as `permissions`, `null` when the read failed. The projects are answered as `projectChoices`: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line.
  * 9. **Three admins of two projects in `host` mode** each see only their own Admin App projects: an admin of A who is a candidate editor in B is offered A alone, an admin of B is offered B alone, and an admin of both is offered both, the request's project marked `current` whichever it is.
  * 10. **The disabled features.** An admitted answer names each feature keyword answered `disabled` for the project, and none that is enabled or whose state could not be read. A refused caller's are not asked for.
  *
- * `#lib/api/dataWriter`, `#lib/api/sessionWriter`, `listCallerProjects`, `featureEnabled`, `projectResolution` and the admin-extension server registry are replaced, so no Supabase client is built; the session check is the session writer's. The grant reading is the real one, running on the fake event's session.
+ * 11. **The setup.** An admitted answer says whether the project's setup waits, asked with the caller's permissions, and that it does not when the read throws.
+ *
+ * `#lib/api/dataWriter`, `#lib/api/sessionWriter`, `listCallerProjects`, `featureEnabled` and `projectResolution` are replaced, so no Supabase client is built; the session check is the session writer's. The grant reading is the real one, running on the fake event's session.
  */
 
 import { log } from '@openvaa/app-shared';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseGrantClaims } from '#lib/auth/index.ts';
-import { buildRoute } from '#lib/routes/index.ts';
+import { buildRoute, ROUTE } from '#lib/routes/index.ts';
 import { load } from './+layout.server';
 import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
 import type { GrantShape, StoredGrantClaim } from '#lib/auth/index.ts';
@@ -37,9 +39,9 @@ const {
   listAccounts,
   listCallerProjects,
   projectResolution,
-  registry,
   featureEnabled,
   getAllowedFeatures,
+  setupPending,
   privateEnv
 } = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
@@ -52,9 +54,9 @@ const {
   listAccounts: vi.fn(),
   listCallerProjects: vi.fn(),
   projectResolution: vi.fn(),
-  registry: { hasProjectSelection: false },
   featureEnabled: vi.fn(),
   getAllowedFeatures: vi.fn(),
+  setupPending: vi.fn(),
   privateEnv: {} as Record<string, string | undefined>
 }));
 
@@ -68,15 +70,11 @@ vi.mock('#lib/api/adminWriter.ts', () => ({
   listCallerProjects
 }));
 vi.mock('#lib/server/admin/requireFeature.ts', () => ({ featureEnabled }));
+vi.mock('#lib/server/admin/projectSetup.ts', () => ({ setupPending }));
+vi.mock('#lib/server/admin/setupOptions.ts', () => ({ setupOptions: () => SETUP_OPTIONS }));
 vi.mock('#lib/server/project/resolution.ts', () => ({ projectResolution }));
-vi.mock('virtual:openvaa/admin-extension-server', () => ({
-  pages: Object.freeze(Object.create(null)),
-  actionNames: Object.freeze([]),
-  get hasProjectSelection() {
-    return registry.hasProjectSelection;
-  }
-}));
 
+const SETUP_OPTIONS = { pool: ['en'] };
 const LOGIN_FAILED_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en', errorMessage: 'loginFailed' });
 
 const ADMIN_GRANT: GrantShape = { scope: 'project', role: 'admin' };
@@ -85,7 +83,7 @@ const GLOBAL_ADMIN_GRANT: GrantShape = { scope: 'global', role: 'admin' };
 const CANDIDATE_EDITOR_GRANT: GrantShape = { scope: 'entity', role: 'editor', targetType: 'candidate' };
 const PROJECT_EDITOR_GRANT: GrantShape = { scope: 'project', role: 'editor' };
 
-/** What the load answers an admitted caller beside the user: no gate, nothing disabled or withheld, and no project read. */
+/** What the load answers an admitted caller beside the user: no gate, nothing disabled or withheld, and no project read or offered. */
 const ADMITTED = {
   admitted: true,
   gate: null,
@@ -94,7 +92,9 @@ const ADMITTED = {
   withheldFeatures: [],
   permissions: null,
   projectStatus: null,
-  connectedProgramsEnabled: false
+  connectedProgramsEnabled: false,
+  setupPending: false,
+  projectChoices: []
 };
 
 /**
@@ -129,6 +129,7 @@ type FakeEvent = {
     localesKnown: boolean;
   };
   params: { project?: string };
+  route: { readonly id: string };
 };
 
 /** The names of the params the last event made was read for, in order. */
@@ -136,18 +137,20 @@ let paramReads: Array<string> = [];
 const runLoad = load as unknown as (event: FakeEvent) => Promise<unknown>;
 
 /**
- * A request context exposing only what the load may touch, whose `url` and `route` throw when read, and whose `params` answer `project` alone, recording each read, and throw for any other param. The writer's read of the grants that reach this project answers `projectGrants`, and its store of the preferred locale answers the settings it was given.
+ * A request context exposing only what the load may touch, whose `url` throws when read, as `route.id` does unless the request has no project, and whose `params` answer `project` alone, recording each read, and throw for any other param. The writer's read of the grants that reach this project answers `projectGrants`, and its store of the preferred locale answers the settings it was given.
  * @param grants - The grant shapes of the session's token, or `null` for a request with no session.
  * @param projectGrants - The grant shapes that reach this project. The token's by default.
  * @param projectless - Whether the request has no project, as on the central host before one is named.
  * @param projectId - The request's project, both the URL's `project` param and `locals.projectId`.
+ * @param routeId - The route of a request with no project.
  * @returns The fake event.
  */
 function makeEvent(
   grants: ReadonlyArray<GrantShape> | null,
   projectGrants: ReadonlyArray<GrantShape> = grants ?? [],
   projectless = false,
-  projectId = 'proj-1'
+  projectId = 'proj-1',
+  routeId: string = ROUTE.AdminAppHome
 ): FakeEvent {
   getProjectGrants.mockResolvedValue(parseGrantClaims(claimsFor(projectGrants)));
   updateUserSettings.mockImplementation(async ({ settings }) => settings);
@@ -169,15 +172,20 @@ function makeEvent(
       projectId: projectless ? undefined : projectId,
       localesKnown: true
     },
-    params
-  };
-  for (const name of ['url', 'route']) {
-    Object.defineProperty(event, name, {
-      get: () => {
-        throw new Error(`The load read event.${name}`);
+    params,
+    // SvelteKit tracks a read of `route.id`, not one of `route`.
+    route: {
+      get id() {
+        if (!projectless) throw new Error('The load read event.route.id');
+        return routeId;
       }
-    });
-  }
+    }
+  };
+  Object.defineProperty(event, 'url', {
+    get: () => {
+      throw new Error('The load read event.url');
+    }
+  });
   return event;
 }
 
@@ -217,13 +225,14 @@ beforeEach(() => {
   createSessionWriter.mockReturnValue({ isSignedOut });
   getAllowedFeatures.mockResolvedValue({ type: 'success', features: null });
   listCallerProjects.mockResolvedValue({ type: 'success', projects: [] });
+  projectResolution.mockReturnValue({ mode: 'single', pinnedProjectId: 'proj-1' });
   getSecondFactor.mockResolvedValue({ enrolled: false, owed: false, required: false });
+  setupPending.mockResolvedValue(false);
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.resetAllMocks();
-  registry.hasProjectSelection = false;
 });
 
 describe("the Admin App's protected server load", () => {
@@ -267,8 +276,10 @@ describe("the Admin App's protected server load", () => {
       createDataWriter.mockReturnValue({ getSecondFactor });
       getSecondFactor.mockResolvedValue(secondFactor);
 
+      // A request that names no project is offered none.
+      const { projectChoices: _, ...withoutChoices } = ADMITTED;
       await expect(runLoad(makeEvent([grant], undefined, true))).resolves.toEqual({
-        ...ADMITTED,
+        ...withoutChoices,
         gate: 'secondFactor',
         user: null,
         secondFactor
@@ -297,11 +308,27 @@ describe("the Admin App's protected server load", () => {
     }
   );
 
-  it('refuses a caller on a request with no project whose token alone still says they administer an account', async () => {
-    listAccounts.mockResolvedValue({ type: 'success', page: { may_operate: false, total: 0 } });
+  it('serves an administrator of an account their own settings on a request with no project, with no gate and no user-level data', async () => {
+    listAccounts.mockResolvedValue({ type: 'success', page: { may_operate: false, total: 1 } });
     createDataWriter.mockReturnValue({ getSecondFactor });
-    await expect(runLoad(makeEvent([ACCOUNT_ADMIN_GRANT], undefined, true))).resolves.toEqual({ admitted: false });
+
+    const { projectChoices: _, ...withoutChoices } = ADMITTED;
+    await expect(
+      runLoad(makeEvent([ACCOUNT_ADMIN_GRANT], undefined, true, undefined, ROUTE.AdminAppUserSettings))
+    ).resolves.toEqual({ ...withoutChoices, user: null });
+    expect(setupPending).not.toHaveBeenCalled();
   });
+
+  it.each([ROUTE.AdminAppHome, ROUTE.AdminAppUserSettings])(
+    'refuses a caller on a request with no project whose token alone still says they administer an account: %s',
+    async (routeId) => {
+      listAccounts.mockResolvedValue({ type: 'success', page: { may_operate: false, total: 0 } });
+      createDataWriter.mockReturnValue({ getSecondFactor });
+      await expect(runLoad(makeEvent([ACCOUNT_ADMIN_GRANT], undefined, true, undefined, routeId))).resolves.toEqual({
+        admitted: false
+      });
+    }
+  );
 
   it('answers a failed read of the accounts with a 503', async () => {
     listAccounts.mockResolvedValue({ type: 'failure' });
@@ -625,7 +652,10 @@ describe("the Admin App's protected server load", () => {
 
 describe("the Admin App's protected server load: the withheld features", () => {
   it.each([
-    [{ type: 'success', features: ['llm', 'branding'] }, ['hide_credit', 'identity_provider', 'connected_programs']],
+    [
+      { type: 'success', features: ['llm', 'branding'] },
+      ['hide_credit', 'identity_provider', 'try_apps', 'connected_programs']
+    ],
     [{ type: 'success', features: null }, []],
     [{ type: 'failure' }, []]
   ])('answers the features the plan leaves out for %j', async (outcome, withheldFeatures) => {
@@ -658,6 +688,35 @@ describe("the Admin App's protected server load: the disabled features", () => {
 
     await expect(runLoad(makeEvent([ADMIN_GRANT], []))).resolves.toEqual({ admitted: false });
     expect(featureEnabled).not.toHaveBeenCalled();
+  });
+});
+
+describe("the Admin App's protected server load: the setup", () => {
+  it("says that the project's setup waits, asked with the caller's permissions", async () => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+    listCallerProjects.mockResolvedValue({
+      type: 'success',
+      projects: [{ project_id: 'proj-1', permissions: ['project.edit_structure'] }]
+    });
+    setupPending.mockResolvedValue(true);
+
+    await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('setupPending', true);
+    expect(setupPending).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      { admitted: true, permissions: ['project.edit_structure'] },
+      SETUP_OPTIONS
+    );
+  });
+
+  it('says that it does not wait, and logs one line, when the read throws', async () => {
+    const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+    setupPending.mockRejectedValue(new Error('The read failed.'));
+
+    await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('setupPending', false);
+    expect(logged).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -728,17 +787,15 @@ describe("the Admin App's protected server load: the project choices", () => {
     getBasicUserData.mockResolvedValue(adminWith(true));
   }
 
-  it('answers no projectChoices with no project selection registered', async () => {
+  it('answers the choices of the projects the caller can administer', async () => {
+    listCallerProjects.mockResolvedValue({ type: 'success', projects: PROJECTS });
     admitted();
-    const data = await runLoad(makeEvent([ADMIN_GRANT]));
-    expect(data).toEqual({
-      ...ADMITTED,
-      user: adminWith(true)
-    });
+    await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('projectChoices', [
+      { id: 'proj-1', name: 'Alpha', status: 'active', current: true }
+    ]);
   });
 
   it("answers in host mode every admin-shaped project, archived ones marked, by name then id, the request's current", async () => {
-    registry.hasProjectSelection = true;
     projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
     listCallerProjects.mockResolvedValue({ type: 'success', projects: PROJECTS });
     admitted();
@@ -766,7 +823,6 @@ describe("the Admin App's protected server load: the project choices", () => {
   });
 
   it("answers in single mode only the request's project", async () => {
-    registry.hasProjectSelection = true;
     projectResolution.mockReturnValue({ mode: 'single', pinnedProjectId: 'proj-1' });
     listCallerProjects.mockResolvedValue({ type: 'success', projects: PROJECTS });
     admitted();
@@ -781,7 +837,6 @@ describe("the Admin App's protected server load: the project choices", () => {
     ['a read that throws', () => listCallerProjects.mockRejectedValue(new Error('The read failed.'))]
   ])('answers null and logs one line for %s', async (_label, arrange) => {
     const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    registry.hasProjectSelection = true;
     projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
     arrange();
     admitted();
@@ -791,7 +846,6 @@ describe("the Admin App's protected server load: the project choices", () => {
   });
 
   it('reads nothing for a refused caller or a request that names no project', async () => {
-    registry.hasProjectSelection = true;
     createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
 
     await expect(runLoad(makeEvent([ADMIN_GRANT], []))).resolves.toEqual({ admitted: false });
@@ -821,7 +875,7 @@ describe("the Admin App's protected server load: the project choices of three ad
   }
 
   /**
-   * Run the load in host mode, with a project selection registered, for a caller whose projects are `rows`, on a request for `projectId`.
+   * Run the load in host mode, for a caller whose projects are `rows`, on a request for `projectId`.
    * @param rows - The caller's projects, as `listCallerProjects` answers them.
    * @param tokenGrants - The grant shapes of the caller's token.
    * @param projectId - The request's project.
@@ -832,7 +886,6 @@ describe("the Admin App's protected server load: the project choices of three ad
     tokenGrants: ReadonlyArray<GrantShape>,
     projectId: string
   ): Promise<unknown> {
-    registry.hasProjectSelection = true;
     projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
     listCallerProjects.mockReset();
     listCallerProjects.mockResolvedValue({ type: 'success', projects: rows });

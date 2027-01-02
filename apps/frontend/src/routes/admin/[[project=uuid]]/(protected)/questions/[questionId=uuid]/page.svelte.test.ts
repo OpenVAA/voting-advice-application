@@ -21,6 +21,7 @@ const runCommand = vi.fn();
 const context = {
   t,
   commands: fakeAdminCommands(runCommand),
+  track: vi.fn(),
   getRoute: { current: (route: string) => `/route/${route}` },
   get locale() {
     return 'en';
@@ -36,14 +37,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
-vi.mock('#layouts/main/index.ts', () => ({
-  MainContent: (anchor: Comment, props: { title: string; children?: (anchor: unknown) => void }) => {
-    const heading = document.createElement('h1');
-    heading.tabIndex = -1;
-    heading.textContent = props.title;
-    anchor.before(heading);
-    props.children?.(anchor);
-  }
+vi.mock('#lib/contexts/layout/index.ts', () => ({
+  getLayoutContext: () => ({ setRouteTitle: () => undefined })
 }));
 vi.mock('$app/navigation', () => ({
   beforeNavigate: () => undefined,
@@ -129,6 +124,7 @@ beforeAll(() => {
 afterAll(() => restoreDialogs());
 
 afterEach(() => {
+  context.track.mockClear();
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   runCommand.mockReset();
@@ -141,7 +137,8 @@ function dataOf(question: AdminQuestionEditorRow | null = QUESTION) {
   return {
     question,
     categories: question ? CATEGORIES : [],
-    counts: question ? { candidates: 0, parties: 0 } : null,
+    counts: question ? { candidates: 0, organizations: 0 } : null,
+    scaleQuestions: [],
     electionData: [],
     constituencyData: { groups: [], constituencies: [] }
   };
@@ -203,6 +200,9 @@ describe('the question editor page', () => {
     expect(byTestId(target, 'admin-question-editor-status')?.textContent?.trim()).toBe(
       `${E}.created{"question":"Taxes should rise"}`
     );
+    expect(context.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'create', count: 1 }]
+    ]);
     expect(mocks.goto).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledTimes(1));
     const [url, options] = mocks.goto.mock.calls[0] as unknown as [URL, Record<string, unknown>];
@@ -269,7 +269,7 @@ describe('the question editor page', () => {
     );
     expect((byTestId(target, 'admin-question-editor-name-en') as HTMLTextAreaElement).value).toBe('Stored');
     expect(versionSent(target)).toBe(NEWER);
-    expect(document.activeElement).toBe(byTestId(target, 'admin-question-editor-save'));
+    expect(document.activeElement).toBe(target.querySelector('[data-form-save]'));
     await expectNoAxeViolations(target);
   });
 
@@ -289,7 +289,7 @@ describe('the question editor page', () => {
       `${E}.saved{"question":"Stored"}`
     );
     expect(versionSent(target)).toBe(saved);
-    await vi.waitFor(() => expect(document.activeElement).toBe(byTestId(target, 'admin-question-editor-save')));
+    await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('[data-form-save]')));
   });
 
   it('a save that lands is followed by focus on Save question when the data is refreshed before the reply', async () => {
@@ -299,7 +299,7 @@ describe('the question editor page', () => {
     flushSync();
     props.form = { type: 'saved', version: NEWER, movedTo: null };
     flushSync();
-    await vi.waitFor(() => expect(document.activeElement).toBe(byTestId(target, 'admin-question-editor-save')));
+    await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('[data-form-save]')));
   });
 
   it('a save into another category also says it is now last there', () => {

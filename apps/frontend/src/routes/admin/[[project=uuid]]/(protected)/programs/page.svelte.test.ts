@@ -3,7 +3,9 @@
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { chooseAction, mockLayout } from '#lib/admin/components/popup/popup.testUtils.ts';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { Component } from 'svelte';
@@ -27,7 +29,7 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
     commands: fakeAdminCommands(mocks.runCommand)
   })
 }));
-vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t }) }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en' }) }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t }) }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
@@ -59,6 +61,15 @@ function allowed(projects: Array<typeof FIRST>, mustAllowAgain = false): object 
 type Props = { data: Record<string, unknown> };
 
 let component: ReturnType<typeof mount> | undefined;
+let restoreDialogs: () => void;
+beforeAll(() => {
+  mockLayout();
+  restoreDialogs = polyfillDialogs();
+});
+afterAll(() => {
+  restoreDialogs();
+  vi.unstubAllGlobals();
+});
 afterEach(() => {
   if (component) unmount(component);
   component = undefined;
@@ -97,9 +108,14 @@ function choose(value: string): void {
   flushSync();
 }
 
+/** The menus of the programs in the list. */
+function menus(): Array<HTMLElement> {
+  return [...document.querySelectorAll<HTMLElement>('[data-testid="programs-row-actions"]')];
+}
+
 /** Remove the first program of the list. */
 async function removeFirst(): Promise<void> {
-  await press('programs-remove');
+  await chooseAction(menus()[0], 'programs-remove');
   await press('programs-remove-confirm');
 }
 
@@ -312,7 +328,7 @@ describe('the analytics event', () => {
 describe('the list', () => {
   it('says what each program may do, and that one without a choice reaches nothing', () => {
     render({ programs: PROGRAMS });
-    const [first, second] = byTestId('programs-list')!.querySelectorAll('li');
+    const [first, second] = byTestId('programs-list')!.querySelectorAll('[data-testid="programs-row"]');
     expect(first.textContent).toContain('adminApp.programs.list.canChange{"projects":"First and Second"}');
     expect(second.textContent).toContain('adminApp.programs.list.noAccess');
   });
@@ -331,6 +347,12 @@ describe('the list', () => {
     expect(text()).not.toContain('adminApp.programs.list.noAccess');
   });
 
+  it('says that it is empty', () => {
+    render({ programs: [] });
+    expect(byTestId('programs-empty')?.textContent).toContain('adminApp.programs.list.empty');
+    expect(menus()).toHaveLength(0);
+  });
+
   it('says that a program must be allowed again in place of what it may do', async () => {
     render({ programs: [allowed([FIRST, CLOSED], true)] });
     const { textContent } = byTestId('programs-list')!;
@@ -344,10 +366,11 @@ describe('the list', () => {
 describe('a removal', () => {
   it('asks first, removes the program and leaves the focus on the heading', async () => {
     const props = render({ programs: PROGRAMS });
-    byTestId('programs-remove')!.focus();
-    await press('programs-remove');
+    await chooseAction(menus()[0], 'programs-remove');
     expect(mocks.runCommand).not.toHaveBeenCalled();
-    expect(byTestId('programs-remove-prompt')?.textContent).toContain('adminApp.programs.list.removeConfirm');
+    expect(byTestId('programs-remove-prompt')?.textContent).toContain(
+      'adminApp.programs.list.removeConfirm{"name":"Helper"}'
+    );
     mocks.runCommand.mockResolvedValueOnce(REMOVED);
     mocks.refreshAll.mockImplementationOnce(async () => {
       props.data = { request: null, programs: PROGRAMS.slice(1) };
@@ -356,12 +379,12 @@ describe('a removal', () => {
     expect(mocks.runCommand.mock.calls).toEqual([['removeProgram', { id: 'c-1' }]]);
     expect(document.activeElement).toBe(document.querySelector('h1'));
     expect(byTestId('programs-status')?.textContent).toContain('adminApp.programs.list.removed');
-    expect(byTestId('programs-list')?.querySelectorAll('li')).toHaveLength(1);
+    expect(menus()).toHaveLength(1);
   });
 
   it('leaves the focus where the user has moved it', async () => {
     render({ programs: PROGRAMS });
-    const other = document.querySelectorAll<HTMLElement>('[data-testid="programs-remove"]')[1];
+    const other = menus()[1];
     mocks.runCommand.mockResolvedValueOnce(REMOVED);
     mocks.refreshAll.mockImplementationOnce(async () => other.focus());
     await removeFirst();

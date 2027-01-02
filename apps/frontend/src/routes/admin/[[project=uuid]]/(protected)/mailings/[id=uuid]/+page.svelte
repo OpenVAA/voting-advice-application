@@ -12,6 +12,7 @@ One mail to many contestants: its texts, preview and sending while it is a draft
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { MailingForm, MailingProgress } from '#lib/admin/mailings/components/index.ts';
   import { MAILING_STATUS_LABELS } from '#lib/admin/mailings/labels.ts';
+  import { listHref } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -28,7 +29,7 @@ One mail to many contestants: its texts, preview and sending while it is a draft
   let deleteDialog = $state<ConfirmDialog | undefined>();
 
   const mailing = $derived(data.mail?.mailing);
-  const listHref = $derived(getRoute.current('AdminAppMailings'));
+  const mailingsHref = $derived(getRoute.current('AdminAppMailings'));
 
   /** Whether the project is suspended or archived, so that a draft cannot be sent. */
   const inactive = $derived(data.projectStatus === 'suspended' || data.projectStatus === 'archived');
@@ -47,7 +48,7 @@ One mail to many contestants: its texts, preview and sending while it is a draft
 
   async function remove(): Promise<string | void> {
     const result = await commands.deleteMailing({ id: mailing!.id });
-    if (result.type === 'success') return goto(withOutcome(listHref, 'deleted'));
+    if (result.type === 'success') return goto(withOutcome(mailingsHref, 'deleted'));
     // The draft was sent meanwhile, which the page then shows.
     if (result.type === 'failure' && result.status === 409) return refreshAll();
     return t('adminApp.collections.editor.writeFailed');
@@ -55,9 +56,8 @@ One mail to many contestants: its texts, preview and sending while it is a draft
 </script>
 
 <AdminPage
-  title={t(
-    mailing?.kind === 'announcement' ? 'adminApp.mailings.announcement.name' : 'adminApp.mailings.editor.title'
-  )}>
+  title={t(mailing?.kind === 'announcement' ? 'adminApp.mailings.announcement.name' : 'adminApp.mailings.editor.title')}
+  back={{ href: mailingsHref, label: t('adminApp.mailings.title'), testId: 'admin-mailing-back' }}>
   {#snippet ingress()}
     {#if mailing}
       <p data-testid="admin-mailing-group">
@@ -65,7 +65,12 @@ One mail to many contestants: its texts, preview and sending while it is a draft
           {t(`adminApp.mailings.group.chosen.${mailing.entity_type}`, { count: mailing.group.count })}
         {:else}
           {t(`adminApp.mailings.group.search.${mailing.entity_type}`)}
-          <a class="link" href="{getRoute.current('AdminAppContestants')}{data.mail?.search}">
+          <a
+            class="link"
+            href={listHref(
+              getRoute.current({ route: 'AdminAppContestantList', entityType: mailing.entity_type }),
+              data.mail?.search ?? '?'
+            )}>
             {t('adminApp.mailings.group.show')}
           </a>
         {/if}
@@ -74,18 +79,12 @@ One mail to many contestants: its texts, preview and sending while it is a draft
   {/snippet}
 
   <div class="gap-lg flex w-full flex-col">
-    <Button
-      href={listHref}
-      icon="previous"
-      class="self-start"
-      text={t('adminApp.mailings.title')}
-      data-testid="admin-mailing-back" />
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="admin-mailing-announcer">
       {announcer.message}
     </div>
     {#if mailing?.status === 'draft'}
       {#key mailing.updated_at}
-        <MailingForm {mailing} {form} cancelHref={listHref} {inactive} />
+        <MailingForm {mailing} {form} cancelHref={mailingsHref} {inactive} />
       {/key}
       <Button
         type="button"

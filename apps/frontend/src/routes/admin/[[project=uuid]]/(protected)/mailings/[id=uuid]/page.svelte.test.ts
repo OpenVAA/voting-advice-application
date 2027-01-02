@@ -29,8 +29,8 @@ const context = {
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
-vi.mock('#layouts/main/index.ts', () => ({
-  MainContent: (anchor: Comment, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
+vi.mock('#lib/contexts/layout/index.ts', () => ({
+  getLayoutContext: () => ({ setRouteTitle: () => undefined })
 }));
 vi.mock('#lib/admin/utils/localeNames.ts', () => ({
   projectLocales: () => ['en'],

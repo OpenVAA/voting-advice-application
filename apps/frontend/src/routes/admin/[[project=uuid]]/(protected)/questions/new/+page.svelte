@@ -10,7 +10,6 @@ The form a new question is created with: its texts in every project locale, its 
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { QuestionForm } from '#lib/admin/questions/components/index.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { QuestionFormActionResult } from '#lib/admin/questions/components/index.ts';
   import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
@@ -41,20 +40,21 @@ The form a new question is created with: its texts in every project locale, its 
     data-testid="admin-questions-scope-failed" />
 {/snippet}
 
-<AdminPage title={t('adminApp.questions.editor.newTitle')}>
+<AdminPage
+  title={t('adminApp.questions.editor.newTitle')}
+  back={{
+    href: getRoute.current('AdminAppQuestions'),
+    label: t('adminApp.questions.category.back'),
+    testId: 'admin-question-editor-back'
+  }}>
   <div class="gap-lg flex w-full flex-col">
-    <Button
-      href={getRoute.current('AdminAppQuestions')}
-      icon="previous"
-      class="self-start"
-      text={t('adminApp.questions.category.back')}
-      data-testid="admin-question-editor-back" />
     {#if scopeChoices}
       <QuestionForm
         mode="new"
         question={null}
         categories={data.categories}
         counts={null}
+        scaleQuestions={data.scaleQuestions}
         initialCategoryId={data.initialCategoryId}
         elections={scopeChoices.elections}
         constituencies={scopeChoices.constituencies}

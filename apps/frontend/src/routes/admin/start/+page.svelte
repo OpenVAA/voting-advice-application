@@ -92,7 +92,7 @@ Where an administrator of an account that has no project creates the first one, 
     <form
       method="POST"
       action="?/create"
-      class="gap-md mx-auto flex w-full max-w-xl flex-col items-start"
+      class="gap-md flex w-full flex-col items-start"
       use:enhance={({ formElement }) => {
         submitting = true;
         return async ({ result, update }) => {

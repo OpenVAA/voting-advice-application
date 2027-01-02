@@ -49,8 +49,6 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   let selectedOption = $state<'all' | 'selectedQuestions'>('all');
   let selectedElectionId = $state('');
   let status = $state<'idle' | 'loading' | 'success' | 'error'>('idle');
-  /** Replaced on every result, so that a repeated failure shows again after a dismissal. */
-  let outcome = $state<object>();
 
   const uid = $props.id();
   const radioGroupName = `${uid}-question-scope`;
@@ -121,7 +119,6 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
       questionIds: selectedOption === 'selectedQuestions' ? selectedQuestionIds : [],
       language
     });
-    outcome = {};
     status = result.type === 'success' ? 'success' : 'error';
   }
 </script>
@@ -161,7 +158,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
             tone="error"
             message={t('adminApp.languageFeatures.generate.loadingQuestionsFailed')} />
         {:else if availableQuestions.length === 0}
-          <p class="small-info text-center">
+          <p class="small-info">
             {t('adminApp.argumentCondensation.generate.noQuestionsForElection')}
           </p>
         {:else}
@@ -191,11 +188,12 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
       submitLabel={loading
         ? t('adminApp.argumentCondensation.generate.buttonLoading')
         : t('adminApp.argumentCondensation.generate.button')}
+      keepShown
       pending={loading}
       submitDisabled={loading || !!blocker}
       submitDisabledReasonId={shownReason ? REASON_ID : undefined}
       status={status === 'error'
-        ? { message: t('adminApp.argumentCondensation.generate.failed'), tone: 'error', key: outcome }
+        ? { message: t('adminApp.argumentCondensation.generate.failed'), tone: 'error' }
         : undefined}>
       {#snippet messages()}
         {#if shownReason}
@@ -207,7 +205,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
             {#if shownReason === NOTICE_OFF}
               <a
                 class="link"
-                href={getRoute.current({ route: 'AdminAppSettingsGroup', group: 'privacy' })}
+                href={getRoute.current({ route: 'AdminAppSettings', group: 'privacy' })}
                 data-testid="admin-argument-condensation-privacy-settings">
                 {t('adminApp.settings.groups.privacy.title')}
               </a>

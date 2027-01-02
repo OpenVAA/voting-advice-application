@@ -36,9 +36,9 @@ The mails to many contestants, the newest first: drafts, those being sent and th
 
   const columns: Array<AdminColumn<MailingSummary>> = $derived([
     { id: 'subject', header: t('adminApp.mailings.columns.subject'), cell: subjectCell, rowHeader: true },
-    { id: 'to', header: t('adminApp.mailings.columns.to'), cell: toCell },
+    { id: 'to', header: t('adminApp.mailings.columns.to'), cell: toCell, hideBelow: 'sm' },
     { id: 'state', header: t('adminApp.mailings.columns.state'), cell: stateCell },
-    { id: 'author', header: t('adminApp.mailings.columns.author'), cell: authorCell }
+    { id: 'author', header: t('adminApp.mailings.columns.author'), cell: authorCell, hideBelow: 'md' }
   ]);
 </script>
 
@@ -51,7 +51,7 @@ The mails to many contestants, the newest first: drafts, those being sent and th
 {/snippet}
 
 {#snippet toCell({ entity_type }: MailingSummary)}
-  {t(`adminApp.contestants.tabs.${entity_type}`)}
+  {t(`adminApp.contestants.lists.${entity_type}.title`)}
 {/snippet}
 
 {#snippet stateCell({ status, counts }: MailingSummary)}
@@ -71,16 +71,18 @@ The mails to many contestants, the newest first: drafts, those being sent and th
   {#snippet ingress()}
     <p>{t('adminApp.mailings.intro')}</p>
   {/snippet}
+  {#snippet actions()}
+    <Button
+      href={getRoute.current({ route: 'AdminAppContestantList', entityType: 'candidate' })}
+      variant="main"
+      icon="add"
+      class="w-auto"
+      text={t('adminApp.mailings.choose')}
+      data-testid="admin-mailings-choose" />
+  {/snippet}
 
   <div class="gap-md flex w-full flex-col">
     <StatusBanner tone="success" message={status.text} dismissKey={status} data-testid="admin-mailings-status" />
-    <Button
-      href={getRoute.current('AdminAppContestants')}
-      variant="main"
-      icon="create"
-      class="w-auto self-start"
-      text={t('adminApp.mailings.choose')}
-      data-testid="admin-mailings-choose" />
     <CollectionList
       testIdPrefix="admin-mailings"
       rows={data.rows ?? undefined}
