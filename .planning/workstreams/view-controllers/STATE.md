@@ -3,8 +3,8 @@ milestone: v2.30
 milestone_name: View Controllers and Commands
 workstream: view-controllers
 status: building
-current_phase: 375
-last_updated: "2027-01-01"
+current_phase: 376
+last_updated: "2027-01-02"
 ---
 
 # State
@@ -36,3 +36,4 @@ last_updated: "2027-01-01"
 - 2027-01-02: phase 374 closed (selection kept in the cookie `openvaa-voter-selection`, shared-link notice). Summary and the choices made for the operator: `phases/374-selection-out-of-the-address/374-SUMMARY.md`. Next: 375 (screens from one table); 372 part 2 still waits for PR 1048.
 - 2027-01-02: phase 375 part 1 built (one host, one table, screens under `lib/voterFlow/screens`; f18158189). Summary and choices: `phases/375-voter-app-screens-from-one-table/375-01-SUMMARY.md`. Parts 2 (question state) and 3 (results' place) follow.
 - 2027-01-02: phase 375 part 2 built (the question from parts over `flow.question`; bc9eea1cb). Summary and choices: `phases/375-voter-app-screens-from-one-table/375-02-SUMMARY.md`. Part 3 (results' place) follows.
+- 2027-01-02: phase 375 closed (the results' place, e8b489db4). Summary and choices: `phases/375-voter-app-screens-from-one-table/375-03-SUMMARY.md`. Next: 376 (voter Commands and port).

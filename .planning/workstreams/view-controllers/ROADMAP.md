@@ -19,7 +19,7 @@ The controller comes first in each app, then its Commands: a move is a Command, 
 - [ ] **Phase 372: Contestant App Commands, Complete** — every act of the app is a Command, moves included, and a program can read and drive it
 - [x] **Phase 373: Voter App Controller** — the conditions of every voter view in one place, the pages still drawn by their routes
 - [x] **Phase 374: Selection out of the Address** — elections and constituencies kept for the visit, old links honoured, a shared link outside the receiver's selection explained
-- [ ] **Phase 375: Voter App Screens from One Table** — one host draws every view from its parts; the question and the results in the same form
+- [x] **Phase 375: Voter App Screens from One Table** — one host draws every view from its parts; the question and the results in the same form
 - [ ] **Phase 376: Voter App Commands** — every act of the voter is a Command; the door for a program
 - [ ] **Phase 377: Server Rendering of the Voter Views** — views drawn on the server, forwards answered with a redirect
 - [ ] **Phase 378: Short Ids in the Database** — every row an address names has a short id, unique within its project
