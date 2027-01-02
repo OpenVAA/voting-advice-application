@@ -116,7 +116,7 @@ function request(overrides: Partial<CentralRecoveryRequest> = {}): CentralRecove
     email: ADDRESS,
     locale: undefined,
     witness: null,
-    captchaToken: undefined,
+    botCheckToken: undefined,
     app: 'admin',
     ...overrides
   };

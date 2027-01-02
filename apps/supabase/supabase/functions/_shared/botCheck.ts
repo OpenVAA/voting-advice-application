@@ -1,7 +1,7 @@
 /**
  * The bot check of a request a visitor makes: a Cloudflare Turnstile token the visitor's browser got, verified with the provider.
  *
- * The check is on while `CAPTCHA_SECRET` is set. The auth service has the same check of its own, but skips it for a request made with a secret key, which is how the functions call it, so a function that signs a visitor in or mails them a link verifies the token itself.
+ * The check is on while `BOT_CHECK_SECRET` is set. The auth service has the same check of its own, but skips it for a request made with a secret key, which is how the functions call it, so a function that signs a visitor in or mails them a link verifies the token itself.
  *
  * No Deno imports and no URL imports, so the module can be imported by both the Edge Functions and vitest.
  */
@@ -35,7 +35,7 @@ const PROVIDER_FAULTS: ReadonlyArray<unknown> = ['missing-input-secret', 'invali
  *
  * Every `unavailable` writes one line that names its cause, and no line carries the token or the address.
  *
- * @param secret - `CAPTCHA_SECRET` as read from the environment.
+ * @param secret - `BOT_CHECK_SECRET` as read from the environment.
  * @param log - The function's logger.
  * @param request - `fetch`, replaceable in tests.
  */

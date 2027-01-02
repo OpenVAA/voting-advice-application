@@ -106,8 +106,8 @@ variable "daily_mail_allowance" {
   default     = null
 }
 
-variable "captcha_secret" {
-  description = "Secret key of the deployment's Cloudflare Turnstile widget, from TF_VAR_captcha_secret. Setting it turns the bot check on in the auth service and the Edge Functions; give the frontend the widget's site key as PUBLIC_CAPTCHA_SITE_ID at the same time. Null, the default, leaves the check off."
+variable "bot_check_secret" {
+  description = "Secret key of the deployment's Cloudflare Turnstile widget, from TF_VAR_bot_check_secret. Setting it turns the bot check on in the auth service and the Edge Functions; give the frontend the widget's site key as PUBLIC_BOT_CHECK_SITE_KEY at the same time. Null, the default, leaves the check off."
   type        = string
   sensitive   = true
   default     = null

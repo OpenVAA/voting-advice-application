@@ -29,7 +29,7 @@ export async function botCheckRefusal(
   headers: Headers
 ): Promise<BotCheckRefusal | null> {
   if (!check || (request.operation !== 'request-link' && request.operation !== 'request-recovery')) return null;
-  const result = await check(request.captchaToken, callerAddress(headers) ?? undefined);
+  const result = await check(request.botCheckToken, callerAddress(headers) ?? undefined);
   if (result === 'passed') return null;
   return result === 'failed'
     ? { status: 422, body: BOT_CHECK_FAILED_BODY }

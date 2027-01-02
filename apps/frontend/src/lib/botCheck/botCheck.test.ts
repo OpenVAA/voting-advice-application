@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const constants = vi.hoisted(() => ({ PUBLIC_CAPTCHA_SITE_ID: '' }));
+const constants = vi.hoisted(() => ({ PUBLIC_BOT_CHECK_SITE_KEY: '' }));
 vi.mock('#lib/utils/constants.ts', () => ({ constants }));
 vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -57,7 +57,7 @@ describe('takeBotCheckToken', () => {
   let stop: () => void = Function.prototype as () => void;
 
   beforeEach(() => {
-    constants.PUBLIC_CAPTCHA_SITE_ID = 'site-key';
+    constants.PUBLIC_BOT_CHECK_SITE_KEY = 'site-key';
   });
 
   afterEach(() => {
@@ -68,7 +68,7 @@ describe('takeBotCheckToken', () => {
   });
 
   it('loads nothing and answers nothing while the check is off', async () => {
-    constants.PUBLIC_CAPTCHA_SITE_ID = '';
+    constants.PUBLIC_BOT_CHECK_SITE_KEY = '';
     const { takeBotCheckToken, botCheckSiteKey, page } = await freshModule();
     expect(botCheckSiteKey()).toBeUndefined();
     expect(page.childElementCount).toBe(0);

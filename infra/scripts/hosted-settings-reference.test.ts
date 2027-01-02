@@ -1,7 +1,7 @@
 /**
  * Specification for the hosted-settings reference page, `developers-guide/deployment/hosted-settings` of the docs site: every hosted setting the Supabase module writes is listed on the page, by name, in backticks, every row of its settings table is a setting the module writes, and every value the module declares as a literal is the value the row states.
  *
- * The names are read from the module's files: every key of `hosted-settings.json` at any depth, a key whose value is `false` or an array included; the keys of the `auth_origin`, `auth_smtp` and `auth_captcha` blocks of `settings.tf`; the attributes of the `auth_rate_limits` object of `variables.tf`; the keys of the `smtp_secret` and `captcha_secret` settings resources of `main.tf`; and the `name` of every secret of the `supabase_edge_function_secrets.this` resource in `function-secrets.tf`, whose `function_secret_names` local must list the same names in the same order. A name counts as listed only as a whole backticked token, so `mfa_totp_enroll_enabled` does not list `mfa_totp_verify_enabled` and a name in prose without backticks lists nothing. An absent page, an absent or unparsable source and a source block that cannot be found are each a problem naming the file, so the check never passes on empty input. The page's order is free; the problems list in the order the names are read from the sources.
+ * The names are read from the module's files: every key of `hosted-settings.json` at any depth, a key whose value is `false` or an array included; the keys of the `auth_origin`, `auth_smtp` and `auth_captcha` blocks of `settings.tf`; the attributes of the `auth_rate_limits` object of `variables.tf`; the keys of the `smtp_secret` and `bot_check_secret` settings resources of `main.tf`; and the `name` of every secret of the `supabase_edge_function_secrets.this` resource in `function-secrets.tf`, whose `function_secret_names` local must list the same names in the same order. A name counts as listed only as a whole backticked token, so `mfa_totp_enroll_enabled` does not list `mfa_totp_verify_enabled` and a name in prose without backticks lists nothing. An absent page, an absent or unparsable source and a source block that cannot be found are each a problem naming the file, so the check never passes on empty input. The page's order is free; the problems list in the order the names are read from the sources.
  *
  * A row of the settings table is a table line in the section under `## The settings` whose second cell, the Setting, begins with a backticked token, the row's name. Its third cell is the Value. Every row's name is a name the sources yield, or one of {@link NON_MODULE_SETTINGS}. Every leaf of `hosted-settings.json` that is not an object, and every default of `auth_rate_limits`, is compared with the leading backticked tokens of its row's Value: a number or a boolean as written, a string as itself and the empty string as `""`, an array as its items in order. A listed name without a row of its own is a problem too.
  *
@@ -165,7 +165,7 @@ function rateLimitNames(text: string): SourceNames {
 }
 
 /** The settings resources of `main.tf` that send a secret, each in a resource of its own. */
-const SECRET_RESOURCES: ReadonlyArray<string> = ['smtp_secret', 'captcha_secret'];
+const SECRET_RESOURCES: ReadonlyArray<string> = ['smtp_secret', 'bot_check_secret'];
 
 /**
  * The names of `main.tf`: the keys of the `jsonencode({ ... })` of each of the {@link SECRET_RESOURCES}.
@@ -325,7 +325,7 @@ const FIXTURE_SETTINGS_TF = [
   '    smtp_host = var.smtp.host',
   '  }',
   '  auth_captcha = {',
-  '    security_captcha_enabled = local.captcha_on',
+  '    security_captcha_enabled = local.bot_check_on',
   '  }',
   '}',
   ''
@@ -360,9 +360,9 @@ const FIXTURE_MAIN_TF = [
   '  })',
   '}',
   '',
-  'resource "supabase_settings" "captcha_secret" {',
+  'resource "supabase_settings" "bot_check_secret" {',
   '  auth = jsonencode({',
-  '    security_captcha_secret = var.captcha_secret',
+  '    security_captcha_secret = var.bot_check_secret',
   '  })',
   '}',
   ''

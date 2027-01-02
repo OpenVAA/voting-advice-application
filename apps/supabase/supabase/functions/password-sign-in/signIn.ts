@@ -28,7 +28,7 @@ export interface SignInDeps {
   secret: string | undefined;
   /** Reads the body as JSON; called only after the caller presented the credential. */
   readBody: () => Promise<unknown>;
-  /** The bot check of the body's `captcha_token`, absent while the check is off. */
+  /** The bot check of the body's `bot_check_token`, absent while the check is off. */
   botCheck?: BotCheck;
   /** Signs in at the auth service, counted against the visitor's address when one is given. */
   signIn: (credentials: { email: string; password: string }, visitorAddress: string | undefined) => Promise<AuthAnswer>;
@@ -76,7 +76,7 @@ export async function signInForVisitor({
     const visitorAddress = networkAddressOf(body.visitor_address);
     if (!visitorAddress) say({ log }, 'no visitor address: the sign-in is counted against this function');
 
-    const checked = botCheck ? await botCheck(body.captcha_token, visitorAddress) : 'passed';
+    const checked = botCheck ? await botCheck(body.bot_check_token, visitorAddress) : 'passed';
     if (checked === 'failed') return { status: 422, body: { status: 'bot-check-failed' } };
     if (checked === 'unavailable') return { status: 503, body: { status: 'bot-check-unavailable' } };
 

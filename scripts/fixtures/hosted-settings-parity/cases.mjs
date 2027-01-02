@@ -281,12 +281,12 @@ resource "supabase_settings" "smtp_secret" {
   })
 }
 
-resource "supabase_settings" "captcha_secret" {
-  count = local.captcha_on ? 1 : 0
+resource "supabase_settings" "bot_check_secret" {
+  count = local.bot_check_on ? 1 : 0
 
   project_ref = supabase_project.this.id
   auth = jsonencode({
-    security_captcha_secret = var.captcha_secret
+    security_captcha_secret = var.bot_check_secret
   })
 }
 `;
@@ -319,10 +319,10 @@ locals {
     smtp_sender_name = var.smtp.sender_name
   }
 
-  captcha_on = nonsensitive(var.captcha_secret != null)
+  bot_check_on = nonsensitive(var.bot_check_secret != null)
 
   auth_captcha = {
-    security_captcha_enabled  = local.captcha_on
+    security_captcha_enabled  = local.bot_check_on
     security_captcha_provider = "turnstile"
   }
 
@@ -377,7 +377,7 @@ variable "smtp_password" {
   default   = null
 }
 
-variable "captcha_secret" {
+variable "bot_check_secret" {
   type      = string
   sensitive = true
   default   = null

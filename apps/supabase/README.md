@@ -364,7 +364,7 @@ The functions under `supabase/functions/`:
   projects of its mode (see below) and refuses a request for another; `email_confirmation_request`
   refuses a project the account registered no entity in, and neither slot is per project. Reads
   the mode variables, `SITE_URL`, `ASSETS_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the
-  optional `MAIL_REPLY_TO` and `CAPTCHA_SECRET`; while the latter is set, `request-link` and
+  optional `MAIL_REPLY_TO` and `BOT_CHECK_SECRET`; while the latter is set, `request-link` and
   `request-recovery` need a bot check token. The sign-in and recovery mails are drawn in the light logo and primary
   colour of the project they are for, in either mode; without a valid `ASSETS_URL` they carry no
   logo, and a recovery that names no project carries no project's branding.
@@ -421,7 +421,7 @@ The functions under `supabase/functions/`:
   the visitor's network address in `Sb-Forwarded-For`, so that the auth service limits sign-in
   attempts per visitor, and answers the session's tokens. The frontend server calls it with a
   credential of its own purpose derived from the server's secret; every other caller is refused
-  with 401. Reads `IDENTITY_CALLBACK_SERVER_SECRET` and the optional `CAPTCHA_SECRET`, with which it
+  with 401. Reads `IDENTITY_CALLBACK_SERVER_SECRET` and the optional `BOT_CHECK_SECRET`, with which it
   asks a bot check token of every sign-in.
 - **`voter-session`** — **server-only**. Counts one visit to a project's questions and results through
   the service-role-only `start_voter_session` and answers `{ admitted }`. The frontend server calls

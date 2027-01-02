@@ -2799,7 +2799,7 @@ describe('SupabaseDataWriter', () => {
         await writer.requestSignInLink({ email: 'invited@example.com', locale: 'fi', botCheckToken: 'token' });
 
         expect(invokedBody()).toStrictEqual({
-          captcha_token: 'token',
+          bot_check_token: 'token',
           email: 'invited@example.com',
           locale: 'fi',
           operation: 'request-link',
@@ -2908,7 +2908,7 @@ describe('SupabaseDataWriter', () => {
         await writer.requestPasswordRecovery({ email: 'user@example.com', locale: 'fi', botCheckToken: 'token' });
 
         expect(invokedBody()).toStrictEqual({
-          captcha_token: 'token',
+          bot_check_token: 'token',
           email: 'user@example.com',
           locale: 'fi',
           operation: 'request-recovery',

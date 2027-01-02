@@ -408,7 +408,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     const fields: Record<string, string> = { locale };
     if (email !== undefined) fields.email = email;
     if (code !== undefined) fields.code = code;
-    if (botCheckToken !== undefined) fields.captcha_token = botCheckToken;
+    if (botCheckToken !== undefined) fields.bot_check_token = botCheckToken;
     parseSignInLinkRequest(await this.#accountAccess('request-link', fields));
     return { type: 'success' as const };
   }
@@ -422,7 +422,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     const scope = !this.hasProject && app === 'admin' ? 'deployment' : 'project';
     const fields: Record<string, string> = { email, locale };
     if (app) fields.app = app;
-    if (botCheckToken !== undefined) fields.captcha_token = botCheckToken;
+    if (botCheckToken !== undefined) fields.bot_check_token = botCheckToken;
     parsePasswordRecoveryRequest(await this.#accountAccess('request-recovery', fields, scope));
     return { type: 'success' as const };
   }

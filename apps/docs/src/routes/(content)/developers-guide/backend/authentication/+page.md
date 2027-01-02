@@ -212,7 +212,7 @@ Each item is a property of the system as it is, stated with what was measured on
 
 ### The bot check
 
-With `PUBLIC_CAPTCHA_SITE_ID` and `CAPTCHA_SECRET` set, a password sign-in and a request for a mailed link carry a Cloudflare Turnstile token (`#lib/botCheck`), which `password-sign-in` and `account-access` verify before any work. The auth service's own check (`security_captcha_enabled`) covers a request made straight to it with the publishable key; it skips requests made with a secret key, which is why the functions check for themselves. A sign-in with an invitation code, a bank sign-in, the confirm page and a refresh of a session ask no token. The check is off by default.
+With `PUBLIC_BOT_CHECK_SITE_KEY` and `BOT_CHECK_SECRET` set, a password sign-in and a request for a mailed link carry a Cloudflare Turnstile token (`#lib/botCheck`), which `password-sign-in` and `account-access` verify before any work. The auth service's own check (`security_captcha_enabled`) covers a request made straight to it with the publishable key; it skips requests made with a secret key, which is why the functions check for themselves. A sign-in with an invitation code, a bank sign-in, the confirm page and a refresh of a session ask no token. The check is off by default.
 
 ### Identity-provider accounts
 

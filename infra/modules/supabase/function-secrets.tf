@@ -19,7 +19,7 @@ locals {
     var.tenant_zone == null ? [] : ["PROJECT_RESOLUTION", "ADMIN_ORIGIN"],
     var.mail_reply_to == null ? [] : ["MAIL_REPLY_TO"],
     var.daily_mail_allowance == null ? [] : ["DAILY_MAIL_ALLOWANCE"],
-    local.captcha_on ? ["CAPTCHA_SECRET"] : [],
+    local.bot_check_on ? ["BOT_CHECK_SECRET"] : [],
   )
 }
 
@@ -61,8 +61,8 @@ resource "supabase_edge_function_secrets" "this" {
     var.daily_mail_allowance == null ? [] : [
       { name = "DAILY_MAIL_ALLOWANCE", value = tostring(var.daily_mail_allowance) },
     ],
-    local.captcha_on ? [
-      { name = "CAPTCHA_SECRET", value = var.captcha_secret },
+    local.bot_check_on ? [
+      { name = "BOT_CHECK_SECRET", value = var.bot_check_secret },
     ] : [],
   )
 }

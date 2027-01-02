@@ -7,7 +7,7 @@ import { DELAY } from '#lib/utils/timing.ts';
 /**
  * # The bot check
  *
- * A deployment that sets `PUBLIC_CAPTCHA_SITE_ID` asks a visitor's browser for a Cloudflare Turnstile token before a password sign-in and before a request for a mailed link, and the backend verifies the token. With the variable unset nothing here loads anything and every function answers nothing.
+ * A deployment that sets `PUBLIC_BOT_CHECK_SITE_KEY` asks a visitor's browser for a Cloudflare Turnstile token before a password sign-in and before a request for a mailed link, and the backend verifies the token. With the variable unset nothing here loads anything and every function answers nothing.
  *
  * A page that asks for a token renders the `BotCheck` component above the button that makes the request. Each request draws a widget of its own in the component's region and removes it when it ends. The region takes no room unless the provider wants the visitor to act.
  */
@@ -51,7 +51,7 @@ export type BotCheckRegion = {
  * The site key of the deployment's bot check, or nothing while the check is off.
  */
 export function botCheckSiteKey(): string | undefined {
-  return constants.PUBLIC_CAPTCHA_SITE_ID || undefined;
+  return constants.PUBLIC_BOT_CHECK_SITE_KEY || undefined;
 }
 
 let script: Promise<Turnstile> | undefined;

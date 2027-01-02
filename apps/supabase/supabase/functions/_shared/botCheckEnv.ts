@@ -1,5 +1,5 @@
 /**
- * The bot check as the function's environment configures it: on while `CAPTCHA_SECRET` is set.
+ * The bot check as the function's environment configures it: on while `BOT_CHECK_SECRET` is set.
  */
 
 import { botCheckOf } from './botCheck.ts';
@@ -11,5 +11,5 @@ import type { Log } from './failureDetail.ts';
  * @param log - The function's logger, which a check that could not be made writes to.
  */
 export function botCheck(log: Log): BotCheck | undefined {
-  return botCheckOf(Deno.env.get('CAPTCHA_SECRET'), log);
+  return botCheckOf(Deno.env.get('BOT_CHECK_SECRET'), log);
 }

@@ -54,7 +54,7 @@ export class SupabaseSessionWriter implements SessionWriter {
         body: {
           ...password,
           visitor_address: address,
-          ...(botCheckToken ? { captcha_token: botCheckToken } : {})
+          ...(botCheckToken ? { bot_check_token: botCheckToken } : {})
         },
         timeout: VISITOR_SIGN_IN_TIMEOUT_MS
       })

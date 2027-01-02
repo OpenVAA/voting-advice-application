@@ -130,7 +130,7 @@ describe('parseAccountAccessRequest: well-formed bodies', () => {
     });
     expect(Object.keys(parsed ?? {}).sort()).toEqual([
       'app',
-      'captchaToken',
+      'botCheckToken',
       'email',
       'locale',
       'operation',
@@ -377,13 +377,13 @@ describe('parseAccountAccessRequest: the token of the bot check', () => {
   ] as const;
 
   it.each(BODIES)('passes the token of %s on', (_label, body) => {
-    expect(parseAccountAccessRequest({ ...body, captcha_token: 'token' })).toMatchObject({ captchaToken: 'token' });
+    expect(parseAccountAccessRequest({ ...body, bot_check_token: 'token' })).toMatchObject({ botCheckToken: 'token' });
   });
 
   it.each(BODIES)('reads a token of %s that is not a string as none, and still parses the request', (_label, body) => {
-    for (const captcha_token of [undefined, null, 7, {}, ['token']]) {
-      const parsed = parseAccountAccessRequest({ ...body, captcha_token });
-      expect(parsed).toMatchObject({ operation: body.operation, captchaToken: undefined });
+    for (const bot_check_token of [undefined, null, 7, {}, ['token']]) {
+      const parsed = parseAccountAccessRequest({ ...body, bot_check_token });
+      expect(parsed).toMatchObject({ operation: body.operation, botCheckToken: undefined });
     }
   });
 });
@@ -671,7 +671,7 @@ describe('parseAccountAccessRequest: an Admin App recovery that names no project
     expect(parsed).not.toBeNull();
     expect(Object.keys(parsed ?? {}).sort()).toEqual([
       'app',
-      'captchaToken',
+      'botCheckToken',
       'email',
       'locale',
       'operation',

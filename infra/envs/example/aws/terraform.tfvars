@@ -48,8 +48,8 @@ environment_values = {
   BODY_SIZE_LIMIT    = "16M"
   SHUTDOWN_TIMEOUT   = "25"
   PUBLIC_LOG_LEVEL   = "warn"
-  # The site key of the bot check's Turnstile widget, a public identifier. Empty leaves the check off; set it together with the Supabase root's captcha_secret.
-  PUBLIC_CAPTCHA_SITE_ID           = ""
+  # The site key of the bot check's Turnstile widget, a public identifier. Empty leaves the check off; set it together with the Supabase root's bot_check_secret.
+  PUBLIC_BOT_CHECK_SITE_KEY        = ""
   ANALYTICS_PROVIDER               = "none"
   ANALYTICS_CONSENT_MODE           = "gated"
   ANALYTICS_VISIT_ID_MODE          = "memory"

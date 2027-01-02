@@ -84,10 +84,10 @@
       "description": "Seconds the server waits for requests in flight after a stop signal before it exits; set it below the container's stop timeout so the process exits by itself rather than being killed."
     },
     {
-      "name": "PUBLIC_CAPTCHA_SITE_ID",
+      "name": "PUBLIC_BOT_CHECK_SITE_KEY",
       "source": "value",
       "required": false,
-      "description": "The site key of the deployment's Cloudflare Turnstile widget, which turns the bot check on in the browser; set it together with the Supabase root's captcha_secret, and leave it unset for no check."
+      "description": "The site key of the deployment's Cloudflare Turnstile widget, which turns the bot check on in the browser; set it together with the Supabase root's bot_check_secret, and leave it unset for no check."
     },
     {
       "name": "PUBLIC_LOG_LEVEL",

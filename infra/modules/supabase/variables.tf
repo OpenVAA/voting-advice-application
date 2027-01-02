@@ -124,15 +124,15 @@ variable "daily_mail_allowance" {
   }
 }
 
-variable "captcha_secret" {
-  description = "Secret key of the deployment's Cloudflare Turnstile widget, taken from TF_VAR_captcha_secret in the operator's shell and never written to a tracked file. Setting it turns the bot check on: the auth service then asks a token of every sign-in and mail request made to it without a secret key, and the Edge Functions, which receive it as CAPTCHA_SECRET, ask one of every password sign-in and every request for a mailed link. The frontend must be given the widget's site key as PUBLIC_CAPTCHA_SITE_ID at the same time, or nobody can sign in with a password. Null, the default, leaves the check off."
+variable "bot_check_secret" {
+  description = "Secret key of the deployment's Cloudflare Turnstile widget, taken from TF_VAR_bot_check_secret in the operator's shell and never written to a tracked file. Setting it turns the bot check on: the auth service then asks a token of every sign-in and mail request made to it without a secret key, and the Edge Functions, which receive it as BOT_CHECK_SECRET, ask one of every password sign-in and every request for a mailed link. The frontend must be given the widget's site key as PUBLIC_BOT_CHECK_SITE_KEY at the same time, or nobody can sign in with a password. Null, the default, leaves the check off."
   type        = string
   sensitive   = true
   default     = null
 
   validation {
-    condition     = var.captcha_secret == null || try(length(var.captcha_secret) > 0, false)
-    error_message = "captcha_secret must be null or a non-empty secret key."
+    condition     = var.bot_check_secret == null || try(length(var.bot_check_secret) > 0, false)
+    error_message = "bot_check_secret must be null or a non-empty secret key."
   }
 }
 

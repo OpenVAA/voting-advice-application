@@ -39,7 +39,7 @@ export interface RequestLinkRequest {
   /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request whose bearer is the function's own secret key (see {@link admitWitness}). */
   witness: string | null;
   /** The visitor's token of the bot check, or undefined when the request carries none that is a string, which the check refuses. */
-  captchaToken: string | undefined;
+  botCheckToken: string | undefined;
 }
 
 /** A parsed `request-recovery` request: a project, an address, the app it was made in, and nothing else that decides anything. */
@@ -54,7 +54,7 @@ export interface RequestRecoveryRequest {
   /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request whose bearer is the function's own secret key (see {@link admitWitness}). */
   witness: string | null;
   /** The visitor's token of the bot check, or undefined when the request carries none that is a string, which the check refuses. */
-  captchaToken: string | undefined;
+  botCheckToken: string | undefined;
   /** The app the request was made in, one of {@link LINK_APPS}; a request that names none is the Contestant App's. It decides which app the mailed link lands in, and nothing else. */
   app: LinkApp;
 }
@@ -222,7 +222,7 @@ export function signedInBody(tokens: SessionTokens): { result: 'signed-in' } & S
 /**
  * Parse a request body into one of the six operations.
  *
- * Unknown keys are ignored, and so is a key another operation reads: a recovery request's `code` and a link request's `app` are not looked at. A `witness` that is not a uuid is dropped and the request still parses, because the field changes no answer; a `captcha_token` that is not a string is dropped too, and is then refused at the bot check. Any other optional field that is present with the wrong type or length makes the whole body malformed.
+ * Unknown keys are ignored, and so is a key another operation reads: a recovery request's `code` and a link request's `app` are not looked at. A `witness` that is not a uuid is dropped and the request still parses, because the field changes no answer; a `bot_check_token` that is not a string is dropped too, and is then refused at the bot check. Any other optional field that is present with the wrong type or length makes the whole body malformed.
  *
  * A body without a `project_id` key is a request only when it is a `request-recovery` naming `app: 'admin'`: the {@link CentralRecoveryRequest}, or a `mail-admin-invitation`. A `project_id` that is present is a uuid, whatever the operation.
  *
@@ -254,7 +254,7 @@ export function parseAccountAccessRequest(body: unknown): ParsedRequest | null {
       code,
       locale: locale ?? undefined,
       witness: witnessOf(body.witness),
-      captchaToken: captchaTokenOf(body.captcha_token)
+      botCheckToken: botCheckTokenOf(body.bot_check_token)
     };
   }
 
@@ -309,7 +309,7 @@ function recoveryFields(body: Record<string, unknown>): Omit<RequestRecoveryRequ
     email,
     locale: locale ?? undefined,
     witness: witnessOf(body.witness),
-    captchaToken: captchaTokenOf(body.captcha_token)
+    botCheckToken: botCheckTokenOf(body.bot_check_token)
   };
 }
 
@@ -337,7 +337,7 @@ function witnessOf(value: unknown): string | null {
 }
 
 /** The bot check's token a request carries, or undefined for anything that is not a string. */
-function captchaTokenOf(value: unknown): string | undefined {
+function botCheckTokenOf(value: unknown): string | undefined {
   return isString(value) ? value : undefined;
 }
 

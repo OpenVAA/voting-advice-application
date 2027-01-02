@@ -33,7 +33,7 @@
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no link is issued and no account is made, and the log line names the variable)
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
  * - MAIL_REPLY_TO: the deployment's default contact, the Reply-To of a mail whose project names no explicit contact (optional; unset, such a mail has no Reply-To)
- * - CAPTCHA_SECRET: the bot check's secret, read through `_shared/botCheckEnv.ts` (optional; while it is set, `request-link` and `request-recovery` need a `captcha_token` the provider accepts, and answer 422 `bot-check-failed` or 503 `bot-check-unavailable` without one)
+ * - BOT_CHECK_SECRET: the bot check's secret, read through `_shared/botCheckEnv.ts` (optional; while it is set, `request-link` and `request-recovery` need a `bot_check_token` the provider accepts, and answer 422 `bot-check-failed` or 503 `bot-check-unavailable` without one)
  * - SUPABASE_URL: set by the platform
  * - SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS: the platform's key dictionaries, read through `_shared/apiKeys.ts`, which reads the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY the platform also sets only when a dictionary holds no key at all
  * - FUNCTIONS_PUBLISHABLE_KEY_NAME, FUNCTIONS_SECRET_KEY_NAME: the entry of each key dictionary the function uses (required; an unset value throws ERR_ENV_UNCONFIGURED)

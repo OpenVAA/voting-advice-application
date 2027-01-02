@@ -93,7 +93,7 @@ describe('signInForVisitor with the bot check on', () => {
     const botCheck = vi.fn(async () => 'passed' as const);
     const d = deps({
       botCheck,
-      readBody: vi.fn(async () => ({ ...CREDENTIALS, visitor_address: '203.0.113.7', captcha_token: 'token' }))
+      readBody: vi.fn(async () => ({ ...CREDENTIALS, visitor_address: '203.0.113.7', bot_check_token: 'token' }))
     });
     expect((await signInForVisitor(d)).status).toBe(200);
     expect(botCheck).toHaveBeenCalledExactlyOnceWith('token', '203.0.113.7');

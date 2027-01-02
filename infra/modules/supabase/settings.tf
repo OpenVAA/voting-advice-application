@@ -42,11 +42,11 @@ locals {
   } : null
 
   # Whether the bot check is on. The flag says nothing of the secret's value, so it carries no sensitive mark and the settings' diff stays readable.
-  captcha_on = nonsensitive(var.captcha_secret != null)
+  bot_check_on = nonsensitive(var.bot_check_secret != null)
 
   # The auth service's own bot check, without its secret, which a settings resource of its own sends. The provider is named also while the check is off, where it decides nothing.
   auth_captcha = {
-    security_captcha_enabled  = local.captcha_on
+    security_captcha_enabled  = local.bot_check_on
     security_captcha_provider = "turnstile"
   }
 

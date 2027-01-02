@@ -1446,7 +1446,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      is per visitor where `security_sb_forwarded_for_enabled` is on, and answers the tokens; the
      server's session writer takes them with `setSession`, and signs in directly when the function
      gives neither tokens nor a refusal (400, 422, 429, or the 503 `bot-check-unavailable`, which a
-     wrong `CAPTCHA_SECRET` also answers). The address is the server's `getClientAddress()`:
+     wrong `BOT_CHECK_SECRET` also answers). The address is the server's `getClientAddress()`:
      never forward one an unauthenticated caller names.
    - `voter-session`: answers the FRONTEND SERVER ALONE, by the same header as
      `identity-callback` and a credential derived from the secret (HMAC-SHA-256 of a fixed purpose

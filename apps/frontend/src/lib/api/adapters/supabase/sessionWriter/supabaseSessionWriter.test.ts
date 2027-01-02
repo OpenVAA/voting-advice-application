@@ -89,7 +89,7 @@ describe('SupabaseSessionWriter', () => {
       });
       expect(invoke).toHaveBeenCalledExactlyOnceWith('password-sign-in', {
         headers: { 'x-identity-callback-secret': 'credential' },
-        body: { ...credentials, visitor_address: '203.0.113.7', captcha_token: 'token' },
+        body: { ...credentials, visitor_address: '203.0.113.7', bot_check_token: 'token' },
         timeout: 10_000
       });
       expect(signInWithPassword).not.toHaveBeenCalled();

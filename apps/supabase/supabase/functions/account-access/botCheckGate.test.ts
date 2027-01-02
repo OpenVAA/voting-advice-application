@@ -7,18 +7,23 @@ import type { BotCheckResult } from '../_shared/botCheck.ts';
 const HEADERS = new Headers({ [CALLER_ADDRESS_HEADER]: '203.0.113.7' });
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
-const LINK = parsed({ operation: 'request-link', project_id: PROJECT, email: 'a@example.org', captcha_token: 'token' });
+const LINK = parsed({
+  operation: 'request-link',
+  project_id: PROJECT,
+  email: 'a@example.org',
+  bot_check_token: 'token'
+});
 const RECOVERY = parsed({
   operation: 'request-recovery',
   project_id: PROJECT,
   email: 'a@example.org',
-  captcha_token: 'token'
+  bot_check_token: 'token'
 });
 const CENTRAL_RECOVERY = parsed({
   operation: 'request-recovery',
   app: 'admin',
   email: 'a@example.org',
-  captcha_token: 'token'
+  bot_check_token: 'token'
 });
 
 function parsed(body: unknown) {
