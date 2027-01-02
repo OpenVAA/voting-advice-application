@@ -3,6 +3,7 @@ import {
   ANSWER_SAVING_PROMPT_MODES,
   CONSENT_MODES,
   CONTESTANT_EDITING_VALUES,
+  CONTESTANT_SECOND_FACTOR_VALUES,
   DISTANCE_METRIC_NAMES,
   dynamicSettings,
   FEW_NOMINATIONS_ENTITY_TYPES,
@@ -307,6 +308,10 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
       appField('access.underMaintenance', 'boolean', { hint: 'adminApp.settings.fields.access.underMaintenanceHint' }),
       appField('access.contestantApp', 'boolean', { hint: 'adminApp.settings.fields.access.contestantAppHint' }),
       appField('access.contestantEditing', 'choice', { options: wordsOf(CONTESTANT_EDITING_VALUES, 'editing') }),
+      appField('access.contestantSecondFactor', 'choice', {
+        options: wordsOf(CONTESTANT_SECOND_FACTOR_VALUES, 'secondFactor'),
+        hint: 'adminApp.settings.fields.access.contestantSecondFactorHint'
+      }),
       appField('contestantApp.servedEntityTypes', 'registration', {
         hint: 'adminApp.settings.fields.contestantApp.servedEntityTypesHint'
       }),
@@ -555,8 +560,6 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
 
 /** The members of the stored settings that no page edits, each with why. */
 export const SETTINGS_WITHOUT_FIELD: Readonly<Record<string, string>> = {
-  'access.contestantSecondFactor':
-    'The Contestant App has no page that asks for a second factor, so a project that chose one would lock its contestants out.',
   ext: 'A downstream deployment alone defines and writes its own settings.',
   headerStyle: 'Older rows may still hold it, and the app ignores it.',
   testConditions:

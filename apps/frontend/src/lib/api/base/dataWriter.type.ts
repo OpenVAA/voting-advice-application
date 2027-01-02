@@ -144,9 +144,10 @@ export interface DataWriter {
 
   /**
    * Whether the signed-in account has a second factor, whether this session owes one and whether the deployment requires one of the account.
+   * @param opts.contestant - Also answer what the project asks of its contestants, as the `contestant` member.
    * @returns The state, as the database answers it for the caller alone.
    */
-  getSecondFactor: () => DWReturnType<SecondFactorState>;
+  getSecondFactor: (opts?: { contestant?: boolean }) => DWReturnType<SecondFactorState>;
   /**
    * Start setting up an authenticator app for the signed-in account. A set-up that was started and never confirmed is discarded first.
    * @returns What the app is given: a QR code and the same secret as text.
@@ -1025,6 +1026,13 @@ export type SecondFactorState = {
   owed: boolean;
   /** Whether the deployment requires a second factor of the account, whether or not it has one. */
   required: boolean;
+  /** What the project asks of its contestants, when the read asked for it. */
+  contestant?: {
+    /** The rule: the stricter of the project's setting and the deployment's. */
+    mode: 'off' | 'optional' | 'required';
+    /** Whether this session must give a second factor before the caller's entities in the project count. */
+    owed: boolean;
+  };
 };
 
 /**

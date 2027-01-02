@@ -86,7 +86,8 @@ export function parseCallerAccountState(raw: unknown): CallerAccountState {
 const SecondFactorStateSchema = z.object({
   enrolled: z.boolean(),
   owed: z.boolean(),
-  required: z.boolean().default(false)
+  required: z.boolean().default(false),
+  contestant: z.object({ mode: z.enum(['off', 'optional', 'required']), owed: z.boolean() }).optional()
 });
 
 /**

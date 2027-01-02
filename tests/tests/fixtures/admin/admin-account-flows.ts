@@ -198,13 +198,17 @@ export async function recoverPasswordInTheAdminApp(
 }
 
 /**
- * The Admin App's second-factor view of an account with no factor: the set-up is shown in place of the page, a wrong code is refused, and the app's code is accepted.
+ * A second-factor view of an account with no factor, the Admin App's gate by default: the set-up is shown in place of the page, a wrong code is refused, and the app's code is accepted.
  *
  * @param page - The page showing the view.
+ * @param viewTestId - The test id of the view.
  * @returns The factor's secret. A credential: it goes into no log, title or assertion.
  */
-export async function setUpSecondFactor(page: Page): Promise<string> {
-  const gate = page.getByTestId(testIds.admin.secondFactor.gate);
+export async function setUpSecondFactor(
+  page: Page,
+  viewTestId: string = testIds.admin.secondFactor.gate
+): Promise<string> {
+  const gate = page.getByTestId(viewTestId);
   await expect(gate).toBeVisible();
   const submit = gate.getByTestId(testIds.admin.secondFactor.submit);
   const secret = (await gate.getByTestId(testIds.admin.secondFactor.secret).innerText()).trim();

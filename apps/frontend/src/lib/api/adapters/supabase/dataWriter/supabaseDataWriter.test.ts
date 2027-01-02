@@ -585,7 +585,20 @@ describe('SupabaseDataWriter', () => {
       const state = { enrolled: true, owed: false, required: true };
       mockSupabase.rpc.mockResolvedValue({ data: state, error: null });
       expect(await writer.getSecondFactor()).toEqual(state);
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_caller_second_factor');
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_caller_second_factor', {});
+    });
+
+    it('names the project and answers what it asks of its contestants when asked for it', async () => {
+      const state = { enrolled: false, owed: false, required: false, contestant: { mode: 'required', owed: true } };
+      mockSupabase.rpc.mockResolvedValue({ data: state, error: null });
+      expect(await writer.getSecondFactor({ contestant: true })).toEqual(state);
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_caller_second_factor', { p_project_id: expect.any(String) });
+    });
+
+    it('throws on a contestant rule it does not know', async () => {
+      const data = { enrolled: false, owed: false, contestant: { mode: 'sometimes', owed: true } };
+      mockSupabase.rpc.mockResolvedValue({ data, error: null });
+      await expect(writer.getSecondFactor({ contestant: true })).rejects.toThrow();
     });
 
     it('reads an answer that does not say whether the factor is required as not requiring it', async () => {

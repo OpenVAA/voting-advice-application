@@ -598,7 +598,55 @@ describe('routes/contestant/(protected)/+layout.server.ts — a user past the ga
       user: { id: 'user-1', factors: [{ status: 'verified' }] }
     });
 
-    expect(await runLoad(event)).toEqual({ gate: 'secondFactor', user, arrival: null });
+    expect(await runLoad(event)).toEqual({ gate: 'secondFactor', user, arrival: null, secondFactorEnrolled: true });
+  });
+
+  it('asks for the second factor the project asks of its contestants before any other gate, and says whether the account has one', async () => {
+    const user = userWith(null, 'contestant', true);
+    getBasicUserData.mockResolvedValue(user);
+    const getSecondFactor = vi.fn(async () => ({
+      enrolled: false,
+      owed: false,
+      required: false,
+      contestant: { mode: 'required', owed: true }
+    }));
+    createDataWriter.mockReturnValue({
+      getBasicUserData,
+      getProjectGrants,
+      getSecondFactor,
+      getUserEntities,
+      updateUserSettings
+    });
+
+    expect(await runLoad(makeEvent())).toEqual({
+      gate: 'secondFactor',
+      user,
+      arrival: null,
+      secondFactorEnrolled: false
+    });
+    expect(getSecondFactor).toHaveBeenCalledWith({ contestant: true });
+    expect(getUserEntities).not.toHaveBeenCalled();
+  });
+
+  it('logs a second factor that cannot be read and asks for none', async () => {
+    const user = userWith(ACCEPTED_AT, 'contestant', true);
+    getBasicUserData.mockResolvedValue(user);
+    const getSecondFactor = vi.fn(async () => {
+      throw new Error('no answer');
+    });
+    createDataWriter.mockReturnValue({
+      getBasicUserData,
+      getProjectGrants,
+      getSecondFactor,
+      getUserEntities,
+      updateUserSettings
+    });
+    getUserEntities.mockResolvedValue([]);
+    const error = vi.spyOn(log, 'error').mockImplementation(() => {});
+
+    expect(await runLoad(makeEvent())).toMatchObject({ gate: null });
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('second factor'), expect.anything());
+    error.mockRestore();
   });
 
   it('returns no gate, the user and the served entities, and nothing of an entity, its questions or the session', async () => {

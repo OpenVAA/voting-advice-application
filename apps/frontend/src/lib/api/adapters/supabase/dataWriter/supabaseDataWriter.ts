@@ -283,8 +283,12 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return { type: 'success' };
   }
 
-  protected async _getSecondFactor(): DWReturnType<SecondFactorState> {
-    const { data, error } = await this.supabase.rpc('get_caller_second_factor');
+  protected async _getSecondFactor({ contestant }: { contestant?: boolean } = {}): DWReturnType<SecondFactorState> {
+    // The project is named only when asked for: reading `this.projectId` throws on the writer of a request with no project.
+    const { data, error } = await this.supabase.rpc(
+      'get_caller_second_factor',
+      contestant ? { p_project_id: this.projectId } : {}
+    );
     if (error) throw new Error(`getSecondFactor: ${error.message}`);
     return parseSecondFactorState(data);
   }
