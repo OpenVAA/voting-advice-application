@@ -18,6 +18,7 @@ The control of one setting, chosen by the setting's type. It holds nothing of it
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { Picker } from '#lib/admin/components/picker/index.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import RegistrationControl from './RegistrationControl.svelte';
   import { keyOf } from '../settingsFields';
@@ -187,7 +188,7 @@ The control of one setting, chosen by the setting's type. It holds nothing of it
       inputTestId="{testId}-questions" />
     {#each cardQuestions as { question, hideLabel, format } (question)}
       <fieldset class="ms-lg gap-sm flex flex-col">
-        <legend class="font-bold">{questionName(question)}</legend>
+        <legend class={labelClass}>{questionName(question)}</legend>
         <FormField
           type="checkbox"
           label={t('adminApp.settings.card.showLabel')}

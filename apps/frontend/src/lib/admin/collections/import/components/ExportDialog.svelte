@@ -50,6 +50,7 @@ The dialog that exports every row of described collections as one file, built in
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { languageList, refusedRowsMessage } from '../importMessages';
   import { IMPORT_LIMITS, transferFormats } from '../readImportFile';
@@ -203,7 +204,7 @@ The dialog that exports every row of described collections as one file, built in
   <p>{t(description.texts.sentences.exportScope, counts)}</p>
   {#if options.length}
     <fieldset class="gap-sm flex flex-col" data-testid="admin-export-options">
-      <legend class="mb-sm font-bold">{t('adminApp.import.export.options')}</legend>
+      <legend class={labelClass}>{t('adminApp.import.export.options')}</legend>
       {#each options as { key, label, hint } (key)}
         <FormField
           type="checkbox"

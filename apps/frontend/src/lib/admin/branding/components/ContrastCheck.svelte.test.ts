@@ -8,6 +8,7 @@ import { evaluateTheme, staticSettings, THEME_CONTRAST_PAIRS } from '@openvaa/ap
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import type { ThemeEvaluation, ThemeInput } from '@openvaa/app-shared';
 import type { ContrastCheckProps } from './ContrastCheck.type';
 
@@ -29,6 +30,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 }));
 
 const { ContrastCheck } = await import('./index');
+
+installResizeObserver();
 
 const SUMMARY_ID = 'test-contrast-summary';
 const KEY = 'adminApp.branding.contrast';

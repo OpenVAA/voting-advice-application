@@ -39,6 +39,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
   import { commandForm } from '#lib/commands/index.ts';
   import { Expander } from '#lib/components/expander/index.ts';
   import { Input, RadioGroup } from '#lib/components/input/index.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import ContrastCheck from './ContrastCheck.svelte';
@@ -110,11 +111,14 @@ The colours group of the branding editor: the six brand colours and the tint of 
     darkMode
   });
 
+  const saved = untrack(() => JSON.stringify(sentFields));
   const result = $derived(themeInputFromFields(sentFields));
   const refusedNames = $derived(shownNames.filter((name) => refusals[name]));
   const evaluation = $derived(
     result.type === 'ok' && refusedNames.length === 0 ? evaluateTheme(result.input) : undefined
   );
+
+  const dirty = $derived(refusedNames.length > 0 || JSON.stringify(sentFields) !== saved);
 
   /** The fields in error, in the order they are shown. */
   const namesInError = $derived(
@@ -198,7 +202,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
   {...concatClass(restProps, 'gap-lg flex flex-col')}
   aria-busy={pending || undefined}>
   <fieldset class="gap-lg flex min-w-0 flex-col">
-    <legend class="mb-md font-bold">{t('adminApp.branding.colors.light.legend')}</legend>
+    <legend class={labelClass}>{t('adminApp.branding.colors.light.legend')}</legend>
     {@render schemeInputs('light')}
   </fieldset>
 
@@ -221,7 +225,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
       <p class="text-sm">{t('adminApp.branding.colors.advanced.info')}</p>
       {#each schemes as scheme (scheme)}
         <fieldset class="gap-sm flex min-w-0 flex-col">
-          <legend class="mb-sm font-bold">
+          <legend class={labelClass}>
             {t(
               scheme === 'light' ? 'adminApp.branding.colors.advanced.light' : 'adminApp.branding.colors.advanced.dark'
             )}
@@ -248,6 +252,8 @@ The colours group of the branding editor: the six brand colours and the tint of 
 
   <FormActions
     submitLabel={t('adminApp.branding.colors.save')}
+    {dirty}
+    guardsLeave={false}
     {pending}
     submitDisabled={blocked}
     submitDisabledReasonId={reasonId}

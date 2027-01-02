@@ -1,5 +1,5 @@
 /**
- * `CollectionTransferActions.svelte` over stubbed dialogs: an export and an import that land each send their usage event, with the transfer's name and a format or two counts, and say what was done.
+ * `CollectionTransferActions.svelte` over stubbed dialogs: an export and an import that land each send their usage event, with the transfer's name and a format or two counts, and say what was done, and each button opens its dialog.
  */
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,8 @@ import type { ExportDialogProps, ImportDialogProps } from '../import/components'
 
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
+  openImport: vi.fn(),
+  openExport: vi.fn(),
   onImported: undefined as ImportDialogProps['onImported'],
   onExported: undefined as ExportDialogProps['onExported']
 }));
@@ -22,11 +24,11 @@ vi.mock('$app/navigation', () => ({ refreshAll: vi.fn(async () => undefined) }))
 vi.mock('../import/components', () => ({
   ImportDialog: (_anchor: unknown, { onImported }: ImportDialogProps) => {
     mocks.onImported = onImported;
-    return {};
+    return { openModal: mocks.openImport };
   },
   ExportDialog: (_anchor: unknown, { onExported }: ExportDialogProps) => {
     mocks.onExported = onExported;
-    return {};
+    return { openModal: mocks.openExport };
   }
 }));
 
@@ -36,7 +38,7 @@ let component: ReturnType<typeof mount> | undefined;
 afterEach(() => {
   if (component) unmount(component);
   document.body.replaceChildren();
-  mocks.track.mockClear();
+  vi.clearAllMocks();
 });
 
 function render() {
@@ -50,6 +52,14 @@ function render() {
 }
 
 describe('CollectionTransferActions', () => {
+  it('opens the dialog of the button pressed', () => {
+    render();
+    document.querySelector<HTMLButtonElement>('[data-testid="test-import"]')!.click();
+    expect([mocks.openImport.mock.calls.length, mocks.openExport.mock.calls.length]).toEqual([1, 0]);
+    document.querySelector<HTMLButtonElement>('[data-testid="test-export"]')!.click();
+    expect([mocks.openImport.mock.calls.length, mocks.openExport.mock.calls.length]).toEqual([1, 1]);
+  });
+
   it('sends the format of an export and nothing of the file', () => {
     const onDone = render();
     const reply = {} as Parameters<NonNullable<ExportDialogProps['onExported']>>[0]['reply'];

@@ -2,7 +2,7 @@
 
 # Collection transfer actions
 
-The Import and Export buttons of a page and the dialogs they open.
+The Import and Export buttons of a page, with the `CollectionTransferDialogs` they open.
 
 ### Properties
 
@@ -10,73 +10,42 @@ The Import and Export buttons of a page and the dialogs they open.
 - `testId`: the start of the `data-testid`s.
 - `onDone`: called with what was done, in words. A saved import has read the page's data again by then.
 
-### Tracking events
-
-- `adminRows_exported`: sent with the `transfer` and the file `format` once the download has started.
-- `adminRows_imported`: sent with the `transfer` and the numbers of rows `created` and `updated` when the commit succeeds.
-
 ### Usage
 
 ```tsx
 <CollectionTransferActions
-  transfer={ENTITY_TRANSFER}
-  testId="admin-contestants"
+  transfer={PROJECT_TRANSFER}
+  testId="admin-project-file"
   onDone={(message) => (status = message)} />
 ```
 -->
 
 <script lang="ts">
-  import { projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { refreshAll } from '$app/navigation';
-  import { ExportDialog, ImportDialog } from '../import/components';
+  import CollectionTransferDialogs from './CollectionTransferDialogs.svelte';
   import type { CollectionTransferActionsProps } from './CollectionTransferActions.type';
 
   let { transfer, testId, onDone }: CollectionTransferActionsProps = $props();
 
-  // `t` and `track` are stable references.
-  const { t, track } = getAdminContext();
-  const locales = projectLocales();
+  // `t` is a stable reference.
+  const { t } = getAdminContext();
 
-  let importDialog = $state<ImportDialog | undefined>();
-  let exportDialog = $state<ExportDialog | undefined>();
+  let dialogs = $state<CollectionTransferDialogs | undefined>();
 </script>
 
 <Button
   type="button"
   icon="upload"
   text={t('adminApp.collections.list.import')}
-  onclick={() => importDialog?.openModal()}
+  onclick={() => dialogs?.openImport()}
   data-testid="{testId}-import" />
 <Button
   type="button"
   icon="download"
   text={t('adminApp.collections.list.export')}
-  onclick={() => exportDialog?.openModal()}
+  onclick={() => dialogs?.openExport()}
   data-testid="{testId}-export" />
 
-<!-- bind: keep — importDialog is a $state single ref; Import opens it imperatively -->
-<ImportDialog
-  bind:this={importDialog}
-  description={transfer}
-  {locales}
-  defaultLocale={locales[0]}
-  onImported={async ({ created, updated }) => {
-    track('adminRows_imported', { transfer: transfer.fileSlug, created, updated });
-    await refreshAll();
-    onDone(t('adminApp.collections.list.imported', { created, updated }));
-  }}
-  data-testid="{testId}-import-dialog" />
-
-<!-- bind: keep — exportDialog is a $state single ref; Export opens it imperatively -->
-<ExportDialog
-  bind:this={exportDialog}
-  description={transfer}
-  {locales}
-  counts={{}}
-  onExported={({ fileName, fileFormat }) => {
-    track('adminRows_exported', { transfer: transfer.fileSlug, format: fileFormat });
-    onDone(t('adminApp.collections.list.exported', { fileName }));
-  }}
-  data-testid="{testId}-export-dialog" />
+<!-- bind: keep — dialogs is a $state single ref; the buttons open its dialogs imperatively -->
+<CollectionTransferDialogs bind:this={dialogs} {transfer} {testId} {onDone} />

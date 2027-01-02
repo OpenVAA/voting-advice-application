@@ -2,15 +2,15 @@
 
 # Invitation list
 
-The invitations of a contestant on the Admin App's contestant page, the form that invites a new address and the button that makes a registration code.
+The invitations of a contestant on the Admin App's contestant page as an `AdminTable`, the form that invites a new address and the button that makes a registration code.
 
 - Each invitation shows its kind, its address, its state, when it was made and when it expires.
-- An open invitation can be reissued, an email invitation to a changed address, once the admin confirms in a prompt in place of the button; an open email invitation's sign-in link can be sent or copied.
+- The menu of an open invitation reissues it, in a dialog that says what happens to the old one and, for an email invitation, takes a changed address; that of an open email invitation also sends or copies its sign-in link.
 - Only the ways of inviting that the project allows are offered; with none, a sentence says so.
-- A registration code that was made is shown above the list, in a read-only field with a copy button, until the admin dismisses it: it cannot be read again. The field carries `issuedCodeInputId`, so the page can move focus to it once the code is made.
+- A registration code that was made is shown above the table, in a read-only field with a copy button, until the admin dismisses it: it cannot be read again. The field carries `issuedCodeInputId`, so the page can move focus to it once the code is made.
 - A suspended invitation is open but not honoured while the project does not allow its way of registering or the Contestant App is closed: it can be reissued, and no link is offered for it.
 - The new-invitation form's address input carries `inviteInputId`, so the page can move focus to it, as it does after removing an account's access.
-- Every control is a form that calls a Command, whose outcome the page tells.
+- Every write is a form that calls a Command, whose outcome the page tells. The link that is copied is shown in a `CopyLinkDialog`.
 
 ### Properties
 
@@ -21,7 +21,7 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
 - `contestantName`: the contestant's name, which the copy-link warning names.
 - `inviteInputId`: the id of the new-invitation address input.
 - `issuedCodeInputId`: the id of the read-only field that shows an issued registration code.
-- `noLinkReasonId`: the id of the visible sentence that says why no sign-in link can be made; while it is set, the buttons that send or copy one are disabled and described by it.
+- `noLinkReason`: the sentence that says why no sign-in link can be made; while it is set, the actions that send or copy one are disabled and give it as their reason.
 - `send`: gives each form its Command and the page the outcome.
 - Any valid attributes of a `<div>` element.
 
@@ -33,17 +33,24 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
 -->
 
 <script lang="ts">
+  import { tick } from 'svelte';
+  import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
+  import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { AdminTable } from '#lib/admin/components/table/index.ts';
+  import { formatDateTime } from '#lib/admin/utils/formatDateTime.ts';
   import { commandForm } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import ContestantLinkButtons from './ContestantLinkButtons.svelte';
   import CopyableValue from './CopyableValue.svelte';
-  import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
-  import { refusalKey } from '../labels';
+  import CopyLinkDialog from './CopyLinkDialog.svelte';
+  import { preventImplicitSubmit } from '../confirmedForm';
+  import { sendLinkForm } from '../contestantLinks';
+  import { LINK_KEYS, refusalKey } from '../labels';
   import type { ContestantInvitationDetail } from '@openvaa/app-shared';
+  import type { ActionItem } from '#lib/admin/components/actionMenu/index.ts';
+  import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { InvitationListProps } from './InvitationList.type';
 
@@ -55,7 +62,7 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
     contestantName,
     inviteInputId,
     issuedCodeInputId,
-    noLinkReasonId,
+    noLinkReason,
     send,
     ...restProps
   }: InvitationListProps = $props();
@@ -67,8 +74,12 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
   const uid = $props.id();
   const codeShownId = `${uid}-code-shown`;
 
-  /** The reissue form of each invitation, by id. The forms hold no button: their confirmations submit them. */
-  let replaceForms = $state<Record<string, HTMLFormElement>>({});
+  /** The invitation whose action was chosen last, a new object for each choice. */
+  let chosen = $state.raw<ContestantInvitationDetail | undefined>();
+  let replaceDialog = $state<AdminDialog | undefined>();
+  let replaceForm = $state<HTMLFormElement | undefined>();
+  let sendForm = $state<HTMLFormElement | undefined>();
+  let copyDialog = $state<CopyLinkDialog | undefined>();
 
   const STATE_KEYS: Record<ContestantInvitationDetail['state'], TranslationKey> = {
     open: 'adminApp.contestants.invitation.states.open',
@@ -82,10 +93,95 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
     code: 'adminApp.contestants.invitation.kinds.code'
   };
 
-  function dateOf(value: string): string {
-    return new Date(value).toLocaleString(ctx.locale);
+  const columns: Array<AdminColumn<ContestantInvitationDetail>> = $derived([
+    { id: 'kind', header: t('adminApp.contestants.invitation.columns.kind'), cell: kindCell, rowHeader: true },
+    {
+      id: 'email',
+      header: t('adminApp.contestants.columns.email'),
+      cell: emailCell,
+      cellClass: 'break-all',
+      cellTestId: 'admin-contestant-invitation-email'
+    },
+    {
+      id: 'state',
+      header: t('adminApp.contestants.invitation.columns.state'),
+      cell: stateCell,
+      cellTestId: 'admin-contestant-invitation-state'
+    },
+    {
+      id: 'created',
+      header: t('adminApp.contestants.invitation.columns.created'),
+      cell: createdCell,
+      hideBelow: 'md'
+    },
+    {
+      id: 'expires',
+      header: t('adminApp.contestants.invitation.columns.expires'),
+      cell: expiresCell,
+      hideBelow: 'sm'
+    }
+  ]);
+
+  /** The address of an invitation, or the kind and the time of one that has none. */
+  function nameOf({ email, kind, created_at }: ContestantInvitationDetail): string {
+    return email ?? `${t(KIND_KEYS[kind])}, ${formatDateTime(created_at, ctx.locale)}`;
+  }
+
+  /** Point the forms and the dialogs at an invitation, and then start its action. */
+  async function choose(invitation: ContestantInvitationDetail, start: () => void): Promise<void> {
+    chosen = { ...invitation };
+    await tick();
+    start();
+  }
+
+  function actionsOf(invitation: ContestantInvitationDetail): Array<ActionItem> {
+    const { kind, state } = invitation;
+    if (state !== 'open' && state !== 'suspended') return [];
+    const replace: ActionItem = {
+      label: t('adminApp.contestants.actions.replaceInvitation'),
+      icon: 'replay',
+      onSelect: () => choose(invitation, () => replaceDialog?.openModal()),
+      testId: 'admin-contestant-replace-invitation'
+    };
+    if (kind !== 'email' || state !== 'open') return [replace];
+    const unavailable = { disabled: !!noLinkReason, disabledReason: noLinkReason };
+    return [
+      {
+        label: t(LINK_KEYS['sign-in'].send),
+        icon: 'mail',
+        onSelect: () => choose(invitation, () => sendForm?.requestSubmit()),
+        testId: 'admin-contestant-invitation-send-link',
+        ...unavailable
+      },
+      {
+        label: t(LINK_KEYS['sign-in'].copy),
+        icon: 'copy',
+        onSelect: () => choose(invitation, () => copyDialog?.openModal()),
+        testId: 'admin-contestant-invitation-copy-link',
+        ...unavailable
+      },
+      replace
+    ];
+  }
+
+  /** Send the reissue, whose outcome the page tells, unless the address is not valid. */
+  function replace(): false | void {
+    if (!replaceForm?.reportValidity()) return false;
+    replaceForm.requestSubmit();
   }
 </script>
+
+{#snippet kindCell({ kind }: ContestantInvitationDetail)}{t(KIND_KEYS[kind])}{/snippet}
+
+{#snippet emailCell({ email }: ContestantInvitationDetail)}{email}{/snippet}
+
+{#snippet stateCell({ state }: ContestantInvitationDetail)}{t(STATE_KEYS[state])}{/snippet}
+
+{#snippet createdCell({ created_at }: ContestantInvitationDetail)}{formatDateTime(created_at, ctx.locale)}{/snippet}
+
+{#snippet expiresCell({ expires_at }: ContestantInvitationDetail)}
+  {expires_at ? formatDateTime(expires_at, ctx.locale) : t('adminApp.contestants.invitation.noExpiry')}
+{/snippet}
 
 <div {...concatClass(restProps, 'gap-md flex flex-col')}>
   {#if issuedCode}
@@ -107,90 +203,23 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
     </div>
   {/if}
 
-  {#if invitations.length === 0}
-    <p data-testid="admin-contestant-no-invitations">{t('adminApp.contestants.summary.noInvitations')}</p>
-  {:else}
-    <ul class="gap-md flex flex-col">
-      {#each invitations as invitation, index (invitation.id)}
-        {@const addressId = `${uid}-replace-${index}`}
-        <li
-          class="gap-sm border-base-300 p-md flex flex-col rounded-lg border"
-          data-testid="admin-contestant-invitation"
-          data-invitation-id={invitation.id}
-          data-state={invitation.state}>
-          <p>
-            <span class="font-bold">{t(KIND_KEYS[invitation.kind])}</span>
-            {#if invitation.email}
-              · <span class="break-all" data-testid="admin-contestant-invitation-email">{invitation.email}</span>
-            {/if}
-            ·
-            <span data-testid="admin-contestant-invitation-state">{t(STATE_KEYS[invitation.state])}</span>
-          </p>
-          <p class="text-sm">
-            {t('adminApp.contestants.invitation.created', { date: dateOf(invitation.created_at) })} ·
-            {#if invitation.expires_at}
-              {t('adminApp.contestants.invitation.expires', { date: dateOf(invitation.expires_at) })}
-            {:else}
-              {t('adminApp.contestants.invitation.noExpiry')}
-            {/if}
-          </p>
-          {#if invitation.state === 'open' || invitation.state === 'suspended'}
-            <div class="gap-sm flex flex-wrap items-end">
-              <form
-                method="POST"
-                use:commandForm={send(
-                  'replaceInvitation',
-                  (fields) =>
-                    commands.replaceInvitation({
-                      contestant,
-                      invitationId: invitation.id,
-                      email: String(fields.get('email') ?? '') || undefined
-                    }),
-                  ({ code }) => {
-                    if (code) issuedCode = code;
-                    return { key: 'adminApp.contestants.notices.invitationReplaced' };
-                  }
-                )}
-                bind:this={replaceForms[invitation.id]}
-                class={invitation.kind === 'email' ? 'flex grow flex-col' : 'hidden'}>
-                {#if invitation.kind === 'email'}
-                  <FormField
-                    type="email"
-                    id={addressId}
-                    label={t('adminApp.contestants.dialogs.replaceInvitation.label')}
-                    name="email"
-                    autocomplete="off"
-                    onkeydown={preventImplicitSubmit}
-                    data-testid="admin-contestant-replace-invitation-input" />
-                {/if}
-              </form>
-              <ButtonWithConfirmation
-                text={t('adminApp.contestants.actions.replaceInvitation')}
-                modalTitle={t('adminApp.contestants.dialogs.replaceInvitation.title')}
-                confirmLabel={t('adminApp.contestants.actions.replaceInvitation')}
-                onConfirm={() => submitIfValid(replaceForms[invitation.id])}
-                data-testid="admin-contestant-replace-invitation">
-                <p data-testid="admin-contestant-replace-invitation-body">
-                  {t('adminApp.contestants.dialogs.replaceInvitation.body')}
-                </p>
-              </ButtonWithConfirmation>
-            </div>
-            {#if invitation.kind === 'email' && invitation.state === 'open'}
-              <div class="gap-sm flex flex-wrap">
-                <ContestantLinkButtons
-                  {contestant}
-                  target={{ invitationId: invitation.id }}
-                  {contestantName}
-                  {noLinkReasonId}
-                  {send}
-                  testIdPrefix="admin-contestant-invitation" />
-              </div>
-            {/if}
-          {/if}
-        </li>
-      {/each}
-    </ul>
-  {/if}
+  <AdminTable
+    rows={invitations}
+    rowId={({ id }) => id}
+    rowName={nameOf}
+    {columns}
+    actions={actionsOf}
+    caption={t('adminApp.contestants.summary.invitations')}
+    regionLabel={t('adminApp.contestants.summary.invitations')}
+    columnsKey="admin-contestant-invitations"
+    tableTestId="admin-contestant-invitations-table"
+    rowTestId="admin-contestant-invitation">
+    {#snippet empty()}
+      <EmptyState
+        message={t('adminApp.contestants.summary.noInvitations')}
+        data-testid="admin-contestant-no-invitations" />
+    {/snippet}
+  </AdminTable>
 
   {#if modes.length === 0}
     <p data-testid="admin-contestant-no-invitation-modes">{t('adminApp.invitations.notAllowed')}</p>
@@ -234,5 +263,67 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
       )}>
       <Button type="submit" text={t('adminApp.invitations.makeCode')} data-testid="admin-contestant-create-code" />
     </form>
+  {/if}
+
+  <!-- bind: keep — replaceDialog is a $state single ref; read in the row action's handler -->
+  <AdminDialog
+    bind:this={replaceDialog}
+    title={t('adminApp.contestants.dialogs.replaceInvitation.title')}
+    confirmLabel={t('adminApp.contestants.actions.replaceInvitation')}
+    onConfirm={replace}
+    confirmTestId="admin-contestant-replace-invitation-confirm"
+    cancelTestId="admin-contestant-replace-invitation-cancel"
+    data-testid="admin-contestant-replace-invitation-prompt">
+    <p data-testid="admin-contestant-replace-invitation-body">
+      {t('adminApp.contestants.dialogs.replaceInvitation.body')}
+    </p>
+    {#key chosen}
+      {#if chosen}
+        {@const { id, kind } = chosen}
+        <form
+          method="POST"
+          use:commandForm={send(
+            'replaceInvitation',
+            (fields) =>
+              commands.replaceInvitation({
+                contestant,
+                invitationId: id,
+                email: String(fields.get('email') ?? '') || undefined
+              }),
+            ({ code }) => {
+              if (code) issuedCode = code;
+              return { key: 'adminApp.contestants.notices.invitationReplaced' };
+            }
+          )}
+          bind:this={replaceForm}>
+          {#if kind === 'email'}
+            <FormField
+              type="email"
+              id="{uid}-replace"
+              label={t('adminApp.contestants.dialogs.replaceInvitation.label')}
+              name="email"
+              autocomplete="off"
+              onkeydown={preventImplicitSubmit}
+              data-testid="admin-contestant-replace-invitation-input" />
+          {/if}
+        </form>
+      {/if}
+    {/key}
+  </AdminDialog>
+  {#if chosen}
+    {@const target = { invitationId: chosen.id }}
+    <form
+      method="POST"
+      use:commandForm={sendLinkForm(ctx, { send, contestant, target })}
+      bind:this={sendForm}
+      class="hidden">
+    </form>
+    <!-- bind: keep — copyDialog is a $state single ref; read in the row action's handler -->
+    <CopyLinkDialog
+      bind:this={copyDialog}
+      {contestant}
+      {target}
+      {contestantName}
+      data-testid="admin-contestant-invitation-copy-link" />
   {/if}
 </div>

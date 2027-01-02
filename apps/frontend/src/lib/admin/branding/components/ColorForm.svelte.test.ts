@@ -159,6 +159,19 @@ describe('the dark scheme', () => {
 });
 
 describe('the contrast check and Save', () => {
+  it('shows the save row only while the colours differ from the stored ones', () => {
+    render(undefined);
+    const { classList } = save().closest('[role="group"]')!;
+    const stored = field('light.accent').value;
+    expect(classList).toContain('invisible');
+    enter('light.accent', '#123456');
+    expect(classList).not.toContain('invisible');
+    enter('light.accent', stored);
+    expect(classList).toContain('invisible');
+    enter('light.accent', 'zzz');
+    expect(classList).not.toContain('invisible');
+  });
+
   it('passes the default colours, and Save is enabled and described by the summary', async () => {
     render(undefined);
     expect(textOf(summary())).toContain(`${KEY}.contrast.allPass`);

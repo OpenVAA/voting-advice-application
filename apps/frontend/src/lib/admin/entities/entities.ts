@@ -49,7 +49,7 @@ export const CANDIDATES = defineAdminCollection({
   testId: 'admin-candidates',
   permission: 'project.edit_entities',
   texts: {
-    title: 'adminApp.contestants.tabs.candidate',
+    title: 'adminApp.contestants.lists.candidate.title',
     newTitle: 'adminApp.entities.candidates.newTitle',
     editTitle: 'adminApp.entities.candidates.editTitle',
     created: 'adminApp.entities.candidates.created',
@@ -76,7 +76,7 @@ export const ORGANIZATIONS = defineAdminCollection({
   testId: 'admin-organizations',
   permission: 'project.edit_entities',
   texts: {
-    title: 'adminApp.contestants.tabs.organization',
+    title: 'adminApp.contestants.lists.organization.title',
     newTitle: 'adminApp.entities.organizations.newTitle',
     editTitle: 'adminApp.entities.organizations.editTitle',
     created: 'adminApp.entities.organizations.created',
@@ -152,7 +152,7 @@ export const ALLIANCES = defineAdminCollection({
   derived: {
     members: {
       field: interchangeFields.referenceList('organizations', 'member_ids'),
-      label: 'adminApp.contestants.tabs.organization',
+      label: 'adminApp.contestants.lists.organization.title',
       hint: 'adminApp.entities.fields.membersHint'
     }
   },

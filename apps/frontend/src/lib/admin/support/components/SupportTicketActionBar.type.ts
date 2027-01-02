@@ -1,10 +1,7 @@
 import type { SupportTicketRow, SupportTicketStatus } from '@openvaa/app-shared';
 import type { SelectionBarProps } from '#lib/admin/components/selection/index.ts';
 
-export type SupportTicketActionBarProps = Omit<
-  SelectionBarProps,
-  'label' | 'count' | 'countId' | 'testId' | 'children'
-> & {
+export type SupportTicketActionBarProps = Omit<SelectionBarProps, 'label' | 'count' | 'testId' | 'children'> & {
   /**
    * The selected tickets, which the actions apply to.
    */

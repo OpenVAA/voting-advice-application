@@ -2,7 +2,7 @@
 
 # Elections step
 
-The step of the setup wizard that asks for the elections: a name in each language and a day for each, with a button that adds one and one that removes each when there are several.
+The step of the setup that asks for the elections: a name in each language, a day and who is nominated for each, with a button that adds one and one that removes each when there are several.
 
 ### Properties
 
@@ -14,16 +14,22 @@ See `ElectionsStepProps`.
   import { DateField } from '#lib/admin/components/dateField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
+  import { ELECTIONS } from '#lib/admin/structure/structure.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { setupId } from './setupControlId';
   import { emptyElection, MAX_SETUP_ELECTIONS, offeredArrangements, setupField } from '../projectSetup';
+  import type { NominationShape } from '@openvaa/data';
+  import type { TranslationKey } from '#types/index.ts';
   import type { ElectionsStepProps } from './ElectionsStep.type';
 
   let { answers = $bindable(), locales, errorOn, nextNumber }: ElectionsStepProps = $props();
 
   // `t` is a stable reference.
   const { t } = getAppContext();
+
+  const SHAPES = Object.entries(ELECTIONS.fields.nomination_shape.options as Record<string, TranslationKey>);
 
   async function focusName(index: number): Promise<void> {
     await tick();
@@ -75,6 +81,12 @@ See `ElectionsStepProps`.
         hint={t('adminApp.setup.elections.dateHint')}
         bind:value={election.date}
         data-testid="admin-setup-election-{index}-date" />
+      <RadioGroup
+        legend={t('adminApp.setup.elections.shape')}
+        name="shape-{index}"
+        options={SHAPES.map(([shape, label]) => ({ value: shape as NominationShape, label: t(label) }))}
+        bind:selected={election.shape}
+        radioProps={(shape) => ({ 'data-testid': `admin-setup-shape-${index}-${shape}` })} />
     </section>
   {/each}
   {#if answers.elections.length < MAX_SETUP_ELECTIONS}

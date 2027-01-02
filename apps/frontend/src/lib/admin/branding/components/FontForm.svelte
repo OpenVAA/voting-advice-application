@@ -35,6 +35,7 @@ The font group of the branding editor: the font's name, its style, and where it 
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { createChosenFiles } from './chosenFiles.svelte';
   import { FONT_MAX_SIZE, formatSize } from './imageSlotInfo';
   import IssueList from './IssueList.svelte';
   import { FONT_SLOTS } from '../brandingGroups';
@@ -63,6 +64,18 @@ The font group of the branding editor: the font's name, its style, and where it 
   let fontStyle: FontStyle = $state(stored?.style ?? 'sans');
   let fontSource: FontSource = $state(stored?.source ?? 'upload');
   let stylesheetUrl = $state(stored?.source === 'stylesheet' ? stored.stylesheetUrl : '');
+
+  let saveForm = $state<HTMLFormElement | undefined>();
+  const chosenFiles = createChosenFiles(
+    () => saveForm,
+    () => version
+  );
+  const saved = untrack(heldFields);
+  const dirty = $derived(chosenFiles.any || heldFields() !== saved);
+
+  function heldFields(): string {
+    return JSON.stringify([family, fontStyle, fontSource, fontSource === 'stylesheet' && stylesheetUrl]);
+  }
 
   /** With an uploaded font stored, a save without files keeps its faces. */
   const regularRequired = $derived(font?.source !== 'upload');
@@ -109,6 +122,12 @@ The font group of the branding editor: the font's name, its style, and where it 
   }
 </script>
 
+{#snippet otherMessages()}
+  <StatusBanner mode="static" tone="error" data-testid="branding-other-issues">
+    <IssueList issues={otherIssues} />
+  </StatusBanner>
+{/snippet}
+
 {#snippet sourceFields(source: FontSource)}
   {#if source === 'upload'}
     <div class="mt-lg gap-lg flex flex-col">
@@ -151,6 +170,8 @@ The font group of the branding editor: the font's name, its style, and where it 
   method="POST"
   data-save
   use:commandForm={send('saveFont', payloadOf)}
+  bind:this={saveForm}
+  onchange={() => void chosenFiles.check()}
   {...concatClass(restProps, 'gap-lg flex flex-col')}
   aria-busy={pending || undefined}
   data-testid="branding-font-form">
@@ -191,20 +212,15 @@ The font group of the branding editor: the font's name, its style, and where it 
 
   <FormActions
     submitLabel={t('adminApp.branding.font.save')}
+    {dirty}
+    guardsLeave={false}
     {pending}
     submitDisabled={!!blockedReasonId}
     submitDisabledReasonId={blockedReasonId}
     onDisabledPress={handleBlockedSave}
     {status}
     statusLive={false}
+    messages={otherIssues.length > 0 ? otherMessages : undefined}
     submitTestId="branding-font-save"
-    statusTestId="branding-font-save-status">
-    {#snippet messages()}
-      {#if otherIssues.length > 0}
-        <StatusBanner mode="static" tone="error" data-testid="branding-other-issues">
-          <IssueList issues={otherIssues} />
-        </StatusBanner>
-      {/if}
-    {/snippet}
-  </FormActions>
+    statusTestId="branding-font-save-status" />
 </form>

@@ -40,7 +40,6 @@ The selection bar of the contestant list: write a mail to the selected contestan
   const { t, getRoute, commands } = getAdminContext();
 
   const TEST_ID = 'admin-contestants-bulk';
-  const COUNT_ID = `${TEST_ID}-count-text`;
 
   let codesDialog = $state<CodesDialog | undefined>();
   let announceDialog = $state<AnnounceDialog | undefined>();
@@ -55,6 +54,15 @@ The selection bar of the contestant list: write a mail to the selected contestan
   const all = $derived(matched?.query === query && matched.ticked === ticked ? matched.ids : undefined);
   const ids = $derived(all === 'too-many' ? [] : (all ?? selection.rows.map(({ id }) => id)));
   const selected = $derived(all === 'too-many' ? total : ids.length);
+
+  const count = $derived(
+    problem ||
+      (collecting
+        ? t('adminApp.invitations.bulk.collecting')
+        : t(all === 'too-many' ? 'adminApp.invitations.bulk.tooMany' : 'adminApp.invitations.bulk.selected', {
+            count: selected
+          }))
+  );
 
   async function selectAll(): Promise<void> {
     if (collecting) return;
@@ -95,55 +103,41 @@ The selection bar of the contestant list: write a mail to the selected contestan
   }
 </script>
 
-<SelectionBar
-  label={t('adminApp.invitations.bulk.label')}
-  count={problem ||
-    (collecting
-      ? t('adminApp.invitations.bulk.collecting')
-      : t(all === 'too-many' ? 'adminApp.invitations.bulk.tooMany' : 'adminApp.invitations.bulk.selected', {
-          count: selected
-        }))}
-  countId={COUNT_ID}
-  testId={TEST_ID}>
-  <Button
-    type="button"
-    text={t('adminApp.invitations.bulk.clear')}
-    disabled={selected === 0}
-    disabledReasonId={COUNT_ID}
-    onclick={clear}
-    data-testid="{TEST_ID}-clear" />
+<SelectionBar label={t('adminApp.invitations.bulk.label')} {count} onClear={clear} testId={TEST_ID}>
   {#if all || total > selection.rows.length}
     <Button
       type="button"
+      icon="checkAll"
       text={t('adminApp.invitations.bulk.selectAll', { count: total })}
       disabled={collecting || !!all}
-      disabledReasonId={COUNT_ID}
+      disabledReason={count}
       onclick={selectAll}
       data-testid="{TEST_ID}-all" />
   {/if}
   <Button
     type="button"
+    icon="mail"
     text={t('adminApp.mailings.write')}
-    disabled={selected === 0}
-    disabledReasonId={COUNT_ID}
     loading={writing}
     onclick={writeMail}
     data-testid="{TEST_ID}-mail" />
   {#if modes.includes('code')}
     <Button
       type="button"
+      icon="locked"
       text={t('adminApp.invitations.codes.action')}
       disabled={ids.length === 0}
-      disabledReasonId={COUNT_ID}
+      disabledReason={count}
       onclick={() => codesDialog?.open()}
       data-testid="{TEST_ID}-codes" />
   {/if}
   {#if modes.includes('email')}
     <Button
       type="button"
+      icon="share"
       text={t('adminApp.invitations.announce.action')}
       disabled={ids.length === 0}
-      disabledReasonId={COUNT_ID}
+      disabledReason={count}
       onclick={() => announceDialog?.open()}
       data-testid="{TEST_ID}-announce" />
   {/if}

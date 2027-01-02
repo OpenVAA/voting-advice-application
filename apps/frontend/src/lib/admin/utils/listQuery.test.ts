@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choiceKey, defineListQuery, flagKey, pageKey, searchKey, sortKey, uuidKey } from './listQuery';
+import { choiceKey, defineListQuery, flagKey, pageKey, searchKey, severalKey, sortKey, uuidKey } from './listQuery';
 
 const ID = '0189a1f0-0000-7000-8000-00000000000a';
 
@@ -33,6 +33,21 @@ describe('defineListQuery', () => {
     expect(QUERY.serialize({ tab: 'one', state: null, q: '', page: 1 })).toBe('?');
     expect(QUERY.href('/admin/list', { page: 1 })).toBe('/admin/list');
     expect(QUERY.href('/admin/list', { page: 2 })).toBe('/admin/list?page=2');
+  });
+});
+
+describe('severalKey', () => {
+  const query = defineListQuery({ state: severalKey(choiceKey(['open', 'closed'])) });
+
+  it('reads each known value once, and writes them back', () => {
+    const read = query.parse(new URLSearchParams('state=closed,other,open,closed'));
+    expect(read).toEqual({ state: ['closed', 'open'] });
+    expect(query.parse(query.toParams(read))).toEqual(read);
+  });
+
+  it('is not set without a known value', () => {
+    expect(query.parse(new URLSearchParams('state=other,'))).toEqual({});
+    expect(query.serialize({ state: [] })).toBe('?');
   });
 });
 

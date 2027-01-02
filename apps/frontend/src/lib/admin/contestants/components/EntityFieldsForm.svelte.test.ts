@@ -1,9 +1,10 @@
 /**
- * `EntityFieldsForm.svelte`: the names of a contestant in `EntityProfileFields`, posted in hidden inputs with one per locale for a localized name, version-guarded, the changed state, the save row (`FormActions`) with its visible, dismissible status, and the Save button blocked with its reason while a required name is empty. Mounted with the real `EntityProfileFields`, `Input` and `FormActions` below it.
+ * `EntityFieldsForm.svelte`: the names of a contestant in `EntityProfileFields`, posted in hidden inputs with one per locale for a localized name, version-guarded, the changed state, the Confirmed switch saved with the rest and asked about when turned off, the save row (`FormActions`) with its visible, dismissible status, and the Save button blocked with its reason while a required name is empty. Mounted with the real `EntityProfileFields`, `Input` and `FormActions` below it.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type * as AppShared from '@openvaa/app-shared';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
@@ -101,6 +102,12 @@ function send<TSuccess, TFailure>(
 
 let component: ReturnType<typeof mount> | undefined;
 let target: HTMLElement;
+let restoreDialogs: () => void;
+
+beforeAll(() => {
+  restoreDialogs = polyfillDialogs();
+});
+afterAll(() => restoreDialogs());
 
 afterEach(() => {
   offeredLocales = LOCALES;
@@ -110,11 +117,16 @@ afterEach(() => {
   runCommand.mockReset();
 });
 
-function render(entity: AdminContestantEntity, changed?: boolean, status?: FormStatus): HTMLElement {
+function render(
+  entity: AdminContestantEntity,
+  changed?: boolean,
+  status?: FormStatus,
+  confirmedUnder?: number
+): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(EntityFieldsForm, {
     target,
-    props: { entity, changed, send, status }
+    props: { entity, name: 'Ada Lovelace', changed, send, status, confirmedUnder }
   });
   flushSync();
   return target;
@@ -194,6 +206,32 @@ describe('EntityFieldsForm', () => {
     const target = render(organization);
     edit(control(target, 'admin-contestant-profile-name', 'en'), 'Renamed');
     expect(saved(target).values).toMatchObject({ name: { en: 'Renamed', fi: 'Puolue', sv: '' } });
+  });
+
+  it('shows the save row only once something is edited', () => {
+    const target = render(candidate);
+    const row = target.querySelector('form > [role="group"]')!;
+    const field = control(target, 'admin-contestant-profile-first-name');
+    expect(row.classList).toContain('invisible');
+    edit(field, 'Anni');
+    expect(row.classList).not.toContain('invisible');
+    edit(field, 'Anna');
+    expect(row.classList).toContain('invisible');
+  });
+
+  it('shows the stored image and saves another chosen one with the names', async () => {
+    const target = render({ ...candidate, imageUrl: 'https://storage.test/anna.png' });
+    const image = target.querySelector('[data-testid="admin-contestant-profile-image-upload"]')!;
+    expect(image.querySelector('img')!.getAttribute('src')).toBe('https://storage.test/anna.png');
+    expect(saved(target)).not.toHaveProperty('image');
+
+    const file = new File(['png'], 'new.png', { type: 'image/png' });
+    const input = image.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(input, 'files', { value: [file] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(saved(target)).toMatchObject({ image: file, values: { first_name: 'Anna' } }));
+    flushSync();
+    expect(target.querySelector('form > [role="group"]')!.classList).not.toContain('invisible');
   });
 
   it('on a changed result says so and holds the given entity, so every field and the version are the current row', () => {
@@ -298,35 +336,61 @@ describe('EntityFieldsForm', () => {
       expect(message!.querySelector('[data-testid$="-dismiss"]')).toBeNull();
     });
 
-    it('shows a given status above Save as a dismissible copy that is not a live region', () => {
-      const target = render(candidate, false, { message: 'saved text', tone: 'success', key: {} });
+    it('shows a given status before Save that is not a live region', () => {
+      const target = render(candidate, false, { message: 'saved text', tone: 'success' });
       const banner = row(target).querySelector<HTMLElement>('[data-testid="admin-contestant-fields-status"]')!;
       expect(banner.textContent).toContain('saved text');
       expect(banner.getAttribute('role')).toBeNull();
       expect(banner.getAttribute('aria-live')).toBeNull();
-      expect(banner.compareDocumentPosition(save(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(
+        banner.compareDocumentPosition(target.querySelector('[data-form-save]')!) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
     });
-
-    it('hides the status on Dismiss message and moves focus to Save', () => {
-      const target = render(candidate, false, { message: 'refused text', tone: 'error', key: {} });
-      const submitted = vi.fn((event: Event) => event.preventDefault());
-      target.querySelector('form')!.addEventListener('submit', submitted);
-      target.querySelector<HTMLButtonElement>('[data-testid="admin-contestant-fields-status-dismiss"]')!.click();
-      flushSync();
-      expect(target.querySelector('[data-testid="admin-contestant-fields-status"]')!.textContent).not.toContain(
-        'refused text'
-      );
-      expect(document.activeElement).toBe(save(target));
-      expect(submitted).not.toHaveBeenCalled();
-    });
-
-    function save(target: HTMLElement): HTMLButtonElement {
-      return target.querySelector<HTMLButtonElement>('[data-testid="admin-contestant-fields-save"]')!;
-    }
   });
 
   it('shows no changed message without a changed result', () => {
     const target = render(candidate);
     expect(target.querySelector('[data-testid="admin-contestant-fields-changed"]')).toBeNull();
+  });
+
+  describe('the Confirmed switch', () => {
+    async function press(target: HTMLElement): Promise<HTMLInputElement> {
+      const toggle = target.querySelector<HTMLInputElement>('[data-testid="admin-contestant-confirmed"]')!;
+      toggle.click();
+      flushSync();
+      await tick();
+      flushSync();
+      return toggle;
+    }
+
+    it('sends no confirmation while it is as stored', () => {
+      const target = render(candidate);
+      expect(saved(target).values).not.toHaveProperty('confirmed');
+    });
+
+    it('is turned on without a question and saved with the rest', async () => {
+      const target = render({ ...candidate, confirmed: false });
+      const toggle = await press(target);
+      expect(toggle.checked).toBe(true);
+      expect(document.querySelector('dialog[open]')).toBeNull();
+      expect(saved(target).values).toMatchObject({ confirmed: true, first_name: candidate.firstName });
+    });
+
+    it('asks before it is turned off, naming the nominations that lose their confirmation, and saves nothing by itself', async () => {
+      const target = render({ ...candidate, confirmed: true }, false, undefined, 2);
+      const toggle = await press(target);
+      expect(toggle.checked).toBe(true);
+      const dialog = document.querySelector('dialog[open]')!;
+      expect(dialog.textContent).toContain('adminApp.contestants.dialogs.unconfirm.body');
+      expect(dialog.textContent).toContain('adminApp.nominations.alsoUnconfirms');
+      [...dialog.querySelectorAll('button')]
+        .find((button) => button.textContent?.trim() === 'adminApp.contestants.actions.unconfirm')!
+        .click();
+      flushSync();
+      await tick();
+      expect(runCommand).not.toHaveBeenCalled();
+      expect(toggle.checked).toBe(false);
+      expect(saved(target).values).toMatchObject({ confirmed: false });
+    });
   });
 });

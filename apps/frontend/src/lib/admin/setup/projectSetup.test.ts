@@ -1,25 +1,28 @@
 /**
- * The setup wizard's answers: what is offered and what is wrong with them, the settings, elections and constituency groups they make, and the way back from a stored setup to the same answers.
+ * The setup's answers: what is offered and what is wrong with them, the settings, elections and constituency groups they make, and the way back from a stored setup to the same answers.
  */
 import { INTERCHANGE_CLEAR_TOKEN } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import {
-  effectiveRegistration,
+  adoptStep,
   electionGroupId,
   emptyElection,
   groupIdsOf,
   initialAnswers,
   isSetupOnly,
+  isStepChanged,
   offeredArrangements,
   offeredEntityTypes,
+  savedSteps,
   SetupAnswersSchema,
   setupDocument,
   setupErrors,
-  setupSettings
+  setupSettings,
+  stepAnswers
 } from './projectSetup';
 import type { SetupAnswers, SetupElection, SetupOptions } from './projectSetup';
 
-const OPTIONS: SetupOptions = { pool: ['en', 'fi', 'sv'], modes: ['email', 'code'] };
+const OPTIONS: SetupOptions = { pool: ['en', 'fi', 'sv'] };
 
 function election(name: string, values: Partial<SetupElection> = {}): SetupElection {
   return { ...emptyElection(1), name: { en: name }, shape: 'organization_list', ...values };
@@ -32,8 +35,6 @@ function answersOf(values: Partial<SetupAnswers> = {}): SetupAnswers {
     elections: [election('Council', { name: { en: 'Council', fi: ' Valtuusto ' }, date: '2027-04-18' })],
     arrangement: 'single',
     groupNames: { 'whole-area': { fi: 'Kaupunki' } },
-    registration: { candidate: { registrationModes: ['email'] } },
-    privacy: { controllerName: ' City of Oak ', contactEmail: 'privacy@example.org' },
     ...values
   };
 }
@@ -57,21 +58,10 @@ describe('what is offered', () => {
     expect(offeredArrangements(2)).toEqual(['single', 'shared', 'separate', 'nested']);
   });
 
-  it('lets only what some election nominates use the Contestant App', () => {
+  it('tells who the elections nominate', () => {
     expect(offeredEntityTypes([election('a', { shape: 'candidate_only' })])).toEqual(['candidate']);
     expect(offeredEntityTypes([election('a', { shape: 'organization_only' })])).toEqual(['organization']);
     expect(offeredEntityTypes([election('a', { shape: 'candidate_only' }), election('b')])).toHaveLength(2);
-  });
-
-  it('drops the entity types and the ways of registering that are not offered', () => {
-    const registration: SetupAnswers['registration'] = {
-      candidate: { registrationModes: ['identity_provider', 'code'] },
-      organization: { registrationModes: ['email'] }
-    };
-    const elections = [election('a', { shape: 'candidate_only' })];
-    expect(effectiveRegistration({ elections, registration }, ['email', 'code'])).toEqual({
-      candidate: { registrationModes: ['code'] }
-    });
   });
 });
 
@@ -89,21 +79,9 @@ describe('setupErrors', () => {
     ['a long name', { elections: [election('', { name: { fi: 'a'.repeat(201) } })] }, 'election-0-name', 'tooLong'],
     ['no arrangement', { arrangement: null }, 'arrangement', 'missing'],
     ['an arrangement for several elections', { arrangement: 'nested', groupNames: NAMES }, 'arrangement', 'missing'],
-    ['an unnamed group', { groupNames: {} }, 'group-whole-area', 'missingLanguage'],
-    [
-      'no way of registering',
-      { registration: { candidate: { registrationModes: [] } } },
-      'registration-candidate',
-      'missing'
-    ]
+    ['an unnamed group', { groupNames: {} }, 'group-whole-area', 'missingLanguage']
   ])('refuses %s', (_, values, field, code) => {
     expect(setupErrors(answersOf(values), OPTIONS)).toContainEqual(expect.objectContaining({ field, code }));
-  });
-
-  it('refuses a way of registering that only a deployment with an identity provider has', () => {
-    const registration: SetupAnswers['registration'] = { candidate: { registrationModes: ['identity_provider'] } };
-    expect(setupErrors(answersOf({ registration }), OPTIONS)).toHaveLength(1);
-    expect(setupErrors(answersOf({ registration }), { ...OPTIONS, modes: ['identity_provider'] })).toEqual([]);
   });
 });
 
@@ -140,6 +118,31 @@ describe('setupDocument', () => {
   });
 });
 
+describe('setupDocument before the arrangement is answered in full', () => {
+  it('makes the elections alone while no arrangement is chosen', () => {
+    const { elections, constituency_groups, constituencies } = setupDocument(answersOf({ arrangement: null }));
+    expect(elections.map((row) => row.constituency_groups)).toEqual([[]]);
+    expect(constituency_groups).toEqual([]);
+    expect(constituencies).toEqual([]);
+  });
+
+  it('keeps the groups that have a name, and holds an election without one in none', () => {
+    const answers = answersOf({
+      arrangement: 'separate',
+      elections: TWO,
+      groupNames: { 'districts-1': { fi: 'Alueet' } }
+    });
+    const { elections, constituency_groups } = setupDocument(answers);
+    expect(constituency_groups.map((row) => row.external_id)).toEqual(['districts-1']);
+    expect(elections.map((row) => row.constituency_groups)).toEqual([['districts-1'], []]);
+  });
+
+  it('makes no group of an arrangement that the number of elections does not offer', () => {
+    const answers = answersOf({ arrangement: 'nested', groupNames: NAMES });
+    expect(setupDocument(answers).constituency_groups).toEqual([]);
+  });
+});
+
 describe('the number of an election', () => {
   const THREE = ['Region', 'Municipality', 'President'].map((fi, i) => ({
     ...election(fi, { number: i + 1 }),
@@ -167,14 +170,7 @@ describe('the number of an election', () => {
       { id: 'a', external_id: 'election-2', name: { fi: 'Kunta' }, sort_order: 1 },
       { id: 'b', external_id: 'election-3', name: { fi: 'Maa' }, sort_order: 0 }
     ];
-    const stored = {
-      locales: ['fi'],
-      defaultLocale: 'fi',
-      constituencyGroups: [],
-      registration: null,
-      contestantApp: false,
-      privacy: { controllerName: '', contactEmail: '' }
-    };
+    const stored = { locales: ['fi'], defaultLocale: 'fi', constituencyGroups: [] };
     expect(initialAnswers({ ...stored, elections }, OPTIONS).elections.map(({ number }) => number)).toEqual([3, 2]);
   });
 
@@ -185,43 +181,18 @@ describe('the number of an election', () => {
 });
 
 describe('setupSettings', () => {
-  it('opens the Contestant App to those who register, and lists what is nominated', () => {
-    expect(setupSettings(answersOf(), OPTIONS.modes)).toEqual({
-      'access.contestantApp': true,
-      'contestantApp.servedEntityTypes': { candidate: { registrationModes: ['email'] } },
-      'results.sections': ['candidate', 'organization'],
-      'privacy.controllerName': 'City of Oak',
-      'privacy.contactEmail': 'privacy@example.org'
+  it('lists in the results what the elections nominate', () => {
+    expect(setupSettings(answersOf())).toEqual({ 'results.sections': ['candidate', 'organization'] });
+    expect(setupSettings({ elections: [election('a', { shape: 'candidate_only' })] })).toEqual({
+      'results.sections': ['candidate']
     });
-  });
-
-  it('closes the Contestant App when nobody registers', () => {
-    const settings = setupSettings(answersOf({ registration: {} }), OPTIONS.modes);
-    expect(settings).toMatchObject({
-      'access.contestantApp': false,
-      'results.sections': ['candidate', 'organization']
-    });
-    expect(settings).not.toHaveProperty('contestantApp.servedEntityTypes');
-  });
-
-  it('stores a privacy detail left empty as none', () => {
-    const settings = setupSettings(answersOf({ privacy: { controllerName: '', contactEmail: '' } }), OPTIONS.modes);
-    expect(settings).toMatchObject({ 'privacy.controllerName': null, 'privacy.contactEmail': null });
   });
 });
 
 describe('initialAnswers', () => {
   it('starts an empty project with its default language and one unnamed election', () => {
     const answers = initialAnswers(
-      {
-        locales: null,
-        defaultLocale: 'fi',
-        elections: [],
-        constituencyGroups: [],
-        registration: { candidate: { registrationModes: ['email'] } },
-        contestantApp: true,
-        privacy: { controllerName: '', contactEmail: '' }
-      },
+      { locales: null, defaultLocale: 'fi', elections: [], constituencyGroups: [] },
       OPTIONS
     );
     expect(answers).toMatchObject({
@@ -252,10 +223,7 @@ describe('initialAnswers', () => {
       locales: ['fi', 'en'],
       defaultLocale: 'fi',
       elections: elections.toReversed(),
-      constituencyGroups: groups,
-      registration: answers.registration as never,
-      contestantApp: true,
-      privacy: answers.privacy
+      constituencyGroups: groups
     };
     expect(isSetupOnly(stored)).toBe(true);
     expect(initialAnswers(stored, OPTIONS)).toEqual({
@@ -270,13 +238,7 @@ describe('initialAnswers', () => {
       { id: 'new', external_id: 'districts', name: {} }
     ];
     const elections = [{ id: 'e', external_id: 'election-1', name: {}, constituency_group_ids: ['new'] }];
-    const stored = {
-      locales: ['fi'],
-      defaultLocale: 'fi',
-      registration: null,
-      contestantApp: false,
-      privacy: { controllerName: '', contactEmail: '' }
-    };
+    const stored = { locales: ['fi'], defaultLocale: 'fi' };
     expect(initialAnswers({ ...stored, elections, constituencyGroups }, OPTIONS).arrangement).toBe('shared');
     expect(initialAnswers({ ...stored, elections: [], constituencyGroups }, OPTIONS).arrangement).toBe('single');
   });
@@ -285,5 +247,99 @@ describe('initialAnswers', () => {
     const row = { id: '1', external_id: null };
     expect(isSetupOnly({ elections: [row], constituencyGroups: [] })).toBe(false);
     expect(isSetupOnly({ elections: [], constituencyGroups: [{ ...row, external_id: 'regions' }] })).toBe(false);
+  });
+});
+
+describe('savedSteps', () => {
+  const group = { id: 'g', external_id: 'whole-area', name: { fi: 'Kaupunki' } };
+  const row = { id: 'e', external_id: 'election-1', name: { fi: 'Vaalit' } };
+
+  function stepsOf(stored: Parameters<typeof savedSteps>[0]) {
+    return savedSteps(stored, initialAnswers(stored, OPTIONS));
+  }
+
+  it('has nothing saved in an empty project whose languages nobody has chosen', () => {
+    expect(stepsOf({ locales: null, defaultLocale: 'fi', elections: [], constituencyGroups: [] })).toEqual({
+      languages: false,
+      elections: false,
+      constituencies: false
+    });
+  });
+
+  it('counts the arrangement once every election is held in a group', () => {
+    const stored = { locales: ['fi'], defaultLocale: 'fi', constituencyGroups: [group] };
+    expect(stepsOf({ ...stored, elections: [row] })).toEqual({
+      languages: true,
+      elections: true,
+      constituencies: false
+    });
+    expect(stepsOf({ ...stored, elections: [{ ...row, constituency_group_ids: ['g'] }] }).constituencies).toBe(true);
+  });
+
+  it('does not count an arrangement whose group has no name in the default language', () => {
+    const stored = {
+      locales: ['fi'],
+      defaultLocale: 'fi',
+      constituencyGroups: [{ ...group, name: { en: 'City' } }],
+      elections: [{ ...row, constituency_group_ids: ['g'] }]
+    };
+    expect(stepsOf(stored).constituencies).toBe(false);
+  });
+});
+
+describe('stepAnswers, adoptStep and isStepChanged', () => {
+  const stored = answersOf({ arrangement: 'nested', elections: TWO, groupNames: NAMES });
+
+  it('sends the languages of the page with everything else as stored', () => {
+    const draft = { ...stored, locales: ['fi'], arrangement: 'shared' as const };
+    expect(stepAnswers('languages', stored, draft)).toEqual({ ...stored, locales: ['fi'] });
+    expect(isStepChanged('languages', stored, draft)).toBe(true);
+    expect(isStepChanged('elections', stored, draft)).toBe(false);
+  });
+
+  it('sends the elections of the page with their stored levels, and drops an arrangement they no longer offer', () => {
+    const draft = { ...stored, elections: [{ ...TWO[0], level: 'smaller' as const, date: '2027-01-01' }] };
+    const sent = stepAnswers('elections', stored, draft);
+    expect(sent.elections).toEqual([{ ...TWO[0], date: '2027-01-01' }]);
+    expect(sent.arrangement).toBeNull();
+    expect(isStepChanged('elections', stored, draft)).toBe(true);
+  });
+
+  it('sends the arrangement, names and levels of the page with the stored elections', () => {
+    const draft = {
+      ...stored,
+      elections: TWO.map((e) => ({ ...e, name: { fi: 'Muu' }, level: 'larger' as const })),
+      groupNames: { ...NAMES, 'larger-areas': { fi: 'Maakunnat' } }
+    };
+    const sent = stepAnswers('constituencies', stored, draft);
+    expect(sent.elections).toEqual(TWO.map((e) => ({ ...e, level: 'larger' })));
+    expect(sent.groupNames['larger-areas']).toEqual({ fi: 'Maakunnat' });
+    expect(isStepChanged('constituencies', stored, draft)).toBe(true);
+  });
+
+  it('does not count the names of groups the arrangement does not ask for', () => {
+    const draft = { ...stored, groupNames: { ...NAMES, districts: { fi: 'Muu' } } };
+    expect(isStepChanged('constituencies', stored, draft)).toBe(false);
+  });
+
+  it('takes a saved step as it is now stored and keeps what is on the page of the others', () => {
+    const draft = {
+      ...stored,
+      locales: ['fi'],
+      elections: [{ ...TWO[0], name: { fi: 'Muu' } }],
+      groupNames: { ...NAMES, districts: { fi: 'Muu' } }
+    };
+    const adopted = adoptStep('languages', stored, draft);
+    expect(adopted).toEqual({ ...draft, locales: stored.locales });
+    expect(isStepChanged('languages', stored, adopted)).toBe(false);
+    expect(isStepChanged('elections', stored, adopted)).toBe(true);
+
+    expect(adoptStep('elections', stored, draft).elections).toEqual(stored.elections);
+    expect(adoptStep('elections', stored, draft).locales).toEqual(['fi']);
+    expect(adoptStep('constituencies', stored, draft)).toMatchObject({
+      arrangement: stored.arrangement,
+      groupNames: stored.groupNames,
+      elections: draft.elections
+    });
   });
 });

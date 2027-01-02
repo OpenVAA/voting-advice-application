@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CONTESTANT_LIST_PAGE_SIZE,
   contestantListPageCount,
+  contestantListSearch,
   parseContestantListQuery,
   serializeContestantListQuery
 } from './listQuery';
@@ -19,12 +20,12 @@ function parse(search: string): ContestantListQuery {
 
 describe('parseContestantListQuery', () => {
   it('answers the defaults for an empty address', () => {
-    expect(parse('')).toEqual({ tab: 'candidate', page: 1, filters: {} });
+    expect(parse('')).toEqual({ entityType: 'candidate', page: 1, filters: {} });
   });
 
   it('drops every hostile value to its default', () => {
-    expect(parse('tab=x&page=-3&state=bogus&election=not-a-uuid&q=%20Anna%20')).toEqual({
-      tab: 'candidate',
+    expect(parse('entityType=x&page=-3&state=bogus&election=not-a-uuid&q=%20Anna%20')).toEqual({
+      entityType: 'candidate',
       page: 1,
       q: 'Anna',
       filters: {}
@@ -34,10 +35,10 @@ describe('parseContestantListQuery', () => {
   it('reads every known key', () => {
     expect(
       parse(
-        `tab=organization&q=Party&state=email&confirmed=no&election=${ELECTION}&constituency=${CONSTITUENCY}&page=4`
+        `entityType=organization&q=Party&state=email&confirmed=no&election=${ELECTION}&constituency=${CONSTITUENCY}&page=4`
       )
     ).toEqual({
-      tab: 'organization',
+      entityType: 'organization',
       q: 'Party',
       page: 4,
       filters: { state: 'email', confirmed: false, election: ELECTION, constituency: CONSTITUENCY }
@@ -64,11 +65,15 @@ describe('parseContestantListQuery', () => {
   });
 
   it.each(['constructor', 'toString', '__proto__'])('ignores the inherited name %s as a filter value', (name) => {
-    expect(parse(`state=${name}&confirmed=${name}&tab=${name}`)).toEqual({ tab: 'candidate', page: 1, filters: {} });
+    expect(parse(`state=${name}&confirmed=${name}&entityType=${name}`)).toEqual({
+      entityType: 'candidate',
+      page: 1,
+      filters: {}
+    });
   });
 
   it('drops a repeated key to its default', () => {
-    expect(parse('tab=organization&tab=organization').tab).toBe('candidate');
+    expect(parse('entityType=organization&entityType=organization').entityType).toBe('candidate');
   });
 });
 
@@ -85,12 +90,12 @@ describe('the filters on accounts, nominations and answers', () => {
 
   it('are read and written', () => {
     expect(parse(SEARCH).filters).toEqual(FILTERS);
-    expect(serializeContestantListQuery({ tab: 'candidate', page: 1, filters: FILTERS })).toBe(`?${SEARCH}`);
+    expect(serializeContestantListQuery({ entityType: 'candidate', page: 1, filters: FILTERS })).toBe(`?${SEARCH}`);
   });
 
-  it('drop the party on the organizations tab', () => {
+  it('drop the party on the list of parties', () => {
     const { party: _party, ...others } = FILTERS;
-    expect(parse(`tab=organization&${SEARCH}`).filters).toEqual(others);
+    expect(parse(`entityType=organization&${SEARCH}`).filters).toEqual(others);
   });
 
   it('drop a value they do not know', () => {
@@ -100,12 +105,12 @@ describe('the filters on accounts, nominations and answers', () => {
 
 describe('serializeContestantListQuery', () => {
   it('drops the defaults', () => {
-    expect(serializeContestantListQuery({ tab: 'candidate', page: 1, filters: {} })).toBe('?');
+    expect(serializeContestantListQuery({ entityType: 'candidate', page: 1, filters: {} })).toBe('?');
   });
 
   it('round-trips every valid key', () => {
     const query: ContestantListQuery = {
-      tab: 'organization',
+      entityType: 'organization',
       q: 'Anna & Bertil',
       page: 7,
       filters: { state: 'identity-provider', confirmed: true, election: ELECTION, constituency: CONSTITUENCY }
@@ -116,16 +121,16 @@ describe('serializeContestantListQuery', () => {
   });
 
   it('serializes a parse of hostile input to the defaults', () => {
-    expect(serializeContestantListQuery(parse('tab=x&page=-3&state=bogus'))).toBe('?');
+    expect(serializeContestantListQuery(parse('entityType=x&page=-3&state=bogus'))).toBe('?');
   });
 
   it('writes the keys the parser reads', () => {
     const serialized = serializeContestantListQuery({
-      tab: 'organization',
+      entityType: 'organization',
       page: 2,
       filters: { confirmed: false }
     });
-    expect(new URLSearchParams(serialized).get('tab')).toBe('organization');
+    expect(new URLSearchParams(serialized).get('entityType')).toBe('organization');
     expect(new URLSearchParams(serialized).get('page')).toBe('2');
     expect(new URLSearchParams(serialized).get('confirmed')).toBe('no');
   });
@@ -156,5 +161,25 @@ describe('contestantListPageCount', () => {
       'utf8'
     );
     expect(contract).toMatch(new RegExp(`export const PAGE_SIZE = ${CONTESTANT_LIST_PAGE_SIZE};`));
+  });
+});
+
+describe("a type's own list", () => {
+  it('takes its type from the path, whatever the search says, and drops the party filter for parties', () => {
+    const party = '00000000-0000-4000-8000-000000000001';
+    const params = new URLSearchParams(`entityType=candidate&q=a&party=${party}`);
+    expect(parseContestantListQuery(params, 'organization')).toEqual({
+      entityType: 'organization',
+      page: 1,
+      filters: {},
+      q: 'a'
+    });
+    expect(parseContestantListQuery(params, 'candidate').filters).toEqual({ party });
+  });
+
+  it('writes its address without the type', () => {
+    expect(contestantListSearch({ entityType: 'organization', page: 2, filters: { confirmed: true }, q: 'a' })).toBe(
+      '?q=a&confirmed=yes&page=2'
+    );
   });
 });

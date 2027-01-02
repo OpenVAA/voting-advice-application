@@ -25,29 +25,24 @@ The two buttons of one kind of link to the Contestant App, a password reset link
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import CopyLinkDialog from './CopyLinkDialog.svelte';
-  import { linkMailOf } from '../contestantLinks';
+  import { linkMailOf, sendLinkForm } from '../contestantLinks';
   import { LINK_KEYS } from '../labels';
   import type { ContestantLinkButtonsProps } from './ContestantLinkButtons.type';
 
   let { contestant, target, contestantName, noLinkReasonId, send, testIdPrefix }: ContestantLinkButtonsProps = $props();
 
-  // `t`, `track` and `commands` are stable references.
-  const { t, track, commands } = getAdminContext();
+  // `t` is a stable reference.
+  const ctx = getAdminContext();
+  const { t } = ctx;
 
   const mail = $derived(linkMailOf(target));
   const suffix = $derived(mail === 'recovery' ? 'reset' : 'link');
+  const copyTestId = $derived(`${testIdPrefix}-copy-${suffix}`);
+
+  let copyDialog = $state<CopyLinkDialog | undefined>();
 </script>
 
-<form
-  method="POST"
-  use:commandForm={send(
-    'sendLink',
-    () => commands.sendLink({ contestant, target }),
-    ({ mail: sent }) => {
-      track('adminContestants_linkMade', { entityType: contestant.type, mail: sent, action: 'send' });
-      return { key: LINK_KEYS[sent].sent };
-    }
-  )}>
+<form method="POST" use:commandForm={sendLinkForm(ctx, { send, contestant, target })}>
   <Button
     type="submit"
     text={t(LINK_KEYS[mail].send)}
@@ -55,4 +50,12 @@ The two buttons of one kind of link to the Contestant App, a password reset link
     disabledReasonId={noLinkReasonId}
     data-testid="{testIdPrefix}-send-{suffix}" />
 </form>
-<CopyLinkDialog {contestant} {target} {contestantName} {noLinkReasonId} data-testid="{testIdPrefix}-copy-{suffix}" />
+<Button
+  type="button"
+  text={t(LINK_KEYS[mail].copy)}
+  onclick={() => copyDialog?.openModal()}
+  disabled={!!noLinkReasonId}
+  disabledReasonId={noLinkReasonId}
+  data-testid={copyTestId} />
+<!-- bind: keep — copyDialog is a $state single ref; read in the button's handler -->
+<CopyLinkDialog bind:this={copyDialog} {contestant} {target} {contestantName} data-testid={copyTestId} />

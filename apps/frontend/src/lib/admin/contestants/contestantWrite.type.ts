@@ -3,9 +3,7 @@ import type { TranslationKey } from '#types/index.ts';
 
 /** What a form of the contestant page asks for, by which the page words the outcome. */
 export type ContestantWrite =
-  | 'saveNames'
-  | 'uploadImage'
-  | 'setConfirmed'
+  | 'saveFields'
   | 'changeEmail'
   | 'detach'
   | 'removeSecondFactor'

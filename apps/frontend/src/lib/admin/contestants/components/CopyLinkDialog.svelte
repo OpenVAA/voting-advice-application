@@ -2,7 +2,7 @@
 
 # Copy link dialog
 
-A button that opens a dialog in which an admin copies a password reset or sign-in link to the Contestant App, for an account or an invitation.
+The dialog in which an admin copies a password reset or sign-in link to the Contestant App, for an account or an invitation.
 
 - The dialog first warns that anyone with the link can sign in as the contestant, that it works once and only until a newer link is made. Only when the admin goes on is the link made.
 - The link is then shown below the warning in a `CopyableValue`: a read-only field, to which focus moves, with a copy button and its status. It lives in this component's state alone and is dropped when the dialog closes, and the page's data is then read again, so the history shows the copy.
@@ -14,17 +14,20 @@ A button that opens a dialog in which an admin copies a password reset or sign-i
 - `contestant`: the contestant's type and id.
 - `target`: the account (`{ userId, mail }`, with the kind of link) or the invitation (`{ invitationId }`) the link is for.
 - `contestantName`: the contestant's name, which the warning names.
-- `noLinkReasonId`: the id of the visible sentence that says why no link can be made; while it is set, the opening button is disabled and described by it.
-- `data-testid`: the test id of the opening button; the dialog carries it with `-dialog`, its parts with `-show`, `-error` (a refusal), `-value` (the link), `-copy`, `-status` (the copy's outcome) and `-close`.
+- `data-testid`: the prefix of the test ids: the dialog carries it with `-dialog`, its parts with `-show`, `-error` (a refusal), `-value` (the link), `-copy`, `-status` (the copy's outcome) and `-close`.
 
 ### Tracking events
 
 - `adminContestants_linkMade`: sent with the `entityType`, the kind of link as `mail` and the `action` `copy` when the link is shown.
 
+### Bindable functions
+
+- `openModal`: opens the dialog.
+
 ### Usage
 
 ```tsx
-<CopyLinkDialog {contestant} target={{ userId, mail: 'sign-in' }} contestantName="Anna Aalto" data-testid="admin-contestant-copy-link" />
+<CopyLinkDialog bind:this={dialog} {contestant} target={{ userId, mail: 'sign-in' }} contestantName="Anna Aalto" data-testid="admin-contestant-copy-link" />
 ```
 -->
 
@@ -41,7 +44,7 @@ A button that opens a dialog in which an admin copies a password reset or sign-i
   import { createLinkRequest } from '../linkRequest.svelte';
   import type { CopyLinkDialogProps } from './CopyLinkDialog.type';
 
-  let { contestant, target, contestantName, noLinkReasonId, 'data-testid': testId }: CopyLinkDialogProps = $props();
+  let { contestant, target, contestantName, 'data-testid': testId }: CopyLinkDialogProps = $props();
 
   // `t`, `track` and `commands` are stable references.
   const { t, track, commands } = getAdminContext();
@@ -54,6 +57,11 @@ A button that opens a dialog in which an admin copies a password reset or sign-i
 
   let modalRef = $state<AdminDialog | undefined>();
   const request = createLinkRequest();
+
+  /** Open the dialog with its warning. */
+  export function openModal(): void {
+    modalRef?.openModal();
+  }
 
   function part(name: string): string | undefined {
     return testId ? `${testId}-${name}` : undefined;
@@ -82,14 +90,6 @@ A button that opens a dialog in which an admin copies a password reset or sign-i
     if (shown) refreshAll();
   }
 </script>
-
-<Button
-  text={t(keys.copy)}
-  onclick={() => modalRef?.openModal()}
-  type="button"
-  disabled={!!noLinkReasonId}
-  disabledReasonId={noLinkReasonId}
-  data-testid={testId} />
 
 <!-- bind: keep — modalRef is a $state single ref; read in event handlers -->
 <AdminDialog bind:this={modalRef} title={t(keys.copy)} onClose={handleClose} data-testid={part('dialog')}>

@@ -12,6 +12,10 @@ export type BulkActionBarProps = Omit<SvelteHTMLElements['div'], 'children'> & {
    */
   onApply: (plan: BulkPlan) => void | Promise<void>;
   /**
+   * Called to clear the selection.
+   */
+  onClear: () => void;
+  /**
    * Whether an earlier plan is still being applied, which disables both actions. @default false
    */
   pending?: boolean;

@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import type { OfficialListData } from '@openvaa/app-shared';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -38,6 +39,8 @@ vi.mock('$app/navigation', () => ({
   goto: vi.fn(),
   refreshAll: mocks.refreshAll
 }));
+
+installResizeObserver();
 
 const { OfficialList } = await import('./index');
 

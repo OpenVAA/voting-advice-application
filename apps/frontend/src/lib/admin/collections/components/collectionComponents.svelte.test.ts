@@ -10,6 +10,7 @@ import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelt
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands, UNANSWERED } from '#lib/testing/fakeCommands.testUtils.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import { collectionListPage } from '../collectionListPage';
 import {
   NORTH,
@@ -30,6 +31,8 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+installResizeObserver();
+
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
   goto: vi.fn(async (_url: unknown, _options?: unknown) => undefined),
@@ -45,8 +48,14 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false, locale: 'en', locales: ['en'] })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
-vi.mock('$app/state', () => ({ page: mocks.page }));
-vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: mocks.goto, refreshAll: vi.fn() }));
+vi.mock('$app/state', () => ({ page: mocks.page, navigating: { to: null } }));
+vi.mock('$app/navigation', () => ({
+  afterNavigate: vi.fn(),
+  beforeNavigate: vi.fn(),
+  goto: mocks.goto,
+  onNavigate: vi.fn(),
+  refreshAll: vi.fn()
+}));
 vi.mock('#lib/admin/components/page/index.ts', async () => ({
   AdminPage: (await import('../fixtures/PageStub.svelte')).default
 }));
@@ -105,17 +114,28 @@ async function renderEditor(props: Partial<CollectionEditorProps> = {}): Promise
   await tick();
 }
 
+/** What a save bar says while there is something to save. */
+const UNSAVED = 'adminApp.components.formActions.unsaved';
+
+/** Whether the save bar that holds the save button is shown. */
+function isBarShown(saveTestId: string): boolean {
+  return !byTestId(saveTestId)!.closest('.invisible');
+}
+
 describe('CollectionPage', () => {
   it('shows the described columns, links each row to its editor and each header to its sort', async () => {
     renderList({ page: 1, sort: { column: 'name', direction: 'ascending' } });
     const headers = [...document.querySelectorAll('thead th')];
     expect(headers).toHaveLength(SAMPLES.columns.length);
     expect(headers[0].getAttribute('aria-sort')).toBe('ascending');
-    expect(headers[1].querySelector('a')?.getAttribute('href')).toBe('/admin/samples?sort=seats');
     const cells = [...document.querySelectorAll('tbody tr')].map((row) => row.textContent);
     expect(cells[1]).toContain('Birch');
     expect(cells[1]).toContain('South');
     expect(document.querySelector(`a[href="/admin/samples/${ROW_1}"]`)?.textContent).toBe('Birch');
+    headers[1].querySelector('button')!.focus();
+    await press('Enter');
+    const sorts = [...document.querySelectorAll('[role="dialog"] a')].map((link) => link.getAttribute('href'));
+    expect(sorts).toContain('/admin/samples?sort=seats');
     await expectNoAxeViolations(document.body);
   });
 
@@ -189,7 +209,7 @@ describe('CollectionEditor', () => {
     expect(postedOf('shade.normal')).toEqual(['#112233']);
     expect(postedOf('shade.dark')).toEqual(['#445566']);
     expect(byTestId<HTMLInputElement>('admin-samples-field-external_id')?.readOnly).toBe(true);
-    expect(byTestId('admin-samples-save')?.getAttribute('aria-disabled')).toBe('true');
+    expect(isBarShown('admin-samples-save')).toBe(false);
     await expectNoAxeViolations(document.body);
   });
 
@@ -216,6 +236,8 @@ describe('CollectionEditor', () => {
     expect(postedOf('name.en')).toEqual(['Changed']);
     expect(postedOf('note')).toEqual(['far too long a note']);
     expect(postedOf('home')).toEqual([NORTH]);
+    byTestId('admin-error-summary-toggle')!.click();
+    flushSync();
     const links = [...byTestId('admin-samples-errors')!.querySelectorAll('a')];
     expect(links.map((link) => link.textContent)).toEqual([
       expect.stringContaining('adminApp.collections.errors.tooLong{"max":10}'),
@@ -268,27 +290,26 @@ describe('CollectionEditor', () => {
     }
   });
 
-  it('enables Save once another row is chosen', async () => {
+  it('shows the save bar once another row is chosen', async () => {
     await renderEditor();
-    const save = byTestId('admin-samples-save')!;
-    expect(save.getAttribute('aria-disabled')).toBe('true');
+    expect(isBarShown('admin-samples-save')).toBe(false);
     byTestId('admin-samples-field-home')?.focus();
     await press('ArrowDown');
     await press('ArrowUp');
     await press('Enter');
     expect(postedOf('home')).toEqual([NORTH]);
-    await vi.waitFor(() => expect(save.getAttribute('aria-disabled')).not.toBe('true'));
+    await vi.waitFor(() => expect(isBarShown('admin-samples-save')).toBe(true));
   });
 
-  it('enables Save once what the page holds outside the fields changes', async () => {
+  it('says that there is something to save once what the page holds outside the fields changes', async () => {
     const fields = createRawSnippet(() => ({ render: () => '<p>Own fields</p>' }));
     const extra = { fields, edits: undefined as unknown, create: vi.fn() };
     await renderEditor({ data: { row: null, references: names, entity: null }, extra });
     expect(document.body.textContent).toContain('Own fields');
-    expect(byTestId('admin-samples-save')?.getAttribute('aria-disabled')).toBe('true');
+    expect(document.body.textContent).not.toContain(UNSAVED);
     editorProps.extra = { ...extra, edits: { election: 'e1' } };
     flushSync();
-    expect(byTestId('admin-samples-save')?.getAttribute('aria-disabled')).not.toBe('true');
+    expect(document.body.textContent).toContain(UNSAVED);
   });
 
   it('keeps the delete dialog open with the reason a row cannot go, and leaves once it is deleted', async () => {
@@ -466,15 +487,14 @@ describe('CollectionEditor of an entity', () => {
     expect(byTestId('admin-alliances-also-unconfirms')!.textContent).toContain('alsoUnconfirms{"count":3}');
   });
 
-  it('enables Save while the Confirmed box differs from what is stored', async () => {
+  it('shows the save bar while the Confirmed box differs from what is stored', async () => {
     await renderAlliance();
-    const save = byTestId('admin-alliances-save')!;
     const box = byTestId('admin-alliances-field-confirmed')!;
-    expect(save.getAttribute('aria-disabled')).toBe('true');
+    expect(isBarShown('admin-alliances-save')).toBe(false);
     box.click();
-    await vi.waitFor(() => expect(save.getAttribute('aria-disabled')).not.toBe('true'));
+    await vi.waitFor(() => expect(isBarShown('admin-alliances-save')).toBe(true));
     box.click();
-    await vi.waitFor(() => expect(save.getAttribute('aria-disabled')).toBe('true'));
+    await vi.waitFor(() => expect(isBarShown('admin-alliances-save')).toBe(false));
   });
 
   it('offers the information questions of the type, and posts only the changed answers', async () => {

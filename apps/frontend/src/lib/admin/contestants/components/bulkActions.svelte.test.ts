@@ -121,10 +121,10 @@ function codes(...ids: Array<string>) {
 }
 
 describe('the selection', () => {
-  it('offers the actions of the allowed ways of registering, disabled while nobody is selected', async () => {
-    render([], { modes: ['code'] });
+  it('offers the actions of the allowed ways of registering', async () => {
+    render(['a'], { modes: ['code'] });
     expect(byTestId('admin-contestants-bulk-announce')).toBeNull();
-    expect(byTestId('admin-contestants-bulk-codes')!.getAttribute('aria-disabled')).toBe('true');
+    expect(byTestId('admin-contestants-bulk-codes')).not.toBeNull();
     await expectNoAxeViolations(document.body);
   });
 
@@ -157,14 +157,10 @@ describe('the selection', () => {
     await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledWith('/mailings/m'));
   });
 
-  it('keeps the clear button in place once it has cleared', async () => {
-    render(['a']);
-    const clear = byTestId('admin-contestants-bulk-clear')!;
-    clear.focus();
+  it('clears the selection', async () => {
+    const { clear } = render(['a']);
     await press('admin-contestants-bulk-clear');
-    expect(count()).toContain('"count":0');
-    expect(clear.getAttribute('aria-disabled')).toBe('true');
-    expect(document.activeElement).toBe(clear);
+    expect(clear).toHaveBeenCalledOnce();
   });
 
   it('says that the caller is not allowed when the session or the access has ended', async () => {

@@ -19,6 +19,7 @@ Which column of a read official list holds what, and what its rows are matched w
 <script lang="ts">
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { criteriaOf, identifiesPeople } from '../columns';
   import { LIST_FIELDS } from '../officialList.type';
@@ -62,7 +63,7 @@ Which column of a read official list holds what, and what its rows are matched w
 </script>
 
 <fieldset class="gap-md grid md:grid-cols-2" data-testid="admin-list-mapping">
-  <legend class="mb-sm font-bold">{t('adminApp.officialList.mapping.title')}</legend>
+  <legend class={labelClass}>{t('adminApp.officialList.mapping.title')}</legend>
   <p class="md:col-span-2">{t('adminApp.officialList.mapping.hint')}</p>
   {#each LIST_FIELDS as field (field)}
     <FormField
