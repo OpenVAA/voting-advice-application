@@ -78,6 +78,18 @@ account_sid = ""
 message_service_sid = ""
 auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
 
+[auth.email.notification.password_changed]
+enabled = true
+
+[auth.email.notification.email_changed]
+enabled = true
+
+[auth.email.notification.mfa_factor_enrolled]
+enabled = true
+
+[auth.email.notification.mfa_factor_unenrolled]
+enabled = true
+
 [auth.mfa]
 max_enrolled_factors = 10
 
@@ -143,6 +155,9 @@ verify_jwt = false
 [functions.limit-notify]
 verify_jwt = false
 
+[functions.account-notice]
+verify_jwt = false
+
 [functions.voter-session]
 verify_jwt = false
 `;
@@ -170,6 +185,10 @@ const CORRECT_SETTINGS = {
     smtp_max_frequency: 60,
     sessions_timebox: 168,
     sessions_inactivity_timeout: 8,
+    mailer_notifications_password_changed_enabled: true,
+    mailer_notifications_email_changed_enabled: true,
+    mailer_notifications_mfa_factor_enrolled_enabled: true,
+    mailer_notifications_mfa_factor_unenrolled_enabled: true,
     mfa_totp_enroll_enabled: false,
     mfa_totp_verify_enabled: false,
     mfa_phone_enroll_enabled: false,

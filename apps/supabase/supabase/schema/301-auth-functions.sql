@@ -124,16 +124,36 @@ FROM
   authenticated;
 
 --------------------------------------------------------------------------------
--- Send Email Hook: called by Supabase Auth in place of sending a mail, for every mail the service would send (a one-time code, a recovery, a change of address, an invitation). It sends none and returns an empty object, which the service reads as success.
+-- Send Email Hook: called by Supabase Auth in place of sending a mail, for every mail the service would send (a one-time code, a recovery, a change of address, an invitation, a notice of a changed password, address or second factor). It sends none and returns an empty object, which the service reads as success.
 --
--- It reads nothing of the event, which holds an address and a token, writes nothing and logs nothing. Every mail of the application is sent by the account-access Edge Function, behind its own checks, throttle and texts. The hook stops the service's mail and nothing else: what the service answers to a request is unchanged.
+-- Of the event, which holds an address and a token, it reads the kind of mail, the account's id and, for a changed address, the address before the change, and only for the four notices of private.account_notices, which it queues (536-account-notices.sql). It logs nothing of the event. Every other mail of the application is sent by the account-access Edge Function, behind its own checks, throttle and texts. A notice that cannot be queued raises a WARNING and the hook still succeeds: what the service answers to a request is unchanged.
+--
+-- SECURITY DEFINER, because the auth server's role cannot write the private schema.
 --
 -- config.toml `[auth.hook.send_email]` names it; `yarn assert:auth-signup-closed` requires that table. 07-rpc-security.test.sql asserts it executable by supabase_auth_admin and by no API role.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.send_email_hook (event jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE
+CREATE OR REPLACE FUNCTION public.send_email_hook (event jsonb) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET
   search_path = '' AS $$
-  SELECT '{}'::jsonb;
+DECLARE
+  v_kind text := substring(
+    event -> 'email_data' ->> 'email_action_type'
+    FROM '^(password_changed|email_changed|mfa_factor_enrolled|mfa_factor_unenrolled)_notification$'
+  );
+BEGIN
+  IF v_kind IS NOT NULL THEN
+    PERFORM private.account_notice_enqueue(
+      (event -> 'user' ->> 'id')::uuid,
+      v_kind,
+      event -> 'email_data' ->> 'old_email'
+    );
+  END IF;
+  RETURN '{}'::jsonb;
+EXCEPTION
+  WHEN OTHERS THEN
+    RAISE WARNING 'Account notice not queued: %', SQLSTATE;
+    RETURN '{}'::jsonb;
+END;
 $$;
 
 GRANT

@@ -83,7 +83,7 @@ Each concept has one word in each locale. Use the word below, inflected and comp
 - **Matching is the method, not its result.** How well a candidate or party matches the voter has its own word in some locales: `sopivuus` in Finnish, `sobivus` in Estonian and `Iwwereneestëmmung` in Luxembourgish.
 - **The election symbol of a candidate is a number,** labelled in `common.electionSymbol.candidate`.
 
-The table also binds the mails, whose sentences are not in these catalogues: `apps/supabase/supabase/functions/_shared/mailTemplates.ts`, `apps/supabase/supabase/functions/support-notify/ticketNotice.ts` and `apps/supabase/supabase/functions/limit-notify/limitNotice.ts`.
+The table also binds the mails, whose sentences are not in these catalogues: `apps/supabase/supabase/functions/_shared/mailTemplates.ts`, `apps/supabase/supabase/functions/support-notify/ticketNotice.ts` , `apps/supabase/supabase/functions/limit-notify/limitNotice.ts` and `apps/supabase/supabase/functions/account-notice/accountNotice.ts`.
 
 ## Instance overrides
 

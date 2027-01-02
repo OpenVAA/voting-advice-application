@@ -324,6 +324,38 @@ const ROWS = [
     'the hook must be the database function that takes every mail and sends none'
   ),
   agree(
+    'auth.email.notification.password_changed',
+    'enabled',
+    'auth',
+    'mailer_notifications_password_changed_enabled',
+    'same',
+    'the Send Email hook queues the notice of this change only when the auth service reports it'
+  ),
+  agree(
+    'auth.email.notification.email_changed',
+    'enabled',
+    'auth',
+    'mailer_notifications_email_changed_enabled',
+    'same',
+    'the Send Email hook queues the notice of this change only when the auth service reports it'
+  ),
+  agree(
+    'auth.email.notification.mfa_factor_enrolled',
+    'enabled',
+    'auth',
+    'mailer_notifications_mfa_factor_enrolled_enabled',
+    'same',
+    'the Send Email hook queues the notice of this change only when the auth service reports it'
+  ),
+  agree(
+    'auth.email.notification.mfa_factor_unenrolled',
+    'enabled',
+    'auth',
+    'mailer_notifications_mfa_factor_unenrolled_enabled',
+    'same',
+    'the Send Email hook queues the notice of this change only when the auth service reports it'
+  ),
+  agree(
     'auth.mfa.totp',
     'enroll_enabled',
     'auth',
@@ -476,6 +508,7 @@ const ROWS = [
   ...none('functions.account-access', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.support-notify', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.limit-notify', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
+  ...none('functions.account-notice', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.mass-mail', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.voter-session', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
 ];
@@ -563,6 +596,10 @@ const KNOWN_HOSTED_KEYS = {
     'rate_limit_otp',
     'rate_limit_verify',
     'rate_limit_web3',
+    'mailer_notifications_password_changed_enabled',
+    'mailer_notifications_email_changed_enabled',
+    'mailer_notifications_mfa_factor_enrolled_enabled',
+    'mailer_notifications_mfa_factor_unenrolled_enabled',
     'mfa_totp_enroll_enabled',
     'mfa_totp_verify_enabled',
     'mfa_phone_enroll_enabled',
