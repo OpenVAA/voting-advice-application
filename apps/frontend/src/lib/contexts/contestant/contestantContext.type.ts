@@ -14,7 +14,7 @@ import type {
   SetEntityNominationsResult,
   UserEntity
 } from '#lib/api/base/dataWriter.type.ts';
-import type { EntryFlow, EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
+import type { EntryFlow, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
 import type { ActAsState } from '#lib/auth/index.ts';
 import type { ContestantMoveCommands } from '#lib/commands/contestant/moves.ts';
 import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
@@ -80,9 +80,19 @@ export type ContestantContext = AppContext &
     ////////////////////////////////////////////////////////////////////
 
     /**
-     * Ask what a registration code names. A stable function, safe to destructure.
+     * Sign in with an address and a password, forget what the entry flow holds and go to the app, or to `redirectTo` in it. A page that calls it holds a `BotCheck`. A stable function, safe to destructure.
+     * @returns A `Promise` resolving once the navigation has ended, or to the status the sign-in was `refused` with: 500 when it got no answer. It never rejects.
+     */
+    signIn: (credentials: { email: string; password: string; redirectTo?: string }) => Promise<{ refused?: number }>;
+    /**
+     * Sign in with a used registration code and the password of the account that used it, otherwise as `signIn` does. A stable function, safe to destructure.
+     * @returns A `Promise` that resolves as that of `signIn` does.
+     */
+    signInWithCode: (credentials: { code: string; password: string }) => Promise<{ refused?: number }>;
+    /**
+     * Ask what a registration code names, and hold a valid or used one in the entry flow for the screen that uses it next, in place of what the flow held. A stable function, safe to destructure.
      * @param code - The code as the user gave it.
-     * @returns A `Promise` resolving to `'valid'`, `'used'` or `'unknown'`, and rejecting when the request fails.
+     * @returns A `Promise` resolving to `'valid'`, `'used'` or `'unknown'`, and rejecting when the request fails: with a `TooManyRequestsError` over the per-caller limit.
      */
     checkInvitationCode: (opts: { code: string }) => ReturnType<DataWriter['checkInvitationCode']>;
     /**
@@ -193,11 +203,6 @@ export type ContestantContext = AppContext &
      * A reactive accessor replaced wholesale on every change: read it as `contestantCtx.entryFlow` inside the tracking scope and never destructure it.
      */
     readonly entryFlow: EntryFlow | undefined;
-    /**
-     * Hold a checked registration code with its status for the screen that uses it next. A request held before is removed. A stable function, safe to destructure.
-     * @param code - The code and what the check answered for it.
-     */
-    holdEntryCode: (code: EntryHeldCode) => void;
     /**
      * Ask for a link to be mailed, and hold the request so that it can be repeated. The origin decides which request is made: a password-recovery link for the forgot-password page, a sign-in link for every other origin. A stable function, safe to destructure.
      *

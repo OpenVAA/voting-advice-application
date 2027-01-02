@@ -55,7 +55,7 @@ Lists the ways the project lets a visitor register, and leads each where it must
 
   // Stable references are destructured. `appSettings` is a reactive accessor, read as `contestantCtx.appSettings` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();
-  const { checkInvitationCode, getRoute, holdEntryCode, sendEntryLink, t } = contestantCtx;
+  const { checkInvitationCode, getRoute, sendEntryLink, t } = contestantCtx;
   const contestantAppName = $derived(getContestantAppName({ appSettings: contestantCtx.appSettings, t }));
   const { pageStyles } = getLayoutContext();
 
@@ -291,8 +291,6 @@ Lists the ways the project lets a visitor register, and leads each where it must
       return undefined;
     });
     if (status === 'valid' || status === 'used') {
-      // The code is held before the navigation: the screen it leads to renders only over a held code.
-      holdEntryCode({ code: typed, status });
       await contestantCtx.goTo(
         status === 'valid' ? 'ContestantAppRegisterCodeEmail' : 'ContestantAppRegisterCodeSignIn'
       );

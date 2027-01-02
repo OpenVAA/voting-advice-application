@@ -7,17 +7,21 @@
 import { REGISTRATION_MODE } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { listedRegistrationModes } from '#contestant/utils/registrationOffer.ts';
+import { CONTESTANT_ACCOUNT_COMMANDS } from '#lib/commands/contestant/account.ts';
 import { CONTESTANT_MOVE_COMMANDS } from '#lib/commands/contestant/moves.ts';
-import { createCommandCallers } from '#lib/commands/index.ts';
+import { commandError, createCommandCallers } from '#lib/commands/index.ts';
 import { browser, dev } from '$app/env';
-import { goto } from '$app/navigation';
+import { goto, refreshAll } from '$app/navigation';
 import { page } from '$app/state';
 import { factsOfData, intentOfRoute } from './address';
 import { availability, explain, resolve, suggest } from './controller';
 import { addressOf } from './follow';
 import { moveTransport } from './moveHandlers';
 import { ENTITY_VIEWS } from './views';
+import type { ContestantAccountCommands } from '#lib/commands/contestant/account.ts';
+import type { ContestantAppCommands } from '#lib/commands/contestant/contestantAppCommands.type.ts';
 import type { ContestantMoveCommands } from '#lib/commands/contestant/moves.ts';
+import type { CommandDefinition, CommandRegistry, CommandTransport } from '#lib/commands/index.ts';
 import type { ContestantContext } from '#lib/contexts/contestant/index.ts';
 import type { FlowData } from './address';
 import type { Resolution } from './controller';
@@ -40,11 +44,19 @@ export type ContestantFlowDescription = {
 /** What the flow reads of the contestant context. */
 type FlowContext = Pick<ContestantContext, 'appSettings' | 'entryFlow' | 'taskState'>;
 
+/** What carries out the Commands that do not move the user: those on the session and the account, and those the server stores with. */
+type FlowTransports = { account: CommandTransport; stored: CommandTransport };
+
+/** Every Command of the app, as a program calls it. */
+type PortCommands = ContestantMoveCommands & ContestantAccountCommands & ContestantAppCommands;
+
 export class ContestantFlow {
   #ctx: FlowContext;
+  #transports: FlowTransports;
 
-  constructor(ctx: FlowContext) {
+  constructor(ctx: FlowContext, transports: FlowTransports) {
     this.#ctx = ctx;
+    this.#transports = transports;
     if (browser && dev) Object.assign(window, { __contestantFlow: this.port });
   }
 
@@ -105,18 +117,45 @@ export class ContestantFlow {
   }
 
   /** The Commands that move the user, which go through the controller. */
-  moves = createCommandCallers<ContestantMoveCommands>(moveTransport(() => this));
+  #moveTransport = moveTransport(() => this);
+  moves = createCommandCallers<ContestantMoveCommands>(this.#moveTransport);
+
+  /** Carries a program's Command to where it runs. What the server stored is then read again, as the page on the screen does not know of it. */
+  #portTransport: CommandTransport = async (name, payload) => {
+    if (Object.hasOwn(CONTESTANT_MOVE_COMMANDS, name)) return this.#moveTransport(name, payload);
+    if (Object.hasOwn(CONTESTANT_ACCOUNT_COMMANDS, name))
+      return isTool(CONTESTANT_ACCOUNT_COMMANDS[name as keyof typeof CONTESTANT_ACCOUNT_COMMANDS])
+        ? this.#transports.account(name, payload)
+        : commandError(404);
+    const result = await this.#transports.stored(name, payload);
+    if (result.type === 'success') await refreshAll();
+    return result;
+  };
 
   /** The door for a program that reads and drives the app: a chat assistant, a test, a guided tour. It can reach nothing the signed-in user cannot. */
   port = {
     describe: () => this.describe(),
-    /** The Commands a program can call: the moves, and those that store what the user edits. */
+    /** The Commands a program can call: the moves, those on the session and the account, and those that store what the user edits. */
     tools: async () => {
       const { CONTESTANT_APP_COMMANDS } = await import('#lib/commands/contestant/index.ts');
-      return Object.entries({ ...CONTESTANT_MOVE_COMMANDS, ...CONTESTANT_APP_COMMANDS }).map(
-        ([name, { description, effect, payload }]) => ({ name, description, effect, payload: z.toJSONSchema(payload) })
-      );
+      const registry: CommandRegistry = {
+        ...CONTESTANT_MOVE_COMMANDS,
+        ...CONTESTANT_ACCOUNT_COMMANDS,
+        ...CONTESTANT_APP_COMMANDS
+      };
+      return Object.entries(registry)
+        .filter(([, command]) => isTool(command))
+        .map(([name, { description, effect, payload }]) => ({
+          name,
+          description,
+          effect,
+          payload: z.toJSONSchema(payload, { io: 'input' })
+        }));
     },
-    moves: this.moves
+    commands: createCommandCallers<PortCommands>(this.#portTransport)
   };
+}
+
+function isTool({ programUse }: CommandDefinition): boolean {
+  return programUse?.tool !== false;
 }

@@ -5,12 +5,13 @@ import { log } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { goto, state } = vi.hoisted(() => ({
+const { goto, refreshAll, state } = vi.hoisted(() => ({
   goto: vi.fn(),
+  refreshAll: vi.fn(),
   state: { routeId: '', params: {} as Record<string, string>, data: {} as Record<string, unknown> }
 }));
 
-vi.mock('$app/navigation', () => ({ goto }));
+vi.mock('$app/navigation', () => ({ goto, refreshAll }));
 vi.mock('$app/env', () => ({ browser: false, dev: false }));
 vi.mock('$app/state', () => ({
   page: {
@@ -30,15 +31,24 @@ vi.mock('#contestant/utils/registrationOffer.ts', () => ({ listedRegistrationMod
 const { ContestantFlow } = await import('./contestantFlow.svelte');
 const { ROUTE } = await import('#lib/routes/index.ts');
 
+/** What the flow carries out through the context: each answers a success that names where the Command ran. */
+const transports = {
+  account: vi.fn(async () => ({ type: 'success' as const, status: 200, data: { ran: 'here' } })),
+  stored: vi.fn(async () => ({ type: 'success' as const, status: 200, data: { ran: 'server' } }))
+};
+
 type Held = { code?: { status: 'valid' | 'used' }; request?: object };
 
 function flowOver(entryFlow: Held | undefined) {
   const context = { appSettings: {}, entryFlow, taskState: { known: false } };
-  return new ContestantFlow(context as never);
+  return new ContestantFlow(context as never, transports);
 }
 
 beforeEach(() => {
   goto.mockReset();
+  refreshAll.mockReset();
+  transports.account.mockClear();
+  transports.stored.mockClear();
   state.params = {};
   state.data = { session: null };
 });
@@ -84,17 +94,20 @@ describe('what a program reads', () => {
       entities: [{ type: 'candidate', id: 'a' }],
       contestantUserData: { nominations: [] }
     };
-    const flow = new ContestantFlow({
-      appSettings: {},
-      entryFlow: undefined,
-      taskState: {
-        known: true,
-        previewOpen: false,
-        allComplete: false,
-        tasks: [],
-        nextStep: { task: 'nomination', route: { route: 'ContestantAppNominationElections' } }
-      }
-    } as never);
+    const flow = new ContestantFlow(
+      {
+        appSettings: {},
+        entryFlow: undefined,
+        taskState: {
+          known: true,
+          previewOpen: false,
+          allComplete: false,
+          tasks: [],
+          nextStep: { task: 'nomination', route: { route: 'ContestantAppNominationElections' } }
+        }
+      } as never,
+      transports
+    );
     const described = flow.describe();
     expect(described).toMatchObject({
       shown: 'entityHome',
@@ -119,7 +132,7 @@ describe('the moves', () => {
     state.params = { entityType: ENTITY.type, entityId: ENTITY.id };
     state.data = { session: { userId: 'u' }, gate: null, entities: [ENTITY], contestantUserData: { nominations: [] } };
     const taskState = { known: true, previewOpen: false, allComplete: false, tasks: [], nextStep };
-    return new ContestantFlow({ appSettings: {}, entryFlow: undefined, taskState } as never);
+    return new ContestantFlow({ appSettings: {}, entryFlow: undefined, taskState } as never, transports);
   }
 
   beforeEach(() => goto.mockResolvedValue(undefined));
@@ -170,9 +183,38 @@ describe('the moves', () => {
     logged.mockRestore();
   });
 
-  it('are listed for a program with the Commands that store, each with its payload as a JSON Schema', async () => {
+  it('are listed for a program with the other Commands it may call, each with its payload as a JSON Schema', async () => {
     const tools = await flowOnEntityHome().port.tools();
-    expect(tools.map(({ name }) => name)).toEqual(expect.arrayContaining(['goTo', 'takeStep', 'updateAnswers']));
+    const names = tools.map(({ name }) => name);
+    expect(names).toEqual(expect.arrayContaining(['goTo', 'takeStep', 'signIn', 'logOut', 'updateAnswers']));
+    expect(names).not.toContain('deleteAccount');
+    expect(names).not.toContain('setUpSecondFactor');
     expect(tools.find(({ name }) => name === 'goTo')?.payload).toMatchObject({ type: 'object', required: ['view'] });
+  });
+});
+
+describe('the Commands a program calls', () => {
+  function port() {
+    state.routeId = ROUTE.ContestantAppLogin;
+    return flowOver(undefined).port.commands;
+  }
+
+  it('run where the same Command of a page does', async () => {
+    goto.mockResolvedValue(undefined);
+    expect(await port().goTo({ view: 'help' })).toMatchObject({ data: { shows: 'help' } });
+    expect(await port().logOut({})).toMatchObject({ data: { ran: 'here' } });
+    expect(transports.account).toHaveBeenCalledWith('logOut', {});
+    expect(transports.stored).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
+  });
+
+  it('are followed by a new read of the page when the server stored something', async () => {
+    expect(await port().acceptTermsOfUse({})).toMatchObject({ data: { ran: 'server' } });
+    expect(refreshAll).toHaveBeenCalledOnce();
+  });
+
+  it('leave out what only the user does', async () => {
+    expect(await port().deleteAccount({})).toMatchObject({ type: 'error', status: 404 });
+    expect(transports.account).not.toHaveBeenCalled();
   });
 });

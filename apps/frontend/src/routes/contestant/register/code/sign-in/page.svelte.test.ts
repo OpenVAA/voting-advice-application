@@ -1,14 +1,14 @@
 /**
  * The screen that signs in the holder of a claimed registration code, mounted for real with its real password field against a fake contestant context.
  *
- * The fake context is the shared `fakeContestantContext`. Its `entryFlow` is reactive behind a getter and replaced whole on every write, as the real accessor is. Its `t` returns its key, and its `getRoute` builds routes with the real `buildRoute` from an empty set of route params. `$app/forms` is replaced: the fake `enhance` listens for the form's submit event as the real one does, hands the page's callback the posted form data and a `cancel`, and keeps what the callback returned so that a test can answer the post with a result of its choice. Assertions are on the DOM rather than on component state.
+ * The fake context is the shared `fakeContestantContext`. Its `entryFlow` is reactive behind a getter and replaced whole on every write, as the real accessor is. Its `t` returns its key, and its `getRoute` builds routes with the real `buildRoute` from an empty set of route params. Its `signInWithCode` keeps what it was given until the test answers it. Assertions are on the DOM rather than on component state.
  *
  * What this file holds:
  *
  * 1. **Without a used code held** — no part of the screen is rendered, and the visitor is led to the registration page in place of this history entry.
  * 2. **The frame** — the screen's marker and state, a heading that can take focus, and the sentence above the form.
  * 3. **The form** — one form posted to the server, holding the held code in a hidden field and the password, and no address of any kind; a submit button outside it that is tied to it.
- * 4. **Signing in** — a press with no password sends nothing; a refusal shows one of three sentences by its status; a sign-in follows the action's redirect and then clears the entry flow.
+ * 4. **Signing in** — a press with no password sends nothing; a refusal shows one of three sentences by its status.
  * 5. **A page rendered after a post** — shows the refusal the action answered with.
  * 6. **The links to the forgot-password page** — both inside the form, carrying no address; the one for a user without a password offered by the registration modes; the screen asks for no link itself.
  */
@@ -21,51 +21,21 @@ import { buildRoute } from '#lib/routes/index.ts';
 import type { EntryFlow, EntryHeldCode, EntryHeldRequest } from '#lib/auth/entryFlow/index.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
-/** A post the fake `enhance` saw: what was posted, whether the page cancelled it, and the page's handler for its result. */
-type Submission = {
-  formData: FormData;
-  cancelled: boolean;
-  answer: (result: Record<string, unknown>) => Promise<void>;
+/** A sign-in the page asked the context for: what it gave, and how a test answers it. */
+type Attempt = {
+  credentials: Record<string, unknown>;
+  answer: (reply: { refused?: number }) => Promise<void>;
 };
 
-const { applyAction, clearEntryFlow, goto, sendEntryLink, submissions } = vi.hoisted(() => ({
-  applyAction: vi.fn(),
-  clearEntryFlow: vi.fn(),
+const { attempts, goto, sendEntryLink, signInWith } = vi.hoisted(() => ({
+  attempts: new Array<unknown>(),
   goto: vi.fn(),
   sendEntryLink: vi.fn(),
-  submissions: new Array<unknown>()
+  signInWith: vi.fn()
 }));
 
-/** The posts the fake `enhance` saw, oldest first. */
-const posts = submissions as Array<Submission>;
-
-vi.mock('$app/forms', () => ({
-  applyAction,
-  enhance: (
-    form: HTMLFormElement,
-    submit: (input: Record<string, unknown>) => ((input: Record<string, unknown>) => Promise<void>) | undefined
-  ) => {
-    function onsubmit(event: SubmitEvent): void {
-      event.preventDefault();
-      const formData = new FormData(form);
-      const submission: Submission = { formData, cancelled: false, answer: async () => undefined };
-      const handler = submit({
-        formData,
-        formElement: form,
-        submitter: event.submitter,
-        cancel: () => {
-          submission.cancelled = true;
-        }
-      });
-      submission.answer = async (result) => {
-        await handler?.({ result, formData, formElement: form });
-      };
-      submissions.push(submission);
-    }
-    form.addEventListener('submit', onsubmit);
-    return { destroy: () => form.removeEventListener('submit', onsubmit) };
-  }
-}));
+/** The sign-ins asked for, oldest first. */
+const asked = attempts as Array<Attempt>;
 
 // The other members stay the resolvable stubs: components the page reaches import them too.
 vi.mock('$app/navigation', async (importOriginal) => ({ ...(await importOriginal<object>()), goto }));
@@ -78,7 +48,7 @@ const { context, box } = fakeContestantContext(
   (held) => ({
     getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
     sendEntryLink,
-    clearEntryFlow,
+    signInWithCode: signInWith,
     get appSettings() {
       return {
         contestantApp: { servedEntityTypes: { candidate: { registrationModes: held.current.candidateModes } } }
@@ -158,7 +128,17 @@ beforeEach(() => {
   box.set({ candidateModes: ['email', 'code'] });
   goto.mockResolvedValue(undefined);
   sendEntryLink.mockResolvedValue(undefined);
-  applyAction.mockResolvedValue(undefined);
+  signInWith.mockImplementation((credentials: Record<string, unknown>) => {
+    const answered = Promise.withResolvers<{ refused?: number }>();
+    asked.push({
+      credentials,
+      answer: async (reply) => {
+        answered.resolve(reply);
+        await settle();
+      }
+    });
+    return answered.promise;
+  });
   // Every message shown is also logged as an error: keep the log out of the test output.
   vi.spyOn(log, 'error').mockImplementation(() => undefined);
 });
@@ -166,7 +146,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
-  submissions.length = 0;
+  asked.length = 0;
   vi.restoreAllMocks();
   vi.resetAllMocks();
 });
@@ -228,11 +208,11 @@ async function settle(): Promise<void> {
 }
 
 /** Type the password and press the main button. */
-function signIn(target: HTMLElement): Submission {
+function signIn(target: HTMLElement): Attempt {
   type(target, PASSWORD, PASS_PHRASE);
   press(target, SUBMIT);
-  expect(posts.length, 'the form should have been submitted once').toBe(1);
-  return posts[0];
+  expect(asked.length, 'one sign-in should have been asked for').toBe(1);
+  return asked[0];
 }
 
 /** The sentence of an inline message, without the emoji before it. */
@@ -271,7 +251,7 @@ describe('without a used code held', () => {
     expect(target.querySelector(FRAME)).toBeNull();
     expect(target.textContent?.trim()).toBe('');
     expect(sendEntryLink).not.toHaveBeenCalled();
-    expect(posts.length).toBe(0);
+    expect(asked.length).toBe(0);
   });
 
   it('renders nothing of a refusal either, when the page is rendered after a post with nothing held', () => {
@@ -391,13 +371,10 @@ describe('the form', () => {
     expect(button.disabled).toBe(false);
   });
 
-  it('is submitted by a press of that button, with the held code and the password in its body', () => {
+  it('is submitted by a press of that button, with the held code and the password', () => {
     const target = render();
-    const submission = signIn(target);
-    expect(submission.cancelled).toBe(false);
-    expect(submission.formData.get('code')).toBe(HELD_CODE);
-    expect(submission.formData.get('password')).toBe(PASS_PHRASE);
-    expect(Array.from(submission.formData.keys()).sort()).toEqual(['code', 'password']);
+    const attempt = signIn(target);
+    expect(attempt.credentials).toEqual({ code: HELD_CODE, password: PASS_PHRASE });
   });
 });
 
@@ -405,8 +382,7 @@ describe('signing in', () => {
   it('sends nothing with the password empty, says what to enter at the field and focuses it', () => {
     const target = render();
     press(target, SUBMIT);
-    expect(posts.length).toBe(1);
-    expect(posts[0].cancelled).toBe(true);
+    expect(asked.length).toBe(0);
     const input = one<HTMLInputElement>(target, PASSWORD);
     const error = one(target, PASSWORD_ERROR);
     expect(messageOf(error)).toBe('contestantApp.login.passwordRequired');
@@ -430,7 +406,7 @@ describe('signing in', () => {
     const target = render();
     type(target, PASSWORD, '   ');
     press(target, SUBMIT);
-    expect(posts[0].cancelled).toBe(false);
+    expect(asked[0].credentials.password).toBe('   ');
   });
 
   it('reads "Loading…" and sends nothing for a second submit while the sign-in runs', () => {
@@ -441,10 +417,9 @@ describe('signing in', () => {
     expect(labelOf(button)).toBe('common.loading');
     expect(button.disabled).toBe(true);
     press(target, SUBMIT);
-    expect(posts.length, 'a press of the unavailable button submits nothing').toBe(1);
+    expect(asked.length, 'a press of the unavailable button submits nothing').toBe(1);
     submit(target);
-    expect(posts.length).toBe(2);
-    expect(posts[1].cancelled, 'a submit that reaches the page while one runs is cancelled').toBe(true);
+    expect(asked.length, 'nor does a submit that reaches the page while one runs').toBe(1);
     expect(stateOf(target)).toBe('submitting');
     expect(one<HTMLInputElement>(target, PASSWORD).value).toBe(PASS_PHRASE);
   });
@@ -456,8 +431,8 @@ describe('signing in', () => {
     [429, 'contestantApp.login.unknownError']
   ])('shows one sentence for a refusal with %i', async (status, sentence) => {
     const target = render();
-    const submission = signIn(target);
-    await submission.answer({ type: 'failure', status, data: { status } });
+    const attempt = signIn(target);
+    await attempt.answer({ refused: status });
     flushSync();
     const failure = one(target, FAILURE);
     expect(messageOf(failure)).toBe(sentence);
@@ -466,17 +441,15 @@ describe('signing in', () => {
     expect(stateOf(target)).toBe('failed');
   });
 
-  it('keeps the code, enables the button again and applies nothing after a refusal', async () => {
+  it('keeps the code and enables the button again, after a refusal', async () => {
     const target = render();
-    const submission = signIn(target);
-    await submission.answer({ type: 'failure', status: 400, data: { status: 400 } });
+    const attempt = signIn(target);
+    await attempt.answer({ refused: 400 });
     flushSync();
     expect(one<HTMLInputElement>(target, 'input[name="code"]').value).toBe(HELD_CODE);
     const button = one<HTMLButtonElement>(target, SUBMIT);
     expect(button.disabled).toBe(false);
     expect(button.textContent?.trim()).toBe('common.login');
-    expect(applyAction).not.toHaveBeenCalled();
-    expect(clearEntryFlow).not.toHaveBeenCalled();
     expect(goto).not.toHaveBeenCalled();
     expect(target.querySelector(PASSWORD_ERROR)).toBeNull();
   });
@@ -492,7 +465,7 @@ describe('signing in', () => {
     password.focus();
     password.blur();
     expect(document.activeElement).toBe(document.body);
-    await posts[0].answer({ type: 'failure', status: 400, data: { status: 400 } });
+    await asked[0].answer({ refused: 400 });
     await settle();
     expect(document.activeElement).toBe(button);
   });
@@ -500,47 +473,18 @@ describe('signing in', () => {
   it('hides the last refusal while the next sign-in runs', async () => {
     const target = render();
     const first = signIn(target);
-    await first.answer({ type: 'failure', status: 400, data: { status: 400 } });
+    await first.answer({ refused: 400 });
     flushSync();
     press(target, SUBMIT);
-    expect(posts.length).toBe(2);
-    expect(posts[1].cancelled).toBe(false);
+    expect(asked.length).toBe(2);
     expect(stateOf(target)).toBe('submitting');
     expect(target.querySelector(FAILURE)).toBeNull();
   });
 
-  it("follows the action's redirect, and clears the entry flow only when that has ended", async () => {
-    const order = new Array<string>();
-    const navigations = new Array<() => void>();
-    clearEntryFlow.mockImplementation(() => order.push('clear'));
-    applyAction.mockImplementation(() => {
-      order.push('apply');
-      return new Promise<void>((resolve) => navigations.push(resolve));
-    });
+  it('shows no refusal once it has signed in', async () => {
     const target = render();
-    const submission = signIn(target);
-    const result = { type: 'redirect', status: 303, location: '/en/contestant' };
-    const answered = submission.answer(result);
-    await settle();
-    expect(order, 'the code is held, and the screen shown, while the redirect is followed').toEqual(['apply']);
-    expect(applyAction).toHaveBeenCalledWith(result);
-    one(target, FRAME);
-    expect(goto, 'nothing leads to the registration page meanwhile').not.toHaveBeenCalled();
-
-    navigations[0]();
-    await answered;
-    expect(order).toEqual(['apply', 'clear']);
+    await signIn(target).answer({});
     expect(target.querySelector(FAILURE)).toBeNull();
-  });
-
-  it('applies an error of the post and keeps the entry flow', async () => {
-    const target = render();
-    const submission = signIn(target);
-    const result = { type: 'error', error: new Error('the post failed') };
-    await submission.answer(result);
-    flushSync();
-    expect(applyAction).toHaveBeenCalledWith(result);
-    expect(clearEntryFlow).not.toHaveBeenCalled();
     expect(stateOf(target)).toBe('idle');
   });
 });
