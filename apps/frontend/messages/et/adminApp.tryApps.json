@@ -50,14 +50,43 @@
       "confirm": "Eemalda kõik"
     },
     "outcome": {
-      "added": "Lisati {organizations} erakonda ja {candidates} kandidaati.",
+      "addedOrganizations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lisati 1 erakond.",
+            "count=*": "Lisati {count} erakonda."
+          }
+        }
+      ],
+      "addedCandidates": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lisati 1 kandidaat.",
+            "count=*": "Lisati {count} kandidaati."
+          }
+        }
+      ],
       "testLimit": "Projektis võib olla kuni {max} testkandidaati ja -erakonda. Uute lisamiseks eemalda need.",
       "noContests": "Lisa kõigepealt valimised ja nende ringkonnad.",
-      "removed": "Eemaldati {count} testkandidaati ja -erakonda.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Eemaldati 1 testkandidaat või -erakond.",
+            "count=*": "Eemaldati {count} testkandidaati ja -erakonda."
+          }
+        }
+      ],
       "failed": "See ei õnnestunud. Proovi uuesti."
     },
     "generated": {
       "partyName": "Testerakond {letter}",
+      "partyShortName": "T{letter}",
       "info": "Testtekst",
       "answer": "See on testvastus."
     },
@@ -78,7 +107,16 @@
       "copied": "Link kopeeriti.",
       "copyFailed": "Kopeerimine ei õnnestunud. Vali link ja kopeeri see.",
       "listEmpty": "Linke ei ole.",
-      "info": "Avatud {opened} korda. Töötab kuni {until}.",
+      "info": [
+        {
+          "declarations": ["input opened", "input until"],
+          "selectors": ["opened"],
+          "match": {
+            "opened=1": "Avatud 1 kord. Töötab kuni {until}.",
+            "opened=*": "Avatud {opened} korda. Töötab kuni {until}."
+          }
+        }
+      ],
       "withdraw": "Tühista",
       "withdrawLabel": "Tühista link {name}",
       "outcome": {

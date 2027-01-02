@@ -31,9 +31,9 @@ export type ChoiceEditorProps = Omit<SvelteHTMLElements['div'], 'id'> & {
   /**
    * The project's other scale questions, whose choices an ordinal question can take. @default []
    */
-  scales?: ReadonlyArray<ScaleQuestion>;
+  scaleQuestions?: ReadonlyArray<ScaleQuestion>;
   /**
-   * Those of `scales` with the same choices as this question has stored. While there are any, the choices are locked until `sharing` is said. @default []
+   * Those of `scaleQuestions` with the same choices as this question has stored. While there are any, the choices are locked until `sharing` is said. @default []
    */
   peers?: ReadonlyArray<ScaleQuestion>;
   /**

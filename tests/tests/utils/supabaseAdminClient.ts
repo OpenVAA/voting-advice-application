@@ -1121,7 +1121,7 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
     if (settings.error) throw new Error(`emptyOwnProject: emptying the settings failed: ${settings.error.message}`);
     const project = await this.client
       .from('projects')
-      .update({ open_for_voters: false, marked_steps: [] })
+      .update({ open_for_voters: false, getting_started_done: [] })
       .eq('id', this.projectId);
     if (project.error) throw new Error(`emptyOwnProject: closing the project failed: ${project.error.message}`);
   }

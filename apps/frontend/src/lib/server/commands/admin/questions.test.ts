@@ -10,7 +10,7 @@ import type { AdminCommandName } from './index';
 
 vi.mock('#lib/i18n/index.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof I18n>()),
-  tIn: (_key: string, { name }: { name: string }, locale: string) => `${name} (copy, ${locale})`
+  catalogMessageIn: (_key: string, { name }: { name: string }, locale: string) => `${name} (copy, ${locale})`
 }));
 
 const { projectLocales } = await import('#lib/admin/utils/localeNames.ts');

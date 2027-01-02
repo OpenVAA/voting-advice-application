@@ -1,5 +1,6 @@
 {
   "adminApp.userSettings": {
+    "title": "Omat asetukset",
     "intro": "Nämä asetukset ovat omiasi ja seuraavat sinua jokaisessa projektissa.",
     "emailInfo": "Kirjaudut tällä osoitteella, ja sinulle lähetettävät viestit tulevat siihen.",
     "password": {

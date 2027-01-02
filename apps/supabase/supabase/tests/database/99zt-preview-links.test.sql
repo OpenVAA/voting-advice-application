@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Preview links
 --
--- A link is made by a holder of project.edit_entities where the plan has `previews`, opens a project closed to voters to a request that carries its secret, for reading what voters would read with the test contestants, and stops when it runs out, is opened too often or is withdrawn. A suspended project stays closed.
+-- A link is made by a holder of project.edit_entities where the plan has `previews`, opens a project closed to voters to a request that carries its secret, for reading what voters would read with the test contestants, is opened and counted in its own project alone, and stops when it runs out, is opened too often or is withdrawn. A suspended project stays closed.
 --
 -- Project A is closed here, so each "not readable" assertion has the same read with the link beside it as its control.
 --
@@ -10,12 +10,14 @@
 BEGIN;
 
 SELECT
-  plan (26);
+  plan (27);
 
 SELECT
   create_test_data ();
 
-CREATE TEMP TABLE link (secret text, id uuid) ON COMMIT DROP;
+CREATE TEMP TABLE link (secret text, id uuid) ON
+COMMIT
+DROP;
 
 GRANT ALL ON link TO authenticated,
 anon;
@@ -220,7 +222,7 @@ SELECT
 
 SELECT
   is (
-    public.project_open_to_public (test_id ('project_a')),
+    public.project_open_without_preview (test_id ('project_a')),
     false,
     'and still closed to the public'
   );
@@ -269,20 +271,43 @@ SELECT
 SELECT
   is (
     public.open_preview_link (
+      test_id ('project_b'),
       (
         SELECT
           secret
         FROM
           link
       )
-    ) ->> 'project_id',
-    test_id ('project_a')::text,
-    'opening the link answers its project'
+    ),
+    NULL,
+    'the link opens nothing in another project'
   );
 
 SELECT
   is (
-    public.open_preview_link (repeat('a', 64)),
+    (
+      SELECT
+        array_agg(k)
+      FROM
+        jsonb_object_keys(
+          public.open_preview_link (
+            test_id ('project_a'),
+            (
+              SELECT
+                secret
+              FROM
+                link
+            )
+          )
+        ) k
+    ),
+    ARRAY['expires_at'],
+    'opening the link in its project answers when it runs out'
+  );
+
+SELECT
+  is (
+    public.open_preview_link (test_id ('project_a'), repeat('a', 64)),
     NULL,
     'and nothing for another secret'
   );
@@ -302,7 +327,7 @@ SELECT
         private.preview_links
     ),
     1,
-    'the opening was counted'
+    'the opening in its own project alone was counted'
   );
 
 UPDATE private.preview_links
@@ -315,6 +340,7 @@ SELECT
 SELECT
   is (
     public.open_preview_link (
+      test_id ('project_a'),
       (
         SELECT
           secret
@@ -422,7 +448,9 @@ SELECT
   is (
     public.admin_remove_preview_link (
       test_id ('project_a'),
-      (public.admin_list_preview_links (test_id ('project_a')) -> 0 ->> 'id')::uuid
+      (
+        public.admin_list_preview_links (test_id ('project_a')) -> 0 ->> 'id'
+      )::uuid
     ),
     true,
     'a link is withdrawn'
@@ -434,7 +462,13 @@ SELECT
 INSERT INTO
   private.project_entitlements (project_id, plan_key, plan_name, limits, features)
 VALUES
-  (test_id ('project_a'), 'small', 'Small', '{}', '{}')
+  (
+    test_id ('project_a'),
+    'small',
+    'Small',
+    '{}',
+    '{}'
+  )
 ON CONFLICT (project_id) DO UPDATE
 SET
   features = EXCLUDED.features;

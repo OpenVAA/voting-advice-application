@@ -51,7 +51,7 @@ A deleted account is signed out. The last administrator of an account, of a proj
   <SecondFactorSettings state={data.secondFactor} headingId="two-step" />
 {/snippet}
 
-<AdminPage title={t('adminApp.common.ownSettings')} icon="profile" data-testid="admin-your-settings">
+<AdminPage title={t('adminApp.userSettings.title')} icon="profile" data-testid="admin-your-settings">
   {#snippet ingress()}
     <p>{t('adminApp.userSettings.intro')}</p>
   {/snippet}

@@ -22,7 +22,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - `question`: the question as the page loaded it, or `null` for a new one.
 - `categories`: the project's question categories, in stored order.
 - `counts`: the question's candidate and party answer counts, or `null` when unknown.
-- `scales`: the project's other scale questions, whose choices the question can take or share.
+- `scaleQuestions`: the project's other scale questions, whose choices the question can take or share.
 - `initialCategoryId`: the category a new question starts in, or `null`.
 - `elections`: the project's elections.
 - `constituencies`: the project's constituencies.
@@ -35,7 +35,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
 ```tsx
 {#key data.question?.updated_at}
-  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} scales={data.scales} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} status={outcome ? { message: outcome } : undefined} />
+  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} scaleQuestions={data.scaleQuestions} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} status={outcome ? { message: outcome } : undefined} />
 {/key}
 ```
 -->
@@ -107,7 +107,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     question,
     categories,
     counts,
-    scales,
+    scaleQuestions,
     initialCategoryId,
     elections,
     constituencies,
@@ -257,7 +257,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   /** The other questions with the same choices as this one has stored, and whether the edits of the choices go to them too. */
   const peers = $derived(
     question?.type === 'singleChoiceOrdinal' && model.type === question.type
-      ? scales.filter(({ choices }) => sameChoices(question.choices, choices, DEFAULT_LOCALE))
+      ? scaleQuestions.filter(({ choices }) => sameChoices(question.choices, choices, DEFAULT_LOCALE))
       : []
   );
   let sharing = $state<ChoiceSharing | undefined>();
@@ -703,7 +703,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       locales={LOCALE_CODES}
       {localeNames}
       {errors}
-      {scales}
+      {scaleQuestions}
       {peers}
       bind:sharing
       onstructurechange={handleStructureChange} />

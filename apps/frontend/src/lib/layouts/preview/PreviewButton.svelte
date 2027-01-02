@@ -23,7 +23,9 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { clampShare, placeAfterKey, previewPlace } from './previewPlace.svelte';
+  import { clamp } from '#lib/utils/clamp.ts';
+  import { DRAG_THRESHOLD } from '#lib/utils/pointerSortable.svelte.ts';
+  import { placeAfterKey, previewPlace } from './previewPlace.svelte';
   import type { PreviewedApp, PreviewReason } from '#lib/preview/preview.ts';
 
   let { reason, app, adminHref }: { reason: PreviewReason; app: PreviewedApp; adminHref?: string } = $props();
@@ -33,19 +35,13 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
 
   /** The height of the top bar, which the button stays below. */
   const TOP = 56;
-  /** How far a pointer moves before a press is a drag. */
-  const DRAG_THRESHOLD = 6;
 
   let open = $state(false);
   let button: HTMLButtonElement | undefined = $state();
-  /** The drag under way: the pointer's offset inside the button and its last position. */
-  let drag = $state<{ dx: number; dy: number; x: number; y: number; moved: boolean }>();
+  /** The drag under way: the pointer's offset inside the button, the button's size and the pointer's last position. */
+  let drag = $state<{ dx: number; dy: number; w: number; h: number; x: number; y: number; moved: boolean }>();
   /** Whether the press that ends now was a drag, whose click does not open the card. */
   let wasDragged = false;
-
-  function clamp(value: number, max: number): number {
-    return Math.min(Math.max(value, 0), max);
-  }
 
   function handlePointerDown(event: PointerEvent): void {
     if (event.button !== 0 || !button) return;
@@ -54,6 +50,8 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
     drag = {
       dx: event.clientX - box.left,
       dy: event.clientY - box.top,
+      w: box.width,
+      h: box.height,
       x: event.clientX,
       y: event.clientY,
       moved: false
@@ -75,7 +73,7 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
       const rtl = getComputedStyle(button).direction === 'rtl';
       const onLeft = box.left + box.width / 2 < window.innerWidth / 2;
       previewPlace.side = onLeft !== rtl ? 'start' : 'end';
-      previewPlace.height = clampShare((box.top - TOP) / (window.innerHeight - TOP - box.height));
+      previewPlace.height = clamp((box.top - TOP) / (window.innerHeight - TOP - box.height), 0, 1);
       wasDragged = true;
     }
     drag = undefined;
@@ -107,11 +105,12 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
   const title = $derived(reason === 'maintenance' ? t('preview.title.maintenance') : t(`preview.title.${app}`));
   const position = $derived(
     drag?.moved
-      ? `left:${clamp(drag.x - drag.dx, window.innerWidth - 60)}px;top:${clamp(drag.y - drag.dy, window.innerHeight - 44)}px`
-      : `--preview-height:${previewPlace.height}`
+      ? `--preview-top-bar:${TOP}px;left:${clamp(drag.x - drag.dx, 0, window.innerWidth - drag.w)}px;top:${clamp(drag.y - drag.dy, 0, window.innerHeight - drag.h)}px`
+      : `--preview-top-bar:${TOP}px;--preview-height:${previewPlace.height}`
   );
 </script>
 
+<!-- svelte-warning: accepted — the region only hears the keys of the button and the card's controls inside it, which are the interactive elements; it takes no focus itself. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   class="preview"
@@ -157,7 +156,11 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
     --gap: 0.75rem;
     position: fixed;
     z-index: 25;
-    top: calc(56px + var(--gap) + var(--preview-height) * (100dvh - 56px - 2.75rem - 2 * var(--gap)));
+    --preview-top: calc(
+      var(--preview-top-bar) + var(--gap) + var(--preview-height) *
+        (100dvh - var(--preview-top-bar) - 2.75rem - 2 * var(--gap))
+    );
+    top: var(--preview-top);
   }
   .preview:not(.dragging) {
     transition: top 0.2s;
@@ -195,6 +198,8 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
     position: absolute;
     top: calc(100% + 0.5rem);
     width: min(20rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - var(--preview-top) - 2.75rem - 0.5rem - var(--gap));
+    overflow-y: auto;
     padding: 1.25rem;
     background: var(--color-base-100);
     color: var(--color-base-content);
@@ -205,6 +210,7 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
   .preview.low .preview-card {
     top: auto;
     bottom: calc(100% + 0.5rem);
+    max-height: calc(var(--preview-top) - 0.5rem - var(--gap));
   }
   .preview.end .preview-card {
     inset-inline-end: 0;

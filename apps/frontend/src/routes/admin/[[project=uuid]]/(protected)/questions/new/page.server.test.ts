@@ -87,7 +87,7 @@ describe('new question load', () => {
     expect(await runLoad(`?category=${CATEGORY_ID}`, false)).toEqual({
       categories: [],
       initialCategoryId: null,
-      scales: []
+      scaleQuestions: []
     });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
   });
@@ -96,7 +96,7 @@ describe('new question load', () => {
     expect(await runLoad(`?category=${CATEGORY_ID}`)).toEqual({
       categories: CATEGORIES,
       initialCategoryId: CATEGORY_ID,
-      scales: [expect.objectContaining({ id: SCALE.id, choices: SCALE.choices })]
+      scaleQuestions: [expect.objectContaining({ id: SCALE.id, choices: SCALE.choices })]
     });
   });
 

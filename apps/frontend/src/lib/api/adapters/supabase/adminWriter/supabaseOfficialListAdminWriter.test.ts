@@ -106,6 +106,7 @@ describe('applyOfficialList', () => {
     ['OV007', 'changed'],
     ['P0002', 'not-found'],
     ['OV008', 'parent-required'],
+    ['OV029', 'invalid'],
     ['OV112', 'contestant-limit'],
     ['23514', 'invalid'],
     ['XX000', 'failure']

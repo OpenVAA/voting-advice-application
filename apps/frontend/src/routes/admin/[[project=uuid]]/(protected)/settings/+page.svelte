@@ -39,7 +39,7 @@ The project's settings on one page with one save: the groups the user may edit, 
   });
 
   let search = $state('');
-  let turned = $state<Record<string, boolean>>({});
+  let openByHand = $state<Record<string, boolean>>({});
 
   /** Whether the page was loaded anew after a save. */
   let saved = $state(false);
@@ -64,13 +64,13 @@ The project's settings on one page with one save: the groups the user may edit, 
     <SuspendedNotice />
     {#if data.settings}
       {#key version}
-        <!-- bind: keep — search and turned are $state the page holds while the form is mounted again after a save -->
+        <!-- bind: keep — search and openByHand are $state the page holds while the form is mounted again after a save -->
         <SettingsForm
           data={data.settings}
           {form}
           cancelHref={getRoute.current('AdminAppHome')}
           bind:search
-          bind:turned />
+          bind:openByHand />
       {/key}
     {/if}
   </div>

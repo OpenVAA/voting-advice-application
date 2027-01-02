@@ -510,7 +510,8 @@ The project's questions in one table, below the headings of their categories, wi
   function handleDrop(drop: AdminTableDrop): void {
     if (drop.type === 'group')
       saveOrder(moveCategory(arrangement, drop.id, drop.index), () => announceCategory(drop.id));
-    else saveOrder(placeQuestions(arrangement, [drop.id], drop.group!, drop.index), () => announceQuestion(drop.id));
+    else if (drop.group !== undefined)
+      saveOrder(placeQuestions(arrangement, [drop.id], drop.group, drop.index), () => announceQuestion(drop.id));
   }
 
   function announceQuestion(id: string): void {
@@ -570,9 +571,12 @@ The project's questions in one table, below the headings of their categories, wi
   ////////////////////////////////////////////////////////////////////
 
   /** The category whose dialog is open. */
-  let askedCategory = $state.raw<{ id: string; name: string; count: number; drafts: number } | null>(null);
-  let publishDialog = $state<ConfirmDialog | undefined>();
-  let unpublishDialog = $state<ConfirmDialog | undefined>();
+  let askedCategory = $state.raw<{ id: string; name: string; draft: boolean; count: number; drafts: number } | null>(
+    null
+  );
+  /** The message namespace and test id part of what the visibility dialog asks. */
+  const visibilityKey = $derived(askedCategory?.draft ? 'publish' : 'unpublish');
+  let visibilityDialog = $state<ConfirmDialog | undefined>();
   let deleteCategoryDialog = $state<ConfirmDialog | undefined>();
 
   const groups = $derived({
@@ -581,9 +585,7 @@ The project's questions in one table, below the headings of their categories, wi
     summary: categorySummary,
     edit: (id: string) => ({
       href: getRoute.current({ route: 'AdminAppQuestionCategory', categoryId: id }),
-      label: t('adminApp.questions.category.editTitle', {
-        category: categoryTitle(categoryById.get(id)!, ctx.locale, t)
-      })
+      label: t('adminApp.questions.category.editTitle', { category: categoryName(id) })
     }),
     actions: categoryActions,
     showEmpty: !filtered
@@ -595,7 +597,8 @@ The project's questions in one table, below the headings of their categories, wi
   }
 
   function categoryActions(id: string): Array<ActionItem> {
-    const category = categoryById.get(id)!;
+    const category = categoryById.get(id);
+    if (!category) return [];
     const lack = lackOfCategory(category);
     const at = arrangement.categories.findIndex((arranged) => arranged.id === id);
     const isEmpty = !questionsByCategory.get(id)?.length;
@@ -618,7 +621,7 @@ The project's questions in one table, below the headings of their categories, wi
         icon: category.draft ? 'show' : 'hide',
         disabled: lack.length > 0,
         disabledReason: readinessMessage(lack, readinessOptions),
-        onSelect: () => askCategory(id, category.draft ? publishDialog : unpublishDialog),
+        onSelect: () => askCategory(id, visibilityDialog),
         testId: `${testId}-visibility`
       },
       ...moveItems(at, arrangement.categories.length, testId, (index) =>
@@ -643,7 +646,13 @@ The project's questions in one table, below the headings of their categories, wi
   async function askCategory(id: string, dialog: ConfirmDialog | undefined): Promise<void> {
     const questions = questionsByCategory.get(id) ?? [];
     const count = questions.filter((question) => !question.draft).length;
-    askedCategory = { id, name: categoryName(id), count, drafts: questions.length - count };
+    askedCategory = {
+      id,
+      name: categoryName(id),
+      draft: !!categoryById.get(id)?.draft,
+      count,
+      drafts: questions.length - count
+    };
     status = null;
     await tick();
     dialog?.openModal();
@@ -651,7 +660,8 @@ The project's questions in one table, below the headings of their categories, wi
 
   /** Publish or unpublish the category of the open dialog. A refusal is returned, which keeps the dialog open and shows it. */
   async function confirmCategory(publish: boolean): Promise<string | void> {
-    const { id, name } = askedCategory!;
+    if (!askedCategory) return;
+    const { id, name } = askedCategory;
     const result = await commands.setQuestionCategoryDraft({ id, draft: !publish });
     if (result.type !== 'success') return refusalOf(result, name);
     await reportDone(
@@ -663,7 +673,8 @@ The project's questions in one table, below the headings of their categories, wi
 
   /** Delete the category of the open dialog. That it is in use closes the dialog and is said in the alert; any other refusal is shown inside it. */
   async function confirmCategoryDelete(): Promise<string | void> {
-    const { id, name } = askedCategory!;
+    if (!askedCategory) return;
+    const { id, name } = askedCategory;
     const result = await commands.deleteQuestionCategory({ id });
     if (refusalReason(result) === 'inUse') {
       await reload();
@@ -779,24 +790,26 @@ The project's questions in one table, below the headings of their categories, wi
 {/snippet}
 
 {#snippet categorySummary(id: string, count: number)}
-  {@const category = categoryById.get(id)!}
-  {@const lack = lackOfCategory(category)}
-  <small class="text-secondary font-normal" data-testid="{TEST_ID}-category-count"
-    >{t('adminApp.questions.category.count', { count })}</small>
-  {#if category.category_type === 'info'}
-    <IconText
-      icon="info"
-      text={t('adminApp.questions.categoryTypes.info')}
-      description={t('adminApp.questions.categoryTypes.infoHint')} />
-  {/if}
-  {#if category.draft}
-    <IconText
-      icon="create"
-      text={t('adminApp.questions.status.draft')}
-      description={t('adminApp.questions.category.draftHint')} />
-  {/if}
-  {#if lack.length}
-    <IconText icon="warning" tone="warning" text={readinessMessage(lack, readinessOptions)} mode="icon" />
+  {@const category = categoryById.get(id)}
+  {#if category}
+    {@const lack = lackOfCategory(category)}
+    <small class="text-secondary font-normal" data-testid="{TEST_ID}-category-count"
+      >{t('adminApp.questions.category.count', { count })}</small>
+    {#if category.category_type === 'info'}
+      <IconText
+        icon="info"
+        text={t('adminApp.questions.categoryTypes.info')}
+        description={t('adminApp.questions.categoryTypes.infoHint')} />
+    {/if}
+    {#if category.draft}
+      <IconText
+        icon="create"
+        text={t('adminApp.questions.status.draft')}
+        description={t('adminApp.questions.category.draftHint')} />
+    {/if}
+    {#if lack.length}
+      <IconText icon="warning" tone="warning" text={readinessMessage(lack, readinessOptions)} mode="icon" />
+    {/if}
   {/if}
 {/snippet}
 
@@ -873,9 +886,7 @@ The project's questions in one table, below the headings of their categories, wi
       testIdPrefix={TEST_ID}
       filters={{
         fields: filterFields,
-        kept: query.sort && {
-          sort: QUESTION_LIST_QUERY.toParams({ sort: query.sort }).get('sort')!
-        },
+        kept: Object.fromEntries(QUESTION_LIST_QUERY.toParams({ sort: query.sort })),
         href: (params) => QUESTION_LIST_QUERY.href(page.url.pathname, QUESTION_LIST_QUERY.parse(params))
       }}
       rows={data.error ? undefined : list.rows}
@@ -944,29 +955,24 @@ The project's questions in one table, below the headings of their categories, wi
   </p>
 </ConfirmDialog>
 
-<!-- bind: keep — publishDialog is a $state single ref; opened from a category's menu -->
+<!-- bind: keep — visibilityDialog is a $state single ref; opened from a category's menu -->
 <ConfirmDialog
-  bind:this={publishDialog}
-  title={t('adminApp.questions.publish.categoryTitle', { category: askedCategory?.name ?? '' })}
-  confirmLabel={t('adminApp.questions.publish.categoryConfirm')}
-  onConfirm={() => confirmCategory(true)}
+  bind:this={visibilityDialog}
+  title={t(`adminApp.questions.${visibilityKey}.categoryTitle`, {
+    category: askedCategory?.name ?? ''
+  })}
+  confirmLabel={t(`adminApp.questions.${visibilityKey}.categoryConfirm`)}
+  onConfirm={() => confirmCategory(!!askedCategory?.draft)}
   onClose={handleCategoryDialogClose}
-  confirmTestId="{TEST_ID}-publish-category-confirm">
-  <p>{t('adminApp.questions.publish.categoryBody', { count: askedCategory?.count ?? 0 })}</p>
-  {#if askedCategory?.drafts}
+  confirmTestId="{TEST_ID}-{visibilityKey}-category-confirm">
+  <p>
+    {t(`adminApp.questions.${visibilityKey}.categoryBody`, {
+      count: askedCategory?.count ?? 0
+    })}
+  </p>
+  {#if askedCategory?.draft && askedCategory.drafts}
     <p>{t('adminApp.questions.publish.categoryDraftsStay', { drafts: askedCategory.drafts })}</p>
   {/if}
-</ConfirmDialog>
-
-<!-- bind: keep — unpublishDialog is a $state single ref; opened from a category's menu -->
-<ConfirmDialog
-  bind:this={unpublishDialog}
-  title={t('adminApp.questions.unpublish.categoryTitle', { category: askedCategory?.name ?? '' })}
-  confirmLabel={t('adminApp.questions.unpublish.categoryConfirm')}
-  onConfirm={() => confirmCategory(false)}
-  onClose={handleCategoryDialogClose}
-  confirmTestId="{TEST_ID}-unpublish-category-confirm">
-  <p>{t('adminApp.questions.unpublish.categoryBody', { count: askedCategory?.count ?? 0 })}</p>
 </ConfirmDialog>
 
 <!-- bind: keep — deleteCategoryDialog is a $state single ref; opened from an empty category's menu -->

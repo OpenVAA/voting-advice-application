@@ -216,7 +216,7 @@ describe('loadQuestionEditor', () => {
       categories: CATEGORIES,
       counts: { candidates: 2, organizations: 1 },
       initialCategoryId: null,
-      scales: []
+      scaleQuestions: []
     });
     expect(writer.getQuestion).toHaveBeenCalledWith(QUESTION_ID);
     expect(writer.listQuestionsAndCategories).toHaveBeenCalledOnce();
@@ -261,7 +261,7 @@ describe('loadQuestionEditor', () => {
       categories: CATEGORIES,
       counts: null,
       initialCategoryId: OTHER_CATEGORY_ID,
-      scales: []
+      scaleQuestions: []
     });
     expect(writer.getQuestion).not.toHaveBeenCalled();
     expect(writer.getQuestionAnswerCounts).not.toHaveBeenCalled();
@@ -316,7 +316,7 @@ describe('saveQuestionEdit', () => {
   it('no change at all → 200 saved with the stored version, no write', async () => {
     expect(await save(numberModel())).toEqual({
       status: 200,
-      body: { type: 'saved', version: VERSION, movedTo: null, sharedWith: 0 }
+      body: { type: 'saved', version: VERSION, movedTo: null, sharedCount: 0 }
     });
     expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
@@ -358,7 +358,10 @@ describe('saveQuestionEdit', () => {
       category: CATEGORIES[0]
     });
     const reply = await save(ordinalModel());
-    expect(reply).toEqual({ status: 200, body: { type: 'saved', version: NEW_VERSION, movedTo: null, sharedWith: 0 } });
+    expect(reply).toEqual({
+      status: 200,
+      body: { type: 'saved', version: NEW_VERSION, movedTo: null, sharedCount: 0 }
+    });
     expect(writer.saveQuestion).toHaveBeenCalledOnce();
   });
 
@@ -379,7 +382,10 @@ describe('saveQuestionEdit', () => {
 
   it('a semantic change that is confirmed → written', async () => {
     const reply = await save(numberModel({ settings: { min: '0', max: '10' } }), true);
-    expect(reply).toEqual({ status: 200, body: { type: 'saved', version: NEW_VERSION, movedTo: null, sharedWith: 0 } });
+    expect(reply).toEqual({
+      status: 200,
+      body: { type: 'saved', version: NEW_VERSION, movedTo: null, sharedCount: 0 }
+    });
     expect(writer.saveQuestion).toHaveBeenCalledWith(
       QUESTION_ID,
       { custom_data: { infoSections: INFO_SECTIONS, min: 0, max: 10 } },
@@ -432,7 +438,10 @@ describe('saveQuestionEdit', () => {
     writer.getQuestionAnswerCounts.mockResolvedValue(countsOf(0, 0));
     writer.getQuestion.mockResolvedValue({ type: 'success', question: storedText(), category: CATEGORIES[0] });
     const reply = await save(textModel({ name: { en: 'Tax policy', fi: 'Verot' } }));
-    expect(reply).toEqual({ status: 200, body: { type: 'saved', version: NEW_VERSION, movedTo: null, sharedWith: 0 } });
+    expect(reply).toEqual({
+      status: 200,
+      body: { type: 'saved', version: NEW_VERSION, movedTo: null, sharedCount: 0 }
+    });
     expect(writer.saveQuestion).toHaveBeenCalledWith(
       QUESTION_ID,
       { name: { en: 'Tax policy', fi: 'Verot' } },
@@ -456,7 +465,7 @@ describe('saveQuestionEdit', () => {
     const reply = await save(numberModel({ category_id: OTHER_CATEGORY_ID }));
     expect(reply).toEqual({
       status: 200,
-      body: { type: 'saved', version: NEW_VERSION, movedTo: OTHER_CATEGORY_ID, sharedWith: 0 }
+      body: { type: 'saved', version: NEW_VERSION, movedTo: OTHER_CATEGORY_ID, sharedCount: 0 }
     });
     expect(writer.nextSortOrder).toHaveBeenCalledWith(OTHER_CATEGORY_ID);
     expect(writer.saveQuestion).toHaveBeenCalledWith(
@@ -585,7 +594,7 @@ describe('saveQuestionEdit, with the choices of other questions', () => {
     const reply = await save(ordinalModel(['1', '2', '3'], { en: 'Perhaps', fi: 'Ehkä' }), false, SHARED);
     expect(reply).toEqual({
       status: 200,
-      body: { type: 'saved', version: NEW_VERSION, movedTo: null, sharedWith: 1 }
+      body: { type: 'saved', version: NEW_VERSION, movedTo: null, sharedCount: 1 }
     });
     expect(writer.saveQuestion).not.toHaveBeenCalled();
     const [edits, options] = writer.saveQuestions.mock.calls[0];
@@ -605,7 +614,7 @@ describe('saveQuestionEdit, with the choices of other questions', () => {
 
   it('writes this question alone when its choices did not change', async () => {
     const reply = await save({ ...ordinalModel(), name: { en: 'Tax policy', fi: 'Verot' } }, true, SHARED);
-    expect(reply.body).toMatchObject({ type: 'saved', sharedWith: 0 });
+    expect(reply.body).toMatchObject({ type: 'saved', sharedCount: 0 });
     expect(writer.saveQuestion).toHaveBeenCalledOnce();
     expect(writer.saveQuestions).not.toHaveBeenCalled();
   });

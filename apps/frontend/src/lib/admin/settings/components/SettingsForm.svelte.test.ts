@@ -14,10 +14,13 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
-const runCommand = vi.hoisted(() => vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined));
+const { runCommand, track } = vi.hoisted(() => ({
+  runCommand: vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined),
+  track: vi.fn()
+}));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en', track: vi.fn() }) }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({
-  getAdminContext: () => ({ t, locale: 'en', track: vi.fn(), commands: fakeAdminCommands(runCommand) })
+  getAdminContext: () => ({ t, locale: 'en', track, commands: fakeAdminCommands(runCommand) })
 }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false, locale: 'en', locales: ['en'] })
@@ -31,6 +34,7 @@ vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn(), refr
 const { SettingsForm } = await import('./index');
 
 const PROJECT = { name: 'Vote', open_for_voters: false, locales: ['en', 'fi'], default_locale: 'en' };
+const SAVED = { type: 'success', status: 200, data: { type: 'saved' } };
 
 let restoreDialogs: () => void;
 let component: ReturnType<typeof mount> | undefined;
@@ -43,6 +47,8 @@ afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   document.body.replaceChildren();
+  runCommand.mockReset();
+  track.mockClear();
 });
 
 /** The stored members of a group, as JSON. */
@@ -56,7 +62,8 @@ async function render(
   id: string | undefined,
   stored: unknown = {},
   form: SettingsReply | null = null,
-  project: Record<string, unknown> = PROJECT
+  project: Record<string, unknown> = PROJECT,
+  timeOver = { voters: false, contestants: false }
 ): Promise<void> {
   component = mount(SettingsForm, {
     target: document.body,
@@ -80,7 +87,7 @@ async function render(
           questions: { 'question-1': { en: 'Age' } }
         },
         account: null,
-        timeOver: { voters: false, contestants: false }
+        timeOver
       }
     }
   });
@@ -108,6 +115,13 @@ async function save(): Promise<Record<string, unknown> | undefined> {
 }
 
 type SentGroup = { group: string; values: unknown; expectedVersion: string };
+
+/** The groups that a save was recorded for, once the Command has answered. */
+async function trackedGroups(): Promise<Array<unknown>> {
+  await vi.waitFor(() => expect(runCommand.mock.results[0]?.type).toBe('return'));
+  await tick();
+  return track.mock.calls.map(([name, attributes]) => [name, attributes.group]);
+}
 
 /** The groups a save sends. */
 async function sentGroups(): Promise<Array<SentGroup>> {
@@ -274,6 +288,7 @@ describe('SettingsForm', () => {
   });
 
   it('saves the edits of several groups together, each against its own version', async () => {
+    runCommand.mockResolvedValue(SAVED);
     await render('matching');
     await type('admin-setting-matching.minimumAnswers', '8');
     await toggle('admin-settings-group-project-toggle');
@@ -289,6 +304,30 @@ describe('SettingsForm', () => {
         expectedVersion: versionOf('matching', {}, PROJECT)
       }
     ]);
+    expect(await trackedGroups()).toEqual([
+      ['adminSettings_saved', 'project'],
+      ['adminSettings_saved', 'matching']
+    ]);
+  });
+
+  it('records no saved group for a refused save, nor for a save with nothing edited', async () => {
+    await render('matching');
+    await type('admin-setting-matching.minimumAnswers', '8');
+    expect(await sentGroups()).toHaveLength(1);
+    expect(await trackedGroups()).toEqual([]);
+    unmount(component!);
+    document.body.replaceChildren();
+
+    runCommand.mockResolvedValue(SAVED);
+    await render('matching');
+    expect(await sentGroups()).toHaveLength(SETTINGS_GROUPS.length);
+    expect(await trackedGroups()).toEqual([]);
+  });
+
+  it('says in the project and access groups which app’s time is over', async () => {
+    await render('project', {}, null, PROJECT, { voters: true, contestants: false });
+    expect(byTestId('admin-settings-timeOver-voters')).not.toBeNull();
+    expect(byTestId('admin-settings-timeOver-contestants')).toBeNull();
   });
 
   it('leaves the settings a search finds, open under their group, and keeps an edit it hides', async () => {

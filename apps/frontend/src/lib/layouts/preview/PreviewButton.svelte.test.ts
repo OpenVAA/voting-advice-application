@@ -4,6 +4,7 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { previewPlace } from './previewPlace.svelte';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -72,6 +73,13 @@ describe('PreviewButton', () => {
     expect(card.textContent).toContain('preview.title.voter');
     expect(card.textContent).toContain('preview.others.closed');
     expect(byTestId('preview-leave').getAttribute('href')).toBe('/admin');
+  });
+
+  it('has no axe violation, closed or open', async () => {
+    render(PreviewButton, PROPS);
+    await expectNoAxeViolations(document.body);
+    click(byTestId('preview-button'));
+    await expectNoAxeViolations(document.body);
   });
 
   it('says a link let the visitor in, and leads nowhere, without the Admin App address', () => {

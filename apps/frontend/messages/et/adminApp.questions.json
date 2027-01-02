@@ -400,6 +400,16 @@
           "title": "Kasuta teise küsimuse valikuid",
           "search": "Otsi küsimusi ja valikuid",
           "noMatch": "Ükski küsimus ega valik ei vasta otsingule.",
+          "found": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "1 valikute komplekt",
+                "count=*": "{count} valikute komplekti"
+              }
+            }
+          ],
           "named": "„{question}”",
           "namedMore": "„{question}” ja veel {count}",
           "values": "Väärtused {values}"

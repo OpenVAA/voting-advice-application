@@ -186,7 +186,7 @@ function render(props: Partial<QuestionFormProps> = {}): HTMLElement {
       question: null,
       categories: CATEGORIES,
       counts: null,
-      scales: [],
+      scaleQuestions: [],
       initialCategoryId: null,
       elections: ELECTIONS,
       constituencies: CONSTITUENCIES,
@@ -373,7 +373,7 @@ describe('QuestionForm — new and edit', () => {
   });
 
   it('focuses Save question when mounted after a save', async () => {
-    const target = renderEdit({ form: { type: 'saved', version: NEWER, movedTo: null, sharedWith: 0 } });
+    const target = renderEdit({ form: { type: 'saved', version: NEWER, movedTo: null, sharedCount: 0 } });
     await settle();
     expect(document.activeElement).toBe(saveButton(target));
   });
@@ -747,7 +747,7 @@ describe('QuestionForm — choices other questions have too', () => {
   };
 
   async function editFor(answer: 'all' | 'this'): Promise<HTMLElement> {
-    const target = renderEdit({ scales: [PEER] });
+    const target = renderEdit({ scaleQuestions: [PEER] });
     byTestId(target, 'admin-question-editor-choice-unlock')!.click();
     await settle();
     byTestId(document, `admin-question-editor-shared-${answer}`)!.click();

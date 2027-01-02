@@ -55,7 +55,7 @@ A bordered section whose heading is a button that shows or folds its contents. T
       onclick={() => onToggle(!open)}
       data-testid={testId && `${testId}-toggle`}>
       {@render lead?.()}
-      <span class="flex grow flex-col">
+      <span class="flex min-w-0 grow flex-col break-words">
         <span class="text-lg font-bold">{title}</span>
         {#if summary && !open}<span class="small-info font-normal">{summary}</span>{/if}
       </span>

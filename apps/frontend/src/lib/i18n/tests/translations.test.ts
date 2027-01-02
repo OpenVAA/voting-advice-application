@@ -169,6 +169,41 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     reason: 'the same word in French'
   },
   {
+    locale: 'da',
+    file: 'adminApp.tryApps.json',
+    key: 'adminApp.tryApps.generated.partyShortName',
+    value: 'T{letter}',
+    reason: 'an abbreviation written alike: the first letter of the word for test'
+  },
+  {
+    locale: 'et',
+    file: 'adminApp.tryApps.json',
+    key: 'adminApp.tryApps.generated.partyShortName',
+    value: 'T{letter}',
+    reason: 'an abbreviation written alike: the first letter of the word for test'
+  },
+  {
+    locale: 'fi',
+    file: 'adminApp.tryApps.json',
+    key: 'adminApp.tryApps.generated.partyShortName',
+    value: 'T{letter}',
+    reason: 'an abbreviation written alike: the first letter of the word for test'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.tryApps.json',
+    key: 'adminApp.tryApps.generated.partyShortName',
+    value: 'T{letter}',
+    reason: 'an abbreviation written alike: the first letter of the word for test'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.tryApps.json',
+    key: 'adminApp.tryApps.generated.partyShortName',
+    value: 'T{letter}',
+    reason: 'an abbreviation written alike: the first letter of the word for test'
+  },
+  {
     locale: 'sv',
     file: 'dynamic.json',
     key: 'dynamic.frontPage.partnerLink',

@@ -400,6 +400,16 @@
           "title": "Käytä toisen kysymyksen vaihtoehtoja",
           "search": "Hae kysymyksiä ja vaihtoehtoja",
           "noMatch": "Mikään kysymys tai vaihtoehto ei vastaa hakua.",
+          "found": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "1 vaihtoehtojoukko",
+                "count=*": "{count} vaihtoehtojoukkoa"
+              }
+            }
+          ],
           "named": "”{question}”",
           "namedMore": "”{question}” ja {count} muuta",
           "values": "Arvot {values}"

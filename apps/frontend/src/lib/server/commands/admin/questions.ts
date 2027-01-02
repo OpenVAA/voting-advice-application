@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { changedCategoryFields, checkCategory, newCategoryFields } from '#lib/admin/questions/categoryForm.ts';
-import { copiedQuestionFields, hasOwnMedia } from '#lib/admin/questions/copyQuestion.ts';
+import { duplicatedQuestionFields, hasOwnMedia } from '#lib/admin/questions/duplicateQuestion.ts';
 import { adminRpcFailure, badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { answerTotalOf } from '#lib/server/admin/answerTotal.ts';
 import { createQuestion, saveQuestionEdit } from '#lib/server/admin/questionEditor.ts';
@@ -139,7 +139,7 @@ export const questionCommands = {
     const stored = await writer.getQuestion(id);
     if (stored.type === 'not-found') return notFound();
     if (stored.type !== 'success') return internalError(LOG_PREFIX, 'duplicateQuestion.read');
-    const outcome = await writer.createQuestion(copiedQuestionFields(stored.question), { after: id });
+    const outcome = await writer.createQuestion(duplicatedQuestionFields(stored.question), { after: id });
     if (outcome.type === 'created')
       return { type: 'created', id: outcome.id, isMediaLeftOut: hasOwnMedia(stored.question) } as const;
     return adminRpcFailure(outcome, LOG_PREFIX, 'duplicateQuestion.write');

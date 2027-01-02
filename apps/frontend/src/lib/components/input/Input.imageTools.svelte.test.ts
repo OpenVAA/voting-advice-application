@@ -17,6 +17,13 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   })
 }));
 
+// jsdom draws no canvas: a turn gets a drawn file, and the rest of the picture module is its own.
+vi.mock('./picture/picture', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  loadPicture: async () => new Image(),
+  renderPicture: async () => ({ blob: new Blob(['drawn'], { type: 'image/png' }), type: 'image/png' })
+}));
+
 const Input = (await import('./Input.svelte')).default;
 
 const IMAGE = { url: 'https://example.test/portrait.png' };
@@ -73,5 +80,18 @@ describe('the image kind’s tools', () => {
     const buttons = [...target.querySelectorAll('button')];
     expect(buttons.length).toBeGreaterThan(3);
     expect(buttons.filter((button) => button.type !== 'button')).toEqual([]);
+  });
+
+  it('reports a stored picture turned all the way round as the stored picture, without a file', async () => {
+    const onChange = vi.fn();
+    render({ type: 'image', label: 'Portrait', value: IMAGE, imageTools: ['rotate'], onChange });
+    for (let turns = 1; turns <= 4; turns++) {
+      target.querySelector<HTMLButtonElement>('[data-testid="input-image-turn"]')!.click();
+      await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(turns));
+      flushSync();
+    }
+    expect(onChange.mock.calls[2][0].file).toBeInstanceOf(File);
+    expect(onChange.mock.calls[3][0]).toEqual(IMAGE);
+    expect(onChange.mock.calls[3][0].file).toBeUndefined();
   });
 });

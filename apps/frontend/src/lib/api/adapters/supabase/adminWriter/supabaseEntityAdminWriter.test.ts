@@ -164,6 +164,8 @@ describe('getVoterVisibility', () => {
       type: 'success',
       visibility: { open: false, nomination: 'none' }
     });
+    // An administrator's own preview link does not make a closed project read as open.
+    expect(added.rpc.mock.calls).toEqual([['project_open_without_preview', { p_project_id: TEST_PROJECT_ID }]]);
     const failing = writerAnswering({ data: true, error: null }, { nominations: { data: null, error: { code: 'X' } } });
     expect(await failing.writer.getVoterVisibility('factions', ID)).toEqual({ type: 'failure' });
   });

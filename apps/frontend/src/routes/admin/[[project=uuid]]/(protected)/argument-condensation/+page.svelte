@@ -188,6 +188,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
       submitLabel={loading
         ? t('adminApp.argumentCondensation.generate.buttonLoading')
         : t('adminApp.argumentCondensation.generate.button')}
+      keepShown
       pending={loading}
       submitDisabled={loading || !!blocker}
       submitDisabledReasonId={shownReason ? REASON_ID : undefined}

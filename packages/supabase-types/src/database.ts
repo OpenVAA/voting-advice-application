@@ -1175,9 +1175,9 @@ export type Database = {
           created_at: string;
           default_locale: string;
           features: string[] | null;
+          getting_started_done: string[];
           id: string;
           locales: string[] | null;
-          marked_steps: string[];
           name: string;
           open_for_voters: boolean;
           status: Database['public']['Enums']['project_status'];
@@ -1189,9 +1189,9 @@ export type Database = {
           created_at?: string;
           default_locale?: string;
           features?: string[] | null;
+          getting_started_done?: string[];
           id?: string;
           locales?: string[] | null;
-          marked_steps?: string[];
           name: string;
           open_for_voters?: boolean;
           status?: Database['public']['Enums']['project_status'];
@@ -1202,9 +1202,9 @@ export type Database = {
           created_at?: string;
           default_locale?: string;
           features?: string[] | null;
+          getting_started_done?: string[];
           id?: string;
           locales?: string[] | null;
-          marked_steps?: string[];
           name?: string;
           open_for_voters?: boolean;
           status?: Database['public']['Enums']['project_status'];
@@ -2070,7 +2070,10 @@ export type Database = {
       };
       mailing_claim: { Args: { p_limit: number; p_mailing_id: string }; Returns: Json };
       mailing_record: { Args: { p_continue: boolean; p_mailing_id: string; p_outcomes: Json }; Returns: undefined };
-      mark_project_step: { Args: { p_done: boolean; p_project_id: string; p_step: string }; Returns: undefined };
+      mark_getting_started_step: {
+        Args: { p_done: boolean; p_project_id: string; p_step: string };
+        Returns: undefined;
+      };
       merge_jsonb_column: {
         Args: {
           p_column_name: string;
@@ -2089,7 +2092,7 @@ export type Database = {
         };
         Returns: Database['public']['Enums']['nomination_admission'];
       };
-      open_preview_link: { Args: { p_secret: string }; Returns: Json };
+      open_preview_link: { Args: { p_project_id: string; p_secret: string }; Returns: Json };
       plans: { Args: Record<PropertyKey, never>; Returns: Json };
       previewed_project: { Args: Record<PropertyKey, never>; Returns: string };
       project_admin_contact: { Args: { p_project_id: string }; Returns: Json };
@@ -2100,7 +2103,7 @@ export type Database = {
       project_for_host: { Args: { p_host: string }; Returns: string };
       project_locale_settings: { Args: { p_project_id: string }; Returns: Json };
       project_open_for_voters: { Args: { p_project_id: string }; Returns: boolean };
-      project_open_to_public: { Args: { p_project_id: string }; Returns: boolean };
+      project_open_without_preview: { Args: { p_project_id: string }; Returns: boolean };
       project_primary_host: { Args: { p_project_id: string }; Returns: string };
       project_template: { Args: { p_project_id: string }; Returns: Json };
       project_templates: { Args: Record<PropertyKey, never>; Returns: Json };

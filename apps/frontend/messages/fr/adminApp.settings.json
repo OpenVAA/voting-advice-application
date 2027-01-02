@@ -488,7 +488,7 @@
       "groupToCheck": "À vérifier : {count}",
       "foundByChoice": "A le choix « {choice} »",
       "edited": "Non enregistré : {settings}",
-      "editedMore": "Non enregistré : {settings} et {count} de plus"
+      "editedMore": "Non enregistré : {first}, {second} et {count} de plus"
     }
   }
 }

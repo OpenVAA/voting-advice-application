@@ -49,7 +49,7 @@ export type EditorLoad =
       counts: AnswerTotal | null;
       initialCategoryId: string | null;
       /** The project's other scale questions, whose choices can be used in this one or changed with its. */
-      scales: Array<ScaleQuestion>;
+      scaleQuestions: Array<ScaleQuestion>;
     }
   | { type: 'not-found' }
   | { type: 'failure' };
@@ -102,7 +102,7 @@ export async function loadQuestionEditor(options: {
       categories: list.categories,
       counts: null,
       initialCategoryId: known ? categoryParam : null,
-      scales: scalesOf(list.questions, null, null)
+      scaleQuestions: scaleQuestionsOf(list.questions, null, null)
     };
   }
 
@@ -120,7 +120,7 @@ export async function loadQuestionEditor(options: {
     categories: list.categories,
     counts: totalsOf(counts, questionId),
     initialCategoryId: null,
-    scales: scalesOf(list.questions, questionId, counts)
+    scaleQuestions: scaleQuestionsOf(list.questions, questionId, counts)
   };
 }
 
@@ -157,7 +157,7 @@ export async function saveQuestionEdit(
 
   const changes = changedQuestionFields(stored, model, locales);
   if (Object.keys(changes).length === 0)
-    return { type: 'saved' as const, version: stored.updated_at, movedTo: null, sharedWith: 0 };
+    return { type: 'saved' as const, version: stored.updated_at, movedTo: null, sharedCount: 0 };
   const moved = model.category_id !== stored.category_id;
   if (moved) {
     const next = await writer.nextSortOrder(model.category_id);
@@ -197,7 +197,7 @@ export async function saveQuestionEdit(
 const SCALE = 'singleChoiceOrdinal';
 
 /** The project's scale questions but `except`, with their answers where `counts` were asked for. */
-function scalesOf(
+function scaleQuestionsOf(
   questions: ReadonlyArray<AdminQuestionRow>,
   except: string | null,
   counts: AnswerCountsOutcome | null
@@ -279,16 +279,16 @@ async function saveReply(
   writer: QuestionEditorWriter,
   { id, expectedVersion }: { id: string; expectedVersion: string },
   movedTo: string | null,
-  sharedWith: number
+  sharedCount: number
 ) {
   switch (outcome.type) {
     case 'saved':
-      return { type: 'saved' as const, version: outcome.version, movedTo, sharedWith };
+      return { type: 'saved' as const, version: outcome.version, movedTo, sharedCount };
     case 'changed': {
       const [current, counts] = await Promise.all([writer.getQuestion(id), writer.getQuestionAnswerCounts()]);
       if (current.type === 'not-found') return refused('not-found');
       if (current.type !== 'success') return refusedFailure('save.reread');
-      if (sharedWith > 0 && current.question.updated_at === expectedVersion) return refused('sharedChanged');
+      if (sharedCount > 0 && current.question.updated_at === expectedVersion) return refused('sharedChanged');
       return fail(409, { type: 'changed' as const, current: current.question, counts: totalsOf(counts, id) });
     }
     case 'notReady':
@@ -315,8 +315,7 @@ function formOptions(
 
 /** A question's answer totals from a count read: zero when a successful read has no entry for it, `null` when the read failed. */
 function totalsOf(counts: AnswerCountsOutcome, questionId: string): AnswerTotal | null {
-  if (counts.type !== 'success') return null;
-  return counts.counts.get(questionId) ?? { candidates: 0, organizations: 0 };
+  return togetherOf(counts, [questionId]);
 }
 
 /** The answers to several questions together, `null` when the read failed. */

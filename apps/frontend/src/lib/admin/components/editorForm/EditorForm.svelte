@@ -113,9 +113,6 @@ The form in which one row of a collection is created or edited in the Admin App,
     mountedResubmittable: resubmittable,
     mountedSaved: saved
   }));
-  /** Whether the save bar has something to save. Undefined for a new row nobody has written in, whose bar is shown all the same. */
-  const saveable = $derived(dirty || conflict || mountedResubmittable || (version === undefined ? undefined : false));
-
   let leaveDialog = $state<LeaveDialog | undefined>();
 
   onMount(async () => {
@@ -226,7 +223,8 @@ The form in which one row of a collection is created or edited in the Admin App,
     {submitLabel}
     submitId={saveId}
     pending={saving}
-    dirty={saveable}
+    dirty={dirty || conflict || mountedResubmittable}
+    keepShown={version === undefined}
     guardsLeave={false}
     {errors}
     errorsKey={answered}

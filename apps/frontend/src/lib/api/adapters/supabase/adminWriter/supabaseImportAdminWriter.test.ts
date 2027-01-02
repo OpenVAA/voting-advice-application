@@ -59,6 +59,7 @@ describe.each([
 
   it.each([
     ['OV007', 'changed'],
+    ['OV029', 'invalid'],
     ['OV112', 'contestant-limit'],
     ['42501', 'forbidden'],
     ['XX000', 'failure'],

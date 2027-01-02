@@ -1,5 +1,6 @@
 {
   "adminApp.userSettings": {
+    "title": "Sinu seaded",
     "intro": "Need seaded on sinu omad ja kehtivad igas projektis.",
     "emailInfo": "Logid sisse selle aadressiga ja sulle mõeldud kirjad saadetakse sellele.",
     "password": {

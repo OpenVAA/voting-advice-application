@@ -4,7 +4,7 @@ export type OtherChoicesDialogProps = {
   /**
    * The project's other scale questions.
    */
-  scales: ReadonlyArray<ScaleQuestion>;
+  scaleQuestions: ReadonlyArray<ScaleQuestion>;
   /**
    * The project's default locale, which a label stored as plain text is read in.
    */

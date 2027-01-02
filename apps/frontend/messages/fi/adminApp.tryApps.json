@@ -50,14 +50,43 @@
       "confirm": "Poista kaikki"
     },
     "outcome": {
-      "added": "Lisättiin {organizations} puoluetta ja {candidates} ehdokasta.",
+      "addedOrganizations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lisättiin 1 puolue.",
+            "count=*": "Lisättiin {count} puoluetta."
+          }
+        }
+      ],
+      "addedCandidates": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lisättiin 1 ehdokas.",
+            "count=*": "Lisättiin {count} ehdokasta."
+          }
+        }
+      ],
       "testLimit": "Projektissa voi olla enintään {max} testiehdokasta ja -puoluetta. Poista ne, jotta voit lisätä uusia.",
       "noContests": "Lisää ensin vaalit ja niiden vaalipiirit.",
-      "removed": "Poistettiin {count} testiehdokasta ja -puoluetta.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Poistettiin 1 testiehdokas tai -puolue.",
+            "count=*": "Poistettiin {count} testiehdokasta ja -puoluetta."
+          }
+        }
+      ],
       "failed": "Se ei onnistunut. Yritä uudelleen."
     },
     "generated": {
       "partyName": "Testipuolue {letter}",
+      "partyShortName": "T{letter}",
       "info": "Testiteksti",
       "answer": "Tämä on testivastaus."
     },
@@ -78,7 +107,16 @@
       "copied": "Linkki kopioitiin.",
       "copyFailed": "Kopiointi ei onnistunut. Valitse linkki ja kopioi se.",
       "listEmpty": "Linkkejä ei ole.",
-      "info": "Avattu {opened} kertaa. Toimii {until} asti.",
+      "info": [
+        {
+          "declarations": ["input opened", "input until"],
+          "selectors": ["opened"],
+          "match": {
+            "opened=1": "Avattu 1 kerran. Toimii {until} asti.",
+            "opened=*": "Avattu {opened} kertaa. Toimii {until} asti."
+          }
+        }
+      ],
       "withdraw": "Poista käytöstä",
       "withdrawLabel": "Poista käytöstä linkki {name}",
       "outcome": {

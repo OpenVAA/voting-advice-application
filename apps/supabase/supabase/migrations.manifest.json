@@ -484,6 +484,10 @@
     {
       "file": "00120_preview_links.sql",
       "sha256": "825bb2c4a40734f12618f63989bc5bd3c6d06f82f5c851f17d22f5088e9d9dde"
+    },
+    {
+      "file": "00121_admin_review_fixes.sql",
+      "sha256": "3277b9f7f83a053b8d3535dfe9883fff0bd3874ac347a8d23ba6331d27b23050"
     }
   ]
 }

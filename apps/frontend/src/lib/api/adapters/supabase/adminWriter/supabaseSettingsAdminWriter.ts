@@ -159,27 +159,27 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter imple
   async getMarkedSteps(): Promise<{ type: 'success'; steps: Array<string> } | { type: 'failure' }> {
     const { data, error } = await this.supabase
       .from('projects')
-      .select('marked_steps')
+      .select('getting_started_done')
       .eq('id', this.projectId)
       .maybeSingle();
     if (error) {
       reportRpcFailure('projects.select', error.code);
       return { type: 'failure' };
     }
-    const parsed = z.object({ marked_steps: z.array(z.string()) }).safeParse(data);
+    const parsed = z.object({ getting_started_done: z.array(z.string()) }).safeParse(data);
     return parsed.success
-      ? { type: 'success', steps: parsed.data.marked_steps }
+      ? { type: 'success', steps: parsed.data.getting_started_done }
       : reportAnswerFailure('projects.select', parsed.error);
   }
 
   async markStep(step: string, done: boolean): Promise<{ type: 'saved' } | AdminRefusal> {
-    const { error } = await this.supabase.rpc('mark_project_step', {
+    const { error } = await this.supabase.rpc('mark_getting_started_step', {
       p_project_id: this.projectId,
       p_step: step,
       p_done: done
     });
     if (!error) return { type: 'saved' };
-    reportRpcFailure('mark_project_step', error.code);
+    reportRpcFailure('mark_getting_started_step', error.code);
     return rpcRefusalOf(error, ['invalid', 'checkViolation', 'forbidden']);
   }
 }

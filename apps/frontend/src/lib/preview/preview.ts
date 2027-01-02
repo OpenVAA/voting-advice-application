@@ -12,6 +12,9 @@ export const PREVIEW_LINK_DAYS = [1, 7, 30] as const;
 /** The longest name of a preview link. */
 export const MAX_PREVIEW_LINK_NAME = 80;
 
+/** The most preview links a project holds. */
+export const MAX_PREVIEW_LINKS = 10;
+
 /** The shape of a link's secret. */
 export const PREVIEW_SECRET_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 

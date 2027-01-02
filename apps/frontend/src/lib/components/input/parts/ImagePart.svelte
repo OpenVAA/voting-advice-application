@@ -1,7 +1,7 @@
 <!--
 @component The image file input `Input` renders for its `image` kind: a hidden file input, the current image, a button that opens the file dialog, the picture's tools and after them any control the caller gives. Pressing the image shows it large in a modal.
 
-The button is the control a user operates, so it is named by the label followed by its own text, and names `describedBy` in its `aria-describedby`, as the file input does. With no image it shows its text; with one it is an icon button. The preview has an empty `alt`, because the label already names its button. The file input is marked `aria-invalid` while `invalid`.
+The button is the control a user operates, so it is named by the label followed by its own text, and names `describedBy` in its `aria-describedby`, as the file input does. With no image it shows its text; with one it is an icon button. The preview has an empty `alt`, because the label already names its button. The file input is marked `aria-invalid` while `invalid`. A polite live region tells that the picture was turned once the turn button's edit is drawn.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
@@ -20,7 +20,8 @@ See `ImagePart.type.ts`.
   import { Loading } from '#lib/components/loading/index.ts';
   import { ModalContainer } from '#lib/components/modal/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { isUntouched, loadPicture, NO_EDITS, renderPicture, turnLeft } from '../picture/picture';
+  import { createLiveAnnouncer } from '../liveAnnouncer.svelte';
+  import { dataUrlOf, isUntouched, loadPicture, NO_EDITS, renderPicture, turnLeft } from '../picture/picture';
   import PictureEditor from '../picture/PictureEditor.svelte';
   import type { PictureEdits } from '../picture/picture';
   import type { ImagePartProps } from './ImagePart.type';
@@ -45,6 +46,7 @@ See `ImagePart.type.ts`.
   }: ImagePartProps = $props();
 
   const { t } = getComponentContext();
+  const announcer = createLiveAnnouncer();
 
   /**
    * Gets the url of the image.
@@ -100,24 +102,22 @@ See `ImagePart.type.ts`.
     fileInput.files = transfer.files;
   }
 
-  async function dataUrlOf(blob: Blob): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(`${reader.result}`);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(blob);
-    });
+  async function turn(): Promise<void> {
+    if (await applyEdits(turnLeft(edits))) announcer.announce(t('components.input.picture.turned'));
   }
 
-  /** Draw the picture with the edits and hand it on as the chosen file. */
-  async function applyEdits(next: PictureEdits): Promise<void> {
-    if (!source || editing) return;
+  /**
+   * Draw the picture with the edits and hand it on as the chosen file.
+   * @returns Whether the edits were made.
+   */
+  async function applyEdits(next: PictureEdits): Promise<boolean> {
+    if (!source || editing) return false;
     if (isUntouched(next)) {
       edits = NO_EDITS;
       drawn = source.url;
       setFile(source.file);
       onEdited?.(source);
-      return;
+      return true;
     }
     editing = true;
     try {
@@ -129,8 +129,10 @@ See `ImagePart.type.ts`.
       drawn = edited;
       setFile(file);
       onEdited?.({ url: edited, file });
+      return true;
     } catch {
       onEditFailed?.();
+      return false;
     } finally {
       editing = false;
     }
@@ -204,7 +206,7 @@ See `ImagePart.type.ts`.
         aria-labelledby="{id}-label {id}-image-turn"
         id="{id}-image-turn"
         text={t('components.input.picture.turnButton')}
-        onclick={() => applyEdits(turnLeft(edits))}
+        onclick={turn}
         data-testid="input-image-turn" />
     {/if}
     {#if hasEditor}
@@ -233,6 +235,7 @@ See `ImagePart.type.ts`.
     {/if}
   {/if}
   {@render action?.()}
+  <p class="sr-only" aria-live="polite">{announcer.message}</p>
   <input
     bind:this={fileInput}
     type="file"

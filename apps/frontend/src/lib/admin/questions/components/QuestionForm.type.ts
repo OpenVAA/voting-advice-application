@@ -31,7 +31,7 @@ export type QuestionFormProps = Omit<SvelteHTMLElements['form'], 'children'> & {
   /**
    * The project's other scale questions, whose choices can be used in this one or changed with its.
    */
-  scales: ReadonlyArray<ScaleQuestion>;
+  scaleQuestions: ReadonlyArray<ScaleQuestion>;
   /**
    * The category a new question starts in, or `null` for none.
    */

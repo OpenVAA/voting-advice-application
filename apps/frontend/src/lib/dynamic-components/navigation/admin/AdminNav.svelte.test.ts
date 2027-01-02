@@ -81,7 +81,7 @@ const { default: AdminNav } = await import('./AdminNav.svelte');
 const { default: ProjectSelectionProbe } = await import('./__tests__/ProjectSelectionProbe.svelte');
 
 /** The user's own settings, the last item of the menu. */
-const OWN: [string, string] = ['/admin/your-settings', 'adminApp.common.ownSettings'];
+const OWN: [string, string] = ['/admin/your-settings', 'adminApp.userSettings.title'];
 
 /** The upstream items of the signed-in group before the downstream's, as `[href, text]`, in their order. */
 const UPSTREAM_ITEMS: Array<[string, string]> = [

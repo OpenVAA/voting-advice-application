@@ -23,6 +23,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 - `disabled`: Whether the button is disabled. This can also be used with buttons rendered as `<a>` elements.
 - `disabledReasonId`: The id of the visible sentence that says why the button is disabled. While the button is `disabled`, not `loading`, and given this, it stays in the Tab order: it is rendered as a `<button>` marked `aria-disabled="true"` instead of natively disabled, is described first by the sentence, before any description the caller gives, and a press of it, by any means, neither calls `onclick`, submits a form nor follows `href`, but calls `onDisabledPress`. It looks the same as a natively disabled button.
 - `disabledReason`: The sentence that says why the button is disabled, for a reason that needs no place on the page. It behaves as `disabledReasonId` does, the button described by a hidden copy of the sentence, and shows the sentence as the button's tooltip, on hover and on keyboard focus but not on touch. Pass this or `disabledReasonId`, not both.
+- `tooltipAlign`: Where the tooltip of a `disabledReason` stands: `'center'` over the button or `'end'`, with its end at the button's, for a button at the end of the page. Default: `'center'`
 - `variant`: Type of the button, which defines it's appearance. Default: `'normal'`
 - `tight`: Makes the `icon` variant as wide as it is high, for a button that stands flush in a field or a row. Default: `false`
 - `iconPos`: Position of the icon in the button: `start`, `end` or `top`. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. `top` is not supported by `main`, `prominent` and `responsive-icon`. Default: `end` for the icons `next`, `skip` and `skipNext`, otherwise `start`
@@ -33,7 +34,6 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 
 ### Callbacks
 
-- `tooltipAlign`: Where the tooltip of a `disabledReason` stands: `'center'` over the button or `'end'`, with its end at the button's, for a button at the end of the page. Default: `'center'`
 - `onDisabledPress`: Called when the button is pressed while it is disabled with a `disabledReasonId` or a `disabledReason`, e.g. to move focus to the field that needs attention.
 
 ### Snippet Props

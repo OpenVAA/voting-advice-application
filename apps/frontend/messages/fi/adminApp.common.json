@@ -63,7 +63,6 @@
       "openVoterApp": "Avaa vaalikone",
       "openVoterAppHint": "Vain sinä ja projektin muut ylläpitäjät ja muokkaajat näette sen nyt. Kaikki muut näkevät ilmoituksen."
     },
-    "ownSettings": "Omat asetukset",
     "projects": {
       "open": "Avoin projekti",
       "change": "Vaihda projektia",

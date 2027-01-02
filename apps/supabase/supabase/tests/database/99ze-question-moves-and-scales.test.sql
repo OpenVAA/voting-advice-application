@@ -49,30 +49,91 @@ CREATE FUNCTION pg_temp.scale (VARIADIC p_values numeric[]) RETURNS jsonb LANGUA
   FROM unnest(p_values) WITH ORDINALITY AS x(v, o);
 $fn$;
 
-DELETE FROM questions WHERE project_id = test_id ('project_a') AND id <> pg_temp.n ('QA');
+DELETE FROM questions
+WHERE
+  project_id = test_id ('project_a')
+  AND id <> pg_temp.n ('QA');
 
-DELETE FROM question_categories WHERE project_id = test_id ('project_a') AND id <> pg_temp.n ('CA');
+DELETE FROM question_categories
+WHERE
+  project_id = test_id ('project_a')
+  AND id <> pg_temp.n ('CA');
 
-UPDATE question_categories SET sort_order = 0, category_type = 'opinion' WHERE id = pg_temp.n ('CA');
+UPDATE question_categories
+SET
+  sort_order = 0,
+  category_type = 'opinion'
+WHERE
+  id = pg_temp.n ('CA');
 
-UPDATE questions SET sort_order = 0 WHERE id = pg_temp.n ('QA');
+UPDATE questions
+SET
+  sort_order = 0
+WHERE
+  id = pg_temp.n ('QA');
 
 INSERT INTO
   question_categories (id, project_id, name, category_type, sort_order)
 VALUES
-  (pg_temp.n ('C2'), test_id ('project_a'), '{"en":"Second"}', 'opinion', 1),
-  (pg_temp.n ('CI'), test_id ('project_a'), '{"en":"Information"}', 'info', 2);
+  (
+    pg_temp.n ('C2'),
+    test_id ('project_a'),
+    '{"en":"Second"}',
+    'opinion',
+    1
+  ),
+  (
+    pg_temp.n ('CI'),
+    test_id ('project_a'),
+    '{"en":"Information"}',
+    'info',
+    2
+  );
 
 INSERT INTO
-  questions (id, project_id, type, category_id, name, choices, sort_order)
+  questions (
+    id,
+    project_id,
+    type,
+    category_id,
+    name,
+    choices,
+    sort_order
+  )
 VALUES
-  (pg_temp.n ('S1'), test_id ('project_a'), 'singleChoiceOrdinal', pg_temp.n ('CA'), '{"en":"S1"}', pg_temp.scale (1, 2, 3), 1),
-  (pg_temp.n ('S2'), test_id ('project_a'), 'singleChoiceOrdinal', pg_temp.n ('C2'), '{"en":"S2"}', pg_temp.scale (1, 2, 3), 2);
+  (
+    pg_temp.n ('S1'),
+    test_id ('project_a'),
+    'singleChoiceOrdinal',
+    pg_temp.n ('CA'),
+    '{"en":"S1"}',
+    pg_temp.scale (1, 2, 3),
+    1
+  ),
+  (
+    pg_temp.n ('S2'),
+    test_id ('project_a'),
+    'singleChoiceOrdinal',
+    pg_temp.n ('C2'),
+    '{"en":"S2"}',
+    pg_temp.scale (1, 2, 3),
+    2
+  );
 
-UPDATE candidates SET answers = jsonb_build_object(pg_temp.n ('S1'), '{"value":"1"}'::jsonb) WHERE id = test_id ('candidate_a');
+UPDATE candidates
+SET
+  answers = jsonb_build_object(pg_temp.n ('S1'), '{"value":"1"}'::jsonb)
+WHERE
+  id = test_id ('candidate_a');
 
 -- The call that arranges CA, C2 and CI with the given questions, and moves the given ones with order key 5.
-CREATE FUNCTION pg_temp.arrange (p_ca text[], p_c2 text[], p_ci text[], p_moved jsonb, p_keyed text[] DEFAULT '{}') RETURNS text LANGUAGE sql AS $fn$
+CREATE FUNCTION pg_temp.arrange (
+  p_ca text[],
+  p_c2 text[],
+  p_ci text[],
+  p_moved jsonb,
+  p_keyed text[] DEFAULT '{}'
+) RETURNS text LANGUAGE sql AS $fn$
   SELECT format(
     'SELECT public.admin_reorder_questions(%L::uuid, %L::jsonb, %L::jsonb, %L::jsonb)',
     public.test_id('project_a'),
@@ -103,7 +164,11 @@ CREATE FUNCTION pg_temp.name_of (p_question text) RETURNS text LANGUAGE sql AS $
 $fn$;
 
 -- The change of one question at its present version, or at the given one.
-CREATE FUNCTION pg_temp.change (p_question text, p_columns jsonb, p_version timestamptz DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $fn$
+CREATE FUNCTION pg_temp.change (
+  p_question text,
+  p_columns jsonb,
+  p_version timestamptz DEFAULT NULL
+) RETURNS jsonb LANGUAGE sql AS $fn$
   SELECT p_columns || jsonb_build_object(
     'id', pg_temp.n(p_question),
     'updated_at', COALESCE(p_version, (SELECT updated_at FROM public.questions WHERE id = pg_temp.n(p_question)))
@@ -119,21 +184,47 @@ $fn$;
 -- =====================================================================
 SELECT
   is (
-    test_sqlstate_as ('admin_a', pg_temp.arrange (ARRAY['QA'], ARRAY['S2', 'S1'], ARRAY[]::text[], '[]', ARRAY['S1'])),
+    test_sqlstate_as (
+      'admin_a',
+      pg_temp.arrange (
+        ARRAY['QA'],
+        ARRAY['S2', 'S1'],
+        ARRAY[]::text[],
+        '[]',
+        ARRAY['S1']
+      )
+    ),
     'OV013',
     'MOVE: a question listed under another category without being named as moved is refused'
   );
 
 SELECT
   is (
-    test_sqlstate_as ('admin_a', pg_temp.arrange (ARRAY['QA'], ARRAY['S2', 'S1'], ARRAY[]::text[], pg_temp.moved ('S1', 'CI'), ARRAY['S1'])),
+    test_sqlstate_as (
+      'admin_a',
+      pg_temp.arrange (
+        ARRAY['QA'],
+        ARRAY['S2', 'S1'],
+        ARRAY[]::text[],
+        pg_temp.moved ('S1', 'CI'),
+        ARRAY['S1']
+      )
+    ),
     'OV013',
     'MOVE: a question named as moved from a category it is not in is refused'
   );
 
 SELECT
   is (
-    test_sqlstate_as ('admin_a', pg_temp.arrange (ARRAY['QA', 'S1'], ARRAY['S2'], ARRAY[]::text[], pg_temp.moved ('QB', 'CA'))),
+    test_sqlstate_as (
+      'admin_a',
+      pg_temp.arrange (
+        ARRAY['QA', 'S1'],
+        ARRAY['S2'],
+        ARRAY[]::text[],
+        pg_temp.moved ('QB', 'CA')
+      )
+    ),
     'OV013',
     'MOVE: a moved question outside the arrangement is refused'
   );
@@ -141,9 +232,33 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as ('admin_a', pg_temp.arrange (ARRAY['QA', 'S1'], ARRAY['S2'], ARRAY[]::text[], '{}')),
-      test_sqlstate_as ('admin_a', pg_temp.arrange (ARRAY['QA', 'S1'], ARRAY['S2'], ARRAY[]::text[], '[{"id":"x","from":"y"}]')),
-      test_sqlstate_as ('admin_a', pg_temp.arrange (ARRAY['QA', 'S1'], ARRAY['S2'], ARRAY[]::text[], pg_temp.moved ('S1', 'CA') || pg_temp.moved ('S1', 'CA')))
+      test_sqlstate_as (
+        'admin_a',
+        pg_temp.arrange (
+          ARRAY['QA', 'S1'],
+          ARRAY['S2'],
+          ARRAY[]::text[],
+          '{}'
+        )
+      ),
+      test_sqlstate_as (
+        'admin_a',
+        pg_temp.arrange (
+          ARRAY['QA', 'S1'],
+          ARRAY['S2'],
+          ARRAY[]::text[],
+          '[{"id":"x","from":"y"}]'
+        )
+      ),
+      test_sqlstate_as (
+        'admin_a',
+        pg_temp.arrange (
+          ARRAY['QA', 'S1'],
+          ARRAY['S2'],
+          ARRAY[]::text[],
+          pg_temp.moved ('S1', 'CA') || pg_temp.moved ('S1', 'CA')
+        )
+      )
     ],
     ARRAY['22023', '22023', '22023'],
     'MOVE: a malformed list of moved questions, a moved id that is no uuid and a question moved twice are refused'
@@ -151,18 +266,40 @@ SELECT
 
 SELECT
   is (
-    test_sqlstate_as ('candidate_a', pg_temp.arrange (ARRAY['QA'], ARRAY['S2', 'S1'], ARRAY[]::text[], pg_temp.moved ('S1', 'CA'), ARRAY['S1'])),
+    test_sqlstate_as (
+      'candidate_a',
+      pg_temp.arrange (
+        ARRAY['QA'],
+        ARRAY['S2', 'S1'],
+        ARRAY[]::text[],
+        pg_temp.moved ('S1', 'CA'),
+        ARRAY['S1']
+      )
+    ),
     '42501',
     'MOVE: a candidate may not move a question'
   );
 
 SELECT
-  is (pg_temp.place ('S1'), 'CA 1', 'MOVE: every refusal leaves the question where it was');
+  is (
+    pg_temp.place ('S1'),
+    'CA 1',
+    'MOVE: every refusal leaves the question where it was'
+  );
 
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as ('admin_a', pg_temp.arrange (ARRAY['QA'], ARRAY['S2', 'S1'], ARRAY[]::text[], pg_temp.moved ('S1', 'CA'), ARRAY['S1'])),
+      test_sqlstate_as (
+        'admin_a',
+        pg_temp.arrange (
+          ARRAY['QA'],
+          ARRAY['S2', 'S1'],
+          ARRAY[]::text[],
+          pg_temp.moved ('S1', 'CA'),
+          ARRAY['S1']
+        )
+      ),
       pg_temp.place ('S1')
     ],
     ARRAY['00000', 'C2 5'],
@@ -172,7 +309,15 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as ('admin_a', pg_temp.arrange (ARRAY['QA'], ARRAY['S2'], ARRAY['S1'], pg_temp.moved ('S1', 'C2'))),
+      test_sqlstate_as (
+        'admin_a',
+        pg_temp.arrange (
+          ARRAY['QA'],
+          ARRAY['S2'],
+          ARRAY['S1'],
+          pg_temp.moved ('S1', 'C2')
+        )
+      ),
       pg_temp.place ('S1')
     ],
     ARRAY['OV020', 'C2 5'],
@@ -180,12 +325,24 @@ SELECT
   );
 
 SELECT
-  set_config('request.headers', '{"x-openvaa-confirm":"answers"}', true);
+  set_config(
+    'request.headers',
+    '{"x-openvaa-confirm":"answers"}',
+    true
+  );
 
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as ('admin_a', pg_temp.arrange (ARRAY['QA'], ARRAY['S2'], ARRAY['S1'], pg_temp.moved ('S1', 'C2'))),
+      test_sqlstate_as (
+        'admin_a',
+        pg_temp.arrange (
+          ARRAY['QA'],
+          ARRAY['S2'],
+          ARRAY['S1'],
+          pg_temp.moved ('S1', 'C2')
+        )
+      ),
       pg_temp.place ('S1')
     ],
     ARRAY['00000', 'CI 5'],
@@ -195,7 +352,15 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as ('admin_a', pg_temp.arrange (ARRAY['QA', 'S1'], ARRAY['S2'], ARRAY[]::text[], pg_temp.moved ('S1', 'CI'))),
+      test_sqlstate_as (
+        'admin_a',
+        pg_temp.arrange (
+          ARRAY['QA', 'S1'],
+          ARRAY['S2'],
+          ARRAY[]::text[],
+          pg_temp.moved ('S1', 'CI')
+        )
+      ),
       pg_temp.place ('S1')
     ],
     ARRAY['00000', 'CA 5'],
@@ -210,15 +375,29 @@ SELECT
 -- =====================================================================
 SELECT
   ok (
-    NOT has_function_privilege('anon', 'public.admin_save_questions(uuid,jsonb)', 'EXECUTE')
-    AND has_function_privilege('authenticated', 'public.admin_save_questions(uuid,jsonb)', 'EXECUTE'),
+    NOT has_function_privilege(
+      'anon',
+      'public.admin_save_questions(uuid,jsonb)',
+      'EXECUTE'
+    )
+    AND has_function_privilege(
+      'authenticated',
+      'public.admin_save_questions(uuid,jsonb)',
+      'EXECUTE'
+    ),
     'SAVE: anon has no EXECUTE on admin_save_questions and authenticated has'
   );
 
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as ('admin_a', pg_temp.save (pg_temp.change ('QA', '{"name":{"en":"First"}}'), pg_temp.change ('S2', '{"name":{"en":"Second"}}'))),
+      test_sqlstate_as (
+        'admin_a',
+        pg_temp.save (
+          pg_temp.change ('QA', '{"name":{"en":"First"}}'),
+          pg_temp.change ('S2', '{"name":{"en":"Second"}}')
+        )
+      ),
       pg_temp.name_of ('QA'),
       pg_temp.name_of ('S2'),
       pg_temp.place ('S2')
@@ -232,7 +411,14 @@ SELECT
     ARRAY[
       test_sqlstate_as (
         'admin_a',
-        pg_temp.save (pg_temp.change ('QA', '{"name":{"en":"Lost"}}'), pg_temp.change ('S2', '{"name":{"en":"Lost"}}', now() - interval '1 day'))
+        pg_temp.save (
+          pg_temp.change ('QA', '{"name":{"en":"Lost"}}'),
+          pg_temp.change (
+            'S2',
+            '{"name":{"en":"Lost"}}',
+            now() - interval '1 day'
+          )
+        )
       ),
       pg_temp.name_of ('QA')
     ],
@@ -243,7 +429,13 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as ('admin_a', pg_temp.save (pg_temp.change ('QA', '{"name":{"en":"Lost"}}'), pg_temp.change ('QB', '{"name":{"en":"Lost"}}'))),
+      test_sqlstate_as (
+        'admin_a',
+        pg_temp.save (
+          pg_temp.change ('QA', '{"name":{"en":"Lost"}}'),
+          pg_temp.change ('QB', '{"name":{"en":"Lost"}}')
+        )
+      ),
       pg_temp.name_of ('QA')
     ],
     ARRAY['42501', 'First'],
@@ -253,8 +445,17 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as ('admin_a', pg_temp.save (pg_temp.change ('QA', '{"project_id":"x"}'))),
-      test_sqlstate_as ('admin_a', pg_temp.save (pg_temp.change ('QA', '{}'), pg_temp.change ('QA', '{}'))),
+      test_sqlstate_as (
+        'admin_a',
+        pg_temp.save (pg_temp.change ('QA', '{"project_id":"x"}'))
+      ),
+      test_sqlstate_as (
+        'admin_a',
+        pg_temp.save (
+          pg_temp.change ('QA', '{}'),
+          pg_temp.change ('QA', '{}')
+        )
+      ),
       test_sqlstate_as ('admin_a', pg_temp.save ('{"id":"x"}'))
     ],
     ARRAY['22023', '22023', '22023'],
@@ -263,7 +464,10 @@ SELECT
 
 SELECT
   is (
-    test_sqlstate_as ('candidate_a', pg_temp.save (pg_temp.change ('QA', '{"name":{"en":"Lost"}}'))),
+    test_sqlstate_as (
+      'candidate_a',
+      pg_temp.save (pg_temp.change ('QA', '{"name":{"en":"Lost"}}'))
+    ),
     '42501',
     'SAVE: a candidate may not change a question'
   );
@@ -274,11 +478,24 @@ SELECT
       test_sqlstate_as (
         'admin_a',
         pg_temp.save (
-          pg_temp.change ('S1', jsonb_build_object('choices', pg_temp.scale (1, 2, 7))),
-          pg_temp.change ('S2', jsonb_build_object('choices', pg_temp.scale (1, 2, 7)))
+          pg_temp.change (
+            'S1',
+            jsonb_build_object('choices', pg_temp.scale (1, 2, 7))
+          ),
+          pg_temp.change (
+            'S2',
+            jsonb_build_object('choices', pg_temp.scale (1, 2, 7))
+          )
         )
       ),
-      (SELECT choices #>> '{2,normalizableValue}' FROM questions WHERE id = pg_temp.n ('S2'))
+      (
+        SELECT
+          choices #>> '{2,normalizableValue}'
+        FROM
+          questions
+        WHERE
+          id = pg_temp.n ('S2')
+      )
     ],
     ARRAY['OV020', '3'],
     'SAVE: a change of what the answers of one of them mean needs the confirmation, and undoes the others'
@@ -290,8 +507,22 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as ('admin_a', format('UPDATE public.questions SET choices = %L WHERE id = %L', pg_temp.scale (3, 1.5, -2), pg_temp.n ('S2'))),
-      test_sqlstate_as ('admin_a', format('UPDATE public.questions SET choices = %L WHERE id = %L', pg_temp.scale (1, 2.5, 7), pg_temp.n ('S2')))
+      test_sqlstate_as (
+        'admin_a',
+        format(
+          'UPDATE public.questions SET choices = %L WHERE id = %L',
+          pg_temp.scale (3, 1.5, -2),
+          pg_temp.n ('S2')
+        )
+      ),
+      test_sqlstate_as (
+        'admin_a',
+        format(
+          'UPDATE public.questions SET choices = %L WHERE id = %L',
+          pg_temp.scale (1, 2.5, 7),
+          pg_temp.n ('S2')
+        )
+      )
     ],
     ARRAY['00000', '00000'],
     'SCALE: falling values and uneven rising ones are taken'
@@ -300,9 +531,30 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as ('admin_a', format('UPDATE public.questions SET choices = %L WHERE id = %L', pg_temp.scale (1, 3, 2), pg_temp.n ('S2'))),
-      test_sqlstate_as ('admin_a', format('UPDATE public.questions SET choices = %L WHERE id = %L', pg_temp.scale (1, 2, 2), pg_temp.n ('S2'))),
-      test_sqlstate_as ('admin_a', format('UPDATE public.questions SET choices = %L WHERE id = %L', pg_temp.scale (2, 2), pg_temp.n ('S2')))
+      test_sqlstate_as (
+        'admin_a',
+        format(
+          'UPDATE public.questions SET choices = %L WHERE id = %L',
+          pg_temp.scale (1, 3, 2),
+          pg_temp.n ('S2')
+        )
+      ),
+      test_sqlstate_as (
+        'admin_a',
+        format(
+          'UPDATE public.questions SET choices = %L WHERE id = %L',
+          pg_temp.scale (1, 2, 2),
+          pg_temp.n ('S2')
+        )
+      ),
+      test_sqlstate_as (
+        'admin_a',
+        format(
+          'UPDATE public.questions SET choices = %L WHERE id = %L',
+          pg_temp.scale (2, 2),
+          pg_temp.n ('S2')
+        )
+      )
     ],
     ARRAY['OV027', 'OV027', 'OV027'],
     'SCALE: values that turn, and equal ones, are refused'
@@ -312,7 +564,11 @@ SELECT
   is (
     test_sqlstate_as (
       'admin_a',
-      format('UPDATE public.questions SET choices = %L WHERE id = %L', pg_temp.scale (1, 2, 3) #- '{1,normalizableValue}', pg_temp.n ('S2'))
+      format(
+        'UPDATE public.questions SET choices = %L WHERE id = %L',
+        pg_temp.scale (1, 2, 3) #- '{1,normalizableValue}',
+        pg_temp.n ('S2')
+      )
     ),
     '00000',
     'SCALE: a choice without a value is passed over'
@@ -322,7 +578,12 @@ SELECT
   is (
     test_sqlstate_as (
       'admin_a',
-      format('UPDATE public.questions SET type = %L, choices = %L WHERE id = %L', 'singleChoiceCategorical', pg_temp.scale (1, 3, 2), pg_temp.n ('S2'))
+      format(
+        'UPDATE public.questions SET type = %L, choices = %L WHERE id = %L',
+        'singleChoiceCategorical',
+        pg_temp.scale (1, 3, 2),
+        pg_temp.n ('S2')
+      )
     ),
     '00000',
     'SCALE: a question of another type is not judged'
@@ -330,20 +591,38 @@ SELECT
 
 SELECT
   is (
-    test_sqlstate_as ('admin_a', format('UPDATE public.questions SET type = %L WHERE id = %L', 'singleChoiceOrdinal', pg_temp.n ('S2'))),
+    test_sqlstate_as (
+      'admin_a',
+      format(
+        'UPDATE public.questions SET type = %L WHERE id = %L',
+        'singleChoiceOrdinal',
+        pg_temp.n ('S2')
+      )
+    ),
     'OV027',
     'SCALE: a change of type to a scale judges the choices'
   );
 
 ALTER TABLE questions DISABLE TRIGGER USER;
 
-UPDATE questions SET type = 'singleChoiceOrdinal' WHERE id = pg_temp.n ('S2');
+UPDATE questions
+SET
+  type = 'singleChoiceOrdinal'
+WHERE
+  id = pg_temp.n ('S2');
 
 ALTER TABLE questions ENABLE TRIGGER USER;
 
 SELECT
   is (
-    test_sqlstate_as ('admin_a', format('UPDATE public.questions SET name = %L WHERE id = %L', '{"en":"Renamed"}', pg_temp.n ('S2'))),
+    test_sqlstate_as (
+      'admin_a',
+      format(
+        'UPDATE public.questions SET name = %L WHERE id = %L',
+        '{"en":"Renamed"}',
+        pg_temp.n ('S2')
+      )
+    ),
     '00000',
     'SCALE: a question stored with another order can be edited otherwise'
   );

@@ -386,7 +386,7 @@ $$;
 --
 -- Denies when the project does not exist: COALESCE over a primary-key probe returns false, never NULL.
 --
--- A request that carries a valid preview link of the project (private.previewing) reads it as if `open_for_voters` were set. The status and the plan's time still close it.
+-- A request that carries a valid preview link of the project (private.previewing) reads it as if `open_for_voters` were set. The status and the plan's time still close it. A rule meant for everybody, with or without a link, asks project_open_without_preview instead.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.previewing (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
 SET
@@ -415,32 +415,18 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- project_open_to_public: is this project open to a reader without a preview link?
+-- project_open_without_preview: is this project open to a reader without a preview link?
 --
--- As project_open_for_voters, without the preview. What is counted or shown for the public alone asks this one.
+-- As project_open_for_voters, without the preview: that function's answer, and the project's own `open_for_voters`. What is counted or shown for the public alone asks this one.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.project_open_to_public (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.project_open_without_preview (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
-  SELECT COALESCE(
-    (
-      SELECT p.open_for_voters
-        AND p.status = 'active'
-        AND NOT EXISTS (
-          SELECT 1 FROM private.project_entitlements e
-          WHERE e.project_id = p.id
-            AND e.voters_close_at <= now()
-            AND NOT private.voter_app_protected(p.id)
-        )
-      FROM public.projects p
-      WHERE p.id = p_project_id
-    ),
-    false
-  );
+  SELECT public.project_open_for_voters(p_project_id) AND COALESCE((SELECT p.open_for_voters FROM public.projects p WHERE p.id = p_project_id), false);
 $$;
 
 GRANT
-EXECUTE ON FUNCTION public.project_open_to_public (uuid) TO anon,
+EXECUTE ON FUNCTION public.project_open_without_preview (uuid) TO anon,
 authenticated;
 
 -- The frontend adapter calls this function over PostgREST, as anon and as authenticated, to tell a closed project from an open project with no settings row, so the grant is declared here rather than inherited from default privileges. 30-closed-project.test.sql asserts both rights.

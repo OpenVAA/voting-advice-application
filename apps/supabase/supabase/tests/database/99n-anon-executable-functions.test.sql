@@ -50,7 +50,7 @@ SELECT
       'project_for_host',
       'project_locale_settings',
       'project_open_for_voters',
-      'project_open_to_public',
+      'project_open_without_preview',
       'storage_path_can',
       'storage_path_is_public',
       'user_can',

@@ -400,6 +400,16 @@
           "title": "Use the choices of another question",
           "search": "Search questions and choices",
           "noMatch": "No question or choice matches.",
+          "found": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "1 set of choices",
+                "count=*": "{count} sets of choices"
+              }
+            }
+          ],
           "named": "“{question}”",
           "namedMore": "“{question}” and {count} more",
           "values": "Values {values}"

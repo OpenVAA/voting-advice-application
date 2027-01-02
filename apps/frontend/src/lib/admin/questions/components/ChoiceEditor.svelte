@@ -16,7 +16,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
 - `choices`: the choices to start with, read once on mount.
 - `locales`: the project's locales, the default locale first, which each label is required in.
 - `localeNames`: each locale's language name, by code.
-- `scales`: the project's other scale questions, whose choices can be taken. Default: `[]`
+- `scaleQuestions`: the project's other scale questions, whose choices can be taken. Default: `[]`
 - `peers`: those of them with the same choices as this question has stored. Default: `[]`
 - `sharing`: bindable; where the edits go, undefined until said.
 - `errors`: the form's errors; those on `choices` and on a choice's label or value are shown. Default: `[]`
@@ -27,7 +27,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
 ### Usage
 
 ```tsx
-<ChoiceEditor type="singleChoiceOrdinal" choices={model.choices} locales={LOCALE_CODES} localeNames={LOCALE_NAMES} {scales} {peers} bind:sharing {errors} onstructurechange={reread} />
+<ChoiceEditor type="singleChoiceOrdinal" choices={model.choices} locales={LOCALE_CODES} localeNames={LOCALE_NAMES} {scaleQuestions} {peers} bind:sharing {errors} onstructurechange={reread} />
 ```
 -->
 
@@ -64,7 +64,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
     choices,
     locales,
     localeNames,
-    scales = [],
+    scaleQuestions = [],
     peers = [],
     sharing = $bindable(),
     errors = [],
@@ -265,6 +265,13 @@ The choices of a choice question in the Admin App's question editor, as a table:
     }
   });
 
+  /** Move a row from its menu and give the focus back to the menu's button: a row moved in the document drops it. */
+  async function moveFromMenu(index: number, to: number): Promise<void> {
+    const { key } = rows[index];
+    await move(index, to);
+    document.getElementById(`${rowId(key)}-actions`)?.focus();
+  }
+
   function rowActions(index: number): Array<ActionItem> {
     return [
       {
@@ -277,14 +284,14 @@ The choices of a choice question in the Admin App's question editor, as a table:
         label: t('adminApp.questions.actions.moveUp'),
         icon: 'moveUp',
         disabled: index === 0,
-        onSelect: () => move(index, index - 1),
+        onSelect: () => moveFromMenu(index, index - 1),
         testId: 'admin-question-editor-choice-up'
       },
       {
         label: t('adminApp.questions.actions.moveDown'),
         icon: 'moveDown',
         disabled: index === rows.length - 1,
-        onSelect: () => move(index, index + 1),
+        onSelect: () => moveFromMenu(index, index + 1),
         testId: 'admin-question-editor-choice-down'
       },
       {
@@ -306,7 +313,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
       onSelect: () => replace(choiceSetLabels(name, locales)),
       testId: `admin-question-editor-choice-set-${name}`
     })),
-    ...(ordinal && scales.length > 0
+    ...(ordinal && scaleQuestions.length > 0
       ? [
           {
             label: t('adminApp.questions.editor.choices.other.open'),
@@ -458,6 +465,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
           {#if !locked}
             <div class="col-start-4 row-start-1">
               <ActionMenu
+                id="{rowId(row.key)}-actions"
                 label={t('adminApp.questions.editor.choices.actions', { position })}
                 items={rowActions(index)}
                 data-testid="admin-question-editor-choice-actions" />
@@ -536,6 +544,6 @@ The choices of a choice question in the Admin App's question editor, as a table:
       focusText(0);
     }} />
 {/if}
-{#if scales.length > 0}
-  <OtherChoicesDialog bind:this={otherDialog} {scales} defaultLocale={locales[0]} onChoose={takeFrom} />
+{#if scaleQuestions.length > 0}
+  <OtherChoicesDialog bind:this={otherDialog} {scaleQuestions} defaultLocale={locales[0]} onChoose={takeFrom} />
 {/if}

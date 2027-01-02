@@ -50,14 +50,43 @@
       "confirm": "Fjern alle"
     },
     "outcome": {
-      "added": "{organizations} partier og {candidates} kandidater blev tilføjet.",
+      "addedOrganizations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 parti blev tilføjet.",
+            "count=*": "{count} partier blev tilføjet."
+          }
+        }
+      ],
+      "addedCandidates": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidat blev tilføjet.",
+            "count=*": "{count} kandidater blev tilføjet."
+          }
+        }
+      ],
       "testLimit": "Et projekt kan højst have {max} testkandidater og testpartier. Fjern dem for at tilføje nye.",
       "noContests": "Tilføj først et valg og dets valgkredse.",
-      "removed": "{count} testkandidater og testpartier blev fjernet.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 testkandidat eller testparti blev fjernet.",
+            "count=*": "{count} testkandidater og testpartier blev fjernet."
+          }
+        }
+      ],
       "failed": "Det lykkedes ikke. Prøv igen."
     },
     "generated": {
       "partyName": "Testparti {letter}",
+      "partyShortName": "T{letter}",
       "info": "Testtekst",
       "answer": "Dette er et testsvar."
     },
@@ -78,7 +107,16 @@
       "copied": "Linket blev kopieret.",
       "copyFailed": "Kopieringen lykkedes ikke. Markér linket, og kopiér det.",
       "listEmpty": "Der er ingen links.",
-      "info": "Åbnet {opened} gange. Virker indtil {until}.",
+      "info": [
+        {
+          "declarations": ["input opened", "input until"],
+          "selectors": ["opened"],
+          "match": {
+            "opened=1": "Åbnet 1 gang. Virker indtil {until}.",
+            "opened=*": "Åbnet {opened} gange. Virker indtil {until}."
+          }
+        }
+      ],
       "withdraw": "Træk tilbage",
       "withdrawLabel": "Træk linket {name} tilbage",
       "outcome": {

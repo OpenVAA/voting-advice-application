@@ -45,22 +45,70 @@ CREATE FUNCTION pg_temp.set_category (p_category text, p_assignment text) RETURN
 $fn$;
 
 INSERT INTO
-  question_categories (id, project_id, name, category_type, sort_order, entity_type, election_rounds)
+  question_categories (
+    id,
+    project_id,
+    name,
+    category_type,
+    sort_order,
+    entity_type,
+    election_rounds
+  )
 VALUES
-  (pg_temp.n ('CN'), test_id ('project_a'), '{"en":"Narrow"}', 'opinion', 10, '["candidate"]', '[1]'),
-  (pg_temp.n ('CW'), test_id ('project_a'), '{"en":"Wide"}', 'opinion', 11, NULL, NULL);
+  (
+    pg_temp.n ('CN'),
+    test_id ('project_a'),
+    '{"en":"Narrow"}',
+    'opinion',
+    10,
+    '["candidate"]',
+    '[1]'
+  ),
+  (
+    pg_temp.n ('CW'),
+    test_id ('project_a'),
+    '{"en":"Wide"}',
+    'opinion',
+    11,
+    NULL,
+    NULL
+  );
 
 INSERT INTO
-  questions (id, project_id, type, category_id, name, sort_order)
+  questions (
+    id,
+    project_id,
+    type,
+    category_id,
+    name,
+    sort_order
+  )
 VALUES
-  (pg_temp.n ('QN'), test_id ('project_a'), 'text', pg_temp.n ('CN'), '{"en":"QN"}', 10),
-  (pg_temp.n ('QW'), test_id ('project_a'), 'text', pg_temp.n ('CW'), '{"en":"QW"}', 11);
+  (
+    pg_temp.n ('QN'),
+    test_id ('project_a'),
+    'text',
+    pg_temp.n ('CN'),
+    '{"en":"QN"}',
+    10
+  ),
+  (
+    pg_temp.n ('QW'),
+    test_id ('project_a'),
+    'text',
+    pg_temp.n ('CW'),
+    '{"en":"QW"}',
+    11
+  );
 
 SELECT
   is (
     ARRAY[
       pg_temp.set_question ('QN', $$entity_type = '["organization"]'$$),
-      pg_temp.set_question ('QN', $$entity_type = '["candidate","organization"]'$$),
+      pg_temp.set_question (
+        'QN',
+        $$entity_type = '["candidate","organization"]'$$
+      ),
       pg_temp.set_question ('QN', $$election_rounds = '[2]'$$)
     ],
     ARRAY['OV028', 'OV028', 'OV028'],
@@ -70,9 +118,21 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.set_question ('QN', $$entity_type = '["candidate"]', election_rounds = '[1]'$$),
-      pg_temp.set_question ('QN', $$entity_type = '[]', election_rounds = NULL$$),
-      pg_temp.set_question ('QN', format($$election_ids = '["%s"]'$$, test_id ('election_a')))
+      pg_temp.set_question (
+        'QN',
+        $$entity_type = '["candidate"]', election_rounds = '[1]'$$
+      ),
+      pg_temp.set_question (
+        'QN',
+        $$entity_type = '[]', election_rounds = NULL$$
+      ),
+      pg_temp.set_question (
+        'QN',
+        format(
+          $$election_ids = '["%s"]'$$,
+          test_id ('election_a')
+        )
+      )
     ],
     ARRAY['00000', '00000', '00000'],
     'QUESTION: a list inside the category''s, an empty one, and any list where the category has none are stored'
@@ -80,14 +140,20 @@ SELECT
 
 SELECT
   is (
-    pg_temp.set_question ('QW', $$entity_type = '["organization"]', election_rounds = '[1,2]'$$),
+    pg_temp.set_question (
+      'QW',
+      $$entity_type = '["organization"]', election_rounds = '[1,2]'$$
+    ),
     '00000',
     'QUESTION: nothing is outside a category with no lists'
   );
 
 SELECT
   is (
-    pg_temp.set_question ('QW', format('category_id = %L', pg_temp.n ('CN'))),
+    pg_temp.set_question (
+      'QW',
+      format('category_id = %L', pg_temp.n ('CN'))
+    ),
     'OV028',
     'MOVE: a question is not moved into a category its lists reach outside of'
   );
@@ -119,7 +185,10 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.set_category ('CW', $$entity_type = '["organization","candidate"]', election_rounds = '[1,2,3]'$$),
+      pg_temp.set_category (
+        'CW',
+        $$entity_type = '["organization","candidate"]', election_rounds = '[1,2,3]'$$
+      ),
       pg_temp.set_category ('CN', $$entity_type = NULL$$)
     ],
     ARRAY['00000', '00000'],
@@ -129,7 +198,11 @@ SELECT
 -- A question stored outside its category, as rows written before the rule may be.
 ALTER TABLE questions DISABLE TRIGGER within_category_question;
 
-UPDATE questions SET election_rounds = '[7]' WHERE id = pg_temp.n ('QN');
+UPDATE questions
+SET
+  election_rounds = '[7]'
+WHERE
+  id = pg_temp.n ('QN');
 
 ALTER TABLE questions ENABLE TRIGGER within_category_question;
 

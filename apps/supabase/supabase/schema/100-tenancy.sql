@@ -101,8 +101,8 @@ CREATE TABLE public.projects (
   locales text[],
   -- The project's enabled feature keywords. NULL follows the deployment's `default_features`. Its only writer for an API role is public.set_project_features: it is outside both the UPDATE and the INSERT column grant, so a new project starts with NULL.
   features text[],
-  -- The steps of getting started that the project's administrators have marked as completed by hand, each a name the application chooses. Its only writer for an API role is public.mark_project_step: it is outside both the UPDATE and the INSERT column grant.
-  marked_steps text[] NOT NULL DEFAULT '{}',
+  -- The steps of getting started that are marked as done rather than read off the project's rows: those an administrator marks by hand and those the application marks when it saves them, each a name the application chooses. Its only writer for an API role is public.mark_getting_started_step: it is outside both the UPDATE and the INSERT column grant.
+  getting_started_done text[] NOT NULL DEFAULT '{}',
   CONSTRAINT projects_locales_check CHECK (
     private.project_locales_valid (locales, default_locale)
   ),
@@ -110,9 +110,9 @@ CREATE TABLE public.projects (
     features IS NULL
     OR private.feature_keywords_valid (features)
   ),
-  CONSTRAINT projects_marked_steps_check CHECK (
-    cardinality(marked_steps) <= 32
-    AND private.feature_keywords_valid (marked_steps)
+  CONSTRAINT projects_getting_started_done_check CHECK (
+    cardinality(getting_started_done) <= 32
+    AND private.feature_keywords_valid (getting_started_done)
   )
 );
 

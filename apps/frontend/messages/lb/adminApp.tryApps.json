@@ -50,14 +50,43 @@
       "confirm": "All läschen"
     },
     "outcome": {
-      "added": "{organizations} Parteien a(n) {candidates} Kandidate goufen derbäigesat.",
+      "addedOrganizations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Partei gouf derbäigesat.",
+            "count=*": "{count} Parteie goufen derbäigesat."
+          }
+        }
+      ],
+      "addedCandidates": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Kandidat gouf derbäigesat.",
+            "count=*": "{count} Kandidate goufen derbäigesat."
+          }
+        }
+      ],
       "testLimit": "E Projet huet héchstens {max} Testkandidaten an Testparteien. Läscht se, fir neier derbäizesetzen.",
       "noContests": "Setzt fir d’éischt eng Wal an hir Walbezierker derbäi.",
-      "removed": "{count} Testkandidaten an Testparteie goufe geläscht.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Testkandidat oder Testpartei gouf geläscht.",
+            "count=*": "{count} Testkandidaten an Testparteie goufe geläscht."
+          }
+        }
+      ],
       "failed": "Dat huet net geklappt. Probéiert nach eng Kéier."
     },
     "generated": {
       "partyName": "Testpartei {letter}",
+      "partyShortName": "T{letter}",
       "info": "Testtext",
       "answer": "Dëst ass eng Testäntwert."
     },
@@ -78,7 +107,16 @@
       "copied": "De Link gouf kopéiert.",
       "copyFailed": "D’Kopéiere huet net geklappt. Markéiert de Link a kopéiert en.",
       "listEmpty": "Et gi keng Linken.",
-      "info": "{opened} Mol opgemaach. Funktionéiert bis {until}.",
+      "info": [
+        {
+          "declarations": ["input opened", "input until"],
+          "selectors": ["opened"],
+          "match": {
+            "opened=1": "1 Mol opgemaach. Funktionéiert bis {until}.",
+            "opened=*": "{opened} Mol opgemaach. Funktionéiert bis {until}."
+          }
+        }
+      ],
       "withdraw": "Zréckzéien",
       "withdrawLabel": "De Link {name} zréckzéien",
       "outcome": {

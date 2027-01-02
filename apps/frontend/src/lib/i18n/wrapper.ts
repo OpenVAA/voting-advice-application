@@ -46,7 +46,22 @@ export function t(key: TranslationKey, params?: Record<string, unknown>): string
  * @param params - Its parameters.
  * @param locale - The language. One the catalog does not have gives the page's language.
  */
-export function tIn(key: TranslationKey, params: Record<string, unknown>, locale: string): string {
+export function catalogMessageIn(key: TranslationKey, params: Record<string, unknown>, locale: string): string {
   const message = (m as unknown as MessageModule)[key];
   return message(withEmptyDefaults(params), isLocale(locale) ? { locale } : undefined);
+}
+
+/**
+ * The message of the catalog in each of the given languages, as {@link catalogMessageIn} answers it.
+ * @param key - The message's key.
+ * @param params - Its parameters.
+ * @param locales - The languages.
+ * @returns The message by language.
+ */
+export function catalogMessageInEach(
+  key: TranslationKey,
+  params: Record<string, unknown>,
+  locales: ReadonlyArray<string>
+): Record<string, string> {
+  return Object.fromEntries(locales.map((locale) => [locale, catalogMessageIn(key, params, locale)]));
 }

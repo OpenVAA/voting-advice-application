@@ -488,7 +488,7 @@
       "groupToCheck": "To check: {count}",
       "foundByChoice": "Has the choice “{choice}”",
       "edited": "Unsaved: {settings}",
-      "editedMore": "Unsaved: {settings} and {count} more"
+      "editedMore": "Unsaved: {first}, {second} and {count} more"
     }
   }
 }

@@ -1,5 +1,6 @@
 {
   "adminApp.userSettings": {
+    "title": "Dine indstillinger",
     "intro": "Disse indstillinger er dine egne og følger dig i alle projekter.",
     "emailInfo": "Du logger ind med denne adresse, og e-mail til dig sendes til den.",
     "password": {

@@ -488,7 +488,7 @@
       "groupToCheck": "Tarkistettavaa: {count}",
       "foundByChoice": "Vaihtoehtona ”{choice}”",
       "edited": "Tallentamatta: {settings}",
-      "editedMore": "Tallentamatta: {settings} ja {count} muuta"
+      "editedMore": "Tallentamatta: {first}, {second} ja {count} muuta"
     }
   }
 }

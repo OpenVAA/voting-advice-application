@@ -400,6 +400,16 @@
           "title": "Brug valgmulighederne fra et andet spørgsmål",
           "search": "Søg i spørgsmål og valgmuligheder",
           "noMatch": "Intet spørgsmål eller ingen valgmulighed matcher.",
+          "found": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "1 sæt valgmuligheder",
+                "count=*": "{count} sæt valgmuligheder"
+              }
+            }
+          ],
           "named": "”{question}”",
           "namedMore": "”{question}” og {count} mere",
           "values": "Værdier {values}"

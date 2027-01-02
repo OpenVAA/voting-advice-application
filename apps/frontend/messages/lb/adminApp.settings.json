@@ -488,7 +488,7 @@
       "groupToCheck": "Ze iwwerpréiwen: {count}",
       "foundByChoice": "Huet d’Optioun „{choice}“",
       "edited": "Net gespäichert: {settings}",
-      "editedMore": "Net gespäichert: {settings} an nach {count}"
+      "editedMore": "Net gespäichert: {first}, {second} an nach {count}"
     }
   }
 }

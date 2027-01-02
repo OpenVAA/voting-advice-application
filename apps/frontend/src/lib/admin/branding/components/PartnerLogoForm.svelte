@@ -253,6 +253,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   <FormActions
     submitLabel={t('adminApp.branding.partnerLogos.save')}
     form={formId}
+    keepShown
     {pending}
     submitDisabled={!!blockedReasonId}
     submitDisabledReasonId={blockedReasonId}

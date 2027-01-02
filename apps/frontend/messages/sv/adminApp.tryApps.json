@@ -50,14 +50,43 @@
       "confirm": "Ta bort alla"
     },
     "outcome": {
-      "added": "{organizations} partier och {candidates} kandidater lades till.",
+      "addedOrganizations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 parti lades till.",
+            "count=*": "{count} partier lades till."
+          }
+        }
+      ],
+      "addedCandidates": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidat lades till.",
+            "count=*": "{count} kandidater lades till."
+          }
+        }
+      ],
       "testLimit": "Ett projekt kan ha högst {max} testkandidater och testpartier. Ta bort dem för att lägga till nya.",
       "noContests": "Lägg först till ett val och dess valkretsar.",
-      "removed": "{count} testkandidater och testpartier togs bort.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 testkandidat eller testparti togs bort.",
+            "count=*": "{count} testkandidater och testpartier togs bort."
+          }
+        }
+      ],
       "failed": "Det gick inte. Försök igen."
     },
     "generated": {
       "partyName": "Testparti {letter}",
+      "partyShortName": "T{letter}",
       "info": "Testtext",
       "answer": "Det här är ett testsvar."
     },
@@ -78,7 +107,16 @@
       "copied": "Länken kopierades.",
       "copyFailed": "Det gick inte att kopiera. Markera länken och kopiera den.",
       "listEmpty": "Det finns inga länkar.",
-      "info": "Öppnad {opened} gånger. Fungerar till {until}.",
+      "info": [
+        {
+          "declarations": ["input opened", "input until"],
+          "selectors": ["opened"],
+          "match": {
+            "opened=1": "Öppnad 1 gång. Fungerar till {until}.",
+            "opened=*": "Öppnad {opened} gånger. Fungerar till {until}."
+          }
+        }
+      ],
       "withdraw": "Dra tillbaka",
       "withdrawLabel": "Dra tillbaka länken {name}",
       "outcome": {

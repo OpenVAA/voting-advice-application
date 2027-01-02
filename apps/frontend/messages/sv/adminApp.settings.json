@@ -488,7 +488,7 @@
       "groupToCheck": "Att kontrollera: {count}",
       "foundByChoice": "Har alternativet ”{choice}”",
       "edited": "Osparat: {settings}",
-      "editedMore": "Osparat: {settings} och {count} till"
+      "editedMore": "Osparat: {first}, {second} och {count} till"
     }
   }
 }

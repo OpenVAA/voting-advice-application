@@ -64,7 +64,8 @@ const REFUSAL_OUTCOMES = {
   forbidden: 'forbidden',
   invalid: 'invalid',
   checkViolation: 'invalid',
-  localeNotSupported: 'invalid'
+  localeNotSupported: 'invalid',
+  testMarkMismatch: 'invalid'
 } as const satisfies Partial<Record<RefusalKey, string>>;
 
 /** A refusal an admin write can answer with an outcome of its own. */

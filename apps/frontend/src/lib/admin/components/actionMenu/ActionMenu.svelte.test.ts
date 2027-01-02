@@ -63,6 +63,18 @@ describe('ActionMenu', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('lets the keyboard reach a disabled action, which Enter does not run', async () => {
+    const onSelect = vi.fn();
+    await open(onSelect);
+    const item = byTestId('delete')!;
+    for (let presses = 0; presses < 3 && document.activeElement !== item; presses++) await press('ArrowDown');
+    expect(document.activeElement).toBe(item);
+    expect(item.getAttribute('aria-disabled')).toBe('true');
+    await press('Enter');
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(byTestId('delete')).not.toBeNull();
+  });
+
   it('closes on Escape and gives the focus back', async () => {
     const trigger = await open();
     await press('Escape');

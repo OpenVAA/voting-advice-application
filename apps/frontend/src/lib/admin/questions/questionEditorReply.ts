@@ -17,7 +17,7 @@ import type { AnswerTotal } from '#lib/api/adminWriter.ts';
  * - `refused`: the reason the write was refused.
  */
 export type QuestionEditorReplyBody =
-  | { type: 'saved'; version: string; movedTo: string | null; sharedWith: number }
+  | { type: 'saved'; version: string; movedTo: string | null; sharedCount: number }
   | { type: 'malformed' }
   | { type: 'invalid'; errors: Array<QuestionFormError>; values: QuestionFormModel }
   | { type: 'changed'; current: AdminQuestionEditorRow; counts: AnswerTotal | null }

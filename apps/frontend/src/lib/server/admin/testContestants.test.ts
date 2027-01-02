@@ -7,8 +7,8 @@ import { MAX_TEST_CONTESTANTS } from '#lib/admin/testContestants/testContestants
 import { addManyTestContestants, addOneTestContestant, removeTestContestants } from './testContestants';
 
 vi.mock('#lib/i18n/wrapper.ts', () => ({
-  tIn: (key: string, params: Record<string, unknown>, locale: string) =>
-    `${locale}:${key.split('.').pop()}${params.letter ?? ''}`
+  catalogMessageInEach: (key: string, params: Record<string, unknown>, locales: ReadonlyArray<string>) =>
+    Object.fromEntries(locales.map((locale) => [locale, `${locale}:${key.split('.').pop()}${params.letter ?? ''}`]))
 }));
 
 const LOCALES = ['en', 'fi'];

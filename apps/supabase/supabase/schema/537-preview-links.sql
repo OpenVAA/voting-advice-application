@@ -9,7 +9,7 @@
 -- - private.preview_secret_hash() - the stored form of a secret
 -- - private.admit_preview() - what pre_request asks with the header's value
 -- - previewed_project() - the project the request's link opens, if any
--- - open_preview_link() - counts one opening of a link and answers its project
+-- - open_preview_link() - counts one opening of a link of the project
 -- - admin_create_preview_link(), admin_list_preview_links(), admin_remove_preview_link()
 --
 -- Depends on:
@@ -105,11 +105,11 @@ EXECUTE ON FUNCTION public.previewed_project () TO anon,
 authenticated;
 
 --------------------------------------------------------------------------------
--- open_preview_link: count one opening of a link
+-- open_preview_link: count one opening of a link of the project
 --
--- Answers `{"project_id", "expires_at"}`, or NULL for a secret that names no link and for a link that has run out or has been opened 100 times.
+-- Answers `{"expires_at"}`, or NULL and no count for a secret that names no link of the project, a link of another project included, and for a link that has run out or has been opened 100 times.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.open_preview_link (p_secret text) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.open_preview_link (p_project_id uuid, p_secret text) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
@@ -121,23 +121,24 @@ BEGIN
   UPDATE private.preview_links l
   SET opened = l.opened + 1
   WHERE l.secret_hash = private.preview_secret_hash(p_secret)
+    AND l.project_id = p_project_id
     AND l.expires_at > now()
     AND l.opened < 100
   RETURNING l.* INTO v_link;
   IF v_link.id IS NULL THEN
     RETURN NULL;
   END IF;
-  RETURN jsonb_build_object('project_id', v_link.project_id, 'expires_at', v_link.expires_at);
+  RETURN jsonb_build_object('expires_at', v_link.expires_at);
 END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION public.open_preview_link (text)
+EXECUTE ON FUNCTION public.open_preview_link (uuid, text)
 FROM
   PUBLIC;
 
 GRANT
-EXECUTE ON FUNCTION public.open_preview_link (text) TO anon,
+EXECUTE ON FUNCTION public.open_preview_link (uuid, text) TO anon,
 authenticated;
 
 --------------------------------------------------------------------------------

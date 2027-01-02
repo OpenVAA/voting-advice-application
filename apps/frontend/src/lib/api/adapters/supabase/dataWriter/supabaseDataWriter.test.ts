@@ -3178,7 +3178,7 @@ describe('SupabaseDataWriter', () => {
         mockSupabase.rpc.mockResolvedValue({ data: open, error: null });
 
         expect(await writer.isOpenForVoters()).toBe(open);
-        expect(mockSupabase.rpc.mock.calls).toEqual([['project_open_to_public', { p_project_id: PROJECT_ID }]]);
+        expect(mockSupabase.rpc.mock.calls).toEqual([['project_open_without_preview', { p_project_id: PROJECT_ID }]]);
       });
 
       it('throws on a database error and on an answer that is not a boolean', async () => {
@@ -3203,11 +3203,12 @@ describe('SupabaseDataWriter', () => {
 
       it('open a link of this project alone, and answer when it runs out', async () => {
         const expires_at = '2027-02-01T10:00:00+00:00';
-        mockSupabase.rpc.mockResolvedValueOnce({ data: { project_id: PROJECT_ID, expires_at }, error: null });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: { expires_at }, error: null });
         expect(await writer.openPreviewLink('s'.repeat(64))).toEqual(new Date(expires_at));
-        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('open_preview_link', { p_secret: 's'.repeat(64) });
-        mockSupabase.rpc.mockResolvedValueOnce({ data: { project_id: 'another', expires_at }, error: null });
-        expect(await writer.openPreviewLink('s'.repeat(64))).toBeNull();
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('open_preview_link', {
+          p_project_id: PROJECT_ID,
+          p_secret: 's'.repeat(64)
+        });
         mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
         expect(await writer.openPreviewLink('s'.repeat(64))).toBeNull();
         mockSupabase.rpc.mockResolvedValueOnce({ data: 'x', error: null });

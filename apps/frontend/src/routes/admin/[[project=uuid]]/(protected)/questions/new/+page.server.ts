@@ -21,7 +21,7 @@ export async function load({ fetch, locals, parent, url }) {
     return {
       categories: new Array<AdminQuestionCategoryRow>(),
       initialCategoryId: null as string | null,
-      scales: new Array<ScaleQuestion>()
+      scaleQuestions: new Array<ScaleQuestion>()
     };
 
   const writer = createAdminWriter({ fetch, locals });
@@ -34,5 +34,9 @@ export async function load({ fetch, locals, parent, url }) {
     log.error(`${LOG_PREFIX} The categories could not be read.`, { categories: editor.type });
     error(500, t('error.500'));
   }
-  return { categories: editor.categories, initialCategoryId: editor.initialCategoryId, scales: editor.scales };
+  return {
+    categories: editor.categories,
+    initialCategoryId: editor.initialCategoryId,
+    scaleQuestions: editor.scaleQuestions
+  };
 }

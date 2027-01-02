@@ -25,5 +25,5 @@ export type SettingsFormProps = {
   /**
    * The groups opened (`true`) or folded (`false`) by hand, by id. Bindable. @default {}
    */
-  turned?: Record<string, boolean>;
+  openByHand?: Record<string, boolean>;
 };

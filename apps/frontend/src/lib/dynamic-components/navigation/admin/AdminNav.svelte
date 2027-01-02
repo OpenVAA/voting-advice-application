@@ -100,7 +100,7 @@
       </NavGroup>
     {/if}
     <NavGroup>
-      <NavItem href={getRoute.current('AdminAppUserSettings')} icon="profile" text={t('adminApp.common.ownSettings')} />
+      <NavItem href={getRoute.current('AdminAppUserSettings')} icon="profile" text={t('adminApp.userSettings.title')} />
     </NavGroup>
   {:else if !isAuthenticated}
     <NavGroup>

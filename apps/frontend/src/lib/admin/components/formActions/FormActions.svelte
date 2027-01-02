@@ -6,9 +6,9 @@ The save bar of an Admin form or section: what is wrong or was done at its start
 
 Make it the last child of the form or section it acts for. With `sticky` it spans the page, its content in the page's column, and stays in view at the bottom of the viewport exactly while that container is on screen. No ancestor up to the scrolling viewport may set `overflow` to anything other than `visible` or `clip`, or the bar sticks to that ancestor instead.
 
-- With `dirty` given, leaving the page while there is something to save is asked about, and the bar is shown only when it has something to say: there is something to save, a save is running, or an outcome, errors or messages are there. Without it the bar is always shown.
+- Leaving the page while `dirty` is asked about, and the bar is shown only when it has something to say: there is something to save, a save is running, or an outcome, errors or messages are there. With `keepShown` it is always shown.
 - `errors` are one line, which takes focus once per `errorsKey`: the error itself, or how many there are and a button that lists them, each a link to its field.
-- Once a save went well and nothing has changed since, the bar only says so, with a button that closes it until something changes. That needs `dirty`.
+- Once a save went well and nothing has changed since, the bar only says so, with a button that closes it until something changes. Not with `keepShown`.
 - `messages` are above the row. Their height is capped and they scroll inside, so the bar never covers most of a phone screen.
 - The status is a live region by default, mounted before the first status. A caller that remounts the form, for example with `{#key}`, passes `statusLive={false}` and announces the status from an always-mounted live region outside the key.
 - Save is not disabled because nothing has changed. A caller that disables it for another reason gives the reason: Save then stays focusable, is described by it and a press neither submits nor calls `onSubmit`.
@@ -20,7 +20,8 @@ Make it the last child of the form or section it acts for. With `sticky` it span
 - `form`: the id of the form Save submits.
 - `submitId`: the id of Save, and of Close while that stands in its place.
 - `submitDescribedBy`: the id of an element describing Save in every state; the reason Save is disabled is named before it.
-- `dirty`: whether there is something to save.
+- `dirty`: whether there is something to save. Default: `false`
+- `keepShown`: whether the bar stays in view with nothing to save. Default: `false`
 - `guardsLeave`: whether leaving the page with something to save is asked about by the Admin App's guard (`UnsavedWorkGuard`). Set it to `false` where the page asks itself. Default: `true`
 - `pending`: whether the save is running. Default: `false`
 - `submitDisabled`: whether Save is disabled. Default: `false`
@@ -81,7 +82,8 @@ Make it the last child of the form or section it acts for. With `sticky` it span
     onSubmit,
     submitId,
     submitDescribedBy,
-    dirty,
+    dirty = false,
+    keepShown = false,
     guardsLeave = true,
     pending = false,
     submitDisabled = false,
@@ -111,7 +113,7 @@ Make it the last child of the form or section it acts for. With `sticky` it span
 
   onMount(() =>
     registerUnsavedWork({
-      isDirty: () => guardsLeave && dirty === true && !pending,
+      isDirty: () => guardsLeave && dirty && !pending,
       keep: () => element?.querySelector<HTMLElement>('[data-form-save]')?.focus()
     })
   );
@@ -124,7 +126,7 @@ Make it the last child of the form or section it acts for. With `sticky` it span
 
   /** Whether the latest save went well and nothing has changed since: the bar then only says so and can be closed. */
   const finished = $derived(
-    dirty === false && !pending && errors.length === 0 && !messages && !!status && isGood(status)
+    !keepShown && !dirty && !pending && errors.length === 0 && !messages && !!status && isGood(status)
   );
 
   // Save and Close stand in the same place, so focus on the one that goes is given to the one that comes.
@@ -139,7 +141,9 @@ Make it the last child of the form or section it acts for. With `sticky` it span
       element?.querySelector<HTMLElement>('[data-form-save]')?.focus();
   });
 
-  const shown = $derived(dirty !== false || pending || errors.length > 0 || !!messages || (!!status && !closed));
+  const shown = $derived(
+    keepShown || dirty === true || pending || errors.length > 0 || !!messages || (!!status && !closed)
+  );
 
   /** What the bar says while there are no errors: the save in progress, a failed save, what is unsaved, or a save that went well. */
   const outcome = $derived.by((): { text: string; tone?: StatusBannerTone } => {

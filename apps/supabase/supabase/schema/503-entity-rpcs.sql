@@ -105,7 +105,7 @@ SET
     -- SECURITY INVOKER means the LEFT JOINs run with the caller's permissions, so RLS-hidden entity rows return NULL on the entity-side columns. Drop rows where every entity-side join resolved to NULL. With the join predicates above, this filter also drops a nomination whose entity belongs to another project.
     AND COALESCE(c.id, o.id, f.id, a.id) IS NOT NULL
     -- A test nomination is listed only while the project is closed to the public, so a caller who may read it sees an open project as its voters do. The sub-select is asked once, and only when a test row is met.
-    AND (NOT n.is_test OR NOT (SELECT public.project_open_to_public(p_project_id)))
+    AND (NOT n.is_test OR NOT (SELECT public.project_open_without_preview(p_project_id)))
   ORDER BY n.sort_order NULLS LAST, n.id;
 $$;
 

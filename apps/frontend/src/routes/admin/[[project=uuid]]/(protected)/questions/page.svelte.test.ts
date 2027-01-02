@@ -14,6 +14,7 @@ import {
   shortenFirst
 } from '#lib/admin/questions/import/fixtures/importFiles.ts';
 import { QUESTION_LIST_QUERY } from '#lib/admin/questions/listQuery.ts';
+import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
@@ -530,7 +531,7 @@ describe('the order of the questions', () => {
         expect(byTestId(target, 'admin-questions-reorder-announcer')?.textContent).toContain(
           `${Q}.reorder.movedQuestion{"question":"Question q2","position":2,"count":2,"category":"Category cb"}`
         ),
-      { timeout: 2000 }
+      { timeout: 3 * ANNOUNCEMENT_DELAY_MS }
     );
   });
 

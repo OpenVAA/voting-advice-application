@@ -128,6 +128,7 @@ async function importOutcome(
       'unconfirmed',
       'incomplete',
       'parentUnconfirmed',
+      'testMarkMismatch',
       'contestantLimit',
       'parentRequired',
       'shapeRefused',

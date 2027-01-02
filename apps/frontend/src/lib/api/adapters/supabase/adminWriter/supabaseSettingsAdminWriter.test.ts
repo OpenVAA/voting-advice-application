@@ -192,7 +192,7 @@ describe('the marked steps of getting started', () => {
   }
 
   it('reads the marks of the project', async () => {
-    const { writer, eq } = writerReading({ marked_steps: ['languages', 'look'] });
+    const { writer, eq } = writerReading({ getting_started_done: ['languages', 'look'] });
     expect(await writer.getMarkedSteps()).toEqual({ type: 'success', steps: ['languages', 'look'] });
     expect(eq).toHaveBeenCalledWith('id', TEST_PROJECT_ID);
   });
@@ -211,8 +211,8 @@ describe('the marked steps of getting started', () => {
     expect(await writer.markStep('look', true)).toEqual({ type: 'saved' });
     expect(await writer.markStep('look', false)).toEqual({ type: 'saved' });
     expect(rpc.mock.calls).toEqual([
-      ['mark_project_step', { p_project_id: TEST_PROJECT_ID, p_step: 'look', p_done: true }],
-      ['mark_project_step', { p_project_id: TEST_PROJECT_ID, p_step: 'look', p_done: false }]
+      ['mark_getting_started_step', { p_project_id: TEST_PROJECT_ID, p_step: 'look', p_done: true }],
+      ['mark_getting_started_step', { p_project_id: TEST_PROJECT_ID, p_step: 'look', p_done: false }]
     ]);
   });
 

@@ -8,7 +8,7 @@ import {
   MAX_TEST_CONTESTANTS,
   oneTestContestant
 } from '#lib/admin/testContestants/testContestants.ts';
-import { tIn } from '#lib/i18n/wrapper.ts';
+import { catalogMessageInEach } from '#lib/i18n/wrapper.ts';
 import { adminRpcFailure, internalError } from './actionFailures';
 import type { TestKind, TestLevel, TestSource } from '#lib/admin/testContestants/testContestants.ts';
 import type { AdminWriter } from '#lib/api/adminWriter.ts';
@@ -104,9 +104,6 @@ async function readSource(
   const infoCategories = new Set(
     questions.categories.filter(({ category_type }) => category_type === 'info').map(({ id }) => id)
   );
-  function inEach(key: Parameters<typeof tIn>[0], params: Record<string, unknown> = {}): Record<string, string> {
-    return Object.fromEntries(locales.map((locale) => [locale, tIn(key, params, locale)]));
-  }
 
   return {
     held,
@@ -129,10 +126,11 @@ async function readSource(
           entityType: entity_type
         })),
       texts: {
-        partyName: (letter) => inEach('adminApp.tryApps.generated.partyName', { letter }),
-        partyShortName: (letter) => Object.fromEntries(locales.map((locale) => [locale, `T${letter}`])),
-        info: inEach('adminApp.tryApps.generated.info'),
-        answer: inEach('adminApp.tryApps.generated.answer')
+        partyName: (letter) => catalogMessageInEach('adminApp.tryApps.generated.partyName', { letter }, locales),
+        partyShortName: (letter) =>
+          catalogMessageInEach('adminApp.tryApps.generated.partyShortName', { letter }, locales),
+        info: catalogMessageInEach('adminApp.tryApps.generated.info', {}, locales),
+        answer: catalogMessageInEach('adminApp.tryApps.generated.answer', {}, locales)
       },
       partiesHeld: held.organizations.length,
       random: Math.random

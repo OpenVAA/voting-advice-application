@@ -488,7 +488,7 @@
       "groupToCheck": "Skal kontrolleres: {count}",
       "foundByChoice": "Har valgmuligheden “{choice}”",
       "edited": "Ikke gemt: {settings}",
-      "editedMore": "Ikke gemt: {settings} og {count} mere"
+      "editedMore": "Ikke gemt: {first}, {second} og {count} mere"
     }
   }
 }

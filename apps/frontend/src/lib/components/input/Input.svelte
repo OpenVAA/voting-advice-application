@@ -124,6 +124,7 @@ Multilingual features are only available if the `locales` store contains more th
   import MultilingualTextPart from './parts/MultilingualTextPart.svelte';
   import MultipleTextPart from './parts/MultipleTextPart.svelte';
   import SelectMultiplePart from './parts/SelectMultiplePart.svelte';
+  import { dataUrlOf } from './picture/picture';
   import {
     cornerClass,
     END_PADDING_CLASS,
@@ -458,22 +459,11 @@ Multilingual features are only available if the `locales` store contains more th
       if (!file || !file.type.startsWith('image/')) return handleError('components.input.error.invalidFile');
       if (maxFilesize && file.size > maxFilesize)
         return handleError('components.input.error.oversizeFile', { maxFilesize: maxFilesizeInMB });
-      const reader = new FileReader();
-      const success = await new Promise<boolean>((resolve) => {
-        isLoading = true;
-        reader.onload = () => {
-          value = reader.result
-            ? ({
-                url: `${new URL(reader.result.toString())}`,
-                file
-              } as ImageWithFile)
-            : undefined;
-          isLoading = false;
-          resolve(true);
-        };
-        reader.readAsDataURL(file);
-      }).catch(() => false);
-      if (!success) return handleError('components.input.error.fileLoadingError');
+      isLoading = true;
+      const url = await dataUrlOf(file).catch(() => undefined);
+      isLoading = false;
+      if (!url) return handleError('components.input.error.fileLoadingError');
+      value = { url, file } as ImageWithFile;
     } else if (type === 'url' && validate) {
       // Only update the value if it's an empty string or a valid URL
       const currentValue = currentTarget.value.replaceAll(/\s+/g, '');

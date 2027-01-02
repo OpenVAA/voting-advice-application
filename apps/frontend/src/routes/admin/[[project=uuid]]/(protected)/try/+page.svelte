@@ -22,7 +22,7 @@ The way into the Voter App and the Contestant App before they are open, with the
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
-  import { MAX_PREVIEW_LINK_NAME, PREVIEW_LINK_DAYS } from '#lib/preview/preview.ts';
+  import { MAX_PREVIEW_LINK_NAME, MAX_PREVIEW_LINKS, PREVIEW_LINK_DAYS } from '#lib/preview/preview.ts';
   import { refreshAll } from '$app/navigation';
   import type { StatusBannerTone } from '#lib/admin/components/statusBanner/index.ts';
   import type { TestKind, TestLevel } from '#lib/admin/testContestants/testContestants.ts';
@@ -47,9 +47,6 @@ The way into the Voter App and the Contestant App before they are open, with the
   let linkDays = $state<PreviewLinkDays>(7);
   /** The address of the link just made, which no later read can show again. */
   let madeLink = $state<string | undefined>();
-
-  /** The most links a project holds, as the database counts them. */
-  const MAX_PREVIEW_LINKS = 10;
 
   const tests = $derived([
     ...(data.tests?.organizations ?? [])
@@ -79,7 +76,11 @@ The way into the Voter App and the Contestant App before they are open, with the
     const result = await call();
     if (result.type === 'success') {
       const { organizations, candidates } = result.data as { organizations: number; candidates: number };
-      status = { text: t('adminApp.tryApps.outcome.added', { organizations, candidates }), tone: 'success' };
+      const added = [
+        organizations > 0 && t('adminApp.tryApps.outcome.addedOrganizations', { count: organizations }),
+        candidates > 0 && t('adminApp.tryApps.outcome.addedCandidates', { count: candidates })
+      ];
+      status = { text: added.filter(Boolean).join(' '), tone: 'success' };
       await refreshAll();
     } else {
       status = { text: refusalOf(result), tone: 'error' };
@@ -253,6 +254,7 @@ The way into the Voter App and the Contestant App before they are open, with the
       <Input
         type="text"
         commitOn="input"
+        required
         label={t('adminApp.tryApps.links.name')}
         maxlength={MAX_PREVIEW_LINK_NAME}
         bind:value={linkName}

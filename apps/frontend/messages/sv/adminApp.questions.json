@@ -400,6 +400,16 @@
           "title": "Använd alternativen från en annan fråga",
           "search": "Sök frågor och alternativ",
           "noMatch": "Ingen fråga eller inget alternativ matchar.",
+          "found": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "1 uppsättning alternativ",
+                "count=*": "{count} uppsättningar alternativ"
+              }
+            }
+          ],
           "named": "”{question}”",
           "namedMore": "”{question}” och {count} till",
           "values": "Värden {values}"

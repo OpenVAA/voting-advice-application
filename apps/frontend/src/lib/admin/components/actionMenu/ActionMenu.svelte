@@ -5,7 +5,7 @@
 A “…” button that opens a menu of actions, for a table row, a heading or the actions a narrow page has no room for.
 
 - The menu is worked with the arrow keys, the first letters of its items, Enter and Escape. When it closes, focus returns to the button.
-- A disabled action stays in the menu with the reason below its label.
+- A disabled action stays in the menu with the reason below its label. It takes the focus like the others, and pressing it does nothing.
 
 ### Properties
 
@@ -61,7 +61,7 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
   </span>
   <span class="flex flex-col">
     {label}
-    {#if disabled && disabledReason}<small class="text-secondary">{disabledReason}</small>{/if}
+    {#if disabled && disabledReason}<span class="small-info">{disabledReason}</span>{/if}
   </span>
 {/snippet}
 
@@ -90,14 +90,16 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
             item.disabled && 'text-secondary cursor-default',
             'no-underline'
           )}
-          disabled={item.disabled}
-          onSelect={item.onSelect && (() => run(item.onSelect!))}
+          onSelect={(event) => {
+            if (item.disabled) return event.preventDefault();
+            if (item.onSelect) void run(item.onSelect);
+          }}
           data-testid={item.testId}>
           {#snippet child({ props })}
             {#if item.href && !item.disabled}
               <a {...props} href={item.href}>{@render content(item)}</a>
             {:else}
-              <div {...props}>{@render content(item)}</div>
+              <div {...props} aria-disabled={item.disabled ? 'true' : undefined}>{@render content(item)}</div>
             {/if}
           {/snippet}
         </DropdownMenu.Item>

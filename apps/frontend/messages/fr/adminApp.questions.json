@@ -400,6 +400,16 @@
           "title": "Utiliser les choix d’une autre question",
           "search": "Rechercher des questions et des choix",
           "noMatch": "Aucune question ni aucun choix ne correspond.",
+          "found": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "1 ensemble de choix",
+                "count=*": "{count} ensembles de choix"
+              }
+            }
+          ],
           "named": "« {question} »",
           "namedMore": "« {question} » et {count} de plus",
           "values": "Valeurs {values}"

@@ -16,7 +16,7 @@ The form of every group of settings the user may edit, with one save: an `Editor
 - `data`: what the page's load answered.
 - `form`: what the last save answered.
 - `cancelHref`: where Cancel goes.
-- `search`, `turned`: the text searched for and the groups opened or folded by hand, bindable, so that the page keeps them when it mounts the form again after a save.
+- `search`, `openByHand`: the text searched for and the groups opened or folded by hand, bindable, so that the page keeps them when it mounts the form again after a save.
 -->
 
 <script lang="ts">
@@ -53,7 +53,7 @@ The form of every group of settings the user may edit, with one save: an `Editor
 
   type SavedGroups = Parameters<AdminCommands['saveSettingsGroups']>[0]['groups'];
 
-  let { data, form, cancelHref, search = $bindable(''), turned = $bindable({}) }: SettingsFormProps = $props();
+  let { data, form, cancelHref, search = $bindable(''), openByHand = $bindable({}) }: SettingsFormProps = $props();
 
   // `t`, `commands` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
@@ -71,12 +71,12 @@ The form of every group of settings the user may edit, with one save: an `Editor
     t
   );
 
-  /** The version of every group, as JSON by group, which a save carries back. */
-  const version = untrack(() =>
-    JSON.stringify(Object.fromEntries(data.groups.map(({ id, version }) => [id, version])))
+  /** The version of every group, the JSON of its stored members, by group. */
+  const versions: Record<string, string> = untrack(() =>
+    Object.fromEntries(data.groups.map(({ id, version }) => [id, version]))
   );
   /** The values the form is mounted with. */
-  const initial = valuesOf(version);
+  const initial = valuesOf(versions);
   let values = $state.raw<SettingValues>({ ...initial });
   /** How many times each setting was returned to its default, which mounts a control that keeps its own text again. */
   let returned = $state<Record<string, number>>({});
@@ -87,10 +87,9 @@ The form of every group of settings the user may edit, with one save: an `Editor
   /** The settings that had another value than the default when "Changed" was pressed, so that none goes away while it is edited. */
   let changedOnly = $state.raw<ReadonlySet<string> | undefined>();
 
-  const conflict = $derived(
-    form?.type === 'changed' && 'versions' in form
-      ? JSON.stringify({ ...(JSON.parse(version) as Record<string, string>), ...form.versions })
-      : undefined
+  /** The versions with the newer ones that the last save met, when it met any. */
+  const conflict = $derived<Record<string, string> | undefined>(
+    form?.type === 'changed' && 'versions' in form ? { ...versions, ...form.versions } : undefined
   );
   /** What a save sends of each group: only what the admin edited, so that it leaves the settings that somebody else changed. */
   const edited = $derived(
@@ -155,13 +154,12 @@ The form of every group of settings the user may edit, with one save: an `Editor
         ? groups.find(({ group }) => group.fields.some((field) => anchor.startsWith(settingId(keyOf(field)))))?.group
         : undefined);
     if (!group) return;
-    turned[group.id] = true;
+    openByHand[group.id] = true;
     void tick().then(() => document.getElementById(anchor || headingId(group))?.scrollIntoView());
   });
 
-  /** The values in effect of the groups' stored members, as JSON by group. */
-  function valuesOf(versions: string): SettingValues {
-    const members = JSON.parse(versions) as Record<string, string>;
+  /** The values in effect of the groups' stored members, each group's as JSON. */
+  function valuesOf(members: Record<string, string>): SettingValues {
     return Object.assign(
       {},
       ...groups.map(({ group }) =>
@@ -174,23 +172,23 @@ The form of every group of settings the user may edit, with one save: an `Editor
     return `settings-group-${id}`;
   }
 
-  /** Whether a group shows its settings: as it was turned by hand, and always while it holds an error or a search is made. */
+  /** Whether a group shows its settings: as it was opened or folded by hand, and always while it holds an error or a search is made. */
   function isOpen(group: SettingsGroup): boolean {
     if (group.fields.some((field) => failed.has(keyOf(field)))) return true;
-    return turned[group.id] ?? filtering;
+    return openByHand[group.id] ?? filtering;
   }
 
   function showAll(): void {
     search = '';
     changedOnly = undefined;
-    turned = {};
+    openByHand = {};
   }
 
   function toggleChanged(): void {
     changedOnly = changedOnly
       ? undefined
       : new Set(groups.flatMap(({ group }) => group.fields.filter((field) => differs(group, field)).map(keyOf)));
-    turned = {};
+    openByHand = {};
   }
 
   /** An extra feature's name; one that this version of the app does not know, by its keyword. */
@@ -262,14 +260,15 @@ The form of every group of settings the user may edit, with one save: an `Editor
     return idRefs(warningOn(field) ? `${id}-warning` : undefined, differs(group, field) ? `${id}-default` : undefined);
   }
 
+  /** The words as a list in the user's language. */
+  function listOf(words: Array<string>): string {
+    return new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' }).format(words);
+  }
+
   /** A setting's default in words. */
   function defaultText(field: SettingField): string {
     function word(option: string): string {
       return field.options?.[option] ? t(field.options[option]) : option;
-    }
-
-    function listOf(words: Array<string>): string {
-      return new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' }).format(words);
     }
 
     const value = defaultOf(field);
@@ -317,18 +316,19 @@ The form of every group of settings the user may edit, with one save: an `Editor
     document.getElementById(settingControlId(field, LOCALE_CODES[0]))?.focus();
   }
 
-  /** Save the edited groups, or every group when nothing is edited, against the versions given as JSON by group. */
-  async function save(expected: string) {
-    const versions = JSON.parse(expected) as Record<string, string>;
-    const sent = groups.map(({ group }) => group.id).filter((id) => id in edited || Object.keys(edited).length === 0);
+  /** Save the edited groups, or every group when nothing is edited, against the newest versions known. */
+  async function save() {
+    const expected = conflict ?? versions;
+    const editedGroups = Object.keys(edited);
+    const sent = groups.map(({ group }) => group.id).filter((id) => id in edited || editedGroups.length === 0);
     const result = await commands.saveSettingsGroups({
       groups: sent.map((id) => ({
         group: id,
         values: (edited[id] ?? {}) as SavedGroups[number]['values'],
-        expectedVersion: versions[id]
+        expectedVersion: expected[id]
       }))
     });
-    if (result.type === 'success') for (const group of sent) track('adminSettings_saved', { group });
+    if (result.type === 'success') for (const group of sent) if (group in edited) track('adminSettings_saved', { group });
     return result;
   }
 
@@ -343,10 +343,11 @@ The form of every group of settings the user may edit, with one save: an `Editor
   <span data-testid="admin-settings-edited">
     {editedNames.length > 2
       ? t('adminApp.settings.list.editedMore', {
-          settings: editedNames.slice(0, 2).join(', '),
+          first: editedNames[0],
+          second: editedNames[1],
           count: editedNames.length - 2
         })
-      : t('adminApp.settings.list.edited', { settings: editedNames.join(', ') })}
+      : t('adminApp.settings.list.edited', { settings: listOf(editedNames) })}
   </span>
 {/snippet}
 
@@ -357,11 +358,11 @@ The form of every group of settings the user may edit, with one save: an `Editor
   submitLabel={t(conflict ? 'adminApp.collections.editor.saveAgain' : 'adminApp.collections.editor.save')}
   {cancelHref}
   check={checkEffects}
-  version={conflict ?? version}
+  version={JSON.stringify(conflict ?? versions)}
   conflict={conflict !== undefined}
   editsOnly
   edits={edited}
-  save={(_fields, { version: expected }) => save(expected)}
+  {save}
   saved={form?.type === 'saved'}
   errors={summaryItems}
   {refusal}
@@ -401,7 +402,7 @@ The form of every group of settings the user may edit, with one save: an `Editor
             type="button"
             class="ms-auto"
             text={t(allOpen ? 'adminApp.settings.list.collapseAll' : 'adminApp.settings.list.expandAll')}
-            onclick={() => (turned = Object.fromEntries(found.map(({ group }) => [group.id, !allOpen])))}
+            onclick={() => (openByHand = Object.fromEntries(found.map(({ group }) => [group.id, !allOpen])))}
             data-testid="admin-settings-fold-all" />
         {/if}
       </div>
@@ -423,19 +424,23 @@ The form of every group of settings the user may edit, with one save: an `Editor
         title={t(group.title)}
         summary={t(group.intro)}
         {open}
-        onToggle={(next) => (turned[group.id] = next)}
+        onToggle={(next) => (openByHand[group.id] = next)}
         headingId={headingId(group)}
         testId="admin-settings-group-{group.id}">
         {#snippet marks()}
-          {#if toCheck > 0}
-            <span class="small-info gap-xs flex items-center whitespace-nowrap">
-              <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />
-              {t('adminApp.settings.list.groupToCheck', { count: toCheck })}
-            </span>
-          {/if}
-          {#if own > 0 && !filtering}
-            <span class="small-info whitespace-nowrap">{t('adminApp.settings.list.groupChanged', { count: own })}</span>
-          {/if}
+          <span class="gap-xs flex flex-col items-end">
+            {#if toCheck > 0}
+              <span class="small-info gap-xs flex items-center whitespace-nowrap">
+                <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />
+                {t('adminApp.settings.list.groupToCheck', { count: toCheck })}
+              </span>
+            {/if}
+            {#if own > 0 && !filtering}
+              <span class="small-info whitespace-nowrap">
+                {t('adminApp.settings.list.groupChanged', { count: own })}
+              </span>
+            {/if}
+          </span>
         {/snippet}
         <div class="gap-xl flex flex-col">
           <p class="mb-md">{t(group.intro)}</p>
@@ -503,9 +508,7 @@ The form of every group of settings the user may edit, with one save: an `Editor
                 <dd>
                   {features === null
                     ? t('adminApp.settings.account.unknown')
-                    : new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' }).format(
-                        features.map(featureName)
-                      ) || t('adminApp.collections.editor.none')}
+                    : listOf(features.map(featureName)) || t('adminApp.collections.editor.none')}
                 </dd>
               </dl>
             </section>

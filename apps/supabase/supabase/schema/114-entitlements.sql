@@ -351,7 +351,7 @@ SET
 DECLARE
   v_max bigint := private.project_limit(p_project_id, 'voter_sessions');
 BEGIN
-  IF v_max IS NULL OR NOT public.project_open_to_public(p_project_id) THEN
+  IF v_max IS NULL OR NOT public.project_open_without_preview(p_project_id) THEN
     RETURN true;
   END IF;
 

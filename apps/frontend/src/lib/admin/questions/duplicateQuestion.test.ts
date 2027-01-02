@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { copiedQuestionFields, hasOwnMedia } from './copyQuestion';
+import { duplicatedQuestionFields, hasOwnMedia } from './duplicateQuestion';
 import type { AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type * as I18n from '#lib/i18n/index.ts';
 
 vi.mock('#lib/i18n/index.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof I18n>()),
-  tIn: (_key: string, { name }: { name: string }, locale: string) => `${name} (copy, ${locale})`
+  catalogMessageIn: (_key: string, { name }: { name: string }, locale: string) => `${name} (copy, ${locale})`
 }));
 
 function storedRow(overrides: Partial<AdminQuestionEditorRow> = {}): AdminQuestionEditorRow {
@@ -31,15 +31,15 @@ function storedRow(overrides: Partial<AdminQuestionEditorRow> = {}): AdminQuesti
   };
 }
 
-describe('copiedQuestionFields', () => {
+describe('duplicatedQuestionFields', () => {
   it('marks the name as a copy in each language it is written in', () => {
-    const { name } = copiedQuestionFields(storedRow({ name: { en: 'Tax', fi: 'Vero', sv: ' ' } }));
+    const { name } = duplicatedQuestionFields(storedRow({ name: { en: 'Tax', fi: 'Vero', sv: ' ' } }));
     expect(name).toEqual({ en: 'Tax (copy, en)', fi: 'Vero (copy, fi)', sv: ' ' });
   });
 
   it('copies what the editor sets, and neither the row itself nor its media', () => {
     const question = storedRow({ custom_data: { video: { title: 'V' }, hero: { emoji: 'X' }, min: 1 } });
-    const fields = copiedQuestionFields(question);
+    const fields = duplicatedQuestionFields(question);
     expect(fields).toMatchObject({ type: question.type, category_id: question.category_id, custom_data: { min: 1 } });
     for (const key of ['id', 'external_id', 'sort_order', 'draft', 'updated_at'])
       expect(fields).not.toHaveProperty(key);

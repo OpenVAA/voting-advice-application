@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Test contestants
 --
--- A test candidate or organization is created by admin_add_test_contestants alone, is public nowhere, counts toward no limit, is offered to no real contestant as a parent and never stands under a real one, nor a real one under it. admin_remove_test_contestants deletes them all and nothing else.
+-- A test candidate or organization is created by admin_add_test_contestants alone, is public nowhere, counts toward no limit, is offered to no real contestant as a parent and never stands under a real one, nor a real one under it. admin_remove_test_contestants deletes them all and nothing else. Both refuse a caller without authority over the project, and a plan without the feature adds none.
 --
 -- Project A is open for voters, so each "not public" assertion has the real rows of create_test_data beside it as its control.
 --
@@ -10,12 +10,14 @@
 BEGIN;
 
 SELECT
-  plan (24);
+  plan (26);
 
 SELECT
   create_test_data ();
 
-CREATE TEMP TABLE held ON COMMIT DROP AS
+CREATE TEMP TABLE held ON
+COMMIT
+DROP AS
 SELECT
   private.contestants_held (test_id ('project_a')) AS n;
 
@@ -492,6 +494,31 @@ SELECT
   );
 
 SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('candidate_a'),
+    test_user_grants ('candidate_a')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.admin_remove_test_contestants(%L)$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'a candidate removes no test contestants'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_user_grants ('admin_a')
+  );
+
+SELECT
   is (
     public.admin_remove_test_contestants (test_id ('project_a')),
     3,
@@ -520,6 +547,41 @@ SELECT
     ),
     1,
     'no test nomination is left, and the real candidate stays'
+  );
+
+-- ---------------------------------------------------------------------
+-- The plan
+-- ---------------------------------------------------------------------
+INSERT INTO
+  private.project_entitlements (project_id, plan_key, plan_name, limits, features)
+VALUES
+  (
+    test_id ('project_a'),
+    'small',
+    'Small',
+    '{}',
+    '{}'
+  )
+ON CONFLICT (project_id) DO UPDATE
+SET
+  features = EXCLUDED.features;
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_user_grants ('admin_a')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.admin_add_test_contestants(%L, '[]'::jsonb, '[{"first_name": "T", "last_name": "One"}]'::jsonb)$$,
+      test_id ('project_a')
+    ),
+    'OV109',
+    NULL,
+    'a plan without previews adds no test contestants'
   );
 
 SELECT

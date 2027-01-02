@@ -183,7 +183,7 @@ const LOCALIZED_NAME_TYPES: ReadonlySet<ServedEntityType> = new Set(['organizati
 const NOTICE_CALL_FAILURE_MESSAGE = 'A contestant request or notice call did not complete.';
 
 /** What `open_preview_link` answers for a link that was opened. */
-const OpenedPreviewLinkSchema = z.object({ project_id: z.string(), expires_at: z.string() }).nullable();
+const OpenedPreviewLinkSchema = z.object({ expires_at: z.string() }).nullable();
 
 /**
  * Supabase implementation of the DataWriter.
@@ -444,7 +444,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   }
 
   protected async _isOpenForVoters(): DWReturnType<boolean> {
-    const { data, error } = await this.supabase.rpc('project_open_to_public', { p_project_id: this.projectId });
+    const { data, error } = await this.supabase.rpc('project_open_without_preview', { p_project_id: this.projectId });
     if (error) throw new Error(`isOpenForVoters: ${error.message}`);
     if (typeof data !== 'boolean') throw new Error('isOpenForVoters: the answer is not a boolean');
     return data;
@@ -457,13 +457,15 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   }
 
   protected async _openPreviewLink(secret: string): DWReturnType<Date | null> {
-    const { data, error } = await this.supabase.rpc('open_preview_link', { p_secret: secret });
+    // The database opens a link of this project alone: one of another project answers null and is not counted.
+    const { data, error } = await this.supabase.rpc('open_preview_link', {
+      p_project_id: this.projectId,
+      p_secret: secret
+    });
     if (error) throw new Error(`openPreviewLink: ${error.message}`);
     const opened = OpenedPreviewLinkSchema.safeParse(data);
     if (!opened.success) throw new Error('openPreviewLink: the answer is not a link or null');
-    // A link of another project opens nothing here.
-    if (opened.data === null || opened.data.project_id !== this.projectId) return null;
-    return new Date(opened.data.expires_at);
+    return opened.data === null ? null : new Date(opened.data.expires_at);
   }
 
   protected async _claimInvitations(): DWReturnType<InvitationClaimResult> {

@@ -68,7 +68,7 @@ See `GettingStartedProps`.
   /** The highest number an election has had since the page was opened. A removed one's is not given again, so that a new election does not take its stored rows. */
   let lastNumber = untrack(() => Math.max(0, ...(data.setup?.answers.elections ?? []).map(({ number }) => number)));
   /** The cards opened or folded by hand. Without that, only the first step that is not done is open. */
-  let turned = $state<Record<string, boolean>>({});
+  let openByHand = $state<Record<string, boolean>>({});
   /** What the status line says. It is on the page, empty, before its message, so that the message is read out. */
   let message = $state('');
   /** Whether the page is being loaded anew after a save, which no dialog holds. */
@@ -98,7 +98,7 @@ See `GettingStartedProps`.
   });
 
   function isOpen(step: GettingStartedStep): boolean {
-    return turned[step] ?? step === next;
+    return openByHand[step] ?? step === next;
   }
 
   function linksOf(step: GettingStartedStep): Array<{ href: string; text: string; icon: IconName }> {
@@ -146,7 +146,7 @@ See `GettingStartedProps`.
     }
     await refreshAll();
     if (data.setup && draft) draft = adoptStep(step, structuredClone($state.snapshot(data.setup.answers)), draft);
-    turned = {};
+    openByHand = {};
     message = again ? t('adminApp.setup.saved') : '';
     await focusNext();
   }
@@ -157,7 +157,7 @@ See `GettingStartedProps`.
     await commands.markStep({ step, done });
     await refreshAll();
     marking = false;
-    delete turned[step];
+    delete openByHand[step];
     if (done) document.getElementById(`getting-started-${step}`)?.focus();
   }
 </script>
@@ -189,7 +189,7 @@ See `GettingStartedProps`.
         <FoldSection
           title={titleOf(step)}
           open={unfolded}
-          onToggle={(open) => (turned[step] = open)}
+          onToggle={(open) => (openByHand[step] = open)}
           headingId="getting-started-{step}"
           testId="getting-started-step-{step}"
           data-done={done}

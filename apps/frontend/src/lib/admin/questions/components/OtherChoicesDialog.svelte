@@ -8,7 +8,7 @@ The choices the project's other scale questions have, each different scale once 
 
 ### Properties
 
-- `scales`: the other scale questions.
+- `scaleQuestions`: the other scale questions.
 - `defaultLocale`: the project's default locale, which a label stored as plain text is read in.
 - `onChoose`: called with a question that has the chosen choices, once the dialog has closed.
 -->
@@ -25,7 +25,7 @@ The choices the project's other scale questions have, each different scale once 
   import type { ScaleQuestion } from '#lib/admin/questions/choiceScale.ts';
   import type { OtherChoicesDialogProps } from './OtherChoicesDialog.type';
 
-  let { scales, defaultLocale, onChoose }: OtherChoicesDialogProps = $props();
+  let { scaleQuestions, defaultLocale, onChoose }: OtherChoicesDialogProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -40,10 +40,10 @@ The choices the project's other scale questions have, each different scale once 
 
   /** Each different scale with the questions that have it. */
   const groups = $derived(
-    scales.reduce<Array<Array<ScaleQuestion>>>((found, scale) => {
-      const group = found.find(([first]) => sameChoices(first.choices, scale.choices, defaultLocale));
-      if (group) group.push(scale);
-      else found.push([scale]);
+    scaleQuestions.reduce<Array<Array<ScaleQuestion>>>((found, question) => {
+      const group = found.find(([first]) => sameChoices(first.choices, question.choices, defaultLocale));
+      if (group) group.push(question);
+      else found.push([question]);
       return found;
     }, [])
   );
@@ -51,6 +51,8 @@ The choices the project's other scale questions have, each different scale once 
   /** The scales that match the search, each named by the first of its questions that does. */
   const offered = $derived.by(() => {
     const term = search.trim().toLowerCase();
+    const numbers = new Intl.NumberFormat(ctx.locale);
+    const list = new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' });
     return groups.flatMap((questions) => {
       const [first] = questions;
       const text = first.choices.map(({ label }) => translate(label, ctx.locale)).join(' · ');
@@ -68,7 +70,9 @@ The choices the project's other scale questions have, each different scale once 
             : t('adminApp.questions.editor.choices.other.named', { question }),
           values: isAutomatic(values)
             ? undefined
-            : t('adminApp.questions.editor.choices.other.values', { values: values.join(', ') })
+            : t('adminApp.questions.editor.choices.other.values', {
+                values: list.format(values.map((value) => numbers.format(value)))
+              })
         }
       ];
     });
@@ -114,6 +118,11 @@ The choices the project's other scale questions have, each different scale once 
       if (event.key === 'Enter') event.preventDefault();
     }}
     data-testid="admin-question-editor-other-choices-search" />
+  <p role="status">
+    {offered.length > 0
+      ? t('adminApp.questions.editor.choices.other.found', { count: offered.length })
+      : t('adminApp.questions.editor.choices.other.noMatch')}
+  </p>
   {#if offered.length > 0}
     <OptionList
       options={offered.map(({ first, text, named, values }) => ({
@@ -123,8 +132,6 @@ The choices the project's other scale questions have, each different scale once 
       }))}
       onChoose={(id) => choose(offered.find(({ first }) => first.id === id)!.first)}
       itemTestId="admin-question-editor-other-choices-item" />
-  {:else}
-    <p>{t('adminApp.questions.editor.choices.other.noMatch')}</p>
   {/if}
   {#snippet actions()}
     <Button type="button" text={t('common.cancel')} onclick={() => dialog?.closeModal()} />

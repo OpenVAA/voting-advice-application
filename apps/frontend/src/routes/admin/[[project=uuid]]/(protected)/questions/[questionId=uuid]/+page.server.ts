@@ -23,7 +23,7 @@ export async function load({ fetch, locals, params, parent }) {
       question: null as AdminQuestionEditorRow | null,
       categories: new Array<AdminQuestionCategoryRow>(),
       counts: null as AnswerTotal | null,
-      scales: new Array<ScaleQuestion>()
+      scaleQuestions: new Array<ScaleQuestion>()
     };
 
   const writer = createAdminWriter({ fetch, locals });
@@ -33,5 +33,10 @@ export async function load({ fetch, locals, params, parent }) {
     log.error(`${LOG_PREFIX} The question could not be read.`, { question: editor.type });
     error(500, t('error.500'));
   }
-  return { question: editor.question, categories: editor.categories, counts: editor.counts, scales: editor.scales };
+  return {
+    question: editor.question,
+    categories: editor.categories,
+    counts: editor.counts,
+    scaleQuestions: editor.scaleQuestions
+  };
 }

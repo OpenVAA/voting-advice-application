@@ -3,6 +3,7 @@
  */
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
+import { MAX_TEST_CONTESTANTS } from '#lib/admin/testContestants/testContestants.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { Component } from 'svelte';
 
@@ -85,7 +86,9 @@ it('adds many with the numbers of the form and says how many were added', async 
   await submit('admin-try-add-many');
   expect(mocks.runCommand).toHaveBeenCalledWith('addTestContestants', { parties: 3, listSize: 2 });
   await vi.waitFor(() =>
-    expect(byTestId('admin-try-status')!.textContent).toContain('outcome.added{"organizations":3,"candidates":12}')
+    expect(byTestId('admin-try-status')!.textContent).toContain(
+      'adminApp.tryApps.outcome.addedOrganizations{"count":3} adminApp.tryApps.outcome.addedCandidates{"count":12}'
+    )
   );
   expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
 });
@@ -98,7 +101,11 @@ it('adds one of the chosen kind and level, and explains a refusal', async () => 
   mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 409, data: { type: 'test-limit' } });
   await submit('admin-try-add-one');
   expect(mocks.runCommand).toHaveBeenCalledWith('addTestContestant', { kind: 'organization', level: 'all' });
-  await vi.waitFor(() => expect(byTestId('admin-try-status')!.textContent).toContain('outcome.testLimit{"max":300}'));
+  await vi.waitFor(() =>
+    expect(byTestId('admin-try-status')!.textContent).toContain(
+      `outcome.testLimit${JSON.stringify({ max: MAX_TEST_CONTESTANTS })}`
+    )
+  );
   expect(mocks.refreshAll).not.toHaveBeenCalled();
 });
 

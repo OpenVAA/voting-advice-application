@@ -28,7 +28,8 @@ vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
 vi.mock('#lib/i18n/index.ts', async (original) => ({
   ...(await original<Record<string, unknown>>()),
-  tIn: (key: string, _: object, locale: string) => `${locale}:${key.split('.').at(-1)}`
+  catalogMessageInEach: (key: string, _: object, locales: ReadonlyArray<string>) =>
+    Object.fromEntries(locales.map((locale) => [locale, `${locale}:${key.split('.').at(-1)}`]))
 }));
 
 const { default: ChoiceEditor } = await import('./ChoiceEditor.svelte');
@@ -214,6 +215,17 @@ describe('ChoiceEditor — rows', () => {
     );
   });
 
+  it.each([
+    { item: 'down', from: 0, to: 1 },
+    { item: 'up', from: 2, to: 1 }
+  ])('keeps the focus on the menu of a choice moved $item', async ({ item, from, to }) => {
+    const target = render();
+    const { id } = order(target)[from];
+    await rowMenu(target, from, item);
+    expect(order(target)[to].id).toBe(id);
+    expect(document.activeElement).toBe(part(rows(target)[to], 'choice-actions'));
+  });
+
   it('adds a choice last, or above another, with an id of its own and the focus in its text', async () => {
     const target = render();
     await click(part(target, 'choice-add'));
@@ -312,7 +324,7 @@ describe('ChoiceEditor — ready-made choices', () => {
   });
 
   it('takes the choices and the values of another question, found by its name', async () => {
-    const target = render({ scales: [PEER, { ...PEER, id: 'peer2' }, OTHER] });
+    const target = render({ scaleQuestions: [PEER, { ...PEER, id: 'peer2' }, OTHER] });
     await fromMenu(part(target, 'choice-sets'), 'choice-set-other');
     const dialog = openDialog()!;
     function items(): Array<HTMLElement> {
@@ -322,12 +334,22 @@ describe('ChoiceEditor — ready-made choices', () => {
     expect(items()[0].textContent).toContain('L0 · L1 · L2');
     expect(items()[0].textContent).toContain(`${C}.other.namedMore{"question":"Peer question","count":1}`);
     expect(items()[1].textContent).toContain(`${C}.other.values{"values":"0, 10"}`);
+    const status = dialog.querySelector('[role="status"]')!;
+    expect(status.textContent).toContain(`${C}.other.found{"count":2}`);
     await expectNoAxeViolations(document.body);
     const search = part(dialog, 'other-choices-search')!;
     search.value = 'other q';
     search.dispatchEvent(new Event('input', { bubbles: true }));
     await settle();
     expect(items()).toHaveLength(1);
+    expect(status.textContent).toContain(`${C}.other.found{"count":1}`);
+    search.value = 'no such text';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    expect(status.textContent).toContain(`${C}.other.noMatch`);
+    search.value = 'other q';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
     await click(items()[0]);
     expect(openDialog()).toBeUndefined();
     expect(texts(target)).toEqual(['Never', 'Always']);
@@ -347,7 +369,7 @@ describe('ChoiceEditor — ready-made choices', () => {
 
 describe('ChoiceEditor — choices other questions have too', () => {
   it('locks them until the admin has said where the edits go', async () => {
-    const target = render({ scales: [PEER], peers: [PEER] });
+    const target = render({ scaleQuestions: [PEER], peers: [PEER] });
     expect(text(rows(target)[0]).readOnly).toBe(true);
     expect(part(target, 'choice-add')).toBeNull();
     expect(part(target, 'choice-actions')).toBeNull();

@@ -14,7 +14,9 @@ See `PictureEditor.type.ts`.
 ### Accessibility
 
 - The part kept is moved and sized with the pointer, and each corner is a button that the arrow keys move, by a tenth with Shift.
-- The colour to take away is found along the edges, so the background goes without the pointer; another colour is chosen by pressing it in the picture.
+- A polite live region tells the size of the part kept after a corner is moved with the keys, and that the picture was turned.
+- The colour to take away is found along the edges, and is shown in a colour field, where another is typed or picked with the platform's colour picker. Pressing a colour in the picture chooses it too, with a pointer only: the layer that takes the press is not in the tab order and ignores a key press.
+- "Choose another colour" is a toggle button whose text stays the same; what to do while it is pressed is told in a sentence below it.
 -->
 
 <script lang="ts">
@@ -22,19 +24,22 @@ See `PictureEditor.type.ts`.
   import { Modal } from '#lib/components/modal/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import {
+    colorOf,
     contentCrop,
-    cutOut,
-    DEFAULT_CUT_REACH,
+    DEFAULT_TOLERANCE,
     edgeColor,
+    hexOf,
     loadPicture,
     NO_EDITS,
     PREVIEW_SIDE,
+    removeBackground,
     turnedPicture,
     turnLeft,
     WHOLE_PICTURE
   } from './picture';
   import Input from '../Input.svelte';
-  import type { PictureColor, PictureCrop, PictureCut, PictureEdits } from './picture';
+  import { createLiveAnnouncer } from '../liveAnnouncer.svelte';
+  import type { PictureBackground, PictureColor, PictureCrop, PictureEdits } from './picture';
   import type { PictureEditorProps } from './PictureEditor.type';
 
   type Side = { x: 'left' | 'right'; y: 'top' | 'bottom' };
@@ -42,6 +47,7 @@ See `PictureEditor.type.ts`.
   let { source, edits, background = false, onDone }: PictureEditorProps = $props();
 
   const { t } = getComponentContext();
+  const announcer = createLiveAnnouncer();
 
   const CORNERS: ReadonlyArray<Side> = [
     { x: 'left', y: 'top' },
@@ -82,22 +88,27 @@ See `PictureEditor.type.ts`.
   $effect(() => {
     if (!canvas || !image) return;
     const picture = turnedPicture(image, draft.turns, PREVIEW_SIDE);
-    if (draft.cut) cutOut(picture, $state.snapshot(draft.cut));
+    if (draft.background) removeBackground(picture, $state.snapshot(draft.background));
     canvas.width = picture.width;
     canvas.height = picture.height;
     canvas.getContext('2d')!.drawImage(picture, 0, 0);
   });
 
-  function defaultCut(): PictureCut {
-    return { color: found, reach: DEFAULT_CUT_REACH, inside: false };
+  function defaultBackground(): PictureBackground {
+    return { color: found, tolerance: DEFAULT_TOLERANCE, enclosed: false };
   }
 
   function turn(): void {
     draft = turnLeft($state.snapshot(draft));
+    announcer.announce(t('components.input.picture.turned'));
   }
 
   function trim(): void {
-    if (image) draft.crop = contentCrop(turnedPicture(image, draft.turns, PREVIEW_SIDE), draft.cut ?? defaultCut());
+    if (image)
+      draft.crop = contentCrop(
+        turnedPicture(image, draft.turns, PREVIEW_SIDE),
+        draft.background ?? defaultBackground()
+      );
   }
 
   function within(value: number, low: number, high: number): number {
@@ -140,10 +151,17 @@ See `PictureEditor.type.ts`.
     event.preventDefault();
     const step = event.shiftKey ? 0.1 : 0.01;
     move(side, $state.snapshot(draft.crop), by[0] * step, by[1] * step);
+    announcer.announce(
+      t('components.input.picture.keptPart', {
+        width: Math.round(draft.crop.w * 100),
+        height: Math.round(draft.crop.h * 100)
+      })
+    );
   }
 
+  /** Choose the colour pressed in the picture. A key press, whose `detail` is 0, names no place in it. */
   function pick(event: MouseEvent): void {
-    if (!canvas || !image || !draft.cut) return;
+    if (event.detail === 0 || !canvas || !image || !draft.background) return;
     const box = canvas.getBoundingClientRect();
     const picture = turnedPicture(image, draft.turns, PREVIEW_SIDE);
     const [r, g, b] = picture
@@ -154,7 +172,7 @@ See `PictureEditor.type.ts`.
         1,
         1
       ).data;
-    draft.cut = { ...draft.cut, color: [r, g, b] };
+    draft.background = { ...draft.background, color: [r, g, b] };
     picking = false;
   }
 
@@ -168,8 +186,7 @@ See `PictureEditor.type.ts`.
   <div class="gap-md flex flex-col">
     <div class="bg-base-200 p-md grid place-items-center rounded-lg">
       <div
-        class="relative overflow-hidden leading-[0]"
-        style:background="repeating-conic-gradient(#d5d5d5 0 25%, #fff 0 50%) 0 0 / 16px 16px">
+        class="relative overflow-hidden bg-[repeating-conic-gradient(var(--color-base-300)_0_25%,var(--color-base-100)_0_50%)] bg-[length:16px_16px] leading-[0]">
         <div role="img" aria-label={t('components.input.picture.canvas')}>
           <canvas bind:this={canvas} class="block max-h-[42dvh] max-w-full" data-testid="input-picture-canvas"></canvas>
         </div>
@@ -177,6 +194,7 @@ See `PictureEditor.type.ts`.
           <button
             type="button"
             class="absolute inset-0 cursor-crosshair"
+            tabindex="-1"
             aria-label={t('components.input.picture.pickColor')}
             onclick={pick}></button>
         {:else}
@@ -209,6 +227,7 @@ See `PictureEditor.type.ts`.
       </div>
     </div>
     <p id="{uid}-keys" class="small-info">{t('components.input.picture.cropHint')}</p>
+    <p class="sr-only" aria-live="polite">{announcer.message}</p>
     <div class="flex flex-wrap">
       <Button
         type="button"
@@ -237,43 +256,49 @@ See `PictureEditor.type.ts`.
         <Input
           type="boolean"
           label={t('components.input.picture.removeBackground')}
-          value={!!draft.cut}
+          value={!!draft.background}
           onChange={(value) => {
-            draft.cut = value ? defaultCut() : undefined;
+            draft.background = value ? defaultBackground() : undefined;
             picking = false;
           }}
           data-testid="input-picture-background" />
-        {#if draft.cut}
-          <div class="gap-md flex items-center">
-            <span
-              class="border-secondary h-[2rem] w-[2rem] shrink-0 rounded-md border"
-              style:background="rgb({draft.cut.color.join(' ')})"
-              aria-hidden="true"></span>
-            <Button
-              type="button"
-              text={t(picking ? 'components.input.picture.pressColor' : 'components.input.picture.otherColor')}
-              aria-pressed={picking}
-              onclick={() => (picking = !picking)}
-              data-testid="input-picture-pick" />
-          </div>
-          <label class="gap-md min-h-touch flex items-center whitespace-nowrap">
-            {t('components.input.picture.reach')}
+        {#if draft.background}
+          <Input
+            type="color"
+            label={t('components.input.picture.color')}
+            value={hexOf(draft.background.color)}
+            onChange={(value) => {
+              if (draft.background && typeof value === 'string' && value) draft.background.color = colorOf(value);
+            }}
+            data-testid="input-picture-color" />
+          <Button
+            type="button"
+            text={t('components.input.picture.otherColor')}
+            aria-pressed={picking}
+            onclick={() => (picking = !picking)}
+            data-testid="input-picture-pick" />
+          {#if picking}
+            <p class="small-info">{t('components.input.picture.pressColor')}</p>
+          {/if}
+          <div class="gap-xs flex w-full min-w-0 flex-col">
+            <label for="{uid}-tolerance" class="font-bold">{t('components.input.picture.tolerance')}</label>
             <input
+              id="{uid}-tolerance"
               type="range"
-              class="range range-primary range-sm"
+              class="range range-primary vaa-range-line h-touch w-full cursor-pointer"
               min="2"
               max="60"
-              bind:value={draft.cut.reach}
-              data-testid="input-picture-reach" />
-          </label>
+              bind:value={draft.background.tolerance}
+              data-testid="input-picture-tolerance" />
+          </div>
           <Input
             type="boolean"
-            label={t('components.input.picture.inside')}
-            value={draft.cut.inside}
+            label={t('components.input.picture.enclosed')}
+            value={draft.background.enclosed}
             onChange={(value) => {
-              if (draft.cut) draft.cut.inside = !!value;
+              if (draft.background) draft.background.enclosed = !!value;
             }}
-            data-testid="input-picture-inside" />
+            data-testid="input-picture-enclosed" />
         {/if}
       </div>
     {/if}

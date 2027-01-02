@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isUntouched, NO_EDITS, turnCrop, turnLeft, WHOLE_PICTURE } from './picture';
+import { colorOf, hexOf, isUntouched, NO_EDITS, turnCrop, turnLeft, WHOLE_PICTURE } from './picture';
 import type { PictureCrop } from './picture';
 
 function round(value: number): number {
@@ -37,6 +37,19 @@ describe('the edits of a picture', () => {
   it('are none only without a crop and a removed colour', () => {
     expect(isUntouched(NO_EDITS)).toBe(true);
     expect(isUntouched({ ...NO_EDITS, crop: { x: 0, y: 0, w: 0.5, h: 1 } })).toBe(false);
-    expect(isUntouched({ ...NO_EDITS, cut: { color: [255, 255, 255], reach: 12, inside: false } })).toBe(false);
+    expect(isUntouched({ ...NO_EDITS, background: { color: [255, 255, 255], tolerance: 12, enclosed: false } })).toBe(
+      false
+    );
+  });
+});
+
+describe('a colour as hex text', () => {
+  it('is written with two digits a channel', () => {
+    expect(hexOf([255, 0, 10])).toBe('#ff000a');
+  });
+
+  it('is read back as the same colour', () => {
+    expect(colorOf('#ff000a')).toEqual([255, 0, 10]);
+    expect(colorOf(hexOf([12, 34, 56]))).toEqual([12, 34, 56]);
   });
 });

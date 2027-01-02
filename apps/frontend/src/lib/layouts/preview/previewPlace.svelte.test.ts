@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampShare, placeAfterKey } from './previewPlace.svelte';
+import { placeAfterKey } from './previewPlace.svelte';
 
 const PLACE = { side: 'end', height: 0.5 } as const;
 
@@ -23,11 +23,5 @@ describe('placeAfterKey', () => {
 
   it('answers nothing for any other key', () => {
     expect(placeAfterKey('Enter', PLACE)).toBeUndefined();
-  });
-});
-
-describe('clampShare', () => {
-  it('keeps a share between 0 and 1', () => {
-    expect([clampShare(-1), clampShare(0.3), clampShare(2)]).toEqual([0, 0.3, 1]);
   });
 });

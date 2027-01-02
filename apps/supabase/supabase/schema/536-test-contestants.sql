@@ -18,7 +18,10 @@
 --
 -- False for a faction, an alliance and an entity that does not exist. SECURITY DEFINER so the answer does not depend on what the caller reads.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.entity_is_test (p_entity_type public.entity_type, p_entity_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.entity_is_test (
+  p_entity_type public.entity_type,
+  p_entity_id uuid
+) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT COALESCE(
@@ -80,13 +83,7 @@ SET
 DECLARE
   v_parent_is_test boolean;
 BEGIN
-  NEW.is_test := COALESCE(
-    CASE
-      WHEN NEW.candidate_id IS NOT NULL THEN (SELECT c.is_test FROM public.candidates c WHERE c.id = NEW.candidate_id)
-      WHEN NEW.organization_id IS NOT NULL THEN (SELECT o.is_test FROM public.organizations o WHERE o.id = NEW.organization_id)
-    END,
-    false
-  );
+  NEW.is_test := private.entity_is_test('candidate', NEW.candidate_id) OR private.entity_is_test('organization', NEW.organization_id);
 
   IF NEW.parent_nomination_id IS NOT NULL THEN
     SELECT p.is_test INTO v_parent_is_test FROM public.nominations p WHERE p.id = NEW.parent_nomination_id;

@@ -136,7 +136,7 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
 
   async getVoterVisibility(table: EntityCollection, id?: string): Promise<VoterVisibilityOutcome> {
     const [open, nominations] = await Promise.all([
-      this.supabase.rpc('project_open_for_voters', { p_project_id: this.projectId }),
+      this.supabase.rpc('project_open_without_preview', { p_project_id: this.projectId }),
       id === undefined ? { data: [], error: null } : this.#confirmedNominations(table, id)
     ]);
     const error = open.error ?? nominations.error;

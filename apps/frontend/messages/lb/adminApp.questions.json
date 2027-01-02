@@ -400,6 +400,16 @@
           "title": "D’Wielméiglechkeete vun enger anerer Fro benotzen",
           "search": "Froen a Wielméiglechkeete sichen",
           "noMatch": "Keng Fro a keng Wielméiglechkeet entsprécht.",
+          "found": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "1 Set vu Wielméiglechkeeten",
+                "count=*": "{count} Sets vu Wielméiglechkeeten"
+              }
+            }
+          ],
           "named": "„{question}“",
           "namedMore": "„{question}“ an {count} méi",
           "values": "Wäerter {values}"

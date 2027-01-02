@@ -50,14 +50,43 @@
       "confirm": "Remove all"
     },
     "outcome": {
-      "added": "Added {organizations} parties and {candidates} candidates.",
+      "addedOrganizations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Added 1 party.",
+            "count=*": "Added {count} parties."
+          }
+        }
+      ],
+      "addedCandidates": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Added 1 candidate.",
+            "count=*": "Added {count} candidates."
+          }
+        }
+      ],
       "testLimit": "A project holds at most {max} test candidates and parties. Remove them to add new ones.",
       "noContests": "Add an election and its constituencies first.",
-      "removed": "Removed {count} test candidates and parties.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Removed 1 test candidate or party.",
+            "count=*": "Removed {count} test candidates and parties."
+          }
+        }
+      ],
       "failed": "That did not work. Try again."
     },
     "generated": {
       "partyName": "Test Party {letter}",
+      "partyShortName": "T{letter}",
       "info": "Test text",
       "answer": "This is a test answer."
     },
@@ -78,7 +107,16 @@
       "copied": "The link was copied.",
       "copyFailed": "Copying did not work. Select the link and copy it.",
       "listEmpty": "There are no links.",
-      "info": "Opened {opened} times. Works until {until}.",
+      "info": [
+        {
+          "declarations": ["input opened", "input until"],
+          "selectors": ["opened"],
+          "match": {
+            "opened=1": "Opened 1 time. Works until {until}.",
+            "opened=*": "Opened {opened} times. Works until {until}."
+          }
+        }
+      ],
       "withdraw": "Withdraw",
       "withdrawLabel": "Withdraw the link {name}",
       "outcome": {

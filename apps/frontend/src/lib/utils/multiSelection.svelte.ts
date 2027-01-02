@@ -1,3 +1,4 @@
+import { clamp } from './clamp';
 import { moveItem } from './moveItem';
 import type { Id } from '@openvaa/core';
 
@@ -138,7 +139,3 @@ export type MultiSelectionInit<TItem> = {
   /** How the selection behaves, read on every access. @default no rules: unordered, removable, no limit */
   rules?: () => MultiSelectionRules;
 };
-
-function clamp(n: number, min: number, max: number): number {
-  return Math.min(Math.max(n, min), max);
-}

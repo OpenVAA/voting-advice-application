@@ -50,14 +50,43 @@
       "confirm": "Tout supprimer"
     },
     "outcome": {
-      "added": "{organizations} partis et {candidates} candidats ont été ajoutés.",
+      "addedOrganizations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 parti a été ajouté.",
+            "count=*": "{count} partis ont été ajoutés."
+          }
+        }
+      ],
+      "addedCandidates": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidat a été ajouté.",
+            "count=*": "{count} candidats ont été ajoutés."
+          }
+        }
+      ],
       "testLimit": "Un projet contient au plus {max} candidats et partis de test. Supprimez-les pour en ajouter de nouveaux.",
       "noContests": "Ajoutez d’abord une élection et ses circonscriptions.",
-      "removed": "{count} candidats et partis de test ont été supprimés.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidat ou parti de test a été supprimé.",
+            "count=*": "{count} candidats et partis de test ont été supprimés."
+          }
+        }
+      ],
       "failed": "Cela n’a pas fonctionné. Réessayez."
     },
     "generated": {
       "partyName": "Parti de test {letter}",
+      "partyShortName": "PT{letter}",
       "info": "Texte de test",
       "answer": "Ceci est une réponse de test."
     },
@@ -78,7 +107,16 @@
       "copied": "Le lien a été copié.",
       "copyFailed": "La copie n’a pas fonctionné. Sélectionnez le lien et copiez-le.",
       "listEmpty": "Il n’y a aucun lien.",
-      "info": "Ouvert {opened} fois. Fonctionne jusqu’au {until}.",
+      "info": [
+        {
+          "declarations": ["input opened", "input until"],
+          "selectors": ["opened"],
+          "match": {
+            "opened=1": "Ouvert 1 fois. Fonctionne jusqu’au {until}.",
+            "opened=*": "Ouvert {opened} fois. Fonctionne jusqu’au {until}."
+          }
+        }
+      ],
       "withdraw": "Retirer",
       "withdrawLabel": "Retirer le lien {name}",
       "outcome": {

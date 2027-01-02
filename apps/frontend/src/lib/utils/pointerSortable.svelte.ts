@@ -273,7 +273,7 @@ export function landingIndex(from: number, gap: number): number {
 }
 
 /** Pixels the pointer must travel before a press becomes a drag, so a click or tap still activates the element. */
-const DRAG_THRESHOLD = 6;
+export const DRAG_THRESHOLD = 6;
 
 /** How far outside the drop zone, in pixels, a release still drops. */
 const ZONE_TOLERANCE = 24;

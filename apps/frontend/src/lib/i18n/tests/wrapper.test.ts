@@ -12,7 +12,7 @@ vi.mock('#lib/paraglide/messages.js', () => ({
   'test.selector': (i?: Record<string, unknown>) => (i?.kind === 'a' ? 'A' : 'other')
 }));
 
-const { t, tIn } = await import('../wrapper');
+const { catalogMessageIn, catalogMessageInEach, t } = await import('../wrapper');
 
 const GREETING = 'test.greeting' as TranslationKey;
 const SELECTOR = 'test.selector' as TranslationKey;
@@ -39,9 +39,16 @@ describe('t() over a compiled message', () => {
   });
 });
 
-describe('tIn() over a compiled message', () => {
+describe('catalogMessageIn() over a compiled message', () => {
   test("renders the message of the language given, and the page's for one the catalog lacks", () => {
-    expect(tIn(GREETING, { name: 'Aino' }, 'fi')).toBe('Hei Aino!');
-    expect(tIn(GREETING, { name: 'Aino' }, 'xx')).toBe('Hello Aino!');
+    expect(catalogMessageIn(GREETING, { name: 'Aino' }, 'fi')).toBe('Hei Aino!');
+    expect(catalogMessageIn(GREETING, { name: 'Aino' }, 'xx')).toBe('Hello Aino!');
+  });
+
+  test('catalogMessageInEach() answers the message by language', () => {
+    expect(catalogMessageInEach(GREETING, { name: 'Aino' }, ['en', 'fi'])).toEqual({
+      en: 'Hello Aino!',
+      fi: 'Hei Aino!'
+    });
   });
 });

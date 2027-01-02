@@ -109,9 +109,9 @@ The Admin App's landing page: who the project's apps are open to, the way to the
     class="wide gap-sm border-base-300 pt-lg mx-auto flex w-full max-w-[64rem] flex-col items-center border-t text-center">
     <Button
       href={getRoute.current('AdminAppUserSettings')}
-      text={t('adminApp.common.ownSettings')}
+      text={t('adminApp.userSettings.title')}
       icon="profile"
-      data-testid="admin-home-own" />
+      data-testid="admin-home-user-settings" />
     <p class="text-secondary max-w-xl text-sm">{t('adminApp.common.mailLanguage')}</p>
   </div>
 </AdminPage>

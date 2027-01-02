@@ -488,7 +488,7 @@
       "groupToCheck": "Kontrollida: {count}",
       "foundByChoice": "Valikuna „{choice}“",
       "edited": "Salvestamata: {settings}",
-      "editedMore": "Salvestamata: {settings} ja veel {count}"
+      "editedMore": "Salvestamata: {first}, {second} ja veel {count}"
     }
   }
 }

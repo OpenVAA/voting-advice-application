@@ -30,9 +30,13 @@ export type FormActionsProps = SvelteHTMLElements['div'] &
      */
     submitDescribedBy?: string;
     /**
-     * Whether there is something to save. When given, the bar is shown only while there is, or while it has something to say; left out, it is always shown.
+     * Whether there is something to save. The bar is shown only while there is, or while it has something to say. @default false
      */
     dirty?: boolean;
+    /**
+     * Whether the bar stays in view with nothing to save, for a form that cannot tell or that is saved as it stands. @default false
+     */
+    keepShown?: boolean;
     /**
      * Whether leaving the page with something to save is asked about by the Admin App's guard. Set it to `false` where the page asks itself. @default true
      */

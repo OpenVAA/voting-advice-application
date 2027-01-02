@@ -128,7 +128,7 @@ describe('FormActions', () => {
   it('keeps Cancel and Save after a save that failed, and where the caller does not say what is unsaved', async () => {
     const failed = await render({ dirty: false, status: { message: 'Not saved', tone: 'error' } });
     expect(failed.target.querySelector('[data-testid="save"]')).not.toBeNull();
-    const always = await render({ status: { message: 'Saved' } });
+    const always = await render({ keepShown: true, status: { message: 'Saved' } });
     expect(always.target.querySelector('[data-testid="save"]')).not.toBeNull();
     expect(always.target.querySelector('[data-testid="form-actions-close"]')).toBeNull();
   });
@@ -254,7 +254,7 @@ describe('FormActions', () => {
       flushSync();
       expect(root.classList).not.toContain('invisible');
     }
-    const { target: always } = await render({});
+    const { target: always } = await render({ keepShown: true });
     expect(byTestId(always, 'actions')!.classList).not.toContain('invisible');
   });
 
