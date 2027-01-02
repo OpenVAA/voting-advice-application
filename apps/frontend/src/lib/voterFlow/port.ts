@@ -2,16 +2,11 @@
  * The door for a program that reads and drives the Voter App: a chat assistant, a test, a guided tour. It answers in plain data, and can reach nothing the voter cannot.
  */
 
-import {
-  isChoiceQuestion,
-  isMultipleChoiceCategoricalQuestion,
-  isNumberQuestion,
-  isPreferenceOrderQuestion
-} from '@openvaa/data';
 import { isEnumeratedFilter, isMissing } from '@openvaa/filters';
 import { z } from 'zod';
 import { APP_COMMANDS } from '#lib/commands/app/index.ts';
 import { VOTER_APP_COMMANDS } from '#lib/commands/voter/index.ts';
+import { describeQuestion } from '#lib/flow/index.ts';
 import { unwrapEntity } from '#lib/utils/entities.ts';
 import { filterRulesOf } from '#lib/utils/filterRules.ts';
 import { answersNeeded } from './facts';
@@ -22,6 +17,7 @@ import type { AnyEntityVariant, EntityType } from '@openvaa/data';
 import type { CommandDefinition, CommandEffect } from '#lib/commands/index.ts';
 import type { VoterAppCommands } from '#lib/commands/voter/index.ts';
 import type { Bookmark, VoterContext } from '#lib/contexts/voter/index.ts';
+import type { DescribedQuestion } from '#lib/flow/index.ts';
 import type { FilterRules } from '#lib/utils/filterRules.ts';
 import type { ResultsPlace, Steps, Suggestion } from './controller';
 import type { AskableView, ConditionId, Intent, VoterView } from './views';
@@ -72,16 +68,7 @@ export type VoterFlowDescription = {
   /** How many answers the voter has given, how many the results need and how many questions there are. */
   answers: { given: number; needed: number; questions: number };
   /** The question on the screen. */
-  question?: {
-    id: Id;
-    text: string;
-    type: string;
-    category: string;
-    choices?: Array<{ id: Id; label: string }>;
-    /** For an answer of several choices: the least and the most it may hold. */
-    choose?: { min: number; max: number };
-    /** For a number: the range, where the question sets one. */
-    range?: { min: number | null; max: number | null };
+  question?: DescribedQuestion & {
     answer?: unknown;
     importance?: { weight: number; options: Array<number> };
   };
@@ -150,21 +137,11 @@ export function createVoterPort(ctx: VoterContext): VoterPort {
   function question(): VoterFlowDescription['question'] {
     const { question, answer } = flow.question;
     if (!question) return undefined;
-    const { id, text, type, category } = question;
     const { enabled, options, getWeight } = ctx.questionWeights;
     return {
-      id,
-      text,
-      type,
-      category: category.name,
-      ...(isChoiceQuestion(question) && { choices: question.choices.map(({ id, label }) => ({ id, label })) }),
-      ...((isMultipleChoiceCategoricalQuestion(question) || isPreferenceOrderQuestion(question)) && {
-        // An answer holds one choice at the least: none at all is no answer.
-        choose: { min: Math.max(1, question.effectiveMinSelections), max: question.effectiveMaxSelections }
-      }),
-      ...(isNumberQuestion(question) && { range: { min: question.min, max: question.max } }),
+      ...describeQuestion(question),
       answer: answer?.value,
-      ...(enabled && { importance: { weight: getWeight(id), options: options.map(({ weight }) => weight) } })
+      ...(enabled && { importance: { weight: getWeight(question.id), options: options.map(({ weight }) => weight) } })
     };
   }
 

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { ContestantSchema, IdSchema } from '../schemas';
+import type { Id } from '@openvaa/core';
+import type { NominationContest } from '#lib/api/base/dataWriter.type.ts';
 import type { CommandCallers, CommandRegistry, CommandResult } from '../command.type';
 
 /** The views of the Contestant App that can be asked for. */
@@ -29,7 +31,7 @@ export const CONTESTANT_VIEWS = [
 ] as const;
 
 /**
- * The Commands that move the user in the Contestant App. They run in the browser, through the app's view controller, and store nothing.
+ * The Commands that move the user in the Contestant App or read what a view offers. They run in the browser, through the app's view controller, and store nothing.
  */
 export const CONTESTANT_MOVE_COMMANDS = {
   goTo: {
@@ -51,6 +53,14 @@ export const CONTESTANT_MOVE_COMMANDS = {
     description: 'Go to the next thing the candidate or party on the screen has left to do, or to its preview.',
     payload: z.strictObject({}),
     effect: 'read'
+  },
+  listNominationParents: {
+    description:
+      'List the parties or alliances a nomination of the candidate or party on the screen can stand under in the given elections and constituencies.',
+    payload: z.strictObject({
+      contests: z.array(z.strictObject({ electionId: IdSchema, constituencyId: IdSchema })).min(1)
+    }),
+    effect: 'read'
   }
 } as const satisfies CommandRegistry;
 
@@ -60,8 +70,15 @@ export type MoveReply = { shows: string; unmet?: string; reason?: string };
 /** Why a move was not made: the view is in another app, or nothing is left to do. */
 export type MoveRefusal = { type: 'leavesApp' | 'noStep' };
 
+/** What a nomination can stand under, and the contests, of those asked about, at which each is nominated itself. */
+export type ParentsReply = {
+  parents: Array<{ type: string; id: Id; name: string; nominatedIn: ReadonlyArray<NominationContest> }>;
+};
+
 /** The move Commands as the contestant context holds them. */
 export type ContestantMoveCommands = CommandCallers<
   typeof CONTESTANT_MOVE_COMMANDS,
-  Record<keyof typeof CONTESTANT_MOVE_COMMANDS, CommandResult<MoveReply, MoveRefusal>>
+  Record<'goTo' | 'takeStep', CommandResult<MoveReply, MoveRefusal>> & {
+    listNominationParents: CommandResult<ParentsReply, { type: 'refused' }>;
+  }
 >;

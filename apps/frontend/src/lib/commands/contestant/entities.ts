@@ -27,7 +27,8 @@ const ParentSchema = z.discriminatedUnion('kind', [
 /** The Commands on an entity the user edits. */
 export const ENTITY_COMMANDS = {
   updateAnswers: {
-    description: 'Save answers of a candidate or an organization. An answer of null removes the stored one.',
+    description:
+      'Save answers of a candidate or an organization. A text is given by language, such as { "en": "Yes" }, a choice by its id. An answer of null removes the stored one.',
     payload: z.strictObject({
       target: ContestantSchema,
       answers: z.record(IdSchema, AnswerSchema.nullable()),

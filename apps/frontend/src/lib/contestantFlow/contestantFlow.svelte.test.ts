@@ -39,9 +39,17 @@ const transports = {
 
 type Held = { code?: { status: 'valid' | 'used' }; request?: object };
 
+/** What the contestant context holds while no entity is read. */
+const NOTHING_READ = {
+  appSettings: {},
+  entryFlow: undefined,
+  entities: [],
+  taskState: { known: false, tasks: [] },
+  userData: { unsavedQuestionIds: [] }
+};
+
 function flowOver(entryFlow: Held | undefined) {
-  const context = { appSettings: {}, entryFlow, taskState: { known: false } };
-  return new ContestantFlow(context as never, transports);
+  return new ContestantFlow({ ...NOTHING_READ, entryFlow } as never, transports);
 }
 
 beforeEach(() => {
@@ -96,8 +104,7 @@ describe('what a program reads', () => {
     };
     const flow = new ContestantFlow(
       {
-        appSettings: {},
-        entryFlow: undefined,
+        ...NOTHING_READ,
         taskState: {
           known: true,
           previewOpen: false,
@@ -119,6 +126,67 @@ describe('what a program reads', () => {
       unmet: 'nominated'
     });
     expect(described.views.find(({ view }) => view === 'nominations')?.available).toBe(true);
+    expect(described.entity).toBeUndefined();
+  });
+
+  it('describes the entity on the screen with what its Commands take', () => {
+    state.routeId = ROUTE.ContestantAppEntityHome;
+    state.params = { entityType: 'candidate', entityId: 'a' };
+    const candidate = { type: 'candidate', id: 'a', firstName: 'Ann', lastName: 'Bo', confirmed: true };
+    function question(id: string) {
+      return {
+        id,
+        text: `${id}?`,
+        type: 'boolean',
+        category: { name: 'C' },
+        required: true,
+        isAnswered: (answer?: { value: unknown }) => answer?.value != null
+      };
+    }
+    const flow = new ContestantFlow(
+      {
+        ...NOTHING_READ,
+        locale: 'en',
+        entities: [candidate],
+        selectedEntity: candidate,
+        nominations: [],
+        nominationEntryOffered: true,
+        dataRoot: {
+          elections: [
+            {
+              id: 'e',
+              name: 'E',
+              nominationShape: 'organization_list',
+              constituencyGroups: [{ constituencies: [{ id: 'c', name: 'C' }] }]
+            },
+            { id: 'parties', name: 'P', nominationShape: 'organization_only', constituencyGroups: [] }
+          ]
+        },
+        infoQuestions: [question('info')],
+        opinionQuestions: [question('opinion')],
+        userData: {
+          current: { version: 'v1' },
+          savedEntityData: { id: 'a', answers: { info: { value: true } } },
+          unsavedQuestionIds: ['opinion']
+        }
+      } as never,
+      transports
+    );
+    const { entities, entity } = flow.describe();
+    expect(entities).toEqual([{ type: 'candidate', id: 'a', name: 'Ann Bo' }]);
+    expect(entity).toMatchObject({ name: 'Ann Bo', confirmed: true, version: 'v1' });
+    expect(entity?.elections).toEqual([
+      {
+        id: 'e',
+        name: 'E',
+        constituencies: [{ id: 'c', name: 'C' }],
+        parent: { types: ['organization'], required: true }
+      }
+    ]);
+    expect(entity?.questions).toMatchObject([
+      { id: 'info', kind: 'info', answered: true, answer: { value: true }, unsaved: false },
+      { id: 'opinion', kind: 'opinion', answered: false, unsaved: true }
+    ]);
   });
 });
 
@@ -172,6 +240,25 @@ describe('the moves', () => {
       data: { type: 'noStep' }
     });
     expect(goto).not.toHaveBeenCalled();
+  });
+
+  it('read what a nomination can stand under, and refuse where no entity is on the screen', async () => {
+    const contests = [{ electionId: QUESTION, constituencyId: QUESTION }];
+    const party = { type: 'organization', id: 'p', name: 'Party' };
+    const getNominationParentOptions = vi.fn(async () => [{ entity: party, nominatedIn: contests }]);
+    const flow = new ContestantFlow({ ...NOTHING_READ, getNominationParentOptions } as never, transports);
+    state.routeId = ROUTE.ContestantAppHome;
+    expect(await flow.moves.listNominationParents({ contests })).toMatchObject({
+      type: 'failure',
+      data: { type: 'refused' }
+    });
+    state.routeId = ROUTE.ContestantAppEntityHome;
+    state.params = { entityType: ENTITY.type, entityId: ENTITY.id };
+    const onEntity = new ContestantFlow({ ...NOTHING_READ, getNominationParentOptions } as never, transports);
+    expect(await onEntity.moves.listNominationParents({ contests })).toMatchObject({
+      data: { parents: [{ ...party, nominatedIn: contests }] }
+    });
+    expect(getNominationParentOptions).toHaveBeenCalledExactlyOnceWith(contests);
   });
 
   it('refuse a payload that names no view, and answer a failed navigation as an error', async () => {

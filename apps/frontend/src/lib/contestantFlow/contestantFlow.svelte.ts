@@ -14,10 +14,12 @@ import { browser, dev } from '$app/env';
 import { goto, refreshAll } from '$app/navigation';
 import { page } from '$app/state';
 import { factsOfData, intentOfRoute } from './address';
-import { availability, explain, resolve, suggest } from './controller';
+import { availability, resolve, suggest } from './controller';
+import { describeContestantApp } from './describe';
 import { addressOf } from './follow';
 import { moveTransport } from './moveHandlers';
 import { ENTITY_VIEWS } from './views';
+import type { NominationContest } from '#lib/api/base/dataWriter.type.ts';
 import type { ContestantAccountCommands } from '#lib/commands/contestant/account.ts';
 import type { ContestantAppCommands } from '#lib/commands/contestant/contestantAppCommands.type.ts';
 import type { ContestantMoveCommands } from '#lib/commands/contestant/moves.ts';
@@ -25,24 +27,13 @@ import type { CommandDefinition, CommandRegistry, CommandTransport } from '#lib/
 import type { ContestantContext } from '#lib/contexts/contestant/index.ts';
 import type { FlowData } from './address';
 import type { Resolution } from './controller';
+import type { ContestantFlowDescription, DescribedContext } from './describe';
 import type { ContestantFacts } from './facts';
-import type { ConditionId, ContestantView, EntityRef, EntityView, Intent } from './views';
-
-/** The app as a program reads it: where it is, why, what is open and what comes next. */
-export type ContestantFlowDescription = {
-  wanted?: Intent;
-  shown?: ContestantView;
-  gate?: string;
-  blockedBy?: ConditionId;
-  reason?: string;
-  /** The entity's views, with the condition that closes each closed one. */
-  views: Array<{ view: EntityView; available: boolean; unmet?: ConditionId }>;
-  /** The next logical step of the entity. */
-  next?: Intent;
-};
+import type { EntityRef, Intent } from './views';
 
 /** What the flow reads of the contestant context. */
-type FlowContext = Pick<ContestantContext, 'appSettings' | 'entryFlow' | 'taskState'>;
+type FlowContext = DescribedContext &
+  Pick<ContestantContext, 'appSettings' | 'entryFlow' | 'getNominationParentOptions'>;
 
 /** What carries out the Commands that do not move the user: those on the session and the account, and those the server stores with. */
 type FlowTransports = { account: CommandTransport; stored: CommandTransport };
@@ -104,19 +95,15 @@ export class ContestantFlow {
   }
 
   describe(): ContestantFlowDescription {
-    const { intent, resolution } = this;
-    return {
-      wanted: intent,
-      shown: resolution?.view,
-      gate: resolution?.gate,
-      blockedBy: resolution?.unmet,
-      reason: resolution && explain(resolution),
-      views: intent?.entity ? this.open(intent.entity) : [],
-      next: this.next
-    };
+    return describeContestantApp(this.#ctx, this);
   }
 
-  /** The Commands that move the user, which go through the controller. */
+  /** What a nomination at each of the contests can stand under. */
+  parentOptions(contests: ReadonlyArray<NominationContest>): ReturnType<FlowContext['getNominationParentOptions']> {
+    return this.#ctx.getNominationParentOptions(contests);
+  }
+
+  /** The Commands that move the user, which go through the controller, and those that read what a view offers. */
   #moveTransport = moveTransport(() => this);
   moves = createCommandCallers<ContestantMoveCommands>(this.#moveTransport);
 
