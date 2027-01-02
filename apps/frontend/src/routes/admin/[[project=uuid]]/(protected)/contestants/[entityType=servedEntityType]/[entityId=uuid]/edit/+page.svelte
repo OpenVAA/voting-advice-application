@@ -7,7 +7,6 @@ The form in which every stored field, the image and the answers of a candidate o
 
 <script lang="ts">
   import { CollectionEditor } from '#lib/admin/collections/components/index.ts';
-  import { contestantListHref } from '#lib/admin/contestants/listQuery.ts';
   import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { CollectionEditorReply } from '#lib/admin/collections/components/index.ts';
@@ -23,12 +22,12 @@ The form in which every stored field, the image and the answers of a candidate o
   collection={CONTESTANTS[params.entityType]}
   {data}
   {form}
-  listHref={contestantListHref(getRoute.current('AdminAppContestants'), params.entityType)}
+  listHref={getRoute.current({ route: 'AdminAppContestantList', entityType: params.entityType })}
   back={{
     href: getRoute.current({
       route: 'AdminAppContestant',
       entityType: params.entityType,
       entityId: params.entityId
     }),
-    text: t('adminApp.entities.backToContestant')
+    label: t('adminApp.entities.backToContestant')
   }} />

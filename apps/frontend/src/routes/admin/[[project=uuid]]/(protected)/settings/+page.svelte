@@ -2,37 +2,50 @@
 
 # Admin settings
 
-The groups of the project's settings, each linked to its form, with how many settings the project has changed and what contradicts there, linked to the setting that fixes it.
+The project's settings on one page with one save: the groups the user may edit, folded, and a search. The group of the project's own settings also shows what only an administrator of its account changes, and the groups that open and close the apps say when the time the project's plan gives one has run out.
 -->
 
 <script lang="ts">
+  import { onMount, untrack } from 'svelte';
+  import { takeOutcome } from '#lib/admin/collections/components/index.ts';
+  import { withOutcome } from '#lib/admin/collections/withOutcome.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { SuspendedNotice } from '#lib/admin/components/suspendedNotice/index.ts';
-  import { settingControlId } from '#lib/admin/settings/components/index.ts';
-  import { groupOf, keyOf } from '#lib/admin/settings/settingsFields.ts';
-  import { projectLocales } from '#lib/admin/utils/localeNames.ts';
-  import { Icon } from '#lib/components/icon/index.ts';
+  import { SettingsForm } from '#lib/admin/settings/components/index.ts';
+  import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import type { SettingWarning } from '#lib/admin/settings/settingsAdvice.ts';
-  import type { SettingsGroup } from '#lib/admin/settings/settingsFields.ts';
+  import { servedHref } from '#lib/i18n/routing.ts';
+  import { page } from '$app/state';
+  import type { SettingsReply } from '#lib/admin/settings/components/index.ts';
   import type { PageData } from './$types';
 
-  let { data }: { data: PageData } = $props();
+  let { data, form }: { data: PageData; form: SettingsReply | null } = $props();
 
   // `t` and `getRoute` are stable references.
   const { t, getRoute } = getAdminContext();
 
-  const groups = $derived((data.groups ?? []).map((summary) => ({ ...summary, group: groupOf(summary.id)! })));
+  const announcer = createLiveAnnouncer();
 
-  function hrefOf({ id }: SettingsGroup): string {
-    return getRoute.current({ route: 'AdminAppSettingsGroup', group: id });
-  }
+  /** The versions of the groups together, which change with every save. */
+  const version = $derived(data.settings?.groups.map((group) => group.version).join('\n'));
 
-  /** The address of the control of the setting a warning is about. */
-  function warningHref(group: SettingsGroup, { field }: SettingWarning): string {
-    const setting = group.fields.find((entry) => keyOf(entry) === field)!;
-    return `${hrefOf(group)}#${settingControlId(setting, projectLocales()[0])}`;
-  }
+  $effect(() => {
+    if (form?.type !== 'saved') return;
+    // The page's address may be in a language that the project no longer has.
+    if ('routing' in form && form.routing)
+      window.location.assign(withOutcome(servedHref(page.url.pathname, form.routing), 'saved'));
+    else untrack(() => announcer.announce(t('adminApp.collections.editor.saved')));
+  });
+
+  let search = $state('');
+  let openByHand = $state<Record<string, boolean>>({});
+
+  /** Whether the page was loaded anew after a save. */
+  let saved = $state(false);
+  onMount(() => {
+    saved = takeOutcome() === 'saved';
+  });
 </script>
 
 <AdminPage title={t('adminApp.settings.title')}>
@@ -40,22 +53,25 @@ The groups of the project's settings, each linked to its form, with how many set
     <p>{t('adminApp.settings.intro')}</p>
   {/snippet}
 
-  <SuspendedNotice class="mb-lg" />
-  <ul class="gap-lg flex w-full flex-col" data-testid="admin-settings-groups">
-    {#each groups as { id, group, changed, warnings } (id)}
-      <li class="gap-xs flex flex-col" data-testid="admin-settings-group-{id}">
-        <h2 class="text-lg font-bold"><a class="link" href={hrefOf(group)}>{t(group.title)}</a></h2>
-        <p>{t(group.intro)}</p>
-        {#if group.store === 'app' && changed > 0}
-          <p class="small-info">{t('adminApp.settings.changed', { count: changed })}</p>
-        {/if}
-        {#each warnings as warning (warning.field)}
-          <p class="gap-xs flex items-start">
-            <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />
-            <a class="link" href={warningHref(group, warning)}>{t(warning.message, warning.params)}</a>
-          </p>
-        {/each}
-      </li>
-    {/each}
-  </ul>
+  <div class="gap-lg flex w-full flex-col">
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="admin-settings-announcer">
+      {announcer.message}
+    </div>
+    <StatusBanner
+      tone="success"
+      message={saved && !form ? t('adminApp.collections.editor.saved') : ''}
+      data-testid="admin-settings-saved" />
+    <SuspendedNotice />
+    {#if data.settings}
+      {#key version}
+        <!-- bind: keep — search and openByHand are $state the page holds while the form is mounted again after a save -->
+        <SettingsForm
+          data={data.settings}
+          {form}
+          cancelHref={getRoute.current('AdminAppHome')}
+          bind:search
+          bind:openByHand />
+      {/key}
+    {/if}
+  </div>
 </AdminPage>

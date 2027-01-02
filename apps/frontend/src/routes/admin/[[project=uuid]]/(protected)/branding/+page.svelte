@@ -177,7 +177,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
   /** The Save of the form, or of the image slot or partner logo, that a submitted form belongs to. */
   function saveButtonOf(form: HTMLFormElement): HTMLElement | null {
     if (!form.isConnected) return null;
-    return (form.closest('fieldset') ?? form).querySelector<HTMLElement>('button[type="submit"]');
+    return (form.closest('fieldset') ?? form).querySelector<HTMLElement>('[data-form-save]');
   }
 
   /** Announce a refusal, show it and its issues at `place`, and give a lost focus to the Save of the form's place. */

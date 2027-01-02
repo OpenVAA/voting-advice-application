@@ -54,7 +54,9 @@ One text of the apps, reworded in every language of the project. A text that the
   }
 </script>
 
-<AdminPage title={t('adminApp.texts.editor.title')}>
+<AdminPage
+  title={t('adminApp.texts.editor.title')}
+  back={{ href: listHref, label: t('adminApp.texts.title'), testId: 'admin-text-back' }}>
   {#snippet ingress()}
     <p>
       <code class="break-all" data-testid="admin-text-key">{data.text?.key}</code>
@@ -62,12 +64,6 @@ One text of the apps, reworded in every language of the project. A text that the
   {/snippet}
 
   <div class="gap-lg flex w-full flex-col">
-    <Button
-      href={listHref}
-      icon="previous"
-      class="self-start"
-      text={t('adminApp.texts.title')}
-      data-testid="admin-text-back" />
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="admin-text-announcer">
       {announcer.message}
     </div>

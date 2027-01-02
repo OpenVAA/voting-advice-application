@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as AppShared from '@openvaa/app-shared';
 
 const mocks = vi.hoisted(() => {
-  const writer = { listQuestionCategories: vi.fn() };
+  const writer = { listQuestionsAndCategories: vi.fn() };
   return {
     writer,
     createAdminWriter: vi.fn(() => writer),
@@ -49,10 +49,27 @@ const CATEGORIES = [
   }
 ];
 
+const SCALE = {
+  id: '22222222-2222-4222-8222-222222222222',
+  name: { en: 'Taxes should rise' },
+  category_id: CATEGORY_ID,
+  type: 'singleChoiceOrdinal',
+  choices: [
+    { id: '1', label: { en: 'No' }, normalizableValue: 1 },
+    { id: '2', label: { en: 'Yes' }, normalizableValue: 2 }
+  ],
+  updated_at: VERSION,
+  answers: { candidates: 0, organizations: 0 }
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.writer.listQuestionCategories.mockReset();
-  mocks.writer.listQuestionCategories.mockResolvedValue({ type: 'success', categories: CATEGORIES });
+  mocks.writer.listQuestionsAndCategories.mockReset();
+  mocks.writer.listQuestionsAndCategories.mockResolvedValue({
+    type: 'success',
+    categories: CATEGORIES,
+    questions: [SCALE]
+  });
 });
 
 function runLoad(query = '', admitted = true) {
@@ -67,14 +84,19 @@ function runLoad(query = '', admitted = true) {
 
 describe('new question load', () => {
   it('not admitted → no call and no categories', async () => {
-    expect(await runLoad(`?category=${CATEGORY_ID}`, false)).toEqual({ categories: [], initialCategoryId: null });
+    expect(await runLoad(`?category=${CATEGORY_ID}`, false)).toEqual({
+      categories: [],
+      initialCategoryId: null,
+      scaleQuestions: []
+    });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
   });
 
-  it('answers the categories, preselecting the category the address names', async () => {
+  it('answers the categories and the scale questions, preselecting the category the address names', async () => {
     expect(await runLoad(`?category=${CATEGORY_ID}`)).toEqual({
       categories: CATEGORIES,
-      initialCategoryId: CATEGORY_ID
+      initialCategoryId: CATEGORY_ID,
+      scaleQuestions: [expect.objectContaining({ id: SCALE.id, choices: SCALE.choices })]
     });
   });
 
@@ -85,7 +107,7 @@ describe('new question load', () => {
   });
 
   it('a failed category read → a logged 500, never a form without its categories', async () => {
-    mocks.writer.listQuestionCategories.mockResolvedValue({ type: 'failure' });
+    mocks.writer.listQuestionsAndCategories.mockResolvedValue({ type: 'failure' });
     await expect(runLoad()).rejects.toMatchObject({ status: 500, body: { message: t('error.500') } });
     expect(mocks.logError).toHaveBeenCalled();
   });

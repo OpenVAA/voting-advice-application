@@ -38,8 +38,7 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('virtual:openvaa/admin-extension-server', () => ({
   pages: mocks.pages,
-  actionNames: mocks.actionNames,
-  hasProjectSelection: false
+  actionNames: mocks.actionNames
 }));
 vi.mock('#lib/server/admin/requireAdminIdentity.ts', () => ({ requireAdminIdentity: mocks.requireAdminIdentity }));
 

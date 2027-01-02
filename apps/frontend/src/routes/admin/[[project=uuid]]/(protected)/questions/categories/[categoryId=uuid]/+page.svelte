@@ -12,7 +12,6 @@ One question category's form: its names, description, type and scope. A save sta
   import { CategoryForm } from '#lib/admin/questions/components/index.ts';
   import { categoryTitle } from '#lib/admin/questions/labels.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { CategoryFormActionResult } from '#lib/admin/questions/components/index.ts';
@@ -33,9 +32,7 @@ One question category's form: its names, description, type and scope. A save sta
 
   /** The outcome of the last save, made anew for every reply. */
   const status = $derived(
-    form?.type === 'saved'
-      ? { message: t('adminApp.questions.category.saved', { category: categoryName }), key: form }
-      : undefined
+    form?.type === 'saved' ? { message: t('adminApp.questions.category.saved', { category: categoryName }) } : undefined
   );
 
   const announcer = createLiveAnnouncer();
@@ -53,14 +50,14 @@ One question category's form: its names, description, type and scope. A save sta
     data-testid="admin-questions-scope-failed" />
 {/snippet}
 
-<AdminPage title={t('adminApp.questions.category.editTitle', { category: categoryName })}>
+<AdminPage
+  title={t('adminApp.questions.category.editTitle', { category: categoryName })}
+  back={{
+    href: getRoute.current('AdminAppQuestions'),
+    label: t('adminApp.questions.category.back'),
+    testId: 'admin-question-category-back'
+  }}>
   <div class="gap-lg flex w-full flex-col">
-    <Button
-      href={getRoute.current('AdminAppQuestions')}
-      icon="previous"
-      class="self-start"
-      text={t('adminApp.questions.category.back')}
-      data-testid="admin-question-category-back" />
     <div
       class="sr-only"
       role="status"

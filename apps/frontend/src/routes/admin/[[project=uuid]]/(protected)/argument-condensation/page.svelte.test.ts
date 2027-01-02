@@ -47,8 +47,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
     darkMode: false
   })
 }));
-vi.mock('#layouts/main/index.ts', () => ({
-  MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
+vi.mock('#lib/contexts/layout/index.ts', () => ({
+  getLayoutContext: () => ({ setRouteTitle: () => undefined })
 }));
 vi.mock('#lib/admin/components/jobs/index.ts', () => ({ FeatureJobs: () => undefined }));
 const languageSelector = vi.hoisted(() => vi.fn());
@@ -140,7 +140,7 @@ describe('the argument condensation page', () => {
     expect(generate(target).getAttribute('aria-disabled')).toBe('true');
     expect(reasonOf(target)).toContain('adminApp.languageFeatures.generate.reasons.aiProcessingOff');
     const link = target.querySelector('[data-testid="admin-argument-condensation-privacy-settings"]')!;
-    expect(link.getAttribute('href')).toBe('/AdminAppSettingsGroup/privacy');
+    expect(link.getAttribute('href')).toBe('/AdminAppSettings/privacy');
     expect(link.textContent?.trim()).toBe('adminApp.settings.groups.privacy.title');
     generate(target).click();
     expect(runCommand).not.toHaveBeenCalled();
