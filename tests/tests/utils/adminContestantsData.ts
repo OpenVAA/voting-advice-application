@@ -242,6 +242,7 @@ export const PAGE_TEST_IDS = Object.freeze({
   changeAddress: 'admin-contestant-change-address',
   sendLink: 'admin-contestant-send-link',
   copyLink: 'admin-contestant-copy-link',
+  removeSecondFactor: 'admin-contestant-remove-second-factor',
   detach: 'admin-contestant-detach',
   invitations: 'admin-contestant-invitations',
   invitation: 'admin-contestant-invitation',

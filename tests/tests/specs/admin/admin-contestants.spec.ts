@@ -1006,19 +1006,16 @@ test.describe('the contestant page', () => {
     await expect(contestant.accountField(account, 'second-factor')).toHaveText(
       messageOf(MESSAGES, 'account.secondFactorSet')
     );
-    const removal = account.getByTestId('admin-contestant-remove-second-factor');
-    await removal.click();
-    await expect(account.getByTestId('admin-contestant-remove-second-factor-prompt')).toContainText(
-      personas.candidate.email
-    );
-    await account.getByTestId('admin-contestant-remove-second-factor-confirm').click();
+    const prompt = await contestant.openSecondFactorPrompt(account);
+    await expect(prompt).toContainText(personas.candidate.email);
+    await contestant.confirmSecondFactorRemoval(account);
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.secondFactorRemoved'), {
       timeout: TIMEOUTS.slowPage
     });
     await expect(contestant.accountField(account, 'second-factor')).toHaveText(
       messageOf(MESSAGES, 'account.secondFactorNotSet')
     );
-    await expect(removal).toHaveCount(0);
+    await expect(contestant.secondFactorRemoval(account)).toHaveCount(0);
     await expect(contestant.historyEntries().first()).toContainText(
       messageOf(MESSAGES, 'history.actions.editorSecondFactorRemove')
     );

@@ -11,6 +11,7 @@ import {
 } from '../../fixtures/admin/admin-account-flows';
 import { contestantListAddress, createAdminContestantsList } from '../../fixtures/admin/adminContestants.fixture';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
+import { checkState } from '../../fixtures/admin/adminPageState.fixture';
 import { createAdminSetPasswordGate } from '../../fixtures/admin/adminSetPasswordGate.fixture';
 import { createContestantSettingsPage } from '../../fixtures/contestant/contestantSettingsPage.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
@@ -51,6 +52,8 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  * ## What it scans
  *
  * Seven states, each in the light theme and in a browser context created dark, through `declareEntryScans`: the login page with both of its links to the forgot-password page, the forgot-password page as it opens, the "email sent" page after a request for an address nobody holds (which is mailed nothing), the set-password view an invited admin is shown on the Admin home, the second-factor view a global admin with no factor is shown there, with the set-up's QR code and secret, the password-reset page a signed-in admin opens, and the code view that page shows an admin whose session owes the factor. Each theme reaches the second-factor view with an account of its own, because a set-up started for an account replaces the one before it.
+ *
+ * The Contestant App's second-factor view is scanned in both themes too, and checked at 320 px, inside the test that signs a candidate in while the project asks for the factor, so that the setting holds for that one test.
  *
  * ## What it writes
  *
@@ -354,7 +357,7 @@ test.describe("the Admin App's account flows", () => {
     invitationFlow,
     contestantLoginPage,
     contestantEntityHomePage
-  }) => {
+  }, testInfo) => {
     const admin = new SupabaseAdminClient();
     const { email, password } = await invitationFlow.createUserWithPassword();
     await admin.grantEntity(email, ADMIN_FLOWS_CANDIDATE);
@@ -366,7 +369,16 @@ test.describe("the Admin App's account flows", () => {
     try {
       await contestantLoginPage.goToPage();
       await contestantLoginPage.login(email, password);
-      await passSecondFactor(page, secret, 'contestant-second-factor-gate');
+      await checkState(
+        page,
+        {
+          name: 'contestant-second-factor-gate',
+          routeId: 'ContestantAppHome',
+          contentTestId: testIds.contestant.secondFactor.gate
+        },
+        testInfo
+      );
+      await passSecondFactor(page, secret, testIds.contestant.secondFactor.gate);
       await contestantEntityHomePage.expectLanded(ADMIN_FLOWS_CANDIDATE);
     } finally {
       await admin.updateAppSettings({ access: { contestantSecondFactor: 'off' } });
