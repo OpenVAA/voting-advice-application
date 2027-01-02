@@ -157,6 +157,7 @@
       "addGroup": "Lisa rühm",
       "search": "Otsi ringkondi",
       "joined": "{larger} ja {smaller}",
+      "inside": "piirkonnas {name}",
       "ungrouped": "Üheski rühmas",
       "held": "Valimised: {elections}",
       "notHeld": "Siin valimisi ei toimu",

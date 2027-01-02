@@ -20,6 +20,7 @@ The `ProjectSelectionProps` a downstream's project selection gets: `projects`, `
 <script lang="ts">
   import { Input } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
   import type { ProjectSelectionProps } from '#lib/extension/types.ts';
 
   /** The number of projects from which on the list can be narrowed. */
@@ -32,8 +33,8 @@ The `ProjectSelectionProps` a downstream's project selection gets: `projects`, `
   let search = $state('');
 
   const current = $derived(projects.find(({ id }) => id === currentProjectId));
-  const needle = $derived(search.trim().toLocaleLowerCase());
-  const shown = $derived(projects.filter(({ name }) => name.toLocaleLowerCase().includes(needle)));
+  const needle = $derived(toSearchKey(search));
+  const shown = $derived(projects.filter(({ name }) => toSearchKey(name).includes(needle)));
 </script>
 
 <div data-testid="admin-project-chooser">

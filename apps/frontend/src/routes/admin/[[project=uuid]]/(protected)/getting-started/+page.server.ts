@@ -6,5 +6,8 @@ import { setupOptions } from '#lib/server/admin/setupOptions.ts';
 
 export async function load({ fetch, locals, parent }) {
   const options = setupOptions();
-  return { options, started: await loadGettingStarted(createAdminWriter({ fetch, locals }), await parent(), options) };
+  return {
+    options,
+    gettingStarted: await loadGettingStarted(createAdminWriter({ fetch, locals }), await parent(), options)
+  };
 }

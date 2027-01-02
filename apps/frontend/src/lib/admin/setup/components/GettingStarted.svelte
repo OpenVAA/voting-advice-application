@@ -22,6 +22,7 @@ See `GettingStartedProps`.
   import { FoldSection } from '#lib/admin/components/foldSection/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { getOfferedFeaturePages, pageRoute } from '#lib/admin/features.ts';
+  import { groupOf, mayEditGroup } from '#lib/admin/settings/settingsFields.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { Input } from '#lib/components/input/index.ts';
@@ -109,6 +110,7 @@ See `GettingStartedProps`.
           : candidate.route === link.route && candidate.params?.entityType === link.entityType
       );
       if (!feature) return [];
+      if ('settings' in link && !mayEditGroup(groupOf(link.settings)!, page.data.permissions)) return [];
       const href = getRoute.current(pageRoute(feature));
       return [
         {

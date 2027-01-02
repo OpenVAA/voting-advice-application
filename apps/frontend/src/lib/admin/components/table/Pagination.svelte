@@ -70,7 +70,7 @@ The pages of an admin list in one low row that stays at the bottom of the window
   <nav
     {...concatClass(
       restProps,
-      'wide bg-base-100 border-base-300 sticky bottom-0 z-10 mt-auto flex flex-wrap items-center justify-center gap-2 border-t py-4 text-sm'
+      'page-wide bg-base-100 border-base-300 sticky bottom-0 z-10 mt-auto flex flex-wrap items-center justify-center gap-2 border-t py-4 text-sm'
     )}
     aria-label={t('adminApp.components.pagination.label')}
     data-testid={navTestId}>

@@ -3,6 +3,9 @@ import type { FilterField, FilterOption, ListFilters, SelectFilterField } from '
 /** The most options that are listed as they are; more are searched by typing. */
 export const MAX_LISTED_OPTIONS = 20;
 
+/** What stands between the values of a field that takes several. */
+const VALUE_SEPARATOR = ',';
+
 /**
  * Whether an applied field narrows the list.
  * @param field - The field.
@@ -29,7 +32,25 @@ export function isNarrowed(fields: ReadonlyArray<FilterField>): boolean {
  */
 export function valuesOf(field: SelectFilterField, value = field.value): Array<string> {
   if (!value) return [];
-  return field.multiple ? value.split(',') : [value];
+  return field.multiple ? splitValues(value) : [value];
+}
+
+/**
+ * The values written in one text.
+ * @param text - The text, as `joinValues` writes it.
+ * @returns The values.
+ */
+export function splitValues(text: string): Array<string> {
+  return text.split(VALUE_SEPARATOR);
+}
+
+/**
+ * Several values as the one text a field that takes several holds.
+ * @param values - The values.
+ * @returns The text, empty for no values.
+ */
+export function joinValues(values: ReadonlyArray<string>): string {
+  return values.join(VALUE_SEPARATOR);
 }
 
 /**

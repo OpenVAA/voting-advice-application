@@ -125,13 +125,24 @@ Nominations that are in the Admin App but not in the list are shown last. They a
 
 When the authority publishes a corrected list, compare it in the same way. Rows that are already confirmed are listed as such, so only what changed needs your attention. See [Data from final election lists](/publishers-guide/data-collection/data-from-final-election-lists) for the parties and nominations that candidates add themselves.
 
+## Try the application before you open it
+
+Under **Tools**, **Try the apps** lets you see both applications while they are still closed.
+
+- **Test candidates and parties.** Add as many as you need for the results to look like the real ones. They are invented from your own elections and questions, and nobody else sees them.
+- **The Voter App.** Open it from the page while it is closed to voters, and walk through it as a voter would.
+- **The Contestant App.** Open it as any of the test candidates or parties, to see what a candidate sees.
+- **A preview link.** Make a link for somebody without an account, such as a colleague or a party's contact. It shows the closed Voter App and works for one, seven or thirty days; you can withdraw it earlier.
+
+Remove the test candidates and parties when you are done, or leave them: opening the application to voters hides them.
+
 ## 8. Adjust the application and open it
 
 - **Settings** holds what voters see and how matching works, such as how many questions a voter has to answer before the results.
 - **Texts** holds every text of the application in every language. Search for the words you want to change and write your own. You can always go back to the original.
 - **Settings**, **Privacy** holds who is responsible for the personal data and the day the candidates' accounts are deleted. Fill it in before you open the application: the privacy pages show it. See [`privacy`](/publishers-guide/app-settings#privacy).
 
-When all is ready, open **Settings**, choose **Project** and tick **Open to voters**. Then walk through the application yourself as a voter. Only candidates who are confirmed, and whose nomination is, are in the results.
+When you have walked through the application yourself as a voter, as described [above](#try-the-application-before-you-open-it), and all is ready, open **Settings**, choose **Project** and tick **Open to voters**. Only candidates who are confirmed, and whose nomination is, are in the results.
 
 ## If your project has a plan
 
@@ -142,6 +153,7 @@ Whoever runs the service can give a project a plan, which sets limits and names 
 - **The days of the voter app** are counted from the first time you open it to voters. When they are over, voters see the page of a closed application.
 - **The days of candidates and parties** are counted from the first one who gets access. When they are over, they can read what they have written but not change it.
 - **Emails to many people.** An email that does not fit in what is left of the day's number is not sent. Sign-in links and other single emails always are.
+- **Trying the apps.** Test candidates and parties and preview links need the plan to include them. The page says so when it does not.
 
 The end of its days does not close the voter app on an election day or the day after it, and a plan can keep it open for a number of days before the election too. A setting that belongs to a feature outside the plan is kept but has no effect.
 

@@ -4,6 +4,7 @@
  * An address is any text at all, so every key drops a value it does not know, and a parameter given more than once, to its default: every address parses to a query the server accepts.
  */
 
+import { joinValues, splitValues } from '#lib/admin/components/filterBar/filterFields.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import { listHref, pageParam, searchParam } from './urlList';
 
@@ -162,11 +163,11 @@ export function severalKey<TValue>(key: ListKey<TValue>): ListKey<Array<TValue>>
   return {
     default: undefined,
     parse(text) {
-      const values = new Set(text.split(',').map((value) => key.parse(value)));
+      const values = new Set(splitValues(text).map((value) => key.parse(value)));
       values.delete(undefined);
       return values.size ? [...(values as Set<TValue>)] : undefined;
     },
-    format: (values) => values.map((value) => key.format(value)).join(',')
+    format: (values) => joinValues(values.map((value) => key.format(value)))
   };
 }
 

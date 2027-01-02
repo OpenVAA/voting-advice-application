@@ -1,8 +1,8 @@
--- Test contestants, preview links and the marks of getting started: two functions simplified, three names changed and the opening of a link held to its project, one section each.
+-- Test contestants, preview links and the marks of getting started: functions simplified, three names changed, the opening of a link held to its project, one permission gate and test answers left out of a confirmation, one section each.
 --
--- WHAT IT CHANGES. private.nomination_test_mark reads the entity's mark through private.entity_is_test. public.project_open_to_public is renamed to public.project_open_without_preview and answers through public.project_open_for_voters; public.get_nominations and public.start_voter_session ask it under the new name. The column public.projects.marked_steps, its check constraint and public.mark_project_step are renamed to getting_started_done, projects_getting_started_done_check and public.mark_getting_started_step. public.open_preview_link takes the project and counts an opening only for a link of that project; it answers `expires_at` alone.
+-- WHAT IT CHANGES. private.nomination_test_mark reads the entity's mark through private.entity_is_test. public.project_open_to_public is renamed to public.project_open_without_preview and answers through public.project_open_for_voters; public.get_nominations and public.start_voter_session ask it under the new name. The column public.projects.marked_steps, its check constraint and public.mark_project_step are renamed to getting_started_done, projects_getting_started_done_check and public.mark_getting_started_step. public.open_preview_link takes the project and counts an opening only for a link of that project; it answers `expires_at` alone. public.mark_getting_started_step judges a step's name through private.feature_keywords_valid. private.previewing answers through public.previewed_project. The two test-contestant functions and the three admin preview-link functions ask their permissions through private.require_project_permission, so a refusal names the permission, and a project that does not exist is reported (P0002) to a caller with the permission at global scope. private.question_stored_answers also returns `is_test`, and the confirmation of a change to an answered question or to the type of its category counts the answers of real contestants alone.
 --
--- WHAT IT LEAVES. Every grant, every answer but open_preview_link's, and what each function admits and refuses.
+-- WHAT IT LEAVES. Every grant, every answer but those of open_preview_link and private.question_stored_answers, and, the refusals and the confirmation named above aside, what each function admits and refuses.
 
 --------------------------------------------------------------------------------
 -- nomination_test_mark: the entity's mark is read through entity_is_test
@@ -160,7 +160,7 @@ CREATE OR REPLACE FUNCTION public.mark_getting_started_step (p_project_id uuid, 
 SET
   search_path = '' AS $$
 BEGIN
-  IF p_project_id IS NULL OR p_done IS NULL OR p_step IS NULL OR p_step !~ '^[a-z][a-z0-9_-]{0,31}$' THEN
+  IF p_project_id IS NULL OR p_done IS NULL OR NOT private.feature_keywords_valid(ARRAY[p_step]) THEN
     RAISE EXCEPTION 'mark_getting_started_step: a project, a well-formed step and a state must be stated'
       USING ERRCODE = '22023';
   END IF;
@@ -212,3 +212,371 @@ FROM
 GRANT
 EXECUTE ON FUNCTION public.open_preview_link (uuid, text) TO anon,
 authenticated;
+
+--------------------------------------------------------------------------------
+-- previewing: the setting is read through previewed_project
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.previewing (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(public.previewed_project() = p_project_id, false);
+$$;
+
+--------------------------------------------------------------------------------
+-- The test-contestant and preview-link functions: the permission is asked through require_project_permission
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_add_test_contestants (
+  p_project_id uuid,
+  p_organizations jsonb,
+  p_candidates jsonb
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_item jsonb;
+  v_contest jsonb;
+  v_id uuid;
+  v_organization_id uuid;
+  v_election_id uuid;
+  v_constituency_id uuid;
+  v_shape public.nomination_shape;
+  v_round integer;
+  v_rule public.nomination_admission;
+  v_parent_id uuid;
+  v_keys jsonb := '{}'::jsonb;
+  v_organization_ids uuid[] := '{}';
+  v_candidate_ids uuid[] := '{}';
+BEGIN
+  PERFORM private.require_project_permission('admin_add_test_contestants', p_project_id, 'project.edit_entities');
+  PERFORM private.require_project_permission('admin_add_test_contestants', p_project_id, 'project.edit_nominations');
+
+  IF NOT private.feature_allowed(p_project_id, 'previews') THEN
+    RAISE EXCEPTION 'admin_add_test_contestants: the project''s plan does not include test contestants'
+      USING ERRCODE = 'OV109';
+  END IF;
+
+  IF jsonb_typeof(p_organizations) IS DISTINCT FROM 'array' OR jsonb_typeof(p_candidates) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'admin_add_test_contestants: the organizations and the candidates are each an array'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF (SELECT count(*) FROM public.candidates c WHERE c.project_id = p_project_id AND c.is_test)
+     + (SELECT count(*) FROM public.organizations o WHERE o.project_id = p_project_id AND o.is_test)
+     + jsonb_array_length(p_organizations) + jsonb_array_length(p_candidates) > 300 THEN
+    RAISE EXCEPTION 'admin_add_test_contestants: a project holds at most 300 test contestants'
+      USING ERRCODE = 'OV030';
+  END IF;
+
+  PERFORM set_config('openvaa.adding_test_contestants', 'true', true);
+
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_organizations)
+  LOOP
+    INSERT INTO public.organizations (project_id, name, short_name, color, info, answers, confirmed, is_test)
+    VALUES (
+      p_project_id,
+      v_item -> 'name',
+      NULLIF(v_item -> 'short_name', 'null'::jsonb),
+      NULLIF(v_item -> 'color', 'null'::jsonb),
+      NULLIF(v_item -> 'info', 'null'::jsonb),
+      COALESCE(NULLIF(v_item -> 'answers', 'null'::jsonb), '{}'::jsonb),
+      true,
+      true
+    )
+    RETURNING id INTO v_id;
+
+    v_organization_ids := v_organization_ids || v_id;
+    IF v_item ->> 'key' IS NOT NULL THEN
+      v_keys := v_keys || jsonb_build_object(v_item ->> 'key', v_id);
+    END IF;
+
+    FOR v_contest IN SELECT * FROM jsonb_array_elements(COALESCE(NULLIF(v_item -> 'contests', 'null'::jsonb), '[]'::jsonb))
+    LOOP
+      v_election_id := (v_contest ->> 'election_id')::uuid;
+      v_constituency_id := (v_contest ->> 'constituency_id')::uuid;
+      SELECT e.nomination_shape, e.current_round INTO v_shape, v_round
+      FROM public.elections e
+      WHERE e.id = v_election_id AND e.project_id = p_project_id;
+
+      IF public.nomination_shape_rule(v_shape, 'organization') = 'admitted' THEN
+        INSERT INTO public.nominations (project_id, organization_id, election_id, constituency_id, election_round, confirmed)
+        VALUES (p_project_id, v_id, v_election_id, v_constituency_id, v_round, true)
+        ON CONFLICT DO NOTHING;
+      END IF;
+    END LOOP;
+  END LOOP;
+
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_candidates)
+  LOOP
+    IF NULLIF(v_item ->> 'first_name', '') IS NULL OR NULLIF(v_item ->> 'last_name', '') IS NULL THEN
+      RAISE EXCEPTION 'admin_add_test_contestants: a candidate has a first and a last name'
+        USING ERRCODE = '22023';
+    END IF;
+
+    v_organization_id := COALESCE((v_keys ->> (v_item ->> 'organization_key'))::uuid, (v_item ->> 'organization_id')::uuid);
+    IF v_organization_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM public.organizations o
+      WHERE o.id = v_organization_id AND o.project_id = p_project_id AND o.is_test
+    ) THEN
+      RAISE EXCEPTION 'admin_add_test_contestants: a test candidate stands under a test organization of the project'
+        USING ERRCODE = '22023';
+    END IF;
+
+    INSERT INTO public.candidates (project_id, first_name, last_name, info, answers, confirmed, is_test)
+    VALUES (
+      p_project_id,
+      v_item ->> 'first_name',
+      v_item ->> 'last_name',
+      NULLIF(v_item -> 'info', 'null'::jsonb),
+      COALESCE(NULLIF(v_item -> 'answers', 'null'::jsonb), '{}'::jsonb),
+      true,
+      true
+    )
+    RETURNING id INTO v_id;
+
+    v_candidate_ids := v_candidate_ids || v_id;
+
+    FOR v_contest IN SELECT * FROM jsonb_array_elements(COALESCE(NULLIF(v_item -> 'contests', 'null'::jsonb), '[]'::jsonb))
+    LOOP
+      v_election_id := (v_contest ->> 'election_id')::uuid;
+      v_constituency_id := (v_contest ->> 'constituency_id')::uuid;
+      SELECT e.nomination_shape, e.current_round INTO v_shape, v_round
+      FROM public.elections e
+      WHERE e.id = v_election_id AND e.project_id = p_project_id;
+
+      v_rule := public.nomination_shape_rule(v_shape, 'candidate');
+      v_parent_id := NULL;
+
+      IF v_organization_id IS NOT NULL AND public.nomination_shape_rule(v_shape, 'organization') = 'admitted' THEN
+        SELECT n.id INTO v_parent_id
+        FROM public.nominations n
+        WHERE n.organization_id = v_organization_id
+          AND n.election_id = v_election_id
+          AND n.constituency_id = v_constituency_id
+          AND COALESCE(n.election_round, 1) = COALESCE(v_round, 1)
+          AND n.parent_nomination_id IS NULL;
+
+        IF v_parent_id IS NULL THEN
+          INSERT INTO public.nominations (project_id, organization_id, election_id, constituency_id, election_round, confirmed)
+          VALUES (p_project_id, v_organization_id, v_election_id, v_constituency_id, v_round, true)
+          RETURNING id INTO v_parent_id;
+        END IF;
+      END IF;
+
+      IF v_rule = 'admitted' OR (v_rule = 'parent_required' AND v_parent_id IS NOT NULL) THEN
+        INSERT INTO public.nominations (
+          project_id, candidate_id, election_id, constituency_id, election_round, parent_nomination_id, confirmed
+        )
+        VALUES (p_project_id, v_id, v_election_id, v_constituency_id, v_round, v_parent_id, true)
+        ON CONFLICT DO NOTHING;
+      END IF;
+    END LOOP;
+  END LOOP;
+
+  PERFORM set_config('openvaa.adding_test_contestants', '', true);
+
+  RETURN jsonb_build_object('organizations', to_jsonb(v_organization_ids), 'candidates', to_jsonb(v_candidate_ids));
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_remove_test_contestants (p_project_id uuid) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_candidates integer;
+  v_organizations integer;
+BEGIN
+  PERFORM private.require_project_permission('admin_remove_test_contestants', p_project_id, 'project.edit_entities');
+  PERFORM private.require_project_permission('admin_remove_test_contestants', p_project_id, 'project.edit_nominations');
+
+  DELETE FROM public.nominations n
+  WHERE n.project_id = p_project_id AND n.is_test AND n.parent_nomination_id IS NOT NULL;
+
+  DELETE FROM public.nominations n
+  WHERE n.project_id = p_project_id AND n.is_test;
+
+  DELETE FROM public.candidates c
+  WHERE c.project_id = p_project_id AND c.is_test;
+  GET DIAGNOSTICS v_candidates = ROW_COUNT;
+
+  DELETE FROM public.organizations o
+  WHERE o.project_id = p_project_id AND o.is_test;
+  GET DIAGNOSTICS v_organizations = ROW_COUNT;
+
+  RETURN v_candidates + v_organizations;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_create_preview_link (p_project_id uuid, p_name text, p_days integer) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_secret text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  v_link private.preview_links;
+BEGIN
+  PERFORM private.require_project_permission('admin_create_preview_link', p_project_id, 'project.edit_entities');
+
+  IF NOT private.feature_allowed(p_project_id, 'previews') THEN
+    RAISE EXCEPTION 'admin_create_preview_link: the project''s plan does not include preview links'
+      USING ERRCODE = 'OV109';
+  END IF;
+
+  IF p_days IS NULL OR p_days NOT IN (1, 7, 30) OR p_name IS NULL OR char_length(btrim(p_name)) NOT BETWEEN 1 AND 80 THEN
+    RAISE EXCEPTION 'admin_create_preview_link: a name of 1 to 80 characters and 1, 7 or 30 days are needed'
+      USING ERRCODE = '22023';
+  END IF;
+
+  -- One project's links are made one at a time, so that two calls cannot both take the last place.
+  PERFORM 1 FROM public.projects p WHERE p.id = p_project_id FOR UPDATE;
+
+  DELETE FROM private.preview_links l
+  WHERE l.project_id = p_project_id AND l.expires_at <= now();
+
+  IF (SELECT count(*) FROM private.preview_links l WHERE l.project_id = p_project_id) >= 10 THEN
+    RAISE EXCEPTION 'admin_create_preview_link: the project has 10 preview links'
+      USING ERRCODE = 'OV031';
+  END IF;
+
+  INSERT INTO private.preview_links (project_id, name, secret_hash, expires_at)
+  VALUES (p_project_id, btrim(p_name), private.preview_secret_hash(v_secret), now() + make_interval(days => p_days))
+  RETURNING * INTO v_link;
+
+  RETURN jsonb_build_object('id', v_link.id, 'secret', v_secret, 'expires_at', v_link.expires_at);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_list_preview_links (p_project_id uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  PERFORM private.require_project_permission('admin_list_preview_links', p_project_id, 'project.edit_entities');
+
+  RETURN COALESCE(
+    (
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'id', l.id,
+          'name', l.name,
+          'expires_at', l.expires_at,
+          'opened', l.opened,
+          'created_at', l.created_at
+        )
+        ORDER BY l.created_at DESC, l.id
+      )
+      FROM private.preview_links l
+      WHERE l.project_id = p_project_id AND l.expires_at > now()
+    ),
+    '[]'::jsonb
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_remove_preview_link (p_project_id uuid, p_link_id uuid) RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  PERFORM private.require_project_permission('admin_remove_preview_link', p_project_id, 'project.edit_entities');
+
+  DELETE FROM private.preview_links l
+  WHERE l.project_id = p_project_id AND l.id = p_link_id;
+  RETURN FOUND;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- question_stored_answers: also tells whether the entity is a test contestant, and the content rules count real answers alone
+--------------------------------------------------------------------------------
+DROP FUNCTION private.question_stored_answers (uuid, uuid);
+
+CREATE OR REPLACE FUNCTION private.question_stored_answers (p_project_id uuid, p_question_id uuid) RETURNS TABLE (entity_type text, entity_id uuid, answer jsonb, is_test boolean) LANGUAGE sql STABLE SECURITY INVOKER
+SET
+  search_path = '' AS $$
+  SELECT 'candidate', c.id, c.answers -> p_question_id::text, c.is_test
+  FROM public.candidates c
+  WHERE c.project_id = p_project_id
+    AND c.answers ? p_question_id::text
+  UNION ALL
+  SELECT 'organization', o.id, o.answers -> p_question_id::text, o.is_test
+  FROM public.organizations o
+  WHERE o.project_id = p_project_id
+    AND o.answers ? p_question_id::text;
+$$;
+
+GRANT
+EXECUTE ON FUNCTION private.question_stored_answers (uuid, uuid) TO anon,
+authenticated,
+service_role;
+
+CREATE OR REPLACE FUNCTION private.content_rule_question () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_locales text[];
+  v_lacks jsonb;
+  v_changes_meaning boolean;
+BEGIN
+  PERFORM private.require_known_scope(NEW.project_id, OLD.election_ids, NEW.election_ids, OLD.constituency_ids, NEW.constituency_ids);
+
+  IF NOT NEW.draft THEN
+    v_locales := private.project_offered_locales(NEW.project_id);
+    v_lacks := private.publish_lacks(to_jsonb(NEW), v_locales);
+    IF private.added_lacks(
+      CASE WHEN TG_OP = 'UPDATE' AND NOT OLD.draft THEN private.publish_lacks(to_jsonb(OLD), v_locales) ELSE '[]'::jsonb END,
+      v_lacks
+    ) THEN
+      RAISE EXCEPTION 'The question is not complete enough to be published'
+        USING ERRCODE = 'OV021', DETAIL = v_lacks::text;
+    END IF;
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND current_setting('openvaa.scope_follows_delete', true) IS DISTINCT FROM 'true' THEN
+    v_changes_meaning := private.question_meaning_changed(OLD, NEW);
+    IF (v_changes_meaning OR private.question_reworded(OLD, NEW))
+       AND EXISTS (SELECT 1 FROM private.question_stored_answers(OLD.project_id, OLD.id) a WHERE NOT a.is_test) THEN
+      PERFORM private.require_answer_change_confirmed(v_changes_meaning);
+    END IF;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION private.content_rule_category () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_publishes boolean := NOT NEW.draft AND (TG_OP = 'INSERT' OR OLD.draft);
+  v_locales text[];
+  v_lacks jsonb;
+  v_questions jsonb;
+BEGIN
+  PERFORM private.require_known_scope(NEW.project_id, OLD.election_ids, NEW.election_ids, OLD.constituency_ids, NEW.constituency_ids);
+
+  IF NOT NEW.draft THEN
+    v_locales := private.project_offered_locales(NEW.project_id);
+    v_lacks := private.publish_lacks(to_jsonb(NEW), v_locales);
+    IF v_publishes THEN
+      SELECT jsonb_agg(q.id ORDER BY q.sort_order NULLS LAST, q.id) INTO v_questions
+      FROM public.questions q
+      WHERE q.category_id = NEW.id
+        AND NOT q.draft
+        AND private.publish_lacks(to_jsonb(q), v_locales) <> '[]'::jsonb;
+      IF v_questions IS NOT NULL THEN
+        v_lacks := v_lacks || jsonb_build_object('code', 'questionsNotReady', 'questionIds', v_questions);
+      END IF;
+    END IF;
+    IF private.added_lacks(CASE WHEN v_publishes THEN '[]'::jsonb ELSE private.publish_lacks(to_jsonb(OLD), v_locales) END, v_lacks) THEN
+      RAISE EXCEPTION 'The category is not complete enough to be published'
+        USING ERRCODE = 'OV021', DETAIL = v_lacks::text;
+    END IF;
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND NEW.category_type <> OLD.category_type AND EXISTS (
+    SELECT 1
+    FROM public.questions q
+    CROSS JOIN LATERAL private.question_stored_answers(q.project_id, q.id) a
+    WHERE q.category_id = NEW.id AND NOT a.is_test
+  ) THEN
+    PERFORM private.require_answer_change_confirmed(true);
+  END IF;
+  RETURN NULL;
+END;
+$$;

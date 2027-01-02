@@ -171,6 +171,46 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.link'
     }
   ],
+  adminPreviewLink_made: [
+    { why: 'no number of days', input: withoutAttribute('adminPreviewLink_made', 'days'), path: 'attributes.days' },
+    {
+      why: 'a number of days outside 1, 7 and 30',
+      input: withAttributes('adminPreviewLink_made', { days: 3 }),
+      path: 'attributes.days'
+    },
+    {
+      why: "the link's name",
+      input: withAttributes('adminPreviewLink_made', { name: 'For the board' }),
+      path: 'attributes.name'
+    },
+    {
+      why: "the link's address",
+      input: withAttributes('adminPreviewLink_made', { href: 'https://example.org/preview/secret' }),
+      path: 'attributes.href'
+    }
+  ],
+  adminTestContestants_added: [
+    {
+      why: 'no count of candidates',
+      input: withoutAttribute('adminTestContestants_added', 'candidates'),
+      path: 'attributes.candidates'
+    },
+    {
+      why: 'a negative count',
+      input: withAttributes('adminTestContestants_added', { organizations: -1 }),
+      path: 'attributes.organizations'
+    },
+    {
+      why: 'a count that is no whole number',
+      input: withAttributes('adminTestContestants_added', { candidates: 1.5 }),
+      path: 'attributes.candidates'
+    },
+    {
+      why: 'a contestant id',
+      input: withAttributes('adminTestContestants_added', { entityId: SAMPLE_ID }),
+      path: 'attributes.entityId'
+    }
+  ],
   adminMailing_started: [
     {
       why: 'a kind outside message and announcement',
@@ -1205,6 +1245,13 @@ describe('SENSITIVE_EVENTS', () => {
 
   it.each(['adminSecondFactor_changed', 'adminAccount_deleted', 'contestantAccount_deleted'] as const)(
     'does not hold %s, which carries nothing of the account',
+    (name) => {
+      expect(isSensitiveEvent(name)).toBe(false);
+    }
+  );
+
+  it.each(['adminPreviewLink_made', 'adminTestContestants_added'] as const)(
+    'does not hold %s, which carries a number of days or two counts and no link, name or id',
     (name) => {
       expect(isSensitiveEvent(name)).toBe(false);
     }

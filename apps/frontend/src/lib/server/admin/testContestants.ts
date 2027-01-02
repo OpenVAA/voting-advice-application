@@ -10,11 +10,12 @@ import {
 } from '#lib/admin/testContestants/testContestants.ts';
 import { catalogMessageInEach } from '#lib/i18n/wrapper.ts';
 import { adminRpcFailure, internalError } from './actionFailures';
+import { constituenciesByElection } from './structureRows';
 import type { TestKind, TestLevel, TestSource } from '#lib/admin/testContestants/testContestants.ts';
 import type { AdminWriter } from '#lib/api/adminWriter.ts';
 import type { NewTestContestants, TestContestants } from '#lib/api/base/adminWriter/contestants.type.ts';
 
-const LOG_PREFIX = '[admin/test-contestants]';
+const LOG_PREFIX = '[Admin App test contestants]';
 
 type Reader = Pick<AdminWriter, 'listCollectionRows' | 'listQuestionInterchangeRows' | 'listTestContestants'>;
 type Writer = Reader & Pick<AdminWriter, 'addTestContestants'>;
@@ -24,7 +25,7 @@ type Writer = Reader & Pick<AdminWriter, 'addTestContestants'>;
  * @param writer - The admin's writer.
  * @param locales - The languages of the project, in which the stored texts are written.
  * @param options - How many parties, and how many candidates of each in one constituency.
- * @returns `{ type: 'added', organizations, candidates }`, 409 `test-limit` when there is no room, 409 `no-contests` when the project has no constituency of an election, 403 or 500.
+ * @returns `{ type: 'added', organizations, candidates }`, 422 `test-limit` when there is no room, 409 `feature-not-allowed`, 409 `no-contests` when the project has no constituency of an election, 403 or 500.
  */
 export async function addManyTestContestants(
   writer: Writer,
@@ -33,7 +34,7 @@ export async function addManyTestContestants(
 ) {
   const read = await readSource(writer, locales);
   if (!read) return internalError(LOG_PREFIX, 'addTestContestants.read');
-  if (read.room <= 0) return fail(409, { type: 'test-limit' as const });
+  if (read.room <= 0) return fail(422, { type: 'test-limit' as const });
   if (read.source.elections.every(({ constituencyIds }) => constituencyIds.length === 0)) {
     return fail(409, { type: 'no-contests' as const });
   }
@@ -54,7 +55,7 @@ export async function addOneTestContestant(
 ) {
   const read = await readSource(writer, locales);
   if (!read) return internalError(LOG_PREFIX, 'addTestContestant.read');
-  if (read.room <= 0) return fail(409, { type: 'test-limit' as const });
+  if (read.room <= 0) return fail(422, { type: 'test-limit' as const });
   return add(
     writer,
     oneTestContestant(read.source, { kind, level, organizationId: read.held.organizations[0]?.id }),
@@ -75,7 +76,8 @@ export async function removeTestContestants(writer: Pick<AdminWriter, 'removeTes
 
 async function add(writer: Writer, contestants: NewTestContestants, call: string) {
   const outcome = await writer.addTestContestants(contestants);
-  if (outcome.type === 'test-limit' || outcome.type === 'feature-not-allowed') return fail(409, { type: outcome.type });
+  if (outcome.type === 'test-limit') return fail(422, { type: outcome.type });
+  if (outcome.type === 'feature-not-allowed') return fail(409, { type: outcome.type });
   if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, call);
   return { type: 'added' as const, organizations: outcome.organizations, candidates: outcome.candidates };
 }
@@ -100,7 +102,7 @@ async function readSource(
     return undefined;
   }
 
-  const constituenciesOf = new Map(groups.rows.map((row) => [row.id, idsOf(row.constituency_ids)]));
+  const constituencies = constituenciesByElection(elections.rows, groups.rows);
   const infoCategories = new Set(
     questions.categories.filter(({ category_type }) => category_type === 'info').map(({ id }) => id)
   );
@@ -109,12 +111,7 @@ async function readSource(
     held,
     room: MAX_TEST_CONTESTANTS - held.organizations.length - held.candidates.length,
     source: {
-      elections: elections.rows.map((row) => ({
-        id: row.id,
-        constituencyIds: [
-          ...new Set(idsOf(row.constituency_group_ids).flatMap((group) => constituenciesOf.get(group) ?? []))
-        ]
-      })),
+      elections: elections.rows.map(({ id }) => ({ id, constituencyIds: constituencies.get(id) ?? [] })),
       questions: questions.questions
         .filter(({ draft }) => !draft)
         .map(({ id, type, category_id, choices, custom_data, entity_type }) => ({
@@ -136,8 +133,4 @@ async function readSource(
       random: Math.random
     }
   };
-}
-
-function idsOf(value: unknown): Array<string> {
-  return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
 }

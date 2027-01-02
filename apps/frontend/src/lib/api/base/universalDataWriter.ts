@@ -129,8 +129,8 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._getProjectGrants();
   }
 
-  isOpenForVoters(): DWReturnType<boolean> {
-    return this._isOpenForVoters();
+  isOpenWithoutPreview(): DWReturnType<boolean> {
+    return this._isOpenWithoutPreview();
   }
 
   previewsByLink(): DWReturnType<boolean> {
@@ -261,7 +261,7 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _logout(): DWReturnType<DataApiActionResult>;
   protected abstract _getBasicUserData(): DWReturnType<BasicUserData>;
   protected abstract _getProjectGrants(): DWReturnType<Array<GrantClaim>>;
-  protected abstract _isOpenForVoters(): DWReturnType<boolean>;
+  protected abstract _isOpenWithoutPreview(): DWReturnType<boolean>;
   protected abstract _previewsByLink(): DWReturnType<boolean>;
   protected abstract _openPreviewLink(secret: string): DWReturnType<Date | null>;
   protected abstract _onSignOut(handler: (origin: SignOutOrigin) => void): () => void;

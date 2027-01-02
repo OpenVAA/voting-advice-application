@@ -218,7 +218,7 @@ Conventions:
   `*-bordered` classes are not DaisyUI 5 classes, so without it a control draws no edge.
 - **One `main` button per page** (the page's focal action); everything else is the default or a lesser variant.
 - **Every protected Admin page renders `AdminPage`.** The content column is full width. Each block in it keeps the
-  reading width unless it is or contains an element with the class `wide` (`.page-columns` in `app.css`), which
+  reading width unless it is or contains an element with the class `page-wide` (`.page-columns` in `app.css`), which
   `AdminTable`, `FilterBar`, `FormActions` and `ChoiceEditor` carry themselves; a page adds it to a block of its own that needs the room. The Admin shell (`apps/frontend/src/routes/admin/+layout.svelte`) fills
   the window. The entry pages (login, forgot-password, password-reset, email-sent) are not on it.
 - **One list of the Admin features.** The navigation menu (`AdminNav.svelte`) and the landing page

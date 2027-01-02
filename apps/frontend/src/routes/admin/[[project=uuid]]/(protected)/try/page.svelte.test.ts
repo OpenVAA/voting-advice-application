@@ -1,5 +1,5 @@
 /**
- * The page for trying the apps: what its two forms send, what it says of each reply, the list of test candidates and parties with the way into the Contestant App as each, and the removal of them all.
+ * The page for trying the apps: what its two forms send, what it says of each reply, the event each success sends, the list of test candidates and parties with the way into the Contestant App as each, and the removal of them all.
  */
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import type { Component } from 'svelte';
 const mocks = vi.hoisted(() => ({
   runCommand: vi.fn(),
   refreshAll: vi.fn(),
+  track: vi.fn(),
   confirm: undefined as (() => Promise<string | void>) | undefined
 }));
 function t(key: string, params?: Record<string, unknown>): string {
@@ -21,6 +22,7 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t,
+    track: mocks.track,
     getRoute: {
       current: ({ route, entityType, entityId }: Record<string, string>) => `/${route}/${entityType}/${entityId}`
     }
@@ -57,7 +59,12 @@ function render(data: Record<string, unknown>): void {
   component = mount(Page as Component<never>, {
     target: document.body,
     props: {
-      data: { tests: null, appOrigin: 'https://p.example', voterAppHref: 'https://p.example/preview', ...data }
+      data: {
+        testContestants: null,
+        contestantAppOrigin: 'https://p.example',
+        voterAppHref: 'https://p.example/preview',
+        ...data
+      }
     } as never
   });
   flushSync();
@@ -91,6 +98,7 @@ it('adds many with the numbers of the form and says how many were added', async 
     )
   );
   expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
+  expect(mocks.track.mock.calls).toEqual([['adminTestContestants_added', { organizations: 3, candidates: 12 }]]);
 });
 
 it('adds one of the chosen kind and level, and explains a refusal', async () => {
@@ -98,7 +106,7 @@ it('adds one of the chosen kind and level, and explains a refusal', async () => 
   byTestId<HTMLInputElement>('admin-try-kind-organization')!.click();
   byTestId<HTMLInputElement>('admin-try-level-all')!.click();
   flushSync();
-  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 409, data: { type: 'test-limit' } });
+  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 422, data: { type: 'test-limit' } });
   await submit('admin-try-add-one');
   expect(mocks.runCommand).toHaveBeenCalledWith('addTestContestant', { kind: 'organization', level: 'all' });
   await vi.waitFor(() =>
@@ -107,10 +115,11 @@ it('adds one of the chosen kind and level, and explains a refusal', async () => 
     )
   );
   expect(mocks.refreshAll).not.toHaveBeenCalled();
+  expect(mocks.track).not.toHaveBeenCalled();
 });
 
 it('lists the test candidates and parties, each with its way into the Contestant App', () => {
-  render({ tests: TESTS });
+  render({ testContestants: TESTS });
   const rows = [...document.querySelectorAll('[data-testid="admin-try-test"]')];
   expect(rows.map((row) => row.querySelector('a')!.textContent)).toEqual(['Test Party A', 'Ada Test']);
   expect(
@@ -125,7 +134,7 @@ it('offers no removal while there are none, and removes them all once confirmed'
   render({});
   expect(byTestId('admin-try-remove')).toBeNull();
   unmount(component!);
-  render({ tests: TESTS });
+  render({ testContestants: TESTS });
   expect(byTestId('admin-try-remove')).not.toBeNull();
   mocks.runCommand.mockResolvedValueOnce({ type: 'error', error: { status: 500, message: '500' } });
   expect(await mocks.confirm!()).toBe('adminApp.tryApps.outcome.failed');
@@ -154,14 +163,16 @@ it('makes a preview link, shows its address once and explains a refusal', async 
     expect(byTestId<HTMLInputElement>('admin-try-link-address')!.value).toBe('https://p.example/preview/secret')
   );
   expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
+  expect(mocks.track.mock.calls).toEqual([['adminPreviewLink_made', { days: 30 }]]);
 
   name.value = 'Another';
   name.dispatchEvent(new Event('input', { bubbles: true }));
   flushSync();
   mocks.runCommand.mockClear();
-  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 409, data: { type: 'link-limit' } });
+  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 422, data: { type: 'link-limit' } });
   await submit('admin-try-link-make');
   await vi.waitFor(() => expect(byTestId('admin-try-status')!.textContent).toContain('links.outcome.limit{"max":10}'));
+  expect(mocks.track).toHaveBeenCalledTimes(1);
 });
 
 it('lists the preview links and withdraws one', async () => {
@@ -176,4 +187,17 @@ it('lists the preview links and withdraws one', async () => {
   await vi.waitFor(() => expect(mocks.runCommand).toHaveBeenCalledWith('removePreviewLink', { id: 'l1' }));
   await vi.waitFor(() => expect(byTestId('admin-try-status')!.textContent).toContain('links.outcome.withdrawn'));
   expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
+});
+
+it('closes the three forms that add and make when the plan leaves previews out', () => {
+  const SUBMITS = ['admin-try-add-many', 'admin-try-add-one', 'admin-try-link-make'];
+  function disabled() {
+    return SUBMITS.map((id) => byTestId<HTMLButtonElement>(id)!.disabled);
+  }
+  render({ withheldFeatures: ['previews'] });
+  expect(disabled()).toEqual([true, true, true]);
+  unmount(component!);
+  document.body.replaceChildren();
+  render({ withheldFeatures: [] });
+  expect(disabled()).toEqual([false, false, true]);
 });

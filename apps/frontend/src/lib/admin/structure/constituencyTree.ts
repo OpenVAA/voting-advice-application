@@ -2,6 +2,8 @@
  * The constituencies of a project as one list: by constituency group, and where the constituencies of one group lie inside those of another, the two groups as one band with the smaller ones under the larger.
  */
 
+import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
+
 /** A constituency, a group or an election as the list reads it. */
 export type TreeSource = {
   constituencies: ReadonlyArray<{
@@ -100,11 +102,11 @@ export function constituencyTree({ constituencies, groups, elections }: TreeSour
  * The rows a search leaves: those whose name or short name holds the text, each smaller one with its larger one.
  */
 export function searchTree(rows: ReadonlyArray<TreeRow>, text: string): Array<TreeRow> {
-  const term = text.trim().toLocaleLowerCase();
+  const term = toSearchKey(text);
   if (!term) return [...rows];
   const kept = new Set<string>();
   for (const row of rows) {
-    if (!`${row.name}\n${row.shortName}`.toLocaleLowerCase().includes(term)) continue;
+    if (!toSearchKey(`${row.name}\n${row.shortName}`).includes(term)) continue;
     kept.add(`${row.band}/${row.id}`);
     if (row.parentId) kept.add(`${row.band}/${row.parentId}`);
   }

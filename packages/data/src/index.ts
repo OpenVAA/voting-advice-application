@@ -119,6 +119,7 @@ export {
   formatName,
   getDefaultSelectionBounds,
   getEffectiveSelectionBounds,
+  intersectFilters,
   isBooleanQuestion,
   isChoiceQuestion,
   isDataObject,

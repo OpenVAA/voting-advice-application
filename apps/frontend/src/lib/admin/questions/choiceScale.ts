@@ -1,4 +1,5 @@
 import { newChoiceId } from '#lib/admin/questions/choiceId.ts';
+import { labelMap } from '#lib/admin/questions/questionForm.ts';
 import type { AdminChoice, AdminQuestionRow } from '@openvaa/app-shared';
 import type { FormChoice } from '#lib/admin/questions/questionForm.ts';
 import type { AnswerTotal } from '#lib/api/adminWriter.ts';
@@ -23,12 +24,6 @@ const STEP_TOLERANCE = 0.001;
 /** Whether the values are those the order gives: 1, 2, 3 and so on. */
 export function isAutomatic(values: ReadonlyArray<number>): boolean {
   return values.every((value, index) => value === index + 1);
-}
-
-/** Whether every value is higher than the one before it, or every one lower. A value that is not a number is neither. */
-export function isMonotonic(values: ReadonlyArray<number>): boolean {
-  const steps = stepsOf(values);
-  return steps.every((step) => step > 0) || steps.every((step) => step < 0);
 }
 
 /** Whether the values are equally far apart. */
@@ -101,7 +96,7 @@ function stepsOf(values: ReadonlyArray<number>): Array<number> {
 
 /** A label's texts as one key, blank ones left out and languages in order. */
 function textKey(label: AdminChoice['label'], defaultLocale: string): string {
-  const texts = typeof label === 'string' ? { [defaultLocale]: label } : label;
+  const texts = labelMap(label, defaultLocale);
   return JSON.stringify(
     Object.entries(texts)
       .map(([locale, text]) => [locale, text?.trim()])

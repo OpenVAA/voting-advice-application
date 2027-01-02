@@ -393,7 +393,9 @@
             "yes": "Oui",
             "no": "Non"
           },
-          "used": "La question a maintenant les {count} choix de la série."
+          "used": "La question a maintenant les {count} choix de la série.",
+          "replaceTitle": "Remplacer les {count} choix de cette question ?",
+          "replaceConfirm": "Remplacer les choix"
         },
         "other": {
           "open": "D’une autre question…",

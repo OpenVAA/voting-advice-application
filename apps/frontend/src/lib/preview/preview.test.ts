@@ -14,25 +14,27 @@ describe('previewReason', () => {
   });
 
   it('answers nothing while the public sees the app too', () => {
-    expect(previewReason({ ...GRANT, voterAppOpen: true }, 'voter', OPEN)).toBeUndefined();
-    expect(previewReason({ ...GRANT, voterAppOpen: false }, 'contestant', OPEN)).toBeUndefined();
-    expect(previewReason({ ...GRANT, voterAppOpen: true }, 'voter', NO_CONTESTANTS)).toBeUndefined();
+    expect(previewReason({ ...GRANT, voterAppOpenWithoutPreview: true }, 'voter', OPEN)).toBeUndefined();
+    expect(previewReason({ ...GRANT, voterAppOpenWithoutPreview: false }, 'contestant', OPEN)).toBeUndefined();
+    expect(previewReason({ ...GRANT, voterAppOpenWithoutPreview: true }, 'voter', NO_CONTESTANTS)).toBeUndefined();
   });
 
   it('answers maintenance before the closing of the app itself', () => {
-    expect(previewReason({ ...GRANT, voterAppOpen: false }, 'voter', MAINTENANCE)).toBe('maintenance');
-    expect(previewReason({ ...GRANT, voterAppOpen: true }, 'contestant', MAINTENANCE)).toBe('maintenance');
+    expect(previewReason({ ...GRANT, voterAppOpenWithoutPreview: false }, 'voter', MAINTENANCE)).toBe('maintenance');
+    expect(previewReason({ ...GRANT, voterAppOpenWithoutPreview: true }, 'contestant', MAINTENANCE)).toBe(
+      'maintenance'
+    );
   });
 
   it('answers for a visitor with a preview link as for one with a grant', () => {
-    expect(previewReason({ by: 'link', voterAppOpen: false }, 'voter', OPEN)).toBe('closed');
-    expect(previewReason({ by: 'link', voterAppOpen: true }, 'voter', MAINTENANCE)).toBe('maintenance');
-    expect(previewReason({ by: 'link', voterAppOpen: true }, 'voter', OPEN)).toBeUndefined();
+    expect(previewReason({ by: 'link', voterAppOpenWithoutPreview: false }, 'voter', OPEN)).toBe('closed');
+    expect(previewReason({ by: 'link', voterAppOpenWithoutPreview: true }, 'voter', MAINTENANCE)).toBe('maintenance');
+    expect(previewReason({ by: 'link', voterAppOpenWithoutPreview: true }, 'voter', OPEN)).toBeUndefined();
   });
 
   it('answers closed for the app the public may not see', () => {
-    expect(previewReason({ ...GRANT, voterAppOpen: false }, 'voter', OPEN)).toBe('closed');
-    expect(previewReason({ ...GRANT, voterAppOpen: true }, 'contestant', NO_CONTESTANTS)).toBe('closed');
+    expect(previewReason({ ...GRANT, voterAppOpenWithoutPreview: false }, 'voter', OPEN)).toBe('closed');
+    expect(previewReason({ ...GRANT, voterAppOpenWithoutPreview: true }, 'contestant', NO_CONTESTANTS)).toBe('closed');
   });
 });
 

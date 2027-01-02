@@ -7,7 +7,7 @@ import { contestantAppOrigin } from '#lib/server/project/appOrigins.ts';
 export async function load({ fetch, locals, parent, untrack, url }) {
   const { admitted } = await parent();
   if (!admitted || locals.projectId === undefined)
-    return { tests: null, links: null, appOrigin: null, voterAppHref: null };
+    return { testContestants: null, links: null, contestantAppOrigin: null, voterAppHref: null };
   const writer = createAdminWriter({ fetch, locals });
   const [tests, links, origin] = await Promise.all([
     writer.listTestContestants(),
@@ -15,9 +15,10 @@ export async function load({ fetch, locals, parent, untrack, url }) {
     contestantAppOrigin({ url, untrack }, () => writer.getPrimaryHost())
   ]);
   return {
-    tests: tests.type === 'success' ? { organizations: tests.organizations, candidates: tests.candidates } : null,
+    testContestants:
+      tests.type === 'success' ? { organizations: tests.organizations, candidates: tests.candidates } : null,
     links: links.type === 'success' ? links.links : null,
-    appOrigin: origin,
+    contestantAppOrigin: origin,
     voterAppHref: origin === null ? null : `${origin}${ROUTE.Preview}`
   };
 }

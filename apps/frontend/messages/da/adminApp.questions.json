@@ -393,7 +393,9 @@
             "yes": "Ja",
             "no": "Nej"
           },
-          "used": "Spørgsmålet har nu sættets {count} valgmuligheder."
+          "used": "Spørgsmålet har nu sættets {count} valgmuligheder.",
+          "replaceTitle": "Erstat spørgsmålets {count} valgmuligheder?",
+          "replaceConfirm": "Erstat valgmulighederne"
         },
         "other": {
           "open": "Fra et andet spørgsmål…",

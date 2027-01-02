@@ -97,7 +97,7 @@ CREATE OR REPLACE FUNCTION public.mark_getting_started_step (p_project_id uuid, 
 SET
   search_path = '' AS $$
 BEGIN
-  IF p_project_id IS NULL OR p_done IS NULL OR p_step IS NULL OR p_step !~ '^[a-z][a-z0-9_-]{0,31}$' THEN
+  IF p_project_id IS NULL OR p_done IS NULL OR NOT private.feature_keywords_valid(ARRAY[p_step]) THEN
     RAISE EXCEPTION 'mark_getting_started_step: a project, a well-formed step and a state must be stated'
       USING ERRCODE = '22023';
   END IF;

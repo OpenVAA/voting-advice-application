@@ -30,6 +30,7 @@ let component: ReturnType<typeof mount> | undefined;
 
 afterEach(() => {
   if (component) unmount(component);
+  sessionStorage.clear();
   document.body.replaceChildren();
 });
 
@@ -121,6 +122,25 @@ describe('CollectionList', () => {
       'out-of-range'
     ]);
     expect(document.querySelector('[data-testid="x-first-page"]')?.getAttribute('href')).toBe('/list?page=1');
+  });
+
+  it('leaves the Filters button out only while a shown column offers every filter', () => {
+    const props: Partial<CollectionListProps<Row>> = {
+      filters: {
+        fields: [{ type: 'select', name: 'status', label: 'Status', options: [{ value: 'on', label: 'On' }] }],
+        href: (params) => `/list?${params}`
+      },
+      columns: [
+        { id: 'id', header: 'Id', rowHeader: true, cell },
+        { id: 'status', header: 'Status', cell, filter: 'status' }
+      ]
+    };
+    render(props);
+    expect(shows('x-filters-open')).toBe(false);
+    unmount(component!);
+    sessionStorage.setItem('adminApp-columns-x', '{"status":false}');
+    render(props);
+    expect(shows('x-filters-open')).toBe(true);
   });
 
   it('says that the list could not be read, with the search alone', async () => {

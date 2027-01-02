@@ -47,7 +47,15 @@ The row above an Admin App list: how many rows there are and the search at the e
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { goto } from '$app/navigation';
-  import { appliedValues, hrefWith, isFieldApplied, MAX_LISTED_OPTIONS, optionsOf, valuesOf } from './filterFields';
+  import {
+    appliedValues,
+    hrefWith,
+    isFieldApplied,
+    joinValues,
+    MAX_LISTED_OPTIONS,
+    optionsOf,
+    valuesOf
+  } from './filterFields';
   import { closeOnEscape, POPUP_CLASS, POPUP_CONTENT_PROPS, popupTarget } from '../popup';
   import type { FilterBarProps, SearchFilterField, SelectFilterField } from './FilterBar.type';
 
@@ -76,7 +84,7 @@ The row above an Admin App list: how many rows there are and the search at the e
         return {
           key: `${field.name}:${value}`,
           text: label ? t('adminApp.common.filters.value', { field: field.label, value: label }) : field.label,
-          href: hrefWith(filters, { [field.name]: values.filter((other) => other !== value).join(',') })
+          href: hrefWith(filters, { [field.name]: joinValues(values.filter((other) => other !== value)) })
         };
       });
     })
@@ -104,7 +112,7 @@ The row above an Admin App list: how many rows there are and the search at the e
     event.preventDefault();
     const given = searchParamsOf(event.currentTarget);
     close();
-    goto(hrefWith(filters, Object.fromEntries(selects.map(({ name }) => [name, given.getAll(name).join(',')]))), {
+    goto(hrefWith(filters, Object.fromEntries(selects.map(({ name }) => [name, joinValues(given.getAll(name))]))), {
       reset: false
     });
   }
@@ -158,7 +166,7 @@ The row above an Admin App list: how many rows there are and the search at the e
       {options}
       value={values}
       placeholder={t('adminApp.common.filters.any')}
-      onChange={(next: Array<string>) => choose(field.name, next.join(','))}
+      onChange={(next: Array<string>) => choose(field.name, joinValues(next))}
       inputTestId={testId} />
   {:else if options.length > MAX_LISTED_OPTIONS}
     <Picker
@@ -188,7 +196,7 @@ The row above an Admin App list: how many rows there are and the search at the e
   {/if}
 {/snippet}
 
-<div {...concatClass(restProps, 'wide flex flex-col gap-xs')} data-keep-focus-on-nav>
+<div {...concatClass(restProps, 'page-wide flex flex-col gap-xs')} data-keep-focus-on-nav>
   {#if replacement}
     {@render replacement()}
   {:else}

@@ -54,13 +54,6 @@ export type TestSource = {
   random: () => number;
 };
 
-const FIRST_NAMES = ['Alex', 'Sam', 'Kim', 'Robin', 'Noa', 'Mika', 'Toni', 'Eli', 'Ari', 'Jo', 'Kai', 'Lumi'];
-const LAST_NAMES = ['Example', 'Sample', 'Tester', 'Trial', 'Demo', 'Pilot', 'Draft', 'Model', 'Pattern', 'Mock'];
-const COLORS = ['#1d6fb8', '#b8321d', '#2e8540', '#8a3ffc', '#b86e00', '#00797a', '#a8326e', '#4a5568'];
-
-/** The share of opinion questions a contestant filled in to `most` answers. */
-const MOST_SHARE = 0.7;
-
 /**
  * Parties, each nominated in every contest, and candidates of each in each constituency, until there is no more room.
  * @param source - What they are drawn from.
@@ -183,6 +176,13 @@ function answersOf(
 }
 
 const SINGLE_CHOICE = ['singleChoiceOrdinal', 'singleChoiceCategorical'];
+
+const FIRST_NAMES = ['Alex', 'Sam', 'Kim', 'Robin', 'Noa', 'Mika', 'Toni', 'Eli', 'Ari', 'Jo', 'Kai', 'Lumi'];
+const LAST_NAMES = ['Example', 'Sample', 'Tester', 'Trial', 'Demo', 'Pilot', 'Draft', 'Model', 'Pattern', 'Mock'];
+const COLORS = ['#1d6fb8', '#b8321d', '#2e8540', '#8a3ffc', '#b86e00', '#00797a', '#a8326e', '#4a5568'];
+
+/** The share of opinion questions a contestant filled in to `most` answers. */
+const MOST_SHARE = 0.7;
 
 /** An answer the question's type, choices and limits admit, or none for a type that is not invented, such as an image. */
 function answerTo(source: TestSource, { type, choices, customData }: TestQuestion): unknown {

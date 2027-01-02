@@ -2,6 +2,7 @@
  * The search of the settings page: which settings a text finds, in the words of the language in use.
  */
 
+import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
 import { keyOf } from './settingsFields';
 import type { TranslationKey } from '#types/index.ts';
 import type { SettingField, SettingsGroup } from './settingsFields';
@@ -18,19 +19,6 @@ export type SettingsIndex = ReadonlyArray<{
   title: string;
   fields: ReadonlyArray<{ field: SettingField; seen: string; choices: ReadonlyArray<{ text: string; plain: string }> }>;
 }>;
-
-/**
- * Words without case, accents and punctuation, each after one space, so that ` word` matches the start of a word.
- */
-function plain(text: string): string {
-  const words = text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLocaleLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-  return words.map((word) => ` ${word}`).join('');
-}
 
 /**
  * Read the words of the groups once for a language.
@@ -74,4 +62,14 @@ export function findSettings(index: SettingsIndex, search: string, only?: Readon
     });
     return found.length > 0 ? [{ group, fields: found }] : [];
   });
+}
+
+/**
+ * Words without case, accents and punctuation, each after one space, so that ` word` matches the start of a word.
+ */
+function plain(text: string): string {
+  const words = toSearchKey(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  return words.map((word) => ` ${word}`).join('');
 }

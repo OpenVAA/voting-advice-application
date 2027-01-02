@@ -157,6 +157,7 @@
       "addGroup": "Tilføj gruppe",
       "search": "Søg i valgkredse",
       "joined": "{larger} og {smaller}",
+      "inside": "inden for {name}",
       "ungrouped": "Ikke i nogen gruppe",
       "held": "Valg: {elections}",
       "notHeld": "Der holdes intet valg her",

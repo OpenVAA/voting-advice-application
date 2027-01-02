@@ -22,7 +22,7 @@ The steps from an empty project to an open one.
     <p>{t('adminApp.setup.intro')}</p>
   {/snippet}
 
-  {#if data.started}
-    <GettingStarted data={data.started} options={data.options} />
+  {#if data.gettingStarted}
+    <GettingStarted data={data.gettingStarted} options={data.options} />
   {/if}
 </AdminPage>

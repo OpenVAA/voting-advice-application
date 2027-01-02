@@ -532,7 +532,9 @@ describe('CORS_HEADERS', () => {
 
   it('admits every origin and the headers the browser client sends', () => {
     expect(CORS_HEADERS['Access-Control-Allow-Origin']).toBe('*');
-    expect(CORS_HEADERS['Access-Control-Allow-Headers']).toBe('authorization, x-client-info, apikey, content-type');
+    expect(CORS_HEADERS['Access-Control-Allow-Headers']).toBe(
+      'authorization, x-client-info, apikey, content-type, x-openvaa-preview'
+    );
     expect(Object.keys(CORS_HEADERS).sort()).toEqual([
       'Access-Control-Allow-Headers',
       'Access-Control-Allow-Origin',

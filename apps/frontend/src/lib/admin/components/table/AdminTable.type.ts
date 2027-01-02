@@ -225,6 +225,10 @@ export type AdminTableProps<TRow> = SvelteHTMLElements['div'] & {
    */
   columnsKey?: string;
   /**
+   * Called with the names of the `filters` fields that the shown columns offer at any width, when the table is first shown and whenever they change.
+   */
+  onShownFilters?: (names: ReadonlyArray<string>) => void;
+  /**
    * The pagination rendered below the table.
    */
   pagination?: PaginationProps;

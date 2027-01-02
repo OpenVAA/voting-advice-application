@@ -157,6 +157,7 @@
       "addGroup": "Lägg till grupp",
       "search": "Sök valkretsar",
       "joined": "{larger} och {smaller}",
+      "inside": "inom {name}",
       "ungrouped": "Inte i någon grupp",
       "held": "Val: {elections}",
       "notHeld": "Inget val hålls här",

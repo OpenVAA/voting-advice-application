@@ -1,14 +1,15 @@
-import { effectiveFiltersApplyToIds } from '@openvaa/data';
+import { effectiveFiltersApplyToIds, intersectFilters, isFilterNoneApplicable } from '@openvaa/data';
 import { translate } from '#lib/i18n/index.ts';
+import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
 import { QUESTION_LIST_STATUSES } from './listQuery.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow, ServedEntityType } from '@openvaa/app-shared';
 import type { QuestionFilters } from '@openvaa/data';
 import type { AnswerTotal } from '#lib/api/adminWriter.ts';
-import type { QuestionListQuery, QuestionListSort } from './listQuery.ts';
+import type { QuestionListQuery, QuestionListSortColumn } from './listQuery.ts';
 import type { Arrangement } from './reorderModel.ts';
 
 /**
- * The admin question list as the page renders it: the questions of every category in the order they are arranged in, narrowed by the list's filters and sorted within their category.
+ * The admin question list as the page renders it: the questions of every category in the order they are arranged in, narrowed by the list's filters and, when a sort is set, sorted as one list, which the table then lists below the heading of each category.
  */
 
 /** Whether voters see a question: visible, a draft itself, or published but in a draft category. */
@@ -105,10 +106,8 @@ export function effectiveScope(
   { question, category }: Pick<QuestionListRow, 'question' | 'category'>,
   dimension: 'election_ids' | 'constituency_ids' | 'entity_type'
 ): Array<string> | undefined {
-  const own = question[dimension];
-  const shared = category[dimension];
-  if (own?.length && shared?.length) return own.filter((id: string) => (shared as Array<string>).includes(id));
-  return own?.length ? own : shared?.length ? shared : undefined;
+  const ids = intersectFilters<string>(question[dimension], category[dimension]);
+  return isFilterNoneApplicable(ids) ? [] : ids.length ? ids : undefined;
 }
 
 /** Whether a question passes the search and every filter. */
@@ -119,7 +118,10 @@ function matches(
   if (type && !type.includes(question.type)) return false;
   if (categoryType && !categoryType.includes(category.category_type)) return false;
   if (statuses && !statuses.includes(status)) return false;
-  if (q && !searchedTexts(question).some((text) => text.toLowerCase().includes(q.toLowerCase()))) return false;
+  if (q) {
+    const sought = toSearchKey(q);
+    if (!searchedTexts(question).some((text) => toSearchKey(text).includes(sought))) return false;
+  }
   if (!election && !constituency && !entityType) return true;
   return effectiveFiltersApplyToIds(
     { category: toFilters(category), question: toFilters(question) },
@@ -136,7 +138,7 @@ function searchedTexts({ name, short_name, external_id }: AdminQuestionRow): Arr
 
 /** The order of two rows by a column. */
 function comparator(
-  column: QuestionListSort,
+  column: QuestionListSortColumn,
   locale: string,
   typeName: (type: AdminQuestionRow['type']) => string
 ): (a: QuestionListRow, b: QuestionListRow) => number {

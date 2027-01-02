@@ -1,5 +1,5 @@
 /**
- * `ChoiceEditor.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the rows with their texts, ids and values; the hidden `choices.order`; moving, adding and removing from the row's menu; Enter and pasting; values set by hand; ready-made choices and those of another question; the lock on choices other questions have too; errors and the warning on uneven values; and no axe violation in each state.
+ * `ChoiceEditor.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the rows with their texts, ids and values; the hidden `choices.order`; moving, adding and removing from the row's menu; Enter and pasting; values set by hand; ready-made choices and those of another question, asked about first when a choice has a text; the lock on choices other questions have too; errors and the warning on uneven values; and no axe violation in each state.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -156,6 +156,12 @@ function openDialog(): HTMLDialogElement | undefined {
   return [...document.querySelectorAll('dialog')].find(({ open }) => open);
 }
 
+/** Choose a ready-made set and confirm that it replaces the choices. */
+async function useSet(target: HTMLElement, item: string): Promise<void> {
+  await fromMenu(part(target, 'choice-sets'), item);
+  await click(part(openDialog()!, 'choice-replace-confirm'));
+}
+
 async function editByHand(target: HTMLElement): Promise<void> {
   await click(part(target, 'choice-by-hand'));
   await click(part(openDialog()!, 'choice-by-hand-confirm'));
@@ -303,19 +309,60 @@ describe('ChoiceEditor — values set by hand', () => {
     await setValue(target, 2, '9');
     expect(part(target, 'scale-warning')!.textContent).toContain(`${C}.uneven`);
     expect(group.getAttribute('aria-describedby')).toContain(part(target, 'scale-warning')!.id);
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCEMENT_DELAY_MS));
+    flushSync();
+    expect(part(target, 'choice-announcer')!.textContent?.trim()).toBe(`${C}.uneven`);
     for (const value of ['2', '0']) {
       await setValue(target, 2, value);
-      expect(group.textContent).toContain('adminApp.questions.editor.errors.scaleNotMonotonic');
+      const error = group.querySelector('[aria-live="assertive"] [id$="-choices-error"]')!;
+      expect(error.textContent).toContain('adminApp.questions.editor.errors.scaleNotMonotonic');
+      expect(group.getAttribute('aria-describedby')).toContain(error.id);
       expect(part(target, 'scale-warning')).toBeNull();
     }
     await expectNoAxeViolations(document.body);
   });
+
+  it('says that values that are all the same need two different ones, as the save does', async () => {
+    const target = render({ choices: THREE.slice(0, 2) });
+    await editByHand(target);
+    await setValue(target, 1, '1');
+    const text = part(target, 'choices')!.textContent;
+    expect(text).toContain('adminApp.questions.editor.errors.scaleFlat');
+    expect(text).not.toContain('adminApp.questions.editor.errors.scaleNotMonotonic');
+    expect(part(target, 'scale-warning')).toBeNull();
+  });
 });
 
 describe('ChoiceEditor — ready-made choices', () => {
-  it('replaces the choices by a set in every language, with new ids', async () => {
+  it('asks before a set replaces choices that have a text, and keeps them when the admin cancels', async () => {
     const target = render();
     await fromMenu(part(target, 'choice-sets'), 'choice-set-yesNo');
+    expect(openDialog()!.textContent).toContain(`${C}.sets.replaceTitle{"count":3}`);
+    expect(texts(target)).toEqual(['L0', 'L1', 'L2']);
+    await expectNoAxeViolations(document.body);
+    await press('Escape');
+    expect(openDialog()).toBeUndefined();
+    expect(texts(target)).toEqual(['L0', 'L1', 'L2']);
+    expect(order(target).map(({ id }) => id)).toEqual(['id0', 'id1', 'id2']);
+  });
+
+  it('replaces empty choices at once', async () => {
+    const empty = [0, 1].map((index) => ({
+      key: `c${index}`,
+      id: `id${index}`,
+      label: { en: '', fi: ' ' },
+      value: ''
+    }));
+    const target = render({ choices: empty });
+    await fromMenu(part(target, 'choice-sets'), 'choice-set-agree5');
+    expect(openDialog()).toBeUndefined();
+    expect(rows(target)).toHaveLength(5);
+  });
+
+  it('replaces the choices by a set in every language, with new ids', async () => {
+    const target = render();
+    await useSet(target, 'choice-set-yesNo');
+    expect(openDialog()).toBeUndefined();
     expect(rows(target)).toHaveLength(2);
     expect(texts(target).every((label) => label.startsWith('en:'))).toBe(true);
     expect(texts(target, 'fi').every((label) => label.startsWith('fi:'))).toBe(true);
@@ -351,6 +398,7 @@ describe('ChoiceEditor — ready-made choices', () => {
     search.dispatchEvent(new Event('input', { bubbles: true }));
     await settle();
     await click(items()[0]);
+    await click(part(openDialog()!, 'choice-replace-confirm'));
     expect(openDialog()).toBeUndefined();
     expect(texts(target)).toEqual(['Never', 'Always']);
     expect(texts(target, 'fi')).toEqual(['Never-fi', 'Always-fi']);
@@ -374,6 +422,8 @@ describe('ChoiceEditor — choices other questions have too', () => {
     expect(part(target, 'choice-add')).toBeNull();
     expect(part(target, 'choice-actions')).toBeNull();
     expect(part(target, 'choice-shared')!.textContent).toContain(`${C}.shared.count{"count":1}`);
+    const group = part(target, 'choices')!;
+    expect(group.getAttribute('aria-describedby')).toBe(part(target, 'choice-shared')!.id);
     await expectNoAxeViolations(document.body);
 
     await click(text(rows(target)[0]));
@@ -383,6 +433,7 @@ describe('ChoiceEditor — choices other questions have too', () => {
     await expectNoAxeViolations(document.body);
     await click(part(dialog, 'shared-all'));
     expect(text(rows(target)[0]).readOnly).toBe(false);
+    expect(group.getAttribute('aria-describedby')).toBe(target.querySelector('[id$="-choices-hint"]')!.id);
     expect(part(target, 'choice-shared')!.textContent).toContain(`${C}.shared.goesToAll{"count":2}`);
     expect(document.activeElement).toBe(text(rows(target)[0]));
 

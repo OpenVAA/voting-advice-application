@@ -443,10 +443,10 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return parseGrantClaims(data);
   }
 
-  protected async _isOpenForVoters(): DWReturnType<boolean> {
+  protected async _isOpenWithoutPreview(): DWReturnType<boolean> {
     const { data, error } = await this.supabase.rpc('project_open_without_preview', { p_project_id: this.projectId });
-    if (error) throw new Error(`isOpenForVoters: ${error.message}`);
-    if (typeof data !== 'boolean') throw new Error('isOpenForVoters: the answer is not a boolean');
+    if (error) throw new Error(`isOpenWithoutPreview: ${error.message}`);
+    if (typeof data !== 'boolean') throw new Error('isOpenWithoutPreview: the answer is not a boolean');
     return data;
   }
 

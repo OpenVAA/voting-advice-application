@@ -24,6 +24,7 @@ The way into the Voter App and the Contestant App before they are open, with the
   import { translate } from '#lib/i18n/index.ts';
   import { MAX_PREVIEW_LINK_NAME, MAX_PREVIEW_LINKS, PREVIEW_LINK_DAYS } from '#lib/preview/preview.ts';
   import { refreshAll } from '$app/navigation';
+  import type { PlanFeature } from '@openvaa/app-shared';
   import type { StatusBannerTone } from '#lib/admin/components/statusBanner/index.ts';
   import type { TestKind, TestLevel } from '#lib/admin/testContestants/testContestants.ts';
   import type { PreviewLinkDays } from '#lib/api/base/adminWriter/contestants.type.ts';
@@ -31,7 +32,7 @@ The way into the Voter App and the Contestant App before they are open, with the
 
   const { data } = $props();
 
-  const { t, getRoute } = getAppContext();
+  const { t, getRoute, track } = getAppContext();
   // `commands` is a stable reference; `locale` is a reactive accessor and is read as `admin.locale`.
   const admin = getAdminContext();
   const { commands } = admin;
@@ -48,11 +49,14 @@ The way into the Voter App and the Contestant App before they are open, with the
   /** The address of the link just made, which no later read can show again. */
   let madeLink = $state<string | undefined>();
 
+  /** Whether the project's plan leaves out what this page adds and makes. */
+  const previewsWithheld = $derived(data.withheldFeatures?.some((feature: PlanFeature) => feature === 'previews') === true);
+
   const tests = $derived([
-    ...(data.tests?.organizations ?? [])
+    ...(data.testContestants?.organizations ?? [])
       .map(({ id, name }) => ({ id, name: translate(name, admin.locale), type: 'organization' as const }))
       .sort((a, b) => a.name.localeCompare(b.name, admin.locale)),
-    ...(data.tests?.candidates ?? []).map(({ id, firstName, lastName }) => ({
+    ...(data.testContestants?.candidates ?? []).map(({ id, firstName, lastName }) => ({
       id,
       name: `${firstName} ${lastName}`,
       type: 'candidate' as const
@@ -76,6 +80,7 @@ The way into the Voter App and the Contestant App before they are open, with the
     const result = await call();
     if (result.type === 'success') {
       const { organizations, candidates } = result.data as { organizations: number; candidates: number };
+      track('adminTestContestants_added', { organizations, candidates });
       const added = [
         organizations > 0 && t('adminApp.tryApps.outcome.addedOrganizations', { count: organizations }),
         candidates > 0 && t('adminApp.tryApps.outcome.addedCandidates', { count: candidates })
@@ -91,8 +96,10 @@ The way into the Voter App and the Contestant App before they are open, with the
   async function makeLink(): Promise<void> {
     if (pending || linkName.trim() === '') return;
     pending = true;
-    const result = await commands.createPreviewLink({ name: linkName, days: linkDays });
+    const days = linkDays;
+    const result = await commands.createPreviewLink({ name: linkName, days });
     if (result.type === 'success') {
+      track('adminPreviewLink_made', { days });
       madeLink = (result.data as { href: string }).href;
       linkName = '';
       status = { text: t('adminApp.tryApps.links.created'), tone: 'success' };
@@ -152,7 +159,7 @@ The way into the Voter App and the Contestant App before they are open, with the
     dismissKey={status}
     data-testid="admin-try-status" />
 
-  <div class="wide gap-md mx-auto flex w-full max-w-[64rem] flex-wrap items-start justify-center">
+  <div class="page-wide gap-md mx-auto flex w-full max-w-5xl flex-wrap items-start justify-center">
     <section
       class="bg-base-200 gap-md px-lg py-lg flex max-w-full flex-[1_1_24rem] flex-col rounded-lg"
       aria-labelledby="admin-try-voter"
@@ -200,6 +207,7 @@ The way into the Voter App and the Contestant App before they are open, with the
           variant="main"
           class="w-auto self-start"
           loading={pending}
+          disabled={previewsWithheld}
           text={t('adminApp.tryApps.many.submit')}
           data-testid="admin-try-add-many" />
       </form>
@@ -235,6 +243,7 @@ The way into the Voter App and the Contestant App before they are open, with the
           variant="main"
           class="w-auto self-start"
           loading={pending}
+          disabled={previewsWithheld}
           text={t('adminApp.tryApps.single.submit')}
           data-testid="admin-try-add-one" />
       </form>
@@ -275,7 +284,7 @@ The way into the Voter App and the Contestant App before they are open, with the
         variant="main"
         class="w-auto self-start"
         loading={pending}
-        disabled={linkName.trim() === ''}
+        disabled={previewsWithheld || linkName.trim() === ''}
         text={t('adminApp.tryApps.links.submit')}
         data-testid="admin-try-link-make" />
     </form>
@@ -306,7 +315,7 @@ The way into the Voter App and the Contestant App before they are open, with the
           <li class="gap-md py-sm flex flex-wrap items-center justify-between" data-testid="admin-try-link">
             <span>
               <span class="font-bold">{name}</span>
-              <span class="text-secondary block text-sm"
+              <span class="small-info block"
                 >{t('adminApp.tryApps.links.info', { opened, until: formatDateTime(expiresAt, admin.locale) })}</span>
             </span>
             <Button
@@ -335,13 +344,13 @@ The way into the Voter App and the Contestant App before they are open, with the
             <span>
               <a class="link" href={getRoute.current({ route: 'AdminAppContestant', entityType: type, entityId: id })}
                 >{name}</a>
-              <span class="text-secondary text-sm">{t(`adminApp.tryApps.list.${type}`)}</span>
+              <span class="small-info">{t(`adminApp.tryApps.list.${type}`)}</span>
             </span>
-            {#if data.appOrigin !== null}
+            {#if data.contestantAppOrigin !== null}
               <!-- Another document: the Contestant App may be on the project's own host. -->
               <Button
                 class="w-auto"
-                href="{data.appOrigin}{getRoute.current({
+                href="{data.contestantAppOrigin}{getRoute.current({
                   route: 'ContestantAppEntityHome',
                   entityType: type,
                   entityId: id

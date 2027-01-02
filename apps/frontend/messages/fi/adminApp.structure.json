@@ -157,6 +157,7 @@
       "addGroup": "Lisää ryhmä",
       "search": "Hae vaalipiirejä",
       "joined": "{larger} ja {smaller}",
+      "inside": "alueella {name}",
       "ungrouped": "Ei missään ryhmässä",
       "held": "Vaalit: {elections}",
       "notHeld": "Täällä ei käydä vaaleja",

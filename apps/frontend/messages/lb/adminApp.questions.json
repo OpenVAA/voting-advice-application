@@ -393,7 +393,9 @@
             "yes": "Jo",
             "no": "Nee"
           },
-          "used": "D’Fro huet elo déi {count} Wielméiglechkeete vum Saz."
+          "used": "D’Fro huet elo déi {count} Wielméiglechkeete vum Saz.",
+          "replaceTitle": "Déi {count} Wielméiglechkeete vun dëser Fro ersetzen?",
+          "replaceConfirm": "Wielméiglechkeeten ersetzen"
         },
         "other": {
           "open": "Aus enger anerer Fro…",

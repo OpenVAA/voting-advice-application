@@ -25,6 +25,7 @@ import {
 import { t } from '#lib/i18n/index.ts';
 import { adminRpcFailure, forbidden, internalError } from './actionFailures';
 import { importProject } from './projectContent';
+import { linkedIds } from './structureRows';
 import type { GrantPermission } from '@openvaa/app-shared';
 import type { SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
 import type { HandMarkedStep, StepState } from '#lib/admin/setup/gettingStarted.ts';
@@ -143,7 +144,7 @@ export async function loadGettingStarted(
   const setupAnswers = open ? initialAnswers(stored, options) : null;
   const saved = setupAnswers ? savedSteps(stored, setupAnswers) : null;
   const filledGroups = new Set(
-    read.constituencyGroups.filter((row) => idsOf(row.constituency_ids).length > 0).map(({ id }) => id)
+    read.constituencyGroups.filter((row) => linkedIds(row.constituency_ids).length > 0).map(({ id }) => id)
   );
   const opinions = new Set(
     content.categories.filter((row) => row.category_type === 'opinion' && !row.draft).map(({ id }) => id)
@@ -154,9 +155,9 @@ export async function loadGettingStarted(
       elections: read.elections.length > 0,
       constituencies:
         saved?.constituencies ??
-        (read.elections.length > 0 && read.elections.every((row) => idsOf(row.constituency_group_ids).length > 0)),
+        (read.elections.length > 0 && read.elections.every((row) => linkedIds(row.constituency_group_ids).length > 0)),
       singleArea: setupAnswers?.arrangement === 'single' && saved!.constituencies,
-      districts: read.elections.some((row) => idsOf(row.constituency_group_ids).some((id) => filledGroups.has(id))),
+      districts: read.elections.some((row) => linkedIds(row.constituency_group_ids).some((id) => filledGroups.has(id))),
       questions: content.questions.some((row) => !row.draft && opinions.has(row.category_id)),
       contestants: nominations.nominated.candidate || nominations.nominated.organization,
       answers: [...answers.counts.values()].some(({ candidates, organizations }) => candidates + organizations > 0),
@@ -269,11 +270,6 @@ function storedSetup(
 ): StoredSetup {
   const chosen = marks.includes(LANGUAGES_CHOSEN) || elections.length > 0;
   return { locales: locales ?? (chosen ? pool : null), defaultLocale, elections, constituencyGroups };
-}
-
-/** The ids a row's column of links holds. */
-function idsOf(value: unknown): Array<string> {
-  return Array.isArray(value) ? value : [];
 }
 
 /** Whether the project can be set up, with its elections and constituency groups, or null when it could not be read. */

@@ -10,8 +10,8 @@ export const QUESTION_LIST_CATEGORY_TYPES = [QUESTION_CATEGORY_TYPE.Opinion, QUE
 /** The statuses the list filters by, in the order it sorts them. */
 export const QUESTION_LIST_STATUSES = ['visible', 'draft', 'hiddenByCategory'] as const;
 
-/** The columns the questions of each category can be sorted by. */
-export const QUESTION_LIST_SORTS = ['name', 'type', 'candidates', 'organizations', 'status'] as const;
+/** The columns the questions can be sorted by. */
+export const QUESTION_LIST_SORT_COLUMNS = ['name', 'type', 'candidates', 'organizations', 'status'] as const;
 
 const SPEC = {
   q: searchKey(),
@@ -21,7 +21,7 @@ const SPEC = {
   entityType: severalKey(choiceKey<ServedEntityType>(SERVED_ENTITY_TYPES)),
   categoryType: severalKey(choiceKey(QUESTION_LIST_CATEGORY_TYPES)),
   status: severalKey(choiceKey(QUESTION_LIST_STATUSES)),
-  sort: sortKey(QUESTION_LIST_SORTS)
+  sort: sortKey(QUESTION_LIST_SORT_COLUMNS)
 };
 
 /**
@@ -33,12 +33,4 @@ export const QUESTION_LIST_QUERY = /* @__PURE__ */ defineListQuery(SPEC);
 export type QuestionListQuery = ListQueryOf<typeof SPEC>;
 
 /** A column the questions can be sorted by. */
-export type QuestionListSort = (typeof QUESTION_LIST_SORTS)[number];
-
-/**
- * Whether the query narrows the list.
- * @param query - The query.
- */
-export function isFiltered({ sort: _sort, ...filters }: QuestionListQuery): boolean {
-  return Object.values(filters).some((value) => value !== undefined);
-}
+export type QuestionListSortColumn = (typeof QUESTION_LIST_SORT_COLUMNS)[number];

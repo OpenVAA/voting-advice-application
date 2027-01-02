@@ -393,7 +393,9 @@
             "yes": "Ja",
             "no": "Nej"
           },
-          "used": "Frågan har nu uppsättningens {count} alternativ."
+          "used": "Frågan har nu uppsättningens {count} alternativ.",
+          "replaceTitle": "Ersätta frågans {count} alternativ?",
+          "replaceConfirm": "Ersätt alternativen"
         },
         "other": {
           "open": "Från en annan fråga…",

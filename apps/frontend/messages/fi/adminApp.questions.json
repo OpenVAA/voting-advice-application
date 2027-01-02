@@ -393,7 +393,9 @@
             "yes": "Kyllä",
             "no": "Ei"
           },
-          "used": "Kysymyksellä on nyt sarjan {count} vaihtoehtoa."
+          "used": "Kysymyksellä on nyt sarjan {count} vaihtoehtoa.",
+          "replaceTitle": "Korvataanko tämän kysymyksen {count} vaihtoehtoa?",
+          "replaceConfirm": "Korvaa vaihtoehdot"
         },
         "other": {
           "open": "Toisesta kysymyksestä…",

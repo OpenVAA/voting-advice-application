@@ -21,7 +21,7 @@ The project's questions in one table, below the headings of their categories, wi
   import { onMount, tick } from 'svelte';
   import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
-  import { isNarrowed } from '#lib/admin/components/filterBar/index.ts';
+  import { isNarrowed, joinValues, splitValues } from '#lib/admin/components/filterBar/index.ts';
   import { IconText } from '#lib/admin/components/iconText/index.ts';
   import { AiDraftReview } from '#lib/admin/components/languageFeatures/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
@@ -129,7 +129,14 @@ The project's questions in one table, below the headings of their categories, wi
       label: string,
       options: Extract<FilterField, { type: 'select' }>['options']
     ): void {
-      fields.push({ type: 'select', name, label, value: query[name]?.join(), options, multiple: true });
+      fields.push({
+        type: 'select',
+        name,
+        label,
+        value: query[name] && joinValues(query[name]),
+        options,
+        multiple: true
+      });
     }
     add(
       'type',
@@ -144,7 +151,7 @@ The project's questions in one table, below the headings of their categories, wi
       );
     if (constituencies.length > 1)
       add('constituency', t('adminApp.common.filters.constituency'), ({ election }) => {
-        const chosen = elections.filter(({ id }) => election?.split(',').includes(id));
+        const chosen = elections.filter(({ id }) => splitValues(election ?? '').includes(id));
         return constituencies
           .filter(({ id }) => !chosen.length || chosen.some(({ constituencyIds }) => constituencyIds.includes(id)))
           .map(({ id, name }) => ({ value: id, label: name }));
@@ -793,8 +800,8 @@ The project's questions in one table, below the headings of their categories, wi
   {@const category = categoryById.get(id)}
   {#if category}
     {@const lack = lackOfCategory(category)}
-    <small class="text-secondary font-normal" data-testid="{TEST_ID}-category-count"
-      >{t('adminApp.questions.category.count', { count })}</small>
+    <span class="small-info font-normal" data-testid="{TEST_ID}-category-count"
+      >{t('adminApp.questions.category.count', { count })}</span>
     {#if category.category_type === 'info'}
       <IconText
         icon="info"

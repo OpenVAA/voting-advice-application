@@ -3173,19 +3173,21 @@ describe('SupabaseDataWriter', () => {
       });
     });
 
-    describe('isOpenForVoters', () => {
+    describe('isOpenWithoutPreview', () => {
       it.each([true, false])('names this adapter project alone and answers %s', async (open) => {
         mockSupabase.rpc.mockResolvedValue({ data: open, error: null });
 
-        expect(await writer.isOpenForVoters()).toBe(open);
+        expect(await writer.isOpenWithoutPreview()).toBe(open);
         expect(mockSupabase.rpc.mock.calls).toEqual([['project_open_without_preview', { p_project_id: PROJECT_ID }]]);
       });
 
       it('throws on a database error and on an answer that is not a boolean', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'no' } });
-        await expect(writer.isOpenForVoters()).rejects.toThrow('isOpenForVoters: no');
+        await expect(writer.isOpenWithoutPreview()).rejects.toThrow('isOpenWithoutPreview: no');
         mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-        await expect(writer.isOpenForVoters()).rejects.toThrow('isOpenForVoters: the answer is not a boolean');
+        await expect(writer.isOpenWithoutPreview()).rejects.toThrow(
+          'isOpenWithoutPreview: the answer is not a boolean'
+        );
       });
     });
 

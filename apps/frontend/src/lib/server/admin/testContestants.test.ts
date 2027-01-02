@@ -64,7 +64,7 @@ describe('addManyTestContestants', () => {
     expect(Object.keys(sent.candidates[0].answers ?? {})).toEqual(['q1']);
   });
 
-  it('answers 409 when there is no room or no constituency of an election, and sends nothing', async () => {
+  it('answers 422 when there is no room and 409 when no election has a constituency, and sends nothing', async () => {
     rows.constituency_groups = [];
     expect(await addManyTestContestants(asWriter, LOCALES, { parties: 1, listSize: 1 })).toMatchObject({
       status: 409,
@@ -72,7 +72,7 @@ describe('addManyTestContestants', () => {
     });
     held.candidates = Array.from({ length: MAX_TEST_CONTESTANTS });
     expect(await addManyTestContestants(asWriter, LOCALES, { parties: 1, listSize: 1 })).toMatchObject({
-      status: 409,
+      status: 422,
       data: { type: 'test-limit' }
     });
     expect(writer.addTestContestants).not.toHaveBeenCalled();
@@ -83,7 +83,7 @@ describe('addManyTestContestants', () => {
     expect(await addManyTestContestants(asWriter, LOCALES, { parties: 1, listSize: 1 })).toMatchObject({ status: 500 });
     writer.addTestContestants.mockResolvedValueOnce({ type: 'test-limit' });
     expect(await addManyTestContestants(asWriter, LOCALES, { parties: 1, listSize: 1 })).toMatchObject({
-      status: 409,
+      status: 422,
       data: { type: 'test-limit' }
     });
     writer.addTestContestants.mockResolvedValueOnce({ type: 'forbidden' });

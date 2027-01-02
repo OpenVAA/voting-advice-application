@@ -125,7 +125,7 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
   <button
     bind:this={button}
     type="button"
-    class="preview-button"
+    class="preview-button bg-base-content text-base-100 min-h-touch focus-visible:outline-primary inline-flex cursor-grab touch-none items-center gap-6 rounded-full px-16 text-sm font-bold shadow-xl select-none focus-visible:outline-[3px] focus-visible:outline-offset-2"
     aria-expanded={open}
     aria-controls={id}
     aria-describedby="{id}-hint"
@@ -138,10 +138,14 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
     <Icon name="show" size="sm" />{t('preview.button')}
   </button>
   <span id="{id}-hint" class="sr-only">{t('preview.moveHint')}</span>
-  <div {id} class="preview-card" hidden={!open} data-testid="preview-card">
-    <h2>{title}</h2>
-    <p>{t(`preview.others.${reason}`)}</p>
-    <p>{t(adminHref ? 'preview.why.grant' : 'preview.why.link')}</p>
+  <div
+    {id}
+    class="preview-card bg-base-100 text-base-content border-base-300 p-lg absolute w-[min(20rem,calc(100vw-1.5rem))] rounded-lg border shadow-xl"
+    hidden={!open}
+    data-testid="preview-card">
+    <h2 class="mb-sm text-md text-start font-bold">{title}</h2>
+    <p class="mb-md text-sm">{t(`preview.others.${reason}`)}</p>
+    <p class="mb-md text-sm">{t(adminHref ? 'preview.why.grant' : 'preview.why.link')}</p>
     <div class="gap-sm grid">
       {#if adminHref}
         <Button variant="main" icon="previous" href={adminHref} text={t('preview.leave')} data-testid="preview-leave" />
@@ -171,41 +175,13 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
   .preview.start:not(.dragging) {
     inset-inline-start: var(--gap);
   }
-  .preview-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    min-height: 2.75rem;
-    padding: 0 1rem;
-    border-radius: 999px;
-    background: var(--color-base-content);
-    color: var(--color-base-100);
-    font-weight: 700;
-    font-size: 0.875rem;
-    box-shadow: 0 2px 12px #0005;
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-  }
   .dragging .preview-button {
     cursor: grabbing;
   }
-  .preview-button:focus-visible {
-    outline: 3px solid var(--color-primary);
-    outline-offset: 2px;
-  }
   .preview-card {
-    position: absolute;
     top: calc(100% + 0.5rem);
-    width: min(20rem, calc(100vw - 1.5rem));
     max-height: calc(100dvh - var(--preview-top) - 2.75rem - 0.5rem - var(--gap));
     overflow-y: auto;
-    padding: 1.25rem;
-    background: var(--color-base-100);
-    color: var(--color-base-content);
-    border: 1px solid var(--color-base-300);
-    border-radius: 0.75rem;
-    box-shadow: 0 4px 30px #0004;
   }
   .preview.low .preview-card {
     top: auto;
@@ -214,16 +190,6 @@ Floats over an app that the public cannot open now, for a visitor who is let in.
   }
   .preview.end .preview-card {
     inset-inline-end: 0;
-  }
-  .preview-card h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1rem;
-    font-weight: 700;
-    text-align: start;
-  }
-  .preview-card p {
-    margin: 0 0 0.625rem;
-    font-size: 0.875rem;
   }
   @media (prefers-reduced-motion: reduce) {
     .preview:not(.dragging) {

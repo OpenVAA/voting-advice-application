@@ -26,14 +26,14 @@ export type Preview =
       /** What lets the visitor in: a grant that opens the Admin App. */
       by: 'grant';
       /** Whether the Voter App is open to everybody. */
-      voterAppOpen: boolean;
+      voterAppOpenWithoutPreview: boolean;
       /** The address of the project's Admin App home: a path, or an absolute URL when another host serves it. */
       adminHref: string;
     }
   | {
       /** What lets the visitor in: a preview link they opened. */
       by: 'link';
-      voterAppOpen: boolean;
+      voterAppOpenWithoutPreview: boolean;
     }
   | null;
 
@@ -66,6 +66,6 @@ export function previewReason(
 ): PreviewReason | undefined {
   if (!preview) return undefined;
   if (appSettings.access?.underMaintenance === true) return 'maintenance';
-  const open = app === 'voter' ? preview.voterAppOpen : appSettings.access?.contestantApp !== false;
+  const open = app === 'voter' ? preview.voterAppOpenWithoutPreview : appSettings.access?.contestantApp !== false;
   return open ? undefined : 'closed';
 }

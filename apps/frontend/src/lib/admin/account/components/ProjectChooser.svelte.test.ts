@@ -94,4 +94,12 @@ describe('ProjectChooser', () => {
     await vi.waitFor(() => expect(links()).toHaveLength(0));
     expect(document.body.textContent).toContain('adminApp.common.projects.none');
   });
+
+  it('finds a name whatever its diacritics', async () => {
+    show([...choices(8), { id: 'p8', name: 'Åland', status: 'active', current: false }]);
+    const field = document.querySelector<HTMLInputElement>('[data-testid="admin-project-search"]');
+    field!.value = 'aland';
+    field!.dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.waitFor(() => expect(links().map(text)).toEqual(['Åland']));
+  });
 });

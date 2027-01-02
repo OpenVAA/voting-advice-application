@@ -34,8 +34,9 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
 }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => context }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
+const pageData = vi.hoisted((): { permissions?: Array<string> } => ({}));
 vi.mock('$app/state', () => ({
-  page: { url: new URL('http://localhost/admin/getting-started'), state: {}, data: {} }
+  page: { url: new URL('http://localhost/admin/getting-started'), state: {}, data: pageData }
 }));
 vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn(), refreshAll }));
 
@@ -72,6 +73,7 @@ afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   document.body.replaceChildren();
+  delete pageData.permissions;
   vi.clearAllMocks();
 });
 
@@ -165,6 +167,23 @@ describe('GettingStarted', () => {
     expect(byTestId('admin-setup-elections-form')).toBeNull();
     expect(step('elections').textContent).toContain('adminApp.setup.moved');
     expect(step('districts').getAttribute('aria-current')).toBe('step');
+  });
+
+  it('links a step to a settings group only for a user who may edit the group', () => {
+    render(filled());
+    toggle('open').click();
+    flushSync();
+    expect(step('open').querySelector('a[href="/AdminAppSettings?group=project"]')).not.toBeNull();
+    unmount(component!);
+    document.body.replaceChildren();
+
+    pageData.permissions = ['project.edit_app_settings'];
+    render(filled());
+    toggle('open').click();
+    toggle('answers').click();
+    flushSync();
+    expect(step('open').querySelector('a')).toBeNull();
+    expect(step('answers').querySelector('a[href="/AdminAppSettings?group=access"]')).not.toBeNull();
   });
 
   it('marks a step by hand through the Command, and reads the list again', async () => {

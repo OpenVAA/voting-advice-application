@@ -6,7 +6,13 @@
 
 import { getPath, supportedLocaleCodes } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
-import { APP_SETTING_FIELDS, groupOf, keyOf, SETTINGS_GROUPS } from '#lib/admin/settings/settingsFields.ts';
+import {
+  APP_SETTING_FIELDS,
+  groupOf,
+  keyOf,
+  mayEditGroup,
+  SETTINGS_GROUPS
+} from '#lib/admin/settings/settingsFields.ts';
 import {
   effectiveValue,
   isUsable,
@@ -21,7 +27,7 @@ import type { LocalizedString } from '@openvaa/app-shared';
 import type { SettingsFacts } from '#lib/admin/settings/settingsAdvice.ts';
 import type { SettingsGroup } from '#lib/admin/settings/settingsFields.ts';
 import type { SettingsFormOptions, SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
-import type { createAdminWriter, ProjectSettings } from '#lib/api/adminWriter.ts';
+import type { createAdminWriter, ProjectSettings, SaveAppSettingsOutcome } from '#lib/api/adminWriter.ts';
 import type { PageAccess } from './collectionPages';
 
 /** The writer's methods over settings. */
@@ -88,7 +94,7 @@ const POOL = supportedLocaleCodes();
  */
 export async function loadAllSettings(writer: SettingsWriter, access: PageAccess): Promise<SettingsPageData | null> {
   if (!access.admitted) return null;
-  const groups = SETTINGS_GROUPS.filter((group) => mayEdit(group, access));
+  const groups = SETTINGS_GROUPS.filter((group) => mayEditGroup(group, access.permissions));
   if (groups.length === 0) error(403, t('error.403'));
   const ofProject = groups.some(({ store }) => store === 'project');
   const [app, project, timeOver] = await Promise.all([
@@ -122,6 +128,61 @@ export async function saveSettingsGroups(
   edits: ReadonlyArray<SettingsGroupEdit>,
   locales: ReadonlyArray<string>
 ) {
+  const reply = await saveEdits(
+    writer,
+    edits,
+    locales,
+    (app, project) => writer.saveSettingsTogether(app, project),
+    'saveSettingsGroups'
+  );
+  return 'type' in reply && reply.type === 'changed' ? fail(409, reply) : reply;
+}
+
+/**
+ * Save one group's form: only the settings it changed, against the values it was loaded with.
+ * @param writer - The admin's writer.
+ * @param id - The group.
+ * @param edit - `values`, the edited values by key as `editedValues` picks them, and `expected`, the stored members the edit was made on.
+ * @param locales - The project's locales, the default first.
+ */
+export async function saveSettings(
+  writer: SettingsWriter,
+  id: string,
+  { values, expected }: { values: SettingValues; expected: ReadonlyArray<StoredMember> },
+  locales: ReadonlyArray<string>
+) {
+  const reply = await saveEdits(
+    writer,
+    [{ group: id, values, expected }],
+    locales,
+    async (app, project) =>
+      app
+        ? writer.saveAppSettings(app.expected, app.changes)
+        : writer.saveProjectSettings(project!.expected, project!.changes),
+    'saveSettings'
+  );
+  return 'type' in reply && reply.type === 'changed' ? fail(409, { type: 'changed' as const, version: reply.versions[id] }) : reply;
+}
+
+/**
+ * The steps every save of settings takes: check the groups and their values, write the changes, and answer.
+ * @param writer - The admin's writer.
+ * @param edits - The groups, each once.
+ * @param locales - The project's locales, the default first.
+ * @param write - The writer's call, given the changes of the app settings and those of the project's own, null for a store nothing changed in.
+ * @param call - The name a failed write is logged under.
+ * @returns What the save answers, but for a save somebody else's came before, which is `{ type: 'changed', versions }` with the stored members of every group, as JSON, by group.
+ */
+async function saveEdits(
+  writer: SettingsWriter,
+  edits: ReadonlyArray<SettingsGroupEdit>,
+  locales: ReadonlyArray<string>,
+  write: (
+    app: { expected: Array<StoredMember>; changes: Array<StoredMember> } | null,
+    project: { expected: Record<string, unknown>; changes: Record<string, unknown> } | null
+  ) => Promise<SaveAppSettingsOutcome>,
+  call: string
+) {
   const parts = edits.map((edit) => ({ ...edit, group: groupOf(edit.group) }));
   if (
     parts.length === 0 ||
@@ -150,7 +211,7 @@ export async function saveSettingsGroups(
   const projectExpected = valuesByKey(ofProject.flatMap(({ expected }) => expected));
   const projectChanges = valuesByKey(ofProject.flatMap(({ changes }) => changes));
 
-  const outcome = await writer.saveSettingsTogether(
+  const outcome = await write(
     ofApp.length > 0
       ? {
           expected: ofApp.flatMap(({ expected }) => [...expected]),
@@ -173,64 +234,15 @@ export async function saveSettingsGroups(
     case 'changed': {
       const current = await Promise.all(results.map(({ group }) => readMembers(writer, group)));
       if (current.some((members) => !members)) return internalError(LOG_PREFIX, 'readMembers');
-      return fail(409, {
+      return {
         type: 'changed' as const,
         versions: Object.fromEntries(results.map(({ group }, index) => [group.id, JSON.stringify(current[index])]))
-      });
+      };
     }
     case 'contestant-limit':
       return fail(422, { type: outcome.type });
     default:
-      return adminRpcFailure(outcome, LOG_PREFIX, 'saveSettingsGroups');
-  }
-}
-
-/**
- * Save one group's form: only the settings it changed, against the values it was loaded with.
- * @param writer - The admin's writer.
- * @param id - The group.
- * @param edit - `values`, the edited values by key as `editedValues` picks them, and `expected`, the stored members the edit was made on.
- * @param locales - The project's locales, the default first.
- */
-export async function saveSettings(
-  writer: SettingsWriter,
-  id: string,
-  { values, expected }: { values: SettingValues; expected: ReadonlyArray<StoredMember> },
-  locales: ReadonlyArray<string>
-) {
-  const group = groupOf(id);
-  if (!group || !namesFieldsOf(group, expected)) return badInput();
-  const read = await readReferences(writer);
-  if (!read) return internalError(LOG_PREFIX, 'readReferences');
-
-  const result = settingChanges(group, valuesByKey(expected), values, formOptions(locales, read.references));
-  if (result.type === 'invalid') return fail(422, result);
-  if (result.changes.length === 0) return { type: 'saved' as const };
-
-  const outcome =
-    group.store === 'app'
-      ? await writer.saveAppSettings([...expected], result.changes)
-      : await writer.saveProjectSettings(valuesByKey(expected), valuesByKey(result.changes));
-  switch (outcome.type) {
-    case 'saved':
-      return group.id === 'languages'
-        ? {
-            type: 'saved' as const,
-            routing: storedLocalesOf({ ...valuesByKey(expected), ...valuesByKey(result.changes) } as Pick<
-              ProjectSettings,
-              'default_locale' | 'locales'
-            >)
-          }
-        : { type: 'saved' as const };
-    case 'changed': {
-      const current = await readMembers(writer, group);
-      if (!current) return internalError(LOG_PREFIX, 'readMembers');
-      return fail(409, { type: 'changed' as const, version: JSON.stringify(current) });
-    }
-    case 'contestant-limit':
-      return fail(422, { type: outcome.type });
-    default:
-      return adminRpcFailure(outcome, LOG_PREFIX, 'saveSettings');
+      return adminRpcFailure(outcome, LOG_PREFIX, call);
   }
 }
 
@@ -247,11 +259,6 @@ export function formOptions(locales: ReadonlyArray<string>, references: SettingR
     elections: new Set(Object.keys(references.elections)),
     questions: new Set(Object.keys(references.questions))
   };
-}
-
-/** Whether the user holds a group's permission; an unread list of permissions leaves it to the database. */
-function mayEdit({ permission }: SettingsGroup, { permissions }: PageAccess): boolean {
-  return !permissions || permissions.includes(permission);
 }
 
 /** Whether the members are those of the group's fields, each once. */

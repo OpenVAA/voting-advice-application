@@ -393,7 +393,9 @@
             "yes": "Yes",
             "no": "No"
           },
-          "used": "The question now has the {count} choices of the set."
+          "used": "The question now has the {count} choices of the set.",
+          "replaceTitle": "Replace the {count} choices of this question?",
+          "replaceConfirm": "Replace the choices"
         },
         "other": {
           "open": "From another question…",

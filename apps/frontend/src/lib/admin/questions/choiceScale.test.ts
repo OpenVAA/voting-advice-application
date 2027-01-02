@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choicesForOther, isAutomatic, isEven, isMonotonic, sameChoices, widened } from './choiceScale';
+import { choicesForOther, isAutomatic, isEven, sameChoices, widened } from './choiceScale';
 import type { AdminChoice } from '@openvaa/app-shared';
 
 function scale(...values: Array<number>): Array<AdminChoice> {
@@ -11,14 +11,6 @@ describe('the values of a scale', () => {
     expect(isAutomatic([1, 2, 3])).toBe(true);
     expect(isAutomatic([0, 1, 2])).toBe(false);
     expect(isAutomatic([3, 2, 1])).toBe(false);
-  });
-
-  it('are monotonic when they all rise or all fall, which a repeated or missing one does not', () => {
-    expect(isMonotonic([1, 2.5, 7])).toBe(true);
-    expect(isMonotonic([3, 1, -2])).toBe(true);
-    expect(isMonotonic([1, 3, 2])).toBe(false);
-    expect(isMonotonic([1, 1, 2])).toBe(false);
-    expect(isMonotonic([1, NaN, 2])).toBe(false);
   });
 
   it('are even when equally far apart, rounded decimals included', () => {

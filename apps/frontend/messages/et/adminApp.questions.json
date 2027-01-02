@@ -393,7 +393,9 @@
             "yes": "Jah",
             "no": "Ei"
           },
-          "used": "Küsimusel on nüüd komplekti {count} valikut."
+          "used": "Küsimusel on nüüd komplekti {count} valikut.",
+          "replaceTitle": "Kas asendada selle küsimuse {count} valikut?",
+          "replaceConfirm": "Asenda valikud"
         },
         "other": {
           "open": "Teisest küsimusest…",

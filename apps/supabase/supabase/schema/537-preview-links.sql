@@ -1,6 +1,6 @@
 -- Preview links: letting a visitor without an account read a project that is closed to voters
 --
--- A link is a secret in a request's `x-openvaa-preview` header. private.pre_request shows it to private.admit_preview, which writes the link's project into the transaction's setting `openvaa.preview_project`; private.previewing (301-auth-functions.sql) reads that setting, and through it public.project_open_for_voters and the two helpers of public visibility admit the request as they admit the public of an open project. A link therefore reads what voters would read, with the project's test contestants, and writes nothing more than a voter could. A suspended or archived project, and one whose plan's time has run out, stay closed.
+-- A link is a secret in a request's `x-openvaa-preview` header. private.pre_request shows it to private.admit_preview, which writes the link's project into the transaction's setting `openvaa.preview_project`; public.previewed_project and private.previewing (301-auth-functions.sql) read that setting, and through it public.project_open_for_voters and the two helpers of public visibility admit the request as they admit the public of an open project. A link therefore reads what voters would read, with the project's test contestants, and writes nothing more than a voter could. A suspended or archived project, and one whose plan's time has run out, stay closed.
 --
 -- Only the hash of a secret is stored. The secret is answered once, when the link is made.
 --
@@ -8,14 +8,14 @@
 -- - private.preview_links - the links
 -- - private.preview_secret_hash() - the stored form of a secret
 -- - private.admit_preview() - what pre_request asks with the header's value
--- - previewed_project() - the project the request's link opens, if any
 -- - open_preview_link() - counts one opening of a link of the project
 -- - admin_create_preview_link(), admin_list_preview_links(), admin_remove_preview_link()
 --
 -- Depends on:
 -- - 100-tenancy.sql (public.projects)
 -- - 114-entitlements.sql (private.feature_allowed)
--- - 301-auth-functions.sql (user_can, private.previewing)
+-- - 301-auth-functions.sql (previewed_project, private.previewing)
+-- - 510-tenancy-rpcs.sql (private.require_project_permission)
 --------------------------------------------------------------------------------
 -- Closed to every API role: no policy, and no privilege on the schema's tables.
 CREATE TABLE IF NOT EXISTS private.preview_links (
@@ -87,24 +87,6 @@ service_role,
 connected_program;
 
 --------------------------------------------------------------------------------
--- previewed_project: the project the request's preview link opens, or NULL
---------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.previewed_project () RETURNS uuid LANGUAGE sql STABLE
-SET
-  search_path = '' AS $$
-  SELECT NULLIF(current_setting('openvaa.preview_project', true), '')::uuid;
-$$;
-
-REVOKE
-EXECUTE ON FUNCTION public.previewed_project ()
-FROM
-  PUBLIC;
-
-GRANT
-EXECUTE ON FUNCTION public.previewed_project () TO anon,
-authenticated;
-
---------------------------------------------------------------------------------
 -- open_preview_link: count one opening of a link of the project
 --
 -- Answers `{"expires_at"}`, or NULL and no count for a secret that names no link of the project, a link of another project included, and for a link that has run out or has been opened 100 times.
@@ -155,10 +137,7 @@ DECLARE
   v_secret text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   v_link private.preview_links;
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
-    RAISE EXCEPTION 'admin_create_preview_link: not allowed'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_create_preview_link', p_project_id, 'project.edit_entities');
 
   IF NOT private.feature_allowed(p_project_id, 'previews') THEN
     RAISE EXCEPTION 'admin_create_preview_link: the project''s plan does not include preview links'
@@ -198,10 +177,7 @@ CREATE OR REPLACE FUNCTION public.admin_list_preview_links (p_project_id uuid) R
 SET
   search_path = '' AS $$
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
-    RAISE EXCEPTION 'admin_list_preview_links: not allowed'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_list_preview_links', p_project_id, 'project.edit_entities');
 
   RETURN COALESCE(
     (
@@ -232,10 +208,7 @@ CREATE OR REPLACE FUNCTION public.admin_remove_preview_link (p_project_id uuid, 
 SET
   search_path = '' AS $$
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
-    RAISE EXCEPTION 'admin_remove_preview_link: not allowed'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_remove_preview_link', p_project_id, 'project.edit_entities');
 
   DELETE FROM private.preview_links l
   WHERE l.project_id = p_project_id AND l.id = p_link_id;

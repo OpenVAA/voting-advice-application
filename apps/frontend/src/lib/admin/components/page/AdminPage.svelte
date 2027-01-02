@@ -4,7 +4,7 @@
 
 The frame of every protected Admin page: a link back at the start, then the title, an optional ingress and the page's actions, centred below each other, and the content below them.
 
-- **Width:** the page spans the window. Texts and forms stand in a centred column of the reading width; an element with the class `wide`, such as `AdminTable`, takes the whole width wherever it is in the content.
+- **Width:** the page spans the window. Texts and forms stand in a centred column of the reading width; an element with the class `page-wide`, such as `AdminTable`, takes the whole width wherever it is in the content.
 - **Title:** the page's `h1`, its document title and its route announcement, which takes focus after a navigation. It carries the icon of the page's section.
 - **Actions:** the main ones are given as `actions`, the others as `tools`, which fold into a “…” menu where the page is narrow. Tools without a main action beside them stand in the page's corner, unless one of them shows its label.
 

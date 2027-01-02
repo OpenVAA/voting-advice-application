@@ -7,10 +7,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
 import type { GrantClaim } from '#lib/auth/index.ts';
 
-const { createDataWriter, getProjectGrants, isOpenForVoters, previewsByLink } = vi.hoisted(() => ({
+const { createDataWriter, getProjectGrants, isOpenWithoutPreview, previewsByLink } = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
   getProjectGrants: vi.fn(),
-  isOpenForVoters: vi.fn(),
+  isOpenWithoutPreview: vi.fn(),
   previewsByLink: vi.fn()
 }));
 
@@ -29,7 +29,7 @@ const LINK_COOKIE = { name: 'openvaa-preview', value: 'a'.repeat(64) };
 type Event = Parameters<typeof readPreview>[0];
 
 function eventWith(cookies: Array<{ name: string; value: string }>, projectId?: string): Event {
-  createDataWriter.mockReturnValue({ getProjectGrants, isOpenForVoters, previewsByLink });
+  createDataWriter.mockReturnValue({ getProjectGrants, isOpenWithoutPreview, previewsByLink });
   // reason: the reader uses `getAll`, `fetch` and `locals.projectId` alone.
   return { cookies: { getAll: () => cookies }, fetch, locals: { projectId } } as unknown as Event;
 }
@@ -61,7 +61,7 @@ describe('readPreview', () => {
   ])('answers null for a caller with %s, without asking whether the project is open', async (_label, grants) => {
     getProjectGrants.mockResolvedValue(grants);
     expect(await readPreview(eventWith([SESSION_COOKIE], PROJECT))).toBeNull();
-    expect(isOpenForVoters).not.toHaveBeenCalled();
+    expect(isOpenWithoutPreview).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -71,10 +71,10 @@ describe('readPreview', () => {
     [grant('global', 'admin'), true]
   ])('answers the preview of a caller with %j', async (held, open) => {
     getProjectGrants.mockResolvedValue([grant('entity', 'editor', 'candidate'), held]);
-    isOpenForVoters.mockResolvedValue(open);
+    isOpenWithoutPreview.mockResolvedValue(open);
     expect(await readPreview(eventWith([SESSION_COOKIE], PROJECT))).toEqual({
       by: 'grant',
-      voterAppOpen: open,
+      voterAppOpenWithoutPreview: open,
       adminHref: 'href:AdminAppHome'
     });
   });
@@ -83,19 +83,22 @@ describe('readPreview', () => {
     'answers the preview of a visitor with a link that works and no session (open: %s)',
     async (open) => {
       previewsByLink.mockResolvedValue(true);
-      isOpenForVoters.mockResolvedValue(open);
-      expect(await readPreview(eventWith([LINK_COOKIE], PROJECT))).toEqual({ by: 'link', voterAppOpen: open });
+      isOpenWithoutPreview.mockResolvedValue(open);
+      expect(await readPreview(eventWith([LINK_COOKIE], PROJECT))).toEqual({
+        by: 'link',
+        voterAppOpenWithoutPreview: open
+      });
       expect(getProjectGrants).not.toHaveBeenCalled();
     }
   );
 
   it('answers the link for a signed-in visitor with no grant, and the grant for one with both', async () => {
     previewsByLink.mockResolvedValue(true);
-    isOpenForVoters.mockResolvedValue(false);
+    isOpenWithoutPreview.mockResolvedValue(false);
     getProjectGrants.mockResolvedValue([]);
     expect(await readPreview(eventWith([SESSION_COOKIE, LINK_COOKIE], PROJECT))).toEqual({
       by: 'link',
-      voterAppOpen: false
+      voterAppOpenWithoutPreview: false
     });
     getProjectGrants.mockResolvedValue([grant('project', 'admin')]);
     expect(await readPreview(eventWith([SESSION_COOKIE, LINK_COOKIE], PROJECT))).toHaveProperty('by', 'grant');
@@ -104,7 +107,7 @@ describe('readPreview', () => {
   it('answers null for a link that does not work, and reads nothing for a cookie that cannot be a secret', async () => {
     previewsByLink.mockResolvedValue(false);
     expect(await readPreview(eventWith([LINK_COOKIE], PROJECT))).toBeNull();
-    expect(isOpenForVoters).not.toHaveBeenCalled();
+    expect(isOpenWithoutPreview).not.toHaveBeenCalled();
     createDataWriter.mockClear();
     expect(await readPreview(eventWith([{ name: 'openvaa-preview', value: 'short' }], PROJECT))).toBeNull();
     expect(createDataWriter).not.toHaveBeenCalled();
@@ -116,7 +119,7 @@ describe('readPreview', () => {
       'the project',
       () => {
         getProjectGrants.mockResolvedValue([grant('project', 'admin')]);
-        isOpenForVoters.mockRejectedValue(new Error('no'));
+        isOpenWithoutPreview.mockRejectedValue(new Error('no'));
       }
     ]
   ])('answers null and logs one line when %s cannot be read', async (_label, arrange) => {

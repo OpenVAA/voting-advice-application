@@ -165,6 +165,12 @@ describe('buildQuestionList', () => {
     expect(shape(build(categories, questions, { q: 'vero' }))).toEqual([2]);
   });
 
+  it('finds a name whatever its case and diacritics', () => {
+    const questions = [question(1, 1, { name: { en: 'Åland' } }), question(2, 1, { name: { en: 'Island' } })];
+    expect(shape(build([category(1)], questions, { q: ' aLand' }))).toEqual([1]);
+    expect(shape(build([category(1)], questions, { q: 'ÅLAND' }))).toEqual([1]);
+  });
+
   it('matches an election, a constituency or an entity type when both scopes admit one of the chosen', () => {
     const questions = [
       question(1, 1),

@@ -12,7 +12,8 @@
 -- Depends on:
 -- - 011-validation-functions.sql (nomination_shape_rule)
 -- - 102-entities.sql, 104-nominations.sql (the `is_test` columns)
--- - 301-auth-functions.sql (user_can)
+-- - 114-entitlements.sql (private.feature_allowed)
+-- - 510-tenancy-rpcs.sql (private.require_project_permission)
 --------------------------------------------------------------------------------
 -- entity_is_test: whether the candidate or organization is a test one
 --
@@ -115,7 +116,7 @@ EXECUTE FUNCTION private.nomination_test_mark ();
 --
 -- All or none. Returns `{ "organizations": [<id>], "candidates": [<id>] }` in the order given.
 --
--- Refusals: 42501 without `project.edit_entities` and `project.edit_nominations` on p_project_id; 22023 for an argument that is no array, a candidate without a name, or an organization that is not a test one of the project; OV030 when the project would hold more than 300 test contestants. A contest outside the project and a stored shape the tables refuse raise as for any writer.
+-- Refusals: 42501 without `project.edit_entities` and `project.edit_nominations` on p_project_id; `OV109` when the project's plan lacks the feature `previews`; 22023 for an argument that is no array, a candidate without a name, or an organization that is not a test one of the project; OV030 when the project would hold more than 300 test contestants. A contest outside the project and a stored shape the tables refuse raise as for any writer.
 --
 -- SECURITY DEFINER: confirming is an administrator's right, and an editor may create a confirmed test contestant and no other confirmed one.
 --------------------------------------------------------------------------------
@@ -141,14 +142,8 @@ DECLARE
   v_organization_ids uuid[] := '{}';
   v_candidate_ids uuid[] := '{}';
 BEGIN
-  IF NOT COALESCE(
-    public.user_can('project', p_project_id, 'project.edit_entities')
-    AND public.user_can('project', p_project_id, 'project.edit_nominations'),
-    false
-  ) THEN
-    RAISE EXCEPTION 'admin_add_test_contestants: not allowed'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_add_test_contestants', p_project_id, 'project.edit_entities');
+  PERFORM private.require_project_permission('admin_add_test_contestants', p_project_id, 'project.edit_nominations');
 
   IF NOT private.feature_allowed(p_project_id, 'previews') THEN
     RAISE EXCEPTION 'admin_add_test_contestants: the project''s plan does not include test contestants'
@@ -301,14 +296,8 @@ DECLARE
   v_candidates integer;
   v_organizations integer;
 BEGIN
-  IF NOT COALESCE(
-    public.user_can('project', p_project_id, 'project.edit_entities')
-    AND public.user_can('project', p_project_id, 'project.edit_nominations'),
-    false
-  ) THEN
-    RAISE EXCEPTION 'admin_remove_test_contestants: not allowed'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_remove_test_contestants', p_project_id, 'project.edit_entities');
+  PERFORM private.require_project_permission('admin_remove_test_contestants', p_project_id, 'project.edit_nominations');
 
   DELETE FROM public.nominations n
   WHERE n.project_id = p_project_id AND n.is_test AND n.parent_nomination_id IS NOT NULL;

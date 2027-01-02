@@ -328,7 +328,8 @@ The form of every group of settings the user may edit, with one save: an `Editor
         expectedVersion: expected[id]
       }))
     });
-    if (result.type === 'success') for (const group of sent) if (group in edited) track('adminSettings_saved', { group });
+    if (result.type === 'success')
+      for (const group of sent) if (group in edited) track('adminSettings_saved', { group });
     return result;
   }
 

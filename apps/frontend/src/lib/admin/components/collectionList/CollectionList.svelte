@@ -9,7 +9,7 @@ The list of one collection in the Admin App: the total, the search and the filte
 - The total is announced politely when it changes.
 - While another page, order or narrowing of the list is fetched, the table stays, and after a moment it fades under a sign that it waits.
 - While rows are selected, their actions take the place of the total and the search. When the selection ends, focus that was on them goes to the table's first checkbox.
-- The columns can be chosen by the user, and a filter that a column always in view offers is left out of the bar.
+- The columns can be chosen by the user, and a filter that a shown column offers at any width is left out of the bar.
 
 ### Properties
 
@@ -82,10 +82,8 @@ The list of one collection in the Admin App: the total, the search and the filte
   const { t } = getAppContext();
 
   const narrowed = $derived(!!filters && isNarrowed(filters.fields));
-  /** The fields a column always in view offers. */
-  const inColumns = $derived(
-    columns.flatMap(({ filter, hideBelow, optional }) => (filter && !hideBelow && !optional ? [filter] : []))
-  );
+  /** The fields a column in view at any width offers, as the table reports them. */
+  let inColumns = $state<ReadonlyArray<string>>([]);
   const hasSelected = $derived(!!bulk && !!rows?.length && !!selection?.selected.size);
 
   /** Whether another page, order or narrowing of this list is being fetched. */
@@ -137,6 +135,7 @@ The list of one collection in the Admin App: the total, the search and the filte
         {groups}
         {drag}
         columnsKey={testIdPrefix}
+        onShownFilters={(names) => (inColumns = names)}
         regionTestId="{testIdPrefix}-scroll-region"
         tableTestId="{testIdPrefix}-table"
         rowTestId="{testIdPrefix}-row"

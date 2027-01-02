@@ -108,7 +108,7 @@ describe('root universal load', () => {
   });
 
   it.each([PROJECT, null])('forwards the preview the server load returned, with the project %s', async (projectId) => {
-    const preview = { by: 'grant', voterAppOpen: false };
+    const preview = { by: 'grant', voterAppOpenWithoutPreview: false };
 
     const result = await load({
       data: {

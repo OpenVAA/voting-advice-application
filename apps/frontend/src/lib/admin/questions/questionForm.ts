@@ -459,9 +459,8 @@ function choiceErrors(model: QuestionFormModel, defaultLocale: string): Array<Qu
     if (valueMissing.has(position))
       errors.push({ field: `choice:${choice.key}:value`, code: 'choiceValueMissing', params: { position } });
   });
-  const scale = safety.find(({ code }) => code === 'scaleFlat' || code === 'scaleNotMonotonic');
-  if (scale && !errors.some(({ field }) => field === 'choices'))
-    errors.push({ field: 'choices', code: scale.code as 'scaleFlat' | 'scaleNotMonotonic' });
+  const scale = safety.map(({ code }) => code).find((code) => code === 'scaleFlat' || code === 'scaleNotMonotonic');
+  if (scale && !errors.some(({ field }) => field === 'choices')) errors.push({ field: 'choices', code: scale });
   const ranking = safety.find(({ code }) => code === 'rankingIdsNotText');
   if (ranking && !errors.some(({ field }) => field === 'choices'))
     errors.push({
@@ -592,8 +591,13 @@ function numberOf(text: string): number | undefined {
 /** A decimal number as a number input posts it. */
 const NUMBER_PATTERN = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
 
-/** A plain-text label as a label by locale, shown in the default locale. */
-function labelMap(label: AdminChoice['label'], defaultLocale: string): LocalizedString {
+/**
+ * A choice's label as a label by locale.
+ * @param label - The stored label, a plain text or a text per locale.
+ * @param defaultLocale - The locale a plain text is in.
+ * @returns The texts by locale.
+ */
+export function labelMap(label: AdminChoice['label'], defaultLocale: string): LocalizedString {
   return typeof label === 'string' ? { [defaultLocale]: label } : label;
 }
 

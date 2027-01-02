@@ -54,7 +54,7 @@
     <StatusBanner mode="alert" tone="error" message={abortError} data-testid="admin-jobs-abort-all-failed" />
   {/if}
 
-  <div class="wide">
+  <div class="page-wide">
     <div class="card bg-base-100 shadow-xl">
       <div class="card-body">
         <h2 class="card-title text-base-content">{t('adminApp.jobs.systemHealth')}</h2>
@@ -94,7 +94,7 @@
 
   <div class="gap-lg flex w-full">
     <!-- Main Content - Features list -->
-    <div class="gap-lg wide flex w-full flex-col">
+    <div class="gap-lg page-wide flex w-full flex-col">
       {#each ADMIN_FEATURES as feature}
         <div class="relative">
           <FeatureJobs {feature} />

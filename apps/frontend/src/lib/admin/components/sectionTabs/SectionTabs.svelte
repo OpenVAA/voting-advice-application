@@ -5,7 +5,7 @@
 The parts of a page behind a bar of tabs that spans the page and stays at its top. One part is shown at a time; the others stay in the document, hidden, so that a form around them still sends their fields.
 
 - The part shown is kept in the address, in the search parameter `param`, without a navigation.
-- A dot on a tab says that its part has unsaved changes or something to fix.
+- A mark on a tab says that its part has unsaved changes (a dot) or something to fix (a warning icon).
 - A link on the page to an element inside a hidden part shows that part first, so an error summary's links reach their fields.
 - The tabs follow the tabs pattern: the arrow keys, Home and End move between them and show their parts.
 
@@ -61,6 +61,7 @@ The parts of a page behind a bar of tabs that spans the page and stays at its to
     const url = new URL(window.location.href);
     if (id === tabs[0]?.id) url.searchParams.delete(param);
     else url.searchParams.set(param, id);
+    // `goto` with `shallow` runs the navigation hooks (the leave guards, the pageview, the View Transition and the focus reset), which a change of tab must not start.
     replaceState(url, page.state);
   }
 
@@ -82,7 +83,7 @@ The parts of a page behind a bar of tabs that spans the page and stays at its to
   activeTab={current}
   onChange={({ id }) => show(id)}
   aria-label={label}
-  class="wide -ml-safelgl -mr-safelgr !pl-safelgl !pr-safelgr sticky top-0 z-10 {restProps.class ?? ''}" />
+  class="page-wide -ml-safelgl -mr-safelgr !pl-safelgl !pr-safelgr sticky top-0 z-10 {restProps.class ?? ''}" />
 {#each tabs as tab (tab.id)}
   {@const isShown = tab.id === current}
   <div

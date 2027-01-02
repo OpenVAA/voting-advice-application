@@ -76,6 +76,11 @@ describe('constituencyTree', () => {
     expect(searchTree(rows, '')).toHaveLength(rows.length);
   });
 
+  it('finds a name whatever its diacritics', () => {
+    const named = rows.map((row) => (row.id === 'south' ? { ...row, name: 'Åland' } : row));
+    expect(searchTree(named, 'aland').map(({ id }) => id)).toEqual(['south']);
+  });
+
   it('offers the larger ones of the band to smaller ones only', () => {
     expect(moveTargets(rows, new Set(['a', 'b'])).map(({ id }) => id)).toEqual(['north', 'south']);
     expect(moveTargets(rows, new Set(['a', 'north']))).toEqual([]);

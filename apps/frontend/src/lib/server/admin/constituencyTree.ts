@@ -11,10 +11,13 @@ import { CONSTITUENCIES } from '#lib/admin/structure/structure.ts';
 import { getLocale, t, translate } from '#lib/i18n/index.ts';
 import { forbidden, internalError } from './actionFailures';
 import { mayRead } from './collectionPages';
+import { linkedIds } from './structureRows';
 import type { LocalizedString } from '@openvaa/app-shared';
 import type { TreeBand, TreeRow } from '#lib/admin/structure/constituencyTree.ts';
 import type { createAdminWriter } from '#lib/api/adminWriter.ts';
 import type { PageAccess } from './collectionPages';
+
+const LOG_PREFIX = '[Admin App constituencies]';
 
 type TreeWriter = Pick<ReturnType<typeof createAdminWriter>, 'listCollectionRows' | 'saveCollectionRow'>;
 
@@ -52,11 +55,11 @@ export async function loadConstituencyTree(writer: TreeWriter, access: PageAcces
       groups: groups.rows.map((row) => ({
         id: row.id,
         name: text(row.name),
-        constituencyIds: (row.constituency_ids as Array<string> | null) ?? []
+        constituencyIds: linkedIds(row.constituency_ids)
       })),
       elections: elections.rows.map((row) => ({
         name: text(row.name),
-        groupIds: (row.constituency_group_ids as Array<string> | null) ?? []
+        groupIds: linkedIds(row.constituency_group_ids)
       }))
     })
   };
@@ -89,7 +92,7 @@ export async function moveConstituencies(
       case 'invalid':
         return fail(422, { type: 'moveRefused' as const, reason: outcome.type, moved });
       default:
-        return internalError('[Admin App constituencies]', 'moveConstituencies');
+        return internalError(LOG_PREFIX, 'moveConstituencies');
     }
   }
   return { type: 'moved' as const, moved };

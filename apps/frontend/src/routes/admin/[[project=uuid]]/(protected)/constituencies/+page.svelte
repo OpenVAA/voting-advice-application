@@ -154,6 +154,10 @@ The constituencies of the project as one table, by constituency group. Where the
 {#snippet nameCell(row: TreeRow)}
   <span class={['gap-xs flex items-center', row.parentId && 'ps-xl']}>
     <a href={getRoute.current({ route: 'AdminAppConstituency', id: row.id })} class="link">{row.name}</a>
+    {#if row.parentId}
+      {@const parentName = all.find(({ id, band }) => id === row.parentId && band === row.band)?.name ?? ''}
+      <span class="sr-only">{t('adminApp.structure.tree.inside', { name: parentName })}</span>
+    {/if}
     {#if row.children > 0 && !search.trim()}
       {@const isFolded = folded.has(keyOf(row))}
       <Button
@@ -208,7 +212,7 @@ The constituencies of the project as one table, by constituency group. Where the
     {/if}
   {/snippet}
 
-  <div class="gap-md wide flex w-full flex-col">
+  <div class="gap-md page-wide flex w-full flex-col">
     <StatusBanner tone={status.tone} message={status.message} data-testid="{TEST_ID}-status" />
     {#if data.error}
       <StatusBanner

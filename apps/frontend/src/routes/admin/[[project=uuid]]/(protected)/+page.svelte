@@ -18,9 +18,9 @@ The Admin App's landing page: who the project's apps are open to, the way to the
   const { t, getRoute } = getAppContext();
 
   const TONE_CLASS = {
-    plain: 'bg-base-300',
-    open: 'bg-base-300 [&_svg]:text-success',
-    stopped: 'bg-warning text-base-100'
+    plain: 'bg-base-300 text-neutral',
+    open: 'bg-base-300 text-neutral [&_svg]:text-success',
+    stopped: 'bg-warning text-warning-content'
   } as const;
 
   const access = $derived(page.data.projectAccess as ProjectAccess | null | undefined);
@@ -44,10 +44,10 @@ The Admin App's landing page: who the project's apps are open to, the way to the
   <div class="gap-lg flex flex-col items-center text-center">
     <SuspendedNotice />
     {#if access}
-      {@const badgeClass = `gap-6 px-md inline-flex min-h-[2rem] items-center rounded-full text-sm font-bold ${TONE_CLASS[PROJECT_ACCESS[access].tone]}`}
+      {@const badgeClass = `gap-6 px-md inline-flex min-h-32 items-center rounded-full text-sm font-bold ${TONE_CLASS[PROJECT_ACCESS[access].tone]}`}
       {#if maySetAccess}
         <a
-          class="{badgeClass} text-neutral hover:underline"
+          class="{badgeClass} hover:underline"
           href={getRoute.current({ route: 'AdminAppSettingsGroup', group: 'access' })}
           title={t('adminApp.common.access.hint')}
           data-testid="admin-home-access"
@@ -67,7 +67,7 @@ The Admin App's landing page: who the project's apps are open to, the way to the
           text={t('adminApp.common.access.openVoterApp')}
           icon="show"
           data-testid="admin-home-preview" />
-        <p class="text-secondary max-w-xl text-sm">{t('adminApp.common.access.openVoterAppHint')}</p>
+        <p class="small-info max-w-xl">{t('adminApp.common.access.openVoterAppHint')}</p>
       </div>
     {/if}
     <Button
@@ -82,7 +82,7 @@ The Admin App's landing page: who the project's apps are open to, the way to the
       </p>
     {/if}
   </div>
-  <div class="wide gap-md mx-auto flex w-full max-w-[64rem] flex-wrap justify-center">
+  <div class="page-wide gap-md mx-auto flex w-full max-w-5xl flex-wrap justify-center">
     {#each getOfferedPageGroups(page.data) as { group, titleKey, pages } (group)}
       <section
         class="bg-base-200 px-md py-lg flex max-w-full flex-[0_1_20.5rem] flex-col rounded-lg"
@@ -90,7 +90,7 @@ The Admin App's landing page: who the project's apps are open to, the way to the
         data-testid="admin-home-group">
         <h2 id="admin-home-{group}" class="mb-sm ps-md text-base font-bold">{t(titleKey)}</h2>
         <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
-        <ul class="flex list-none flex-col pl-0" role="list">
+        <ul class="flex list-none flex-col p-0" role="list">
           {#each pages as feature (feature.titleKey)}
             <li>
               <Button
@@ -106,12 +106,12 @@ The Admin App's landing page: who the project's apps are open to, the way to the
     {/each}
   </div>
   <div
-    class="wide gap-sm border-base-300 pt-lg mx-auto flex w-full max-w-[64rem] flex-col items-center border-t text-center">
+    class="page-wide gap-sm border-base-300 pt-lg mx-auto flex w-full max-w-5xl flex-col items-center border-t text-center">
     <Button
       href={getRoute.current('AdminAppUserSettings')}
       text={t('adminApp.userSettings.title')}
       icon="profile"
       data-testid="admin-home-user-settings" />
-    <p class="text-secondary max-w-xl text-sm">{t('adminApp.common.mailLanguage')}</p>
+    <p class="small-info max-w-xl">{t('adminApp.common.mailLanguage')}</p>
   </div>
 </AdminPage>

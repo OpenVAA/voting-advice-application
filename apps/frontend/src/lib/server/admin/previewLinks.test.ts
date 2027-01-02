@@ -25,7 +25,7 @@ describe('createPreviewLink', () => {
   });
 
   it.each([
-    ['link-limit', 409],
+    ['link-limit', 422],
     ['feature-not-allowed', 409],
     ['invalid', 400],
     ['forbidden', 403],

@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Preview links
 --
--- A link is made by a holder of project.edit_entities where the plan has `previews`, opens a project closed to voters to a request that carries its secret, for reading what voters would read with the test contestants, is opened and counted in its own project alone, and stops when it runs out, is opened too often or is withdrawn. A suspended project stays closed.
+-- A link is made by a holder of project.edit_entities where the plan has `previews`, opens a project closed to voters to a request that carries its secret, for reading what voters would read with the test contestants, is opened and counted in its own project alone, counts as no voter session, and stops when it runs out, is opened too often or is withdrawn. A suspended project stays closed.
 --
 -- Project A is closed here, so each "not readable" assertion has the same read with the link beside it as its control.
 --
@@ -10,7 +10,7 @@
 BEGIN;
 
 SELECT
-  plan (27);
+  plan (29);
 
 SELECT
   create_test_data ();
@@ -310,6 +310,51 @@ SELECT
     public.open_preview_link (test_id ('project_a'), repeat('a', 64)),
     NULL,
     'and nothing for another secret'
+  );
+
+-- ---------------------------------------------------------------------
+-- A visit through the link is no voter session
+-- ---------------------------------------------------------------------
+SELECT
+  reset_role ();
+
+INSERT INTO
+  private.project_entitlements (project_id, plan_key, plan_name, limits)
+VALUES
+  (
+    test_id ('project_a'),
+    'small',
+    'Small',
+    '{"voter_sessions": 5}'
+  )
+ON CONFLICT (project_id) DO UPDATE
+SET
+  limits = EXCLUDED.limits;
+
+SELECT
+  is (
+    public.start_voter_session (test_id ('project_a')),
+    true,
+    'a visit through the link goes on'
+  );
+
+SELECT
+  is (
+    jsonb_build_array(
+      public.project_open_for_voters (test_id ('project_a')),
+      private.project_limit (test_id ('project_a'), 'voter_sessions'),
+      (
+        SELECT
+          count(*)
+        FROM
+          private.project_usage
+        WHERE
+          project_id = test_id ('project_a')
+          AND key = 'voter_sessions'
+      )
+    ),
+    '[true, 5, 0]'::jsonb,
+    'and is not counted, though the project is open to it and its voter sessions are limited'
   );
 
 -- ---------------------------------------------------------------------

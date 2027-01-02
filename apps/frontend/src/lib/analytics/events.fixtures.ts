@@ -61,6 +61,18 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { entityType: 'candidate', mail: 'sign-in', action: 'copy' }
   },
+  adminPreviewLink_made: {
+    name: 'adminPreviewLink_made',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { days: 7 }
+  },
+  adminTestContestants_added: {
+    name: 'adminTestContestants_added',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { organizations: 3, candidates: 6 }
+  },
   adminMailing_started: {
     name: 'adminMailing_started',
     ago: 200,

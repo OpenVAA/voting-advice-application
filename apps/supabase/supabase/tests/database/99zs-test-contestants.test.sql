@@ -1,30 +1,40 @@
 -- =====================================================================
 -- Test contestants
 --
--- A test candidate or organization is created by admin_add_test_contestants alone, is public nowhere, counts toward no limit, is offered to no real contestant as a parent and never stands under a real one, nor a real one under it. admin_remove_test_contestants deletes them all and nothing else. Both refuse a caller without authority over the project, and a plan without the feature adds none.
+-- A test candidate or organization is created by admin_add_test_contestants alone, is public nowhere, counts toward no limit and no answer count, is left out of the official list's data, asks for no confirmation of a change to a question it answered, is offered to no real contestant as a parent and never stands under a real one, nor a real one under it. admin_remove_test_contestants deletes them all and nothing else. Both refuse a caller without authority over the project, and a plan without the feature adds none.
 --
 -- Project A is open for voters, so each "not public" assertion has the real rows of create_test_data beside it as its control.
 --
--- Schema under test: 536-test-contestants.sql, and the passes over test rows in 301-auth-functions.sql, 503-entity-rpcs.sql and 114-entitlements.sql.
+-- Schema under test: 536-test-contestants.sql, and the passes over test rows in 301-auth-functions.sql, 503-entity-rpcs.sql, 505-question-rpcs.sql, 522-official-list-rpcs.sql, 532-content-rules.sql and 114-entitlements.sql.
 -- =====================================================================
 BEGIN;
 
 SELECT
-  plan (26);
+  plan (30);
 
 SELECT
   create_test_data ();
 
+-- `answer_counts` is question A's `[candidates, organizations]` of admin_question_answer_counts, which the administrator writes before adding.
 CREATE TEMP TABLE held ON
 COMMIT
 DROP AS
 SELECT
-  private.contestants_held (test_id ('project_a')) AS n;
+  private.contestants_held (test_id ('project_a')) AS n,
+  NULL::jsonb AS answer_counts;
 
 GRANT
 SELECT
-  ON held TO authenticated,
-  anon;
+,
+UPDATE ON held TO authenticated,
+anon;
+
+-- Question A's `[candidates, organizations]` as admin_question_answer_counts answers the caller.
+CREATE FUNCTION pg_temp.answer_counts () RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT jsonb_build_array(r.candidate_count, r.organization_count)
+  FROM public.admin_question_answer_counts(public.test_id('project_a')) AS r
+  WHERE r.question_id = public.test_id('question_a');
+$fn$;
 
 -- ---------------------------------------------------------------------
 -- Who may add, and what is added
@@ -43,7 +53,7 @@ SELECT
       test_id ('project_a')
     ),
     '42501',
-    'admin_add_test_contestants: not allowed',
+    NULL,
     'a candidate adds no test contestant'
   );
 
@@ -53,6 +63,10 @@ SELECT
     test_user_id ('admin_a'),
     test_user_grants ('admin_a')
   );
+
+UPDATE held
+SET
+  answer_counts = pg_temp.answer_counts ();
 
 SELECT
   lives_ok (
@@ -67,6 +81,7 @@ SELECT
         jsonb_build_array(
           jsonb_build_object(
             'first_name', 'Test', 'last_name', 'Listed', 'organization_key', 'o1',
+            'answers', jsonb_build_object(%4$L, jsonb_build_object('value', 1)),
             'contests', jsonb_build_array(jsonb_build_object('election_id', %2$L, 'constituency_id', %3$L))
           ),
           jsonb_build_object('first_name', 'Test', 'last_name', 'Bare')
@@ -74,9 +89,10 @@ SELECT
       )$$,
       test_id ('project_a'),
       test_id ('election_a'),
-      test_id ('constituency_a')
+      test_id ('constituency_a'),
+      test_id ('question_a')
     ),
-    'an administrator adds a test organization and two test candidates'
+    'an administrator adds a test organization and two test candidates, one with an answer'
   );
 
 SELECT
@@ -136,6 +152,79 @@ SELECT
   );
 
 -- ---------------------------------------------------------------------
+-- Left out of the answer counts and of the official list's data
+-- ---------------------------------------------------------------------
+SELECT
+  is (
+    pg_temp.answer_counts (),
+    COALESCE(
+      (
+        SELECT
+          answer_counts
+        FROM
+          held
+      ),
+      '"not read before the add"'::jsonb
+    ),
+    'a test candidate''s answer changes no answer count'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_array(
+          (
+            SELECT
+              count(*)
+            FROM
+              (
+                SELECT
+                  jsonb_array_elements(d.data -> 'organizations') ->> 'id'
+                UNION ALL
+                SELECT
+                  jsonb_array_elements(d.data -> 'candidates') ->> 'id'
+                UNION ALL
+                SELECT
+                  jsonb_array_elements(d.data -> 'nominations') ->> 'id'
+              ) AS listed (id)
+            WHERE
+              listed.id::uuid IN (
+                SELECT
+                  id
+                FROM
+                  public.organizations
+                WHERE
+                  is_test
+                UNION ALL
+                SELECT
+                  id
+                FROM
+                  public.candidates
+                WHERE
+                  is_test
+                UNION ALL
+                SELECT
+                  id
+                FROM
+                  public.nominations
+                WHERE
+                  is_test
+              )
+          ),
+          jsonb_array_length(d.data -> 'candidates') > 0
+        )
+      FROM
+        (
+          SELECT
+            public.admin_official_list_data (test_id ('project_a'), test_id ('election_a'))
+        ) AS d (data)
+    ),
+    '[0, true]'::jsonb,
+    'the official list''s data holds the real candidates and no test organization, candidate or nomination'
+  );
+
+-- ---------------------------------------------------------------------
 -- The mark is written by the function alone
 -- ---------------------------------------------------------------------
 SELECT
@@ -181,6 +270,40 @@ SELECT
     '42501',
     'is_test is never changed',
     'no writer unmarks a test organization'
+  );
+
+-- ---------------------------------------------------------------------
+-- A test contestant's answer asks for no confirmation of a changed question
+-- ---------------------------------------------------------------------
+-- The write is undone, so both changes meet the question as it was.
+CREATE FUNCTION pg_temp.reword_question_a () RETURNS text LANGUAGE sql AS $fn$
+  SELECT public.test_sqlstate_as(
+    'admin_a',
+    format(
+      $sql$DO $do$ BEGIN UPDATE public.questions SET name = '{"en": "Question A, reworded"}' WHERE id = %L; RAISE EXCEPTION USING ERRCODE = 'ZZ000'; END $do$$sql$,
+      public.test_id('question_a')
+    )
+  );
+$fn$;
+
+SELECT
+  is (
+    pg_temp.reword_question_a (),
+    'ZZ000',
+    'a reworded question answered by test contestants alone saves without confirmation'
+  );
+
+UPDATE public.candidates
+SET
+  answers = jsonb_build_object(test_id ('question_a'), '{"value": 1}'::jsonb)
+WHERE
+  id = test_id ('candidate_a');
+
+SELECT
+  is (
+    pg_temp.reword_question_a (),
+    'OV020',
+    'and must be confirmed once a real candidate has answered it'
   );
 
 -- ---------------------------------------------------------------------

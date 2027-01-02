@@ -118,7 +118,7 @@ export interface DataWriter {
    * @returns A `Promise` resolving to `true` when a visitor with no session reads the project.
    * @throws An error if the answer cannot be read.
    */
-  isOpenForVoters: () => DWReturnType<boolean>;
+  isOpenWithoutPreview: () => DWReturnType<boolean>;
   /**
    * Whether the request carries a preview link of the project this adapter serves that still works.
    * @returns A `Promise` resolving to `true` for such a request.

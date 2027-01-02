@@ -40,7 +40,7 @@ export type AdminPageProps = Omit<SvelteHTMLElements['div'], 'title' | 'children
    */
   tools?: ReadonlyArray<PageTool>;
   /**
-   * The page's content. An element marked `wide`, such as a table, spans the page; everything else keeps the reading width.
+   * The page's content. An element marked `page-wide`, such as a table, spans the page; everything else keeps the reading width.
    */
   children?: Snippet;
 };

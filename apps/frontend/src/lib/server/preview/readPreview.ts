@@ -32,14 +32,15 @@ export async function readPreview({
     if (hasSession && hasAnyGrant(await writer.getProjectGrants(), ADMIN_GRANTS)) {
       return {
         by: 'grant',
-        voterAppOpen: await writer.isOpenForVoters(),
+        voterAppOpenWithoutPreview: await writer.isOpenWithoutPreview(),
         adminHref: adminAppHref(adminAppHost({ url, locals, untrack }), {
           route: 'AdminAppHome',
           locale: locals.currentLocale
         })
       };
     }
-    if (hasLink && (await writer.previewsByLink())) return { by: 'link', voterAppOpen: await writer.isOpenForVoters() };
+    if (hasLink && (await writer.previewsByLink()))
+      return { by: 'link', voterAppOpenWithoutPreview: await writer.isOpenWithoutPreview() };
     return null;
   } catch (e) {
     log.error('Whether the visitor previews the project could not be read.', { err: e });

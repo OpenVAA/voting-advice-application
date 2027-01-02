@@ -157,6 +157,7 @@
       "addGroup": "Ajouter un groupe",
       "search": "Rechercher des circonscriptions",
       "joined": "{larger} et {smaller}",
+      "inside": "à l’intérieur de {name}",
       "ungrouped": "Dans aucun groupe",
       "held": "Élections : {elections}",
       "notHeld": "Aucune élection ne se tient ici",

@@ -170,7 +170,7 @@ Make it the last child of the form or section it acts for. With `sticky` it span
     restProps,
     `flex flex-col ${shown ? '' : 'invisible'} ${
       sticky
-        ? 'wide sticky bottom-0 z-10 -ml-safelgl -mr-safelgr pl-safelgl pr-safelgr border-t border-base-300 bg-base-100'
+        ? 'page-wide sticky bottom-0 z-10 -ml-safelgl -mr-safelgr pl-safelgl pr-safelgr border-t border-base-300 bg-base-100'
         : ''
     }`
   )}

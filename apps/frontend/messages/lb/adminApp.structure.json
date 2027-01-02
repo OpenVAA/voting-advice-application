@@ -157,6 +157,7 @@
       "addGroup": "Grupp derbäisetzen",
       "search": "Walbezierker sichen",
       "joined": "{larger} an {smaller}",
+      "inside": "an {name}",
       "ungrouped": "A kenger Grupp",
       "held": "Walen: {elections}",
       "notHeld": "Hei fënnt keng Wal statt",

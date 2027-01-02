@@ -211,9 +211,9 @@ See `PictureEditor.type.ts`.
               <button
                 type="button"
                 class={[
-                  'border-primary focus-visible:bg-primary/35 absolute h-[1.75rem] w-[1.75rem] touch-none border-0',
-                  side.x === 'left' ? 'left-0 border-l-[6px]' : 'right-0 border-r-[6px]',
-                  side.y === 'top' ? 'top-0 border-t-[6px]' : 'bottom-0 border-b-[6px]',
+                  'border-primary focus-visible:bg-primary/35 absolute size-32 touch-none border-0',
+                  side.x === 'left' ? 'border-l-xl left-0' : 'border-r-xl right-0',
+                  side.y === 'top' ? 'border-t-xl top-0' : 'border-b-xl bottom-0',
                   (side.x === 'left') === (side.y === 'top') ? 'cursor-nwse-resize' : 'cursor-nesw-resize'
                 ]}
                 aria-label={t(`components.input.picture.corner.${side.y}${side.x === 'left' ? 'Left' : 'Right'}`)}

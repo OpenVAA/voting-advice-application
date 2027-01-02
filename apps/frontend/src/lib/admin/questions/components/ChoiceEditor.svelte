@@ -5,8 +5,8 @@
 The choices of a choice question in the Admin App's question editor, as a table: a row per choice, a column per language where there is room for them, and on an ordinal question the choice's value in front of them. A row is a tinted band with white fields, and the table is no wider than its texts need.
 
 - **Rows:** Enter goes to the next row, and adds one after the last. Lines and tabs copied from a spreadsheet and pasted into a field fill the rows and languages from it on. A row is moved by dragging or from its menu, which also adds a choice above it and removes it; two choices always remain. Every such change is announced and followed by `onstructurechange`.
-- **Values:** they are 1, 2, 3 and so on in the order of the choices until they are set by hand, which a dialog advises against. A value belongs to its place in the order, not to the choice standing there. A new place gets the value halfway between its neighbours, or one step past the end. Values that neither all rise nor all fall show an error, and unevenly spaced ones a warning, which does not stop a save.
-- **Ready-made choices:** a set in every language of the project, or on an ordinal question the choices of another question, replace the choices.
+- **Values:** they are 1, 2, 3 and so on in the order of the choices until they are set by hand, which a dialog advises against. A value belongs to its place in the order, not to the choice standing there. A new place gets the value halfway between its neighbours, or one step past the end. Values that are all the same, or that neither all rise nor all fall, show an error, and unevenly spaced ones a warning, which does not stop a save; both are announced as the values are typed.
+- **Ready-made choices:** a set in every language of the project, or on an ordinal question the choices of another question, replace the choices. A dialog asks first when a choice has a text.
 - **Shared choices:** when `peers`, the other questions with the same choices as stored, are given, the table is locked until the admin has said whether the edits go to all of them or to this question only. `sharing` holds the answer.
 - **Inputs:** named by a form-local key, never by the id: `choices.<key>.label.<locale>` and, on an ordinal question, `choices.<key>.value`. The hidden `choices.order` holds `[{ key, id }]` in display order. A new choice gets a new unique `choice-` id once.
 
@@ -32,25 +32,30 @@ The choices of a choice question in the Admin App's question editor, as a table:
 -->
 
 <script lang="ts">
+  import { ordinalScaleIssues } from '@openvaa/data';
   import { tick, untrack } from 'svelte';
   import { ActionMenu } from '#lib/admin/components/actionMenu/index.ts';
-  import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
+  import { AdminDialog, ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { besideClass, JoinedTexts } from '#lib/admin/components/localizedField/index.ts';
   import { newChoiceId } from '#lib/admin/questions/choiceId.ts';
-  import { isAutomatic, isEven, isMonotonic, widened } from '#lib/admin/questions/choiceScale.ts';
+  import { isAutomatic, isEven, widened } from '#lib/admin/questions/choiceScale.ts';
   import { CHOICE_SET_NAMES, choiceSetLabels } from '#lib/admin/questions/choiceSets.ts';
+  import { labelMap } from '#lib/admin/questions/questionForm.ts';
   import { questionFormErrorMessage } from '#lib/admin/questions/questionFormMessages.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { labelClass } from '#lib/components/input/shared.ts';
   import { RANKED_ROWS, RowHandle } from '#lib/components/ranking/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
+  import { moveItem } from '#lib/utils/moveItem.ts';
   import { createPointerDrag, landingIndex } from '#lib/utils/pointerSortable.svelte.ts';
   import OtherChoicesDialog from './OtherChoicesDialog.svelte';
   import SharedChoicesDialog from './SharedChoicesDialog.svelte';
+  import type { OrdinalScaleIssue } from '@openvaa/data';
   import type { ActionItem } from '#lib/admin/components/actionMenu/index.ts';
   import type { ScaleQuestion } from '#lib/admin/questions/choiceScale.ts';
   import type { QuestionFormField } from '#lib/admin/questions/questionForm.ts';
@@ -89,6 +94,9 @@ The choices of a choice question in the Admin App's question editor, as a table:
   let sharedDialog = $state<SharedChoicesDialog | undefined>();
   let otherDialog = $state<OtherChoicesDialog | undefined>();
   let byHandDialog = $state<AdminDialog | undefined>();
+  let replaceDialog = $state<ConfirmDialog | undefined>();
+  /** The choices that replace the present ones once the admin has confirmed it. */
+  let pending = $state<{ labels: ReadonlyArray<Record<string, string>>; next?: ReadonlyArray<number> } | undefined>();
 
   const ordinal = $derived(type === 'singleChoiceOrdinal');
   const locked = $derived(ordinal && peers.length > 0 && !sharing);
@@ -99,17 +107,29 @@ The choices of a choice question in the Admin App's question editor, as a table:
 
   const titleId = $derived(`${id}-choices-title`);
   const hintId = $derived(`${id}-choices-hint`);
+  const sharedId = $derived(`${id}-choices-shared`);
   const errorId = $derived(`${id}-choices-error`);
   const unevenId = $derived(`${id}-choices-uneven`);
 
+  /** The error each scale issue of `@openvaa/data` is shown by. */
+  const SCALE_ERRORS = {
+    zeroRange: 'scaleFlat',
+    notMonotonic: 'scaleNotMonotonic'
+  } as const satisfies Record<OrdinalScaleIssue['code'], string>;
+
+  /** What is wrong with the values as they are typed, once each is a number. */
+  const scaleIssue = $derived(
+    editsValues && !values.some(Number.isNaN) ? ordinalScaleIssues(values)[0]?.code : undefined
+  );
   /** The form's error of the whole list, or that of the values as they are typed. */
   const listError = $derived(
-    errorOn('choices') ??
-      (editsValues && !values.some(Number.isNaN) && !isMonotonic(values)
-        ? t('adminApp.questions.editor.errors.scaleNotMonotonic')
-        : undefined)
+    errorOn('choices') ?? (scaleIssue ? t(`adminApp.questions.editor.errors.${SCALE_ERRORS[scaleIssue]}`) : undefined)
   );
-  const uneven = $derived(editsValues && isMonotonic(values) && !isEven(values));
+  const uneven = $derived(editsValues && !values.some(Number.isNaN) && !scaleIssue && !isEven(values));
+
+  $effect(() => {
+    if (uneven) untrack(() => announcer.announce(t('adminApp.questions.editor.choices.uneven')));
+  });
 
   const GRID_CLASS = 'grid grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-x-6 px-6';
   /** The place of the texts: below the rest of the row where it is narrow. */
@@ -168,10 +188,11 @@ The choices of a choice question in the Admin App's question editor, as a table:
   }
 
   async function move(from: number, to: number): Promise<void> {
-    if (to < 0 || to >= rows.length || to === from) return;
+    const moved = moveItem(rows, from, to);
+    if (!moved) return;
     const row = rows[from];
     await put(
-      rows.toSpliced(from, 1).toSpliced(to, 0, row),
+      moved,
       values,
       t('adminApp.questions.editor.choices.moved', {
         label: spokenLabel(row, to + 1),
@@ -191,8 +212,18 @@ The choices of a choice question in the Admin App's question editor, as a table:
     focusText(Math.min(at, rows.length - 1));
   }
 
-  /** Replace every choice, by new ones with their own ids. */
+  /** Replace every choice, by new ones with their own ids, asking first when a choice has a text. */
   async function replace(labels: ReadonlyArray<Record<string, string>>, next?: ReadonlyArray<number>): Promise<void> {
+    if (rows.some(({ label }) => Object.values(label).some((text) => text.trim()))) {
+      pending = { labels, next };
+      replaceDialog?.openModal();
+    } else await replaceNow(labels, next);
+  }
+
+  async function replaceNow(
+    labels: ReadonlyArray<Record<string, string>>,
+    next?: ReadonlyArray<number>
+  ): Promise<void> {
     byHand = !!next && !isAutomatic(next);
     const fresh: Array<Row> = [];
     for (const label of labels) fresh.push(added({ ...label }, [...rows, ...fresh]));
@@ -201,11 +232,10 @@ The choices of a choice question in the Admin App's question editor, as a table:
 
   function takeFrom(question: ScaleQuestion): Promise<void> {
     return replace(
-      question.choices.map(({ label }) =>
-        typeof label === 'string'
-          ? { [locales[0]]: label }
-          : Object.fromEntries(locales.map((locale) => [locale, label[locale] ?? '']))
-      ),
+      question.choices.map(({ label }) => {
+        const texts = labelMap(label, locales[0]);
+        return Object.fromEntries(locales.map((locale) => [locale, texts[locale] ?? '']));
+      }),
       question.choices.map(({ normalizableValue }) => normalizableValue ?? NaN)
     );
   }
@@ -329,10 +359,10 @@ The choices of a choice question in the Admin App's question editor, as a table:
 
 <!-- bind: keep — the dialogs are $state single refs, opened from here -->
 <div
-  {...concatClass(restProps, 'wide gap-sm @container flex max-w-[72rem] flex-col')}
+  {...concatClass(restProps, 'page-wide gap-sm @container flex max-w-[72rem] flex-col')}
   role="group"
   aria-labelledby={titleId}
-  aria-describedby={idRefs(hintId, listError ? errorId : undefined, uneven ? unevenId : undefined)}
+  aria-describedby={idRefs(locked ? sharedId : hintId, listError ? errorId : undefined, uneven ? unevenId : undefined)}
   data-testid="admin-question-editor-choices">
   <div class="gap-sm flex min-h-44 flex-wrap items-center justify-between">
     <span id={titleId} class={cn(labelClass, 'mx-md')}>{t('adminApp.questions.editor.choices.legend')}</span>
@@ -354,6 +384,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
 
   {#if ordinal && peers.length > 0}
     <div
+      id={sharedId}
       class="small-info mx-md gap-x-sm flex flex-wrap items-center"
       data-testid="admin-question-editor-choice-shared">
       {#if locked}
@@ -370,11 +401,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
     </div>
   {/if}
 
-  {#if listError}
-    <p id={errorId} class="text-error gap-xs mx-md flex items-start text-sm">
-      <Icon name="warning" size="sm" aria-hidden="true" />{listError}
-    </p>
-  {/if}
+  <LiveErrorMessage message={listError} id={errorId} collapseGap="sm" class="mx-md" />
 
   <input type="hidden" name="choices.order" value={order} />
 
@@ -533,6 +560,17 @@ The choices of a choice question in the Admin App's question editor, as a table:
     </div>
   {/snippet}
 </AdminDialog>
+
+<ConfirmDialog
+  bind:this={replaceDialog}
+  destructive
+  title={t('adminApp.questions.editor.choices.sets.replaceTitle', { count: rows.length })}
+  confirmLabel={t('adminApp.questions.editor.choices.sets.replaceConfirm')}
+  onConfirm={() => {
+    if (pending) void replaceNow(pending.labels, pending.next);
+    pending = undefined;
+  }}
+  confirmTestId="admin-question-editor-choice-replace-confirm" />
 
 {#if peers.length > 0}
   <SharedChoicesDialog

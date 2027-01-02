@@ -32,6 +32,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
 - `groups`: `{ items, of, summary?, actions?, showEmpty? }`.
 - `drag`: `{ enabled, onDrop }`.
 - `columnsKey`: the key the choice of columns is kept under.
+- `onShownFilters`: called with the names of the filter fields that the shown columns offer at any width.
 - `pagination`: the properties of the `Pagination` below the table.
 - `empty`: the content of the one row of a table with nothing to show.
 - Any valid attributes of a `<div>` element, given to the region.
@@ -88,6 +89,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
     groups,
     drag,
     columnsKey,
+    onShownFilters,
     pagination,
     empty,
     ...restProps
@@ -114,6 +116,11 @@ A table of the Admin App: a caption, a column header per column and a row per it
   const shownColumns = $derived(
     columns.filter((column) => column.rowHeader || (choice.current[column.id] ?? !column.optional))
   );
+  /** The fields of `filters` that a shown column offers at any width. */
+  const shownFilters = $derived(
+    shownColumns.flatMap(({ filter, hideBelow }) => (filter && !hideBelow ? [filter] : []))
+  );
+  $effect(() => onShownFilters?.(shownFilters));
   /** The shown columns that the table has room for. */
   const visibleColumns = $derived(shownColumns.filter(fits));
   const pickable = $derived(columnsKey ? columns.filter(({ rowHeader }) => !rowHeader) : []);
@@ -262,7 +269,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
   {...concatClass(
     restProps,
     cn(
-      'wide @container/table focus-visible:outline-primary focus-visible:outline-2',
+      'page-wide @container/table focus-visible:outline-primary focus-visible:outline-2',
       isFitting ? 'overflow-x-clip' : 'overflow-x-auto'
     )
   )}

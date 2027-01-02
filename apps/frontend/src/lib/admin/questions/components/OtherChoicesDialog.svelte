@@ -22,6 +22,7 @@ The choices the project's other scale questions have, each different scale once 
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
+  import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
   import type { ScaleQuestion } from '#lib/admin/questions/choiceScale.ts';
   import type { OtherChoicesDialogProps } from './OtherChoicesDialog.type';
 
@@ -50,14 +51,14 @@ The choices the project's other scale questions have, each different scale once 
 
   /** The scales that match the search, each named by the first of its questions that does. */
   const offered = $derived.by(() => {
-    const term = search.trim().toLowerCase();
+    const term = toSearchKey(search);
     const numbers = new Intl.NumberFormat(ctx.locale);
     const list = new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' });
     return groups.flatMap((questions) => {
       const [first] = questions;
       const text = first.choices.map(({ label }) => translate(label, ctx.locale)).join(' · ');
-      const matching = questions.filter((question) => titleOf(question).toLowerCase().includes(term));
-      if (!text.toLowerCase().includes(term) && matching.length === 0) return [];
+      const matching = questions.filter((question) => toSearchKey(titleOf(question)).includes(term));
+      if (!toSearchKey(text).includes(term) && matching.length === 0) return [];
       const values = first.choices.map(({ normalizableValue }) => normalizableValue ?? NaN);
       const question = titleOf(matching[0] ?? first);
       const more = questions.length - 1;

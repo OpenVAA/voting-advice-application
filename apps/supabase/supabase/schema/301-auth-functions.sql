@@ -10,6 +10,7 @@
 -- - private.election_project_id(uuid) - resolves an election id to its project
 -- - private.constituency_group_project_id(uuid) - resolves a constituency-group id to its project
 -- - private.is_child_nominee(entity_type, uuid, entity_type, uuid) - whether an entity is nominated under a nomination of the parent
+-- - previewed_project() - the project the request's preview link opens, if any
 -- - project_open_for_voters(uuid) - the project-level term of public visibility
 -- - project_default_locale(uuid) - the project's default locale, readable by anon
 -- - private.entity_has_confirmed_nomination(entity_type, uuid, uuid) - the entity-level term of public visibility
@@ -387,11 +388,28 @@ $$;
 -- Denies when the project does not exist: COALESCE over a primary-key probe returns false, never NULL.
 --
 -- A request that carries a valid preview link of the project (private.previewing) reads it as if `open_for_voters` were set. The status and the plan's time still close it. A rule meant for everybody, with or without a link, asks project_open_without_preview instead.
+--
+-- public.previewed_project is the project the request's preview link opens, or NULL. It alone reads the transaction's setting `openvaa.preview_project`, which private.admit_preview (537-preview-links.sql) writes; private.previewing compares its answer with a project.
 --------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.previewed_project () RETURNS uuid LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT NULLIF(current_setting('openvaa.preview_project', true), '')::uuid;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.previewed_project ()
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION public.previewed_project () TO anon,
+authenticated;
+
 CREATE OR REPLACE FUNCTION private.previewing (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
 SET
   search_path = '' AS $$
-  SELECT COALESCE(NULLIF(current_setting('openvaa.preview_project', true), '') = p_project_id::text, false);
+  SELECT COALESCE(public.previewed_project() = p_project_id, false);
 $$;
 
 CREATE OR REPLACE FUNCTION public.project_open_for_voters (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER

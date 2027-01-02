@@ -93,7 +93,7 @@ authenticated;
 --------------------------------------------------------------------------------
 -- admin_question_answer_counts: each question's number of candidate and organization answers, for a caller who edits the project's questions
 --
--- One row for every question of p_project_id, drafts included, with the number of candidates and the number of organizations holding an answer entry for the question. A count is the number of entities whose `answers` hold the question's key, whatever its value, an empty array included: the entries a question delete removes and a question edit re-validates. A question nobody answered has 0 and 0.
+-- One row for every question of p_project_id, drafts included, with the number of candidates and the number of organizations holding an answer entry for the question, test contestants left out. A count is the number of such entities whose `answers` hold the question's key, whatever its value, an empty array included: the entries whose change of meaning or wording a question edit asks to be confirmed (532-content-rules.sql). A question delete removes, and a question edit re-validates, the test contestants' entries as well. A question no real contestant answered has 0 and 0.
 --
 -- Returns no row -- never raises -- to a caller without `project.edit_questions` on p_project_id. The permission is asked once per call.
 --

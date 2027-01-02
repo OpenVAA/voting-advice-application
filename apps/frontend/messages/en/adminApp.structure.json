@@ -157,6 +157,7 @@
       "addGroup": "Add group",
       "search": "Search constituencies",
       "joined": "{larger} and {smaller}",
+      "inside": "inside {name}",
       "ungrouped": "In no group",
       "held": "Elections: {elections}",
       "notHeld": "No election is held here",

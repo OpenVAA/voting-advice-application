@@ -17,6 +17,7 @@ The header is marked with an arrow while the list is sorted by the column, and w
     appliedValues,
     hrefWith,
     isFieldApplied,
+    joinValues,
     MAX_LISTED_OPTIONS,
     optionsOf,
     valuesOf
@@ -66,12 +67,14 @@ The header is marked with an arrow while the list is sorted by the column, and w
       : on && field!.defaultValue === undefined
         ? []
         : [value];
-    return hrefWith(filter!.filters, { [field!.name]: next.join(',') });
+    return hrefWith(filter!.filters, { [field!.name]: joinValues(next) });
   }
 
   function handlePick(next: string | Array<string>): void {
     if (!field?.multiple) close();
-    goto(hrefWith(filter!.filters, { [field!.name]: String(next) }), { reset: false });
+    goto(hrefWith(filter!.filters, { [field!.name]: typeof next === 'string' ? next : joinValues(next) }), {
+      reset: false
+    });
   }
 </script>
 

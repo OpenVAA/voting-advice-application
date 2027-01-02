@@ -22,7 +22,7 @@ const LOCALS_ROUTING = {
 };
 
 /** What the preview's reader answers, passed through as is. */
-const PREVIEW = { by: 'grant', voterAppOpen: false };
+const PREVIEW = { by: 'grant', voterAppOpenWithoutPreview: false };
 
 /** The project the resolution handle put on `locals`. */
 const LOCALS_PROJECT = '00000000-0000-0000-0000-000000000001';
