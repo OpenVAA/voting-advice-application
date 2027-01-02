@@ -67,6 +67,7 @@ export class SupabaseOfficialListAdminWriter extends SupabaseMailingAdminWriter 
       'parentRequired',
       'shapeRefused',
       'parentUnconfirmed',
+      'testMarkMismatch',
       'listedUnder',
       'duplicate',
       'contestantLimit',

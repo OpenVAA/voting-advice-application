@@ -1,11 +1,16 @@
 import type { Snippet } from 'svelte';
 import type { AriaRole, SvelteHTMLElements } from 'svelte/elements';
+import type { IconName } from '#lib/components/icon/index.ts';
 
 export type MainContentProps = SvelteHTMLElements['main'] & {
   /**
    * The required page `title`.
    */
   title: string;
+  /**
+   * Optional icon of the page's section, drawn before the default title.
+   */
+  icon?: IconName | null;
   /**
    * Optional class string to add to the `<div>` tag wrapping the `note` slot.
    */

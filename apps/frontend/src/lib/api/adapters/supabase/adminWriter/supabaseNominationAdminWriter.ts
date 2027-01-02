@@ -50,6 +50,7 @@ export class SupabaseNominationAdminWriter extends SupabaseEntityAdminWriter {
         'parentRequired',
         'shapeRefused',
         'parentUnconfirmed',
+        'testMarkMismatch',
         'listedUnder',
         'confirmedUnder',
         'duplicate',
@@ -97,6 +98,7 @@ export class SupabaseNominationAdminWriter extends SupabaseEntityAdminWriter {
         'parentRequired',
         'shapeRefused',
         'parentUnconfirmed',
+        'testMarkMismatch',
         'modeNotAllowed',
         'contestantLimit',
         'forbidden'

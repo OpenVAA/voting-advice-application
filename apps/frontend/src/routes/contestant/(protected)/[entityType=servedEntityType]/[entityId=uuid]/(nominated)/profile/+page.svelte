@@ -318,12 +318,13 @@ Which fields a profile has, and every text that differs between the two entity t
     if (type) userData.setProperty(type, 'image', image);
   }
 
+  /** Stage a chosen or edited image. A value with no file is the stored image, with nothing to stage. */
   function handleImageInputChange(value: unknown): void {
-    if (!value) {
+    const image = value as ImageWithFile | null | undefined;
+    if (!image?.file) {
       userData.resetProperty('image');
       return;
     }
-    const image = value as ImageWithFile;
     stageImage(image);
   }
 

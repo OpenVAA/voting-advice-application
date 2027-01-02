@@ -4,7 +4,7 @@
  * What this file holds:
  *
  * 1. When the layout withdraws the message that a sign-out could not be confirmed. While the session reads as alive and the route is no entry route of the app's gate the message stays. On an entry route, or once the session reads as gone, the layout asks the context to clear it.
- * 2. The closed app: while `access.contestantApp` is off the layout renders the maintenance page, except for a request in which an administrator acts as an entity, which renders the app.
+ * 2. The closed app: while `access.contestantApp` is off the layout renders the maintenance page, except for a holder of a grant to administer or edit the project and for a request in which an administrator acts as an entity, which render the app.
  * 3. The top bar's Log out: hidden while an administrator acts as an entity, shown otherwise, following the page data as it changes, and gone when the layout is.
  * 4. The app's drawers, in which the extended question info opens: the layout is asked for them.
  *
@@ -22,6 +22,7 @@ import type { DeepPartial } from '@openvaa/app-shared';
 import type { ActAsState } from '#lib/auth/actAs.ts';
 import type { TopBarSettings } from '#lib/contexts/layout/layoutContext.type.ts';
 import type { SettingsOverlayApi } from '#lib/contexts/utils/settingsOverlay.svelte.ts';
+import type { AppPreview } from '#lib/preview/preview.ts';
 
 /** The route of a page only a signed-in user is shown. */
 const PROTECTED_ROUTE = ROUTE.ContestantAppSettings;
@@ -36,7 +37,7 @@ const MESSAGE = 'common.logoutFailed';
 /** The page's route and data, rune state behind getters of the stubbed page. */
 const state = $state({
   routeId: PROTECTED_ROUTE as string | null,
-  data: {} as { actAs?: ActAsState; adminsSignInHere?: boolean },
+  data: {} as { actAs?: ActAsState; adminsSignInHere?: boolean; appPreview?: AppPreview },
   search: ''
 });
 
@@ -311,6 +312,19 @@ describe('the contestant layout while the Contestant App is closed', () => {
 
     expect(rendered.layout).toHaveBeenCalled();
     expect(rendered.maintenance).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, AppPreview, boolean]>([
+    ['a holder of a grant', { by: 'grant', voterAppOpenWithoutPreview: true, adminHref: '/admin' }, true],
+    ['a visitor with a preview link', { by: 'link', voterAppOpenWithoutPreview: false }, false]
+  ])('for %s, renders the app: %s', (_, appPreview, shown) => {
+    settings.access.contestantApp = false;
+    state.data = { appPreview };
+
+    mountLayout();
+
+    expect(rendered.layout.mock.calls.length > 0).toBe(shown);
+    expect(rendered.maintenance.mock.calls.length > 0).toBe(!shown);
   });
 
   it('renders the app while it is open, outside act-as', () => {

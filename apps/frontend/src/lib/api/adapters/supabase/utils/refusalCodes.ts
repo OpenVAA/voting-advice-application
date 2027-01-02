@@ -30,6 +30,10 @@
  * - `opinionAnswerKept`: a connected program's change of a stored answer to an opinion question, raised by the trigger `enforce_program_answers` in `533-program-changes.sql`.
  * - `answerOutsideLimit`: an answer outside a limit of its question, such as a number below its smallest, a text above its length or a ranking of more choices than it allows, raised by `public.validate_answers_jsonb` in `105-answers.sql`, its detail the JSON of the question's id and the limit's name.
  * - `termsOfUseNotAccepted`: a write by an entity's editor who has not accepted the project's terms of use, raised by the trigger `enforce_terms_of_use_accepted` in `304-terms-of-use-acceptances.sql` and by `public.request_entity_name_change`.
+ * - `scaleNotMonotonic`: choices of a scale whose values do not all rise or all fall from each choice to the next, raised by `public.validate_question_choices` in `103-questions.sql`.
+ * - `outsideCategory`: a question whose list of elections, election rounds, constituencies or entity types names something its category's does not, or a change of a category's lists that would leave one of its questions so, raised by the triggers `enforce_question_within_category` and `enforce_questions_within_category` in `103-questions.sql`.
+ * - `testMarkMismatch`: a nomination that would put a test contestant under a real one or a real one under a test one, raised by the trigger function `private.set_nomination_test_mark` in `536-test-contestants.sql`.
+ * - `testContestantLimit`: more test contestants than a project may hold, raised by `public.admin_add_test_contestants` in the same file.
  * - `invalidLabel`: a subdomain that is no valid DNS label, raised by the trigger of `public.project_domains` in `306-project-domains.sql` and passed through by `public.create_project`.
  * - `reservedLabel`: a subdomain that is a label the deployment reserves, raised by the same trigger.
  * - `noTenantZone`: a subdomain given where the deployment has no tenant zone to put it under, raised by the same trigger.
@@ -40,6 +44,7 @@
  * - `projectLimit`: one more project than the account may hold, raised by `public.enforce_project_account_rules` in `308-account-limits.sql`.
  * - `archivedLimit`: one more archived project than the account may hold, raised by the same trigger.
  * - `featureNotAllowed`: a feature keyword that the project's account or its plan does not allow, raised by the same trigger.
+ * - `previewLinkLimit`: one more preview link than a project may hold, raised by `public.admin_create_preview_link` in `537-preview-links.sql`.
  * - `keyReused`: a set-up key already used for another request, raised by `public.set_up_account` in `524-account-rpcs.sql`.
  * - `contestantLimit`: contestants past the number the project may have, raised by `public.enforce_contestant_limit` in `114-entitlements.sql`.
  * - `noPlan`: extras for a project without a plan, raised by `public.set_project_extras` in `528-plan-rpcs.sql`.
@@ -78,6 +83,11 @@ export const REFUSAL_CODES = {
   opinionAnswerKept: 'OV024',
   answerOutsideLimit: 'OV025',
   termsOfUseNotAccepted: 'OV026',
+  scaleNotMonotonic: 'OV027',
+  outsideCategory: 'OV028',
+  testMarkMismatch: 'OV029',
+  testContestantLimit: 'OV030',
+  previewLinkLimit: 'OV031',
   invalidLabel: 'OV101',
   reservedLabel: 'OV102',
   noTenantZone: 'OV103',

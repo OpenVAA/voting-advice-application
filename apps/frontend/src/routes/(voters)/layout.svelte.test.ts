@@ -97,6 +97,7 @@ function mountLayout() {
         current: { active: true, consentMode: 'gated', visitIdMode: 'memory', researchPriorConsent: false }
       },
       locale: () => 'en',
+      usage: () => 'public',
       routeId: () => '/(voters)',
       trackingId: () => state.trackingId
     });

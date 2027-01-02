@@ -23,6 +23,7 @@ function eventOf(name: EventName): AnalyticsEvent {
     name: sample.name,
     time: FIXED_TIME,
     app: 'voter',
+    usage: 'public',
     ...STAMP,
     attributes: sample.attributes
   };
@@ -34,7 +35,8 @@ function eventOf(name: EventName): AnalyticsEvent {
 const FORGED_ENVELOPE = {
   'openvaa.project': 'zz9plural-forged-project',
   'openvaa.host': 'zz9plural-forged-host',
-  'openvaa.app': 'zz9plural-forged-app'
+  'openvaa.app': 'zz9plural-forged-app',
+  'openvaa.usage': 'zz9plural-forged-usage'
 };
 
 /** An event whose attributes hold the forged envelope values. */
@@ -52,6 +54,7 @@ describe('toLogRecord', () => {
       msg: 'answer',
       attributes: {
         'openvaa.app': 'voter',
+        'openvaa.usage': 'public',
         'openvaa.project': STAMP.project,
         'openvaa.host': STAMP.host,
         'session.id': SAMPLE_VISIT_ID,
@@ -62,10 +65,11 @@ describe('toLogRecord', () => {
   });
 
   it('maps a non-sensitive event with no visit id to a record with no session.id key', () => {
-    const record = toLogRecord({ ...eventOf('pageview'), app: 'contestant' });
+    const record = toLogRecord({ ...eventOf('pageview'), app: 'contestant', usage: 'preview' });
     expect(record.msg).toBe('pageview');
     expect(record.attributes).toEqual({
       'openvaa.app': 'contestant',
+      'openvaa.usage': 'preview',
       'openvaa.project': STAMP.project,
       'openvaa.host': STAMP.host,
       params: VALID_EVENTS.pageview.attributes.params,
@@ -78,6 +82,7 @@ describe('toLogRecord', () => {
     const record = toLogRecord({ ...eventOf('menu_open'), testCondition: 'B', trackingId: 'r_123' });
     expect(record.attributes).toEqual({
       'openvaa.app': 'voter',
+      'openvaa.usage': 'public',
       'openvaa.project': STAMP.project,
       'openvaa.host': STAMP.host,
       'session.id': SAMPLE_VISIT_ID,
@@ -92,9 +97,10 @@ describe('toLogRecord', () => {
     expect(record.attributes).not.toHaveProperty(['openvaa.trackingId']);
   });
 
-  it('writes the envelope app, project and host whatever the attributes hold under those names', () => {
+  it('writes the envelope app, usage, project and host whatever the attributes hold under those names', () => {
     expect(toLogRecord(forgedEvent()).attributes).toMatchObject({
       'openvaa.app': 'voter',
+      'openvaa.usage': 'public',
       'openvaa.project': STAMP.project,
       'openvaa.host': STAMP.host
     });
@@ -118,6 +124,7 @@ describe('toLogRecord', () => {
       expect(record.attributes).toMatchObject({
         ...event.attributes,
         'openvaa.app': 'voter',
+        'openvaa.usage': 'public',
         'openvaa.project': STAMP.project,
         'openvaa.host': STAMP.host
       });

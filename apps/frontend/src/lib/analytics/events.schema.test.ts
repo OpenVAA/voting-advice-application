@@ -171,6 +171,60 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.link'
     }
   ],
+  adminPreviewLink_made: [
+    { why: 'no number of days', input: withoutAttribute('adminPreviewLink_made', 'days'), path: 'attributes.days' },
+    {
+      why: 'a number of days outside 1, 7 and 30',
+      input: withAttributes('adminPreviewLink_made', { days: 3 }),
+      path: 'attributes.days'
+    },
+    {
+      why: "the link's name",
+      input: withAttributes('adminPreviewLink_made', { name: 'For the board' }),
+      path: 'attributes.name'
+    },
+    {
+      why: "the link's address",
+      input: withAttributes('adminPreviewLink_made', { href: 'https://example.org/preview/secret' }),
+      path: 'attributes.href'
+    }
+  ],
+  adminTestContestants_added: [
+    {
+      why: 'no count of candidates',
+      input: withoutAttribute('adminTestContestants_added', 'candidates'),
+      path: 'attributes.candidates'
+    },
+    {
+      why: 'a negative count',
+      input: withAttributes('adminTestContestants_added', { organizations: -1 }),
+      path: 'attributes.organizations'
+    },
+    {
+      why: 'a count that is no whole number',
+      input: withAttributes('adminTestContestants_added', { candidates: 1.5 }),
+      path: 'attributes.candidates'
+    },
+    {
+      why: 'a contestant id',
+      input: withAttributes('adminTestContestants_added', { entityId: SAMPLE_ID }),
+      path: 'attributes.entityId'
+    }
+  ],
+  adminPreviewLink_withdrawn: [
+    {
+      why: "the link's id",
+      input: withAttributes('adminPreviewLink_withdrawn', { id: SAMPLE_ID }),
+      path: 'attributes.id'
+    }
+  ],
+  adminTestContestants_removed: [
+    {
+      why: 'a count',
+      input: withAttributes('adminTestContestants_removed', { removed: 2 }),
+      path: 'attributes.removed'
+    }
+  ],
   adminMailing_started: [
     {
       why: 'a kind outside message and announcement',
@@ -205,6 +259,24 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       why: 'a candidate name',
       input: withAttributes('adminOfficialList_saved', { name: 'Anna Aalto' }),
       path: 'attributes.name'
+    }
+  ],
+  adminQuestions_changed: [
+    {
+      why: 'a kind outside question and category',
+      input: withAttributes('adminQuestions_changed', { kind: 'answer' }),
+      path: 'attributes.kind'
+    },
+    {
+      why: 'an action the question pages do not offer',
+      input: withAttributes('adminQuestions_changed', { action: 'export' }),
+      path: 'attributes.action'
+    },
+    { why: 'no count', input: withoutAttribute('adminQuestions_changed', 'count'), path: 'attributes.count' },
+    {
+      why: 'a question id',
+      input: withAttributes('adminQuestions_changed', { questionId: SAMPLE_ID }),
+      path: 'attributes.questionId'
     }
   ],
   adminQuestions_exported: [
@@ -275,13 +347,37 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.updated'
     }
   ],
+  adminConstituencies_moved: [
+    {
+      why: 'a negative count',
+      input: withAttributes('adminConstituencies_moved', { moved: -1 }),
+      path: 'attributes.moved'
+    },
+    {
+      why: 'the id of a constituency',
+      input: withAttributes('adminConstituencies_moved', { parent: SAMPLE_ID }),
+      path: 'attributes.parent'
+    }
+  ],
   adminProject_setUp: [
     {
-      why: 'an arrangement the wizard does not offer',
+      why: 'an arrangement the setup does not offer',
       input: withAttributes('adminProject_setUp', { arrangement: 'other' }),
       path: 'attributes.arrangement'
     },
     { why: 'a name', input: withAttributes('adminProject_setUp', { name: 'Vote' }), path: 'attributes.name' }
+  ],
+  adminProject_stepMarked: [
+    {
+      why: 'a step that is not marked by hand',
+      input: withAttributes('adminProject_stepMarked', { step: 'open' }),
+      path: 'attributes.step'
+    },
+    {
+      why: 'no state',
+      input: withoutAttribute('adminProject_stepMarked', 'done'),
+      path: 'attributes.done'
+    }
   ],
   adminProgram_answered: [
     {
@@ -307,6 +403,13 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.group'
     },
     { why: 'a stored value', input: withAttributes('adminSettings_saved', { value: true }), path: 'attributes.value' }
+  ],
+  adminAccount_deleted: [
+    {
+      why: 'an attribute',
+      input: withAttributes('adminAccount_deleted', { email: 'a@example.org' }),
+      path: 'attributes.email'
+    }
   ],
   adminSecondFactor_changed: [
     {
@@ -566,6 +669,19 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       why: "an administrator's reason",
       input: withAttributes('notice_dismissed', { reason: 'Not a legal name' }),
       path: 'attributes.reason'
+    }
+  ],
+  image_edited: [
+    { why: 'no turn', input: withoutAttribute('image_edited', 'turned'), path: 'attributes.turned' },
+    {
+      why: 'a number of turns',
+      input: withAttributes('image_edited', { turned: 2 }),
+      path: 'attributes.turned'
+    },
+    {
+      why: 'a file name',
+      input: withAttributes('image_edited', { fileName: 'portrait.jpg' }),
+      path: 'attributes.fileName'
     }
   ],
   question_next: [
@@ -1203,8 +1319,22 @@ describe('SENSITIVE_EVENTS', () => {
     }
   );
 
-  it.each(['adminSecondFactor_changed', 'contestantAccount_deleted', 'contestantSecondFactor_setUp'] as const)(
-    'does not hold %s, which carries nothing of the account',
+  it.each([
+    'adminSecondFactor_changed',
+    'adminAccount_deleted',
+    'contestantAccount_deleted',
+    'contestantSecondFactor_setUp'
+  ] as const)('does not hold %s, which carries nothing of the account', (name) => {
+    expect(isSensitiveEvent(name)).toBe(false);
+  });
+
+  it.each([
+    'adminPreviewLink_made',
+    'adminPreviewLink_withdrawn',
+    'adminTestContestants_added',
+    'adminTestContestants_removed'
+  ] as const)(
+    'does not hold %s, which carries a number of days, two counts or nothing, and no link, name or id',
     (name) => {
       expect(isSensitiveEvent(name)).toBe(false);
     }

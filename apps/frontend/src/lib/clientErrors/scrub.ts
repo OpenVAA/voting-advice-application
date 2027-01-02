@@ -23,6 +23,7 @@ import {
   CLIENT_ERROR_MESSAGE_MAX_LENGTH
 } from '@openvaa/app-shared';
 import { z } from 'zod';
+import { ANALYTICS_USAGES } from '#lib/analytics/modes.ts';
 import { isPageviewRoute } from '#lib/analytics/pageviewRoutes.ts';
 import {
   BUILD_PATTERN,
@@ -31,6 +32,7 @@ import {
   ERROR_TYPE_PATTERN,
   FRAME_PATTERN
 } from './clientErrorReport';
+import type { AnalyticsUsage } from '#lib/analytics/modes.ts';
 import type { ClientErrorKind, WireError } from './clientErrorReport';
 
 /** A report reduced to the closed vocabulary: every field has passed its `safe*` function. */
@@ -47,6 +49,8 @@ export type ScrubbedReport = {
   error: WireError;
   /** Present only when the browser allowed the server to forward the report to the analytics provider. */
   forward?: true;
+  /** Whose use of the apps the error was met in, when the browser said it. */
+  usage?: AnalyticsUsage;
 };
 
 /** The outcome of {@link parseWireReport}. */
@@ -61,7 +65,7 @@ export type ParsedWireReport = { ok: true; report: ScrubbedReport } | { ok: fals
 export function parseWireReport(json: unknown): ParsedWireReport {
   const parsed = WireReportSchema.safeParse(json);
   if (!parsed.success) return { ok: false };
-  const { kind, routeId, build, status, error, forward } = parsed.data;
+  const { kind, routeId, build, status, error, forward, usage } = parsed.data;
   const type = safeErrorType(error.type);
   const message = keptMessage(type, error.message);
   const report: ScrubbedReport = {
@@ -72,6 +76,7 @@ export function parseWireReport(json: unknown): ParsedWireReport {
   };
   if (status !== undefined) report.status = status;
   if (forward === true) report.forward = true;
+  if (usage !== undefined) report.usage = usage;
   return { ok: true, report };
 }
 
@@ -99,7 +104,8 @@ const WireReportSchema = z
       message: z.string().max(MAX_REDACTED_INPUT_LENGTH).optional(),
       frames: z.array(z.string().max(MAX_WIRE_FRAME_LENGTH)).max(MAX_WIRE_FRAMES)
     }),
-    forward: z.boolean().optional()
+    forward: z.boolean().optional(),
+    usage: z.enum(ANALYTICS_USAGES).optional()
   })
   .refine((report) => report.status === undefined || report.kind === 'navigation', {
     message: 'A status belongs to a navigation report only'

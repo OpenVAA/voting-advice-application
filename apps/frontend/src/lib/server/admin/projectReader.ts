@@ -38,7 +38,7 @@ export function projectReader(writer: ProjectReadWriter, locales: ReadonlyArray<
     const parts = [structure, questions, entities];
     return {
       type: 'success',
-      document: { ...structure.document, ...questions.document, ...entities.document, ...HEADER },
+      document: { ...structure.document, ...questions.document, ...entities.document, ...PROJECT_CONTENT_HEADER },
       stored: {
         items: { ...structure.stored.items, ...questions.stored.items, ...entities.stored.items },
         references: {},
@@ -60,5 +60,5 @@ export function projectReader(writer: ProjectReadWriter, locales: ReadonlyArray<
   };
 }
 
-/** What names the document's own format, over the parts' names of theirs. */
-const HEADER = { format: PROJECT_FORMAT.format, version: PROJECT_FORMAT.version };
+/** The members that name the format of a project's document and its version. */
+export const PROJECT_CONTENT_HEADER = { format: PROJECT_FORMAT.format, version: PROJECT_FORMAT.version };

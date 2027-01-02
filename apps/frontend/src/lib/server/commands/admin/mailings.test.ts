@@ -40,7 +40,7 @@ describe('createMailing', () => {
     const chosen = { entityType: 'candidate', ids: [CONTESTANT, CONTESTANT] };
     expect(await run('createMailing', { recipients: chosen })).toMatchObject({ data: { type: 'created', id: ID } });
     expect(writer.createMailing).toHaveBeenLastCalledWith('candidate', expect.objectContaining({ ids: [CONTESTANT] }));
-    await run('createMailing', { recipients: { query: 'tab=organization&q=oak' } });
+    await run('createMailing', { recipients: { query: 'entityType=organization&q=oak' } });
     expect(writer.createMailing).toHaveBeenLastCalledWith('organization', expect.objectContaining({ q: 'oak' }));
   });
 });

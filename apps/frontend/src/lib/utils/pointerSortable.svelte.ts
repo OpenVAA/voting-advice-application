@@ -28,6 +28,8 @@ export type PointerDragOptions<TId extends string = string> = {
   sourceSelector: string;
   /** The attributes the ghost loses, besides `id`, so that no query for an item or a control finds it. */
   ghostStripped: ReadonlyArray<string>;
+  /** Whether the item may be dropped into the gap. A gap it refuses shows no cue and takes no drop. @default every gap */
+  allows?: (id: TId, gap: number) => boolean;
   /** Whether a primary-button press on `handle` may start a drag. */
   canStart?: (e: PointerEvent, handle: HTMLElement) => boolean;
   /** Called on a release at a gap that changes the order. */
@@ -40,7 +42,7 @@ export type PointerDragOptions<TId extends string = string> = {
  * One press is tracked at a time, whichever handle it began on, and its moves, release and Escape are heard on `window`, so a pointer that leaves the handle, the zone or the window cannot leave a drag half-ended. A release, Escape, a window blur, a mouse move with no button held, a new press and the removal of the pressed handle each end it, remove the window listeners and the ghost.
  *
  * - A press becomes a drag only after `DRAG_THRESHOLD` pixels, so a click or tap still activates the element, and the pointer click that ends a drag is swallowed; a keyboard activation never is.
- * - A release more than `ZONE_TOLERANCE` pixels outside the zone, or at one of the dragged item's own gaps, drops nothing.
+ * - A release more than `ZONE_TOLERANCE` pixels outside the zone, or at one of the dragged item's own gaps or one `allows` refuses, drops nothing.
  * - While dragging, a stripped, inert clone of the dragged item, marked `data-drag-ghost`, follows the pointer, inside the dialog that holds the zone if there is one.
  * - The Escape that cancels a drag is consumed, so a dialog or drawer holding the zone stays open.
  * @param options - The zone's ids and items, the ghost's source, the start rule and the drop.
@@ -52,6 +54,7 @@ export function createPointerDrag<TId extends string = string>({
   items,
   sourceSelector,
   ghostStripped,
+  allows,
   canStart,
   onDrop
 }: PointerDragOptions<TId>): PointerDrag<TId> {
@@ -157,7 +160,8 @@ export function createPointerDrag<TId extends string = string>({
     press.ghost!.style.left = `${e.clientX - press.dx}px`;
     press.ghost!.style.top = `${e.clientY - press.dy}px`;
     const raw = zoneEl && overZone(e.clientX, e.clientY) ? gapAt(zoneEl, e.clientY) : undefined;
-    gap = visibleGap(ids().indexOf(press.id), raw);
+    const visible = visibleGap(ids().indexOf(press.id), raw);
+    gap = visible !== undefined && (allows?.(press.id, visible) ?? true) ? visible : undefined;
   }
 
   function onUp(e: PointerEvent): void {
@@ -269,7 +273,7 @@ export function landingIndex(from: number, gap: number): number {
 }
 
 /** Pixels the pointer must travel before a press becomes a drag, so a click or tap still activates the element. */
-const DRAG_THRESHOLD = 6;
+export const DRAG_THRESHOLD = 6;
 
 /** How far outside the drop zone, in pixels, a release still drops. */
 const ZONE_TOLERANCE = 24;

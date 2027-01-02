@@ -74,7 +74,11 @@ vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider }));
 
 const LOGIN_ROUTE = buildRoute({ route: 'ContestantAppLogin', locale: 'en' });
 const LOGIN_FAILED_ROUTE = buildRoute({ route: 'ContestantAppLogin', locale: 'en', errorMessage: 'loginFailed' });
-const CONTESTANT_LIST_ROUTE = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+const CONTESTANT_LIST_ROUTE = buildRoute({
+  route: 'AdminAppContestantList',
+  entityType: 'candidate',
+  locale: 'en'
+});
 
 const PROJECT_ADMIN: GrantShape = { scope: 'project', role: 'admin' };
 const ACCOUNT_ADMIN: GrantShape = { scope: 'account', role: 'admin' };
@@ -1220,7 +1224,7 @@ describe('routes/contestant/(protected)/+layout.server.ts — the Admin App on a
   it("leads an admin with no contestant to the central host's contestant list, the project named in the path", async () => {
     expect(await redirectOf(hostEvent())).toMatchObject({
       status: 303,
-      location: `${ADMIN_ORIGIN}/admin/${PROJECT_ID}/contestants`
+      location: `${ADMIN_ORIGIN}/admin/${PROJECT_ID}/contestants/candidate`
     });
   });
 

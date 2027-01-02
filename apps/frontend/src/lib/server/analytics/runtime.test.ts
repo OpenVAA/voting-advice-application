@@ -125,7 +125,12 @@ describe('handleUsageRequest', () => {
       return new Request(`${ORIGIN}${RELAY_PATH}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
-        body: JSON.stringify({ routeId: ROUTE.Questions, locale: 'en', events: [VALID_EVENTS.pageview] })
+        body: JSON.stringify({
+          routeId: ROUTE.Questions,
+          locale: 'en',
+          usage: 'public',
+          events: [VALID_EVENTS.pageview]
+        })
       });
     }
     expect(await handleUsageRequest(usage(), ORIGIN, STAMP_A.project)).toBe(204);

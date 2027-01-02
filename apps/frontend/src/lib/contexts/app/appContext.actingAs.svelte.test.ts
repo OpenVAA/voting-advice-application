@@ -1,19 +1,24 @@
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ROUTE } from '#lib/routes/route.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Whether `AppContextProvider` tells the tracking service that an administrator is acting as an entity.
+// What `AppContextProvider` tells the tracking service of the visit: whether an administrator is acting as an entity, and whose use of the apps it is.
 //
-// The tracking service records nothing and forwards no client error while its `actingAs` input answers true; that input must read the page's `actAs` data, so an act-as visit is never counted as the entity's user's. The tracking service is stubbed and the page data is mutable, so a case reads the input the provider handed over.
+// The tracking service records nothing and forwards no client error while its `actingAs` input answers true; that input must read the page's `actAs` data, so an act-as visit is never counted as the entity's user's. The tracking service is stubbed and the page data is mutable, so a case reads the inputs the provider handed over.
+//
+// Whose use it is follows the page: the Admin App's is `admin`, that of an app the public cannot open is `preview`, and everything else is `public`, a grant holder's visit to an open app included.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const { stubs, prefsHolder, pageData, trackingInputs } = vi.hoisted(() => {
+const { stubs, prefsHolder, pageData, pageRoute, trackingInputs } = vi.hoisted(() => {
   const prefsHolder: { value: { dataCollection?: unknown; contestantDataConsent?: unknown } } = { value: {} };
-  const pageData: { actAs?: unknown } = {};
-  const trackingInputs: { actingAs?: () => boolean } = {};
+  const pageData: { actAs?: unknown; appPreview?: unknown; appSettingsData?: unknown } = {};
+  const pageRoute: { id: string | null } = { id: '/contestant/(protected)' };
+  const trackingInputs: { actingAs?: () => boolean; usage?: () => string } = {};
   return {
     prefsHolder,
     pageData,
+    pageRoute,
     trackingInputs,
     stubs: {
       component: {
@@ -62,7 +67,9 @@ vi.mock('$app/state', () => ({
       return pageData;
     },
     params: {},
-    route: { id: '/contestant/(protected)' },
+    get route() {
+      return pageRoute;
+    },
     url: new URL('http://localhost/')
   }
 }));
@@ -71,8 +78,8 @@ vi.mock('$app/env', () => ({ browser: false }));
 vi.mock('../component', () => ({ getComponentContext: () => stubs.component }));
 vi.mock('../data', () => ({ getDataContext: () => stubs.data }));
 vi.mock('./tracking', () => ({
-  trackingService: (inputs: { actingAs?: () => boolean }) => {
-    trackingInputs.actingAs = inputs.actingAs;
+  trackingService: (inputs: { actingAs?: () => boolean; usage?: () => string }) => {
+    Object.assign(trackingInputs, { actingAs: inputs.actingAs, usage: inputs.usage });
     return stubs.tracking;
   }
 }));
@@ -87,12 +94,19 @@ vi.mock('../utils/persistedState.svelte', () => ({
 
 const { AppContextProvider } = await import('./appContext.svelte');
 
-describe('AppContextProvider — the act-as input of the tracking service', () => {
+/** The preview facts of a grant holder and of a visitor with a preview link, while the Voter App is closed. */
+const GRANT = { by: 'grant', voterAppOpenWithoutPreview: false, adminHref: '/admin' };
+const LINK = { by: 'link', voterAppOpenWithoutPreview: false };
+
+describe('AppContextProvider — what the tracking service is told of the visit', () => {
   let cleanup: (() => void) | undefined;
 
   beforeEach(() => {
     prefsHolder.value = {};
     delete pageData.actAs;
+    delete pageData.appPreview;
+    delete pageData.appSettingsData;
+    pageRoute.id = '/contestant/(protected)';
   });
 
   afterEach(() => {
@@ -115,5 +129,22 @@ describe('AppContextProvider — the act-as input of the tracking service', () =
     expect(trackingInputs.actingAs?.()).toBe(true);
     delete pageData.actAs;
     expect(trackingInputs.actingAs?.()).toBe(false);
+  });
+
+  it.each([
+    ['a voter', ROUTE.Home, undefined, 'public'],
+    ['a contestant', ROUTE.ContestantAppHome, undefined, 'public'],
+    ['a grant holder in the closed Voter App', ROUTE.Home, GRANT, 'preview'],
+    ['a visitor with a preview link in the closed Voter App', ROUTE.Home, LINK, 'preview'],
+    ['a grant holder in the open Voter App', ROUTE.Home, { ...GRANT, voterAppOpenWithoutPreview: true }, 'public'],
+    ['a grant holder in the closed Contestant App', ROUTE.ContestantAppHelp, GRANT, 'preview'],
+    ['a visitor with a preview link at the closed Contestant App', ROUTE.ContestantAppHelp, LINK, 'public'],
+    ['an administrator in the Admin App', ROUTE.AdminAppHome, GRANT, 'admin']
+  ])('gives the usage of %s', (_, routeId, appPreview, usage) => {
+    pageData.appSettingsData = { access: { contestantApp: false } };
+    setup();
+    pageRoute.id = routeId;
+    pageData.appPreview = appPreview;
+    expect(trackingInputs.usage?.()).toBe(usage);
   });
 });

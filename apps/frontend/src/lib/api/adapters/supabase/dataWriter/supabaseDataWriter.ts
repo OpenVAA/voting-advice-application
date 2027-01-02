@@ -6,6 +6,7 @@ import {
   SERVED_ENTITY_TYPES
 } from '@openvaa/app-shared';
 import { COLUMN_MAP, PROPERTY_MAP } from '@openvaa/supabase-types';
+import { z } from 'zod';
 import { BotCheckRefusedError, isBotCheckRefusal } from '#lib/api/base/botCheckRefusedError.ts';
 import { parseRetryAfter, TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
@@ -64,7 +65,6 @@ import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Colors, EntityType } from '@openvaa/data';
 import type { Json } from '@openvaa/supabase-types';
 import type { Session, User } from '@supabase/supabase-js';
-import type { z } from 'zod';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   AddressConfirmationResult,
@@ -182,6 +182,9 @@ const LOCALIZED_NAME_TYPES: ReadonlySet<ServedEntityType> = new Set(['organizati
 
 /** The event name of a name-change request or a notice call that did not complete or answered out of shape. The call and the SQLSTATE go in the attributes, never a name or a reason. */
 const NOTICE_CALL_FAILURE_MESSAGE = 'A contestant request or notice call did not complete.';
+
+/** What `open_preview_link` answers for a link that was opened. */
+const OpenedPreviewLinkSchema = z.object({ expires_at: z.string() }).nullable();
 
 /**
  * Supabase implementation of the DataWriter.
@@ -457,6 +460,31 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     const { data, error } = await this.supabase.rpc('get_user_project_grants', { p_project_id: this.projectId });
     if (error) throw new Error(`getProjectGrants: ${error.message}`);
     return parseGrantClaims(data);
+  }
+
+  protected async _isOpenWithoutPreview(): DWReturnType<boolean> {
+    const { data, error } = await this.supabase.rpc('project_open_without_preview', { p_project_id: this.projectId });
+    if (error) throw new Error(`isOpenWithoutPreview: ${error.message}`);
+    if (typeof data !== 'boolean') throw new Error('isOpenWithoutPreview: the answer is not a boolean');
+    return data;
+  }
+
+  protected async _previewsByLink(): DWReturnType<boolean> {
+    const { data, error } = await this.supabase.rpc('preview_link_project');
+    if (error) throw new Error(`previewsByLink: ${error.message}`);
+    return data === this.projectId;
+  }
+
+  protected async _openPreviewLink(secret: string): DWReturnType<Date | null> {
+    // The database opens a link of this project alone: one of another project answers null and is not counted.
+    const { data, error } = await this.supabase.rpc('open_preview_link', {
+      p_project_id: this.projectId,
+      p_secret: secret
+    });
+    if (error) throw new Error(`openPreviewLink: ${error.message}`);
+    const opened = OpenedPreviewLinkSchema.safeParse(data);
+    if (!opened.success) throw new Error('openPreviewLink: the answer is not a link or null');
+    return opened.data === null ? null : new Date(opened.data.expires_at);
   }
 
   protected async _claimInvitations(): DWReturnType<InvitationClaimResult> {

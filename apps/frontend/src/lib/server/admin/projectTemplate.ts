@@ -32,7 +32,7 @@ export type ProjectTemplateSourceOutcome =
   | { type: 'failure' };
 
 /**
- * Publish the set-up of a project as a template. It holds what a copy can take of the project and nothing else: no candidate, answer, nomination, person, or setting that belongs to the project alone.
+ * Publish the set-up of a project as a template. It holds what a copy can take of the project and nothing else: no candidate, test party, answer, nomination, person, or setting that belongs to the project alone.
  * @param writer - The caller's writer of the project, who operates the deployment.
  * @param description - What the template holds, for those who choose one.
  */
@@ -53,13 +53,13 @@ async function contentOf(
 ): Promise<TemplateContent | Extract<PublishProjectTemplateOutcome, { type: 'refusedRows' }> | { type: 'failure' }> {
   const byTable = new Map<string, Map<string, CollectionRow>>();
   const questionRows = writer.listQuestionInterchangeRows();
-  /** Reads as the writer does and keeps every column read of each row, of an image only whether there is one. */
+  /** Reads as the writer does and keeps every column read of each row but the test ones, of an image only whether there is one. */
   const recorder: QuestionReadWriter & Pick<AdminWriter, 'listCollectionRows'> = {
     async listCollectionRows(table, columns) {
       const read = await writer.listCollectionRows(table, columns);
       if (read.type !== 'success') return read;
       const kept = byTable.get(table) ?? new Map<string, CollectionRow>();
-      for (const row of read.rows)
+      for (const row of read.rows.filter(({ is_test }) => is_test !== true))
         kept.set(row.id, {
           ...kept.get(row.id),
           ...row,

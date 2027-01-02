@@ -81,7 +81,7 @@ export interface MailingAdminWriter {
 export type MailingGroup = { ids: ReadonlyArray<string> } | MailingSearch;
 
 /** A search of the contestant list as a mailing's group. The contestants' type is the mailing's own. */
-export type MailingSearch = Omit<ContestantSearch, 'tab'>;
+export type MailingSearch = Omit<ContestantSearch, 'entityType'>;
 
 /** The outcome of a write to a mailing. `changed`: its state or its texts are no longer those that the write was made against. */
 export type MailingWriteOutcome<TOk extends object = object> =

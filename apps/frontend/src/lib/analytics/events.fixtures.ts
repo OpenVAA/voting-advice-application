@@ -61,6 +61,30 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { entityType: 'candidate', mail: 'sign-in', action: 'copy' }
   },
+  adminPreviewLink_made: {
+    name: 'adminPreviewLink_made',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { days: 7 }
+  },
+  adminTestContestants_added: {
+    name: 'adminTestContestants_added',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { organizations: 3, candidates: 6 }
+  },
+  adminPreviewLink_withdrawn: {
+    name: 'adminPreviewLink_withdrawn',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: {}
+  },
+  adminTestContestants_removed: {
+    name: 'adminTestContestants_removed',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: {}
+  },
   adminMailing_started: {
     name: 'adminMailing_started',
     ago: 200,
@@ -72,6 +96,12 @@ export const VALID_EVENTS = {
     ago: 200,
     visitId: SAMPLE_VISIT_ID,
     attributes: { written: 12 }
+  },
+  adminQuestions_changed: {
+    name: 'adminQuestions_changed',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { kind: 'question', action: 'publish', count: 3 }
   },
   adminQuestions_exported: {
     name: 'adminQuestions_exported',
@@ -103,11 +133,23 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { transfer: 'entities', created: 3, updated: 12 }
   },
+  adminConstituencies_moved: {
+    name: 'adminConstituencies_moved',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { moved: 4 }
+  },
   adminProject_setUp: {
     name: 'adminProject_setUp',
     ago: 200,
     visitId: SAMPLE_VISIT_ID,
     attributes: { elections: 2, arrangement: 'nested' }
+  },
+  adminProject_stepMarked: {
+    name: 'adminProject_stepMarked',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { step: 'look', done: true }
   },
   adminProgram_answered: {
     name: 'adminProgram_answered',
@@ -115,6 +157,7 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { action: 'allow', access: 'read' }
   },
+  adminAccount_deleted: { name: 'adminAccount_deleted', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   adminSecondFactor_changed: {
     name: 'adminSecondFactor_changed',
     ago: 200,
@@ -236,6 +279,12 @@ export const VALID_EVENTS = {
   menu_open: { name: 'menu_open', ago: 2_000, visitId: SAMPLE_VISIT_ID, attributes: {} },
   nameChange_requested: { name: 'nameChange_requested', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: {} },
   notice_dismissed: { name: 'notice_dismissed', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: { kind: 'name' } },
+  image_edited: {
+    name: 'image_edited',
+    ago: 100,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { turned: true, cropped: false, backgroundRemoved: false }
+  },
   question_next: { name: 'question_next', ago: 400, visitId: SAMPLE_VISIT_ID, attributes: { questionIndex: 3 } },
   question_previous: {
     name: 'question_previous',
@@ -372,6 +421,7 @@ export const VALID_EXCEPTION_EVENT: ExceptionEvent = {
   name: '$exception',
   time: 1_792_400_000_000,
   app: 'voter',
+  usage: 'public',
   project: '00000000-0000-0000-0000-0000000000c1',
   host: 'vaa.example.org',
   attributes: {

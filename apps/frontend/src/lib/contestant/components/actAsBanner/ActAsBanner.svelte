@@ -78,7 +78,8 @@ Accesses `ContestantContext`.
 </script>
 
 <section
-  {...concatClass(restProps, 'bg-base-300 px-lg py-md gap-sm flex flex-col')}
+  {...concatClass(restProps, 'bg-base-300 px-lg py-md gap-sm flex flex-col items-center text-center')}
+  data-page-banner
   aria-labelledby={headingId}
   data-testid="contestant-act-as-banner">
   <h2 id={headingId} class="text-lg">{t('contestantApp.actAs.title', { name })}</h2>
@@ -93,6 +94,6 @@ Accesses `ContestantContext`.
     href={exitHref}
     text={t('contestantApp.actAs.exit')}
     icon="previous"
-    class="min-h-touch w-full justify-start"
+    class="min-h-touch w-auto"
     data-testid="contestant-act-as-exit" />
 </section>

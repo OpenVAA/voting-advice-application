@@ -40,7 +40,8 @@ export async function load({ data, fetch }) {
       appSettingsData: {} as DynamicSettings,
       electionData: [],
       constituencyData: { groups: [], constituencies: [] },
-      analytics: data.analytics
+      analytics: data.analytics,
+      appPreview: data.appPreview
     };
   }
 
@@ -74,6 +75,8 @@ export async function load({ data, fetch }) {
     // Forwarded for the same reason as the members above; a projection dropped here reads as inactive in every app.
     analytics: data.analytics,
     // Forwarded for the same reason: the nested universal loads that take their client from `parent()` build their adapters for this project.
-    projectId: data.projectId
+    projectId: data.projectId,
+    // Forwarded for the same reason: the root layout lets a previewer past the maintenance page and shows the Preview button.
+    appPreview: data.appPreview
   };
 }

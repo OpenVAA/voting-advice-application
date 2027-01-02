@@ -57,6 +57,15 @@ export interface CollectionAdminWriter {
     files?: EntityFiles
   ): Promise<SaveCollectionRowOutcome>;
   /**
+   * Put constituencies inside another one, each while it still holds the version it was read with. All are moved, or none is.
+   * @param rows - The constituencies, each once.
+   * @param parent - The larger constituency.
+   */
+  moveConstituencies(
+    rows: ReadonlyArray<{ id: string; expectedVersion: string }>,
+    parent: string
+  ): Promise<MoveConstituenciesOutcome>;
+  /**
    * Ask what deleting a row does, without deleting it.
    * @param collection - The collection.
    * @param id - The row.
@@ -125,6 +134,9 @@ export type SaveCollectionRowOutcome =
   | { type: 'storage-full' }
   | NominationsRefusal;
 
+/** The outcome of moving constituencies, a refusal naming what stopped the whole move. `changed`: one was written since it was read; `cycle`: one would be nested in itself. */
+export type MoveConstituenciesOutcome = { type: 'success' } | { type: 'changed' } | { type: 'cycle' } | AdminRefusal;
+
 /** A change of the electoral structure that stored nominations contradict: how many, and the ids of the first of them. */
 export type NominationsRefusal = { type: 'nominations'; total: number; ids: ReadonlyArray<string> };
 
@@ -143,7 +155,7 @@ export type VoterVisibilityOutcome = { type: 'success'; visibility: VoterVisibil
 
 /** What decides, besides its confirmation, whether voters see an entity. */
 export type VoterVisibility = {
-  /** Whether the project is open to voters. */
+  /** Whether the project is open to everybody, whatever preview link the request carries. */
   open: boolean;
   /**
    * Whether the entity has a nomination that voters see:

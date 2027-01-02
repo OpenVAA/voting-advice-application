@@ -248,6 +248,13 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 
 vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
 
+// jsdom draws no canvas: a turn gets a drawn file, and the rest of the image module is its own.
+vi.mock('#lib/components/input/imageEditor/imageEdits.ts', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  loadImage: async () => new Image(),
+  renderImage: async () => ({ blob: new Blob(['drawn'], { type: 'image/png' }), type: 'image/png' })
+}));
+
 const { getNotices, requestNameChange, dismissNotice } = vi.hoisted(() => ({
   getNotices: vi.fn(),
   requestNameChange: vi.fn(),
@@ -851,6 +858,22 @@ describe('profile page — removing the image', () => {
 
     expect(setProperty).toHaveBeenCalledTimes(1);
     expect(setProperty).toHaveBeenCalledWith('organization', 'image', null);
+  });
+
+  it('stages nothing, and takes the staged image back, when a stored portrait is turned all the way round', async () => {
+    const target = render({ selectedEntity: CANDIDATE, current: candidateWithImage() });
+
+    for (let turns = 1; turns <= 3; turns++) {
+      target.querySelector<HTMLButtonElement>(`${IMAGE} [data-testid="input-image-turn"]`)!.click();
+      await vi.waitFor(() => expect(setProperty).toHaveBeenCalledTimes(turns));
+      flushSync();
+    }
+    expect(setProperty.mock.calls.every(([, , image]) => image.file instanceof File)).toBe(true);
+    expect(resetProperty).not.toHaveBeenCalled();
+
+    target.querySelector<HTMLButtonElement>(`${IMAGE} [data-testid="input-image-turn"]`)!.click();
+    await vi.waitFor(() => expect(resetProperty).toHaveBeenCalledWith('image'));
+    expect(setProperty).toHaveBeenCalledTimes(3);
   });
 
   it('offers no Remove while the image field shows no image', () => {

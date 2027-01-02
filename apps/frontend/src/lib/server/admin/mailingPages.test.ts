@@ -38,8 +38,9 @@ describe('the loads', () => {
     expect((await loadMailing(asWriter, ADMIN, 'm'))?.search).toBeNull();
     const group = { q: 'oak', filters: { unanswered: 'all', confirmed: false } };
     writer.getMailing.mockResolvedValue({ type: 'success', mailing: { ...MAILING, group } });
-    const search = new URLSearchParams((await loadMailing(asWriter, ADMIN, 'm'))?.search ?? '');
-    expect(Object.fromEntries(search)).toEqual({ q: 'oak', unanswered: 'all', confirmed: 'no' });
+    const search = (await loadMailing(asWriter, ADMIN, 'm'))?.search;
+    expect(search).toMatch(/^\?/);
+    expect(Object.fromEntries(new URLSearchParams(search!))).toEqual({ q: 'oak', unanswered: 'all', confirmed: 'no' });
   });
 
   it.each([

@@ -11,12 +11,13 @@
  * 1. The page a document opens on starts a view, so its pageview goes out at the first hidden flush, together with an event buffered on it.
  * 2. The pageview of that first page goes out at the flush of the client navigation that leaves it.
  * 3. A client navigation starts the view of the page it lands on, with the parameters the pageview list allows.
+ * 4. A navigation that changes only the search parameters stays in the view it is in, whose pageview the first one sends.
  *
  * It also holds that a navigation from a page with no project into a project is made a full load in the page's locale, and no other navigation is.
  *
  * It also holds that a project open to voters with no elections shows the error screen everywhere but in the Admin App, where they are added, in the Contestant App and on the confirm page of mailed links.
  *
- * It also holds that maintenance closes every page but those of the Admin App, where it is ended, and the confirm page.
+ * It also holds that maintenance closes every page but those of the Admin App, where it is ended, the confirm page and the sign-in page an administrator uses on the project's own host, and that a visitor whose preview opens the page's app passes it and sees the Preview button: a grant opens both apps, a preview link the Voter App alone.
  *
  * It also holds that the error screen, shown in place of the page when the app's data could not be read, offers the support form.
  */
@@ -183,7 +184,8 @@ beforeEach(() => {
     appSettings: { current: { analytics: { trackEvents: true } } as unknown as AppSettings },
     userPreferences: { current: PREFERENCES },
     projection: { current: PROJECTION },
-    locale: () => 'en'
+    locale: () => 'en',
+    usage: () => 'public'
   });
   openSupportModal = vi.fn();
   appContextHolder.current = {
@@ -274,6 +276,32 @@ describe('the root layout starts a view after every navigation', () => {
     expect(body?.routeId).toBe(ROUTE.Question);
     expect(body?.events[0]).toMatchObject({ name: 'pageview', attributes: { params: { questionId: 'question-1' } } });
   });
+
+  it('stays in the view when only the search parameters change, and sends its pageview once', () => {
+    setPage(ROUTE.AdminAppQuestions, {}, '/admin/questions');
+    enter();
+
+    navigate(ROUTE.AdminAppQuestions, {}, '/admin/questions?q=ta');
+    navigate(ROUTE.AdminAppQuestions, {}, '/admin/questions?q=tax');
+    service.track('menu_open');
+    hide();
+
+    expect(namesPerBody(), 'the pageview at the first search, then the event of the same view').toStrictEqual([
+      ['pageview'],
+      ['menu_open']
+    ]);
+    expect(relayBodies().map((body) => body.routeId)).toStrictEqual([ROUTE.AdminAppQuestions, ROUTE.AdminAppQuestions]);
+  });
+
+  it('starts a new view on the page opened after a search', () => {
+    setPage(ROUTE.AdminAppQuestions, {}, '/admin/questions');
+    enter();
+    navigate(ROUTE.AdminAppQuestions, {}, '/admin/questions?q=tax');
+    navigate(ROUTE.Home, {}, '/');
+    hide();
+
+    expect(relayBodies().map((body) => body.routeId)).toStrictEqual([ROUTE.AdminAppQuestions, ROUTE.Home]);
+  });
 });
 
 describe('the root layout applies the research parameters after every navigation', () => {
@@ -356,6 +384,23 @@ describe('the error screen', () => {
 });
 
 describe('maintenance', () => {
+  /**
+   * Mount the layout of a project under maintenance in place of the mounted one.
+   * @param data - The loader data beside the project's.
+   * @returns The element the layout is mounted in.
+   */
+  function mountUnderMaintenance(data: Record<string, unknown> = {}): HTMLElement {
+    teardown?.();
+    (appContextHolder.current as { appSettings: object }).appSettings = {
+      projectClosed: true,
+      access: { underMaintenance: true },
+      header: { background: 'base-300' }
+    };
+    const mounted = mountLayout({ ...LAYOUT_DATA, ...data });
+    teardown = mounted.teardown;
+    return mounted.target;
+  }
+
   it.each([
     [ROUTE.AdminAppSettings, true],
     [ROUTE.AdminAppLogin, true],
@@ -363,15 +408,39 @@ describe('maintenance', () => {
     [ROUTE.Home, false],
     [ROUTE.ContestantAppHome, false]
   ])('on %s, a project under maintenance shows the page: %s', (routeId, shown) => {
-    teardown?.();
-    (appContextHolder.current as { appSettings: object }).appSettings = {
-      projectClosed: true,
-      access: { underMaintenance: true },
-      header: { background: 'base-300' }
-    };
     setPage(routeId, {}, '/');
-    const mounted = mountLayout(LAYOUT_DATA);
-    teardown = mounted.teardown;
-    expect(mounted.target.querySelector('[data-testid="page"]') !== null).toBe(shown);
+    const target = mountUnderMaintenance();
+    expect(target.querySelector('[data-testid="page"]') !== null).toBe(shown);
+  });
+
+  it('shows the page and the Preview button to a visitor with a preview', () => {
+    setPage(ROUTE.Home, {}, '/');
+    const target = mountUnderMaintenance({ appPreview: { by: 'link', voterAppOpenWithoutPreview: true } });
+    expect(target.querySelector('[data-testid="page"]')).not.toBeNull();
+    expect(target.querySelector('[data-testid="preview"]')).not.toBeNull();
+  });
+
+  it.each([
+    ['a holder of a grant', { by: 'grant', voterAppOpenWithoutPreview: true, adminHref: '/admin' }, true],
+    ['a visitor with a preview link', { by: 'link', voterAppOpenWithoutPreview: true }, false]
+  ])('on a page of the Contestant App, lets %s in: %s', (_, appPreview, shown) => {
+    setPage(ROUTE.ContestantAppHelp, {}, '/contestant/help');
+    const target = mountUnderMaintenance({ appPreview });
+    expect(target.querySelector('[data-testid="page"]') !== null).toBe(shown);
+    expect(target.querySelector('[data-testid="preview"]') !== null).toBe(shown);
+  });
+
+  it('shows neither the page nor the Preview button to a visitor with no preview', () => {
+    setPage(ROUTE.Home, {}, '/');
+    const target = mountUnderMaintenance({ appPreview: null });
+    expect(target.querySelector('[data-testid="page"]')).toBeNull();
+    expect(target.querySelector('[data-testid="preview"]')).toBeNull();
+  });
+
+  it('shows the sign-in page an administrator uses on the project\u2019s own host', () => {
+    setPage(ROUTE.ContestantAppLogin, {}, '/contestant/login?redirectTo=preview');
+    page.data = { adminsSignInHere: true };
+    const target = mountUnderMaintenance();
+    expect(target.querySelector('[data-testid="page"]')).not.toBeNull();
   });
 });

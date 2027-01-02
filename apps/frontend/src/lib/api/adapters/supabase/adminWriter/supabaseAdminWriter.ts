@@ -74,7 +74,7 @@ import type {
   ServedEntityType,
   StoredCustomization
 } from '@openvaa/app-shared';
-import type { EntityType } from '@openvaa/data';
+import type { EntityType, Image } from '@openvaa/data';
 import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
 import type { ImportCommit, ImportRowVersion } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
@@ -123,11 +123,14 @@ import type {
   QuestionCategoriesOutcome,
   QuestionCategoryFields,
   QuestionCategoryReadOutcome,
+  QuestionEdit,
   QuestionInterchangeRowsOutcome,
+  QuestionMove,
   QuestionReadOutcome,
   QuestionsAndCategoriesOutcome,
   ReorderQuestionsOutcome,
   SaveQuestionOutcome,
+  SaveQuestionsOutcome,
   ScopeExternalIdsOutcome
 } from '#lib/api/base/adminWriter/questions.type.ts';
 import type {
@@ -390,29 +393,37 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
   }
 
   async listContestants({
-    tab,
+    entityType,
     q,
     page,
     filters,
     locale
-  }: ListContestantsOptions): Promise<ContestantAdminOutcome<{ page: ContestantListPage }>> {
+  }: ListContestantsOptions): Promise<
+    ContestantAdminOutcome<{ page: ContestantListPage; portraits: Record<string, Image> }>
+  > {
     const outcome = await invokeContestantAdmin(this, 'list', ContestantListPageSchema, {
-      entity_type: tab,
+      entity_type: entityType,
       query: q ?? null,
       filters: contestantFilterFields(filters),
       page,
       locale
     });
-    return outcome.type === 'success' ? { type: 'success', page: outcome.result } : outcome;
+    if (outcome.type !== 'success') return outcome;
+    const portraits: Record<string, Image> = {};
+    for (const { id, image } of outcome.result.rows) {
+      const parsed = parseStoredImage(image, constants.PUBLIC_SUPABASE_URL);
+      if (parsed) portraits[id] = parsed;
+    }
+    return { type: 'success', page: outcome.result, portraits };
   }
 
   async listContestantIds({
-    tab,
+    entityType,
     q,
     filters
   }: ContestantSearch): Promise<ContestantAdminOutcome<{ ids: Array<string> }>> {
     return contestantAdminResult(this, 'matches', ContestantMatchesSchema, {
-      entity_type: tab,
+      entity_type: entityType,
       query: q ?? null,
       filters: contestantFilterFields(filters)
     });
@@ -1031,11 +1042,36 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
     return { type: 'failure' };
   }
 
+  /**
+   * The order key that places a new question right after another of its category, or after all of them when that one is not there or no key fits below it.
+   * @param categoryId - The category.
+   * @param after - The question to place it after.
+   */
+  async #sortOrderAfter(categoryId: string, after: string): Promise<NextSortOrderOutcome> {
+    const read = async () => {
+      const stored = await this.#readOrderKeys();
+      return stored?.questions.filter((row) => row.category_id === categoryId);
+    };
+    let siblings = await read();
+    if (siblings?.some(({ sort_order }) => sort_order === null)) {
+      const keyed = await this.#keyUnkeyedSiblings(categoryId);
+      if (keyed.type === 'failure') return keyed;
+      siblings = await read();
+    }
+    if (!siblings) return { type: 'failure' };
+    const at = siblings.findIndex(({ id }) => id === after);
+    const key = at < 0 ? undefined : orderKeyBetween(siblings[at].sort_order, siblings[at + 1]?.sort_order);
+    return key === undefined ? this.nextSortOrder(categoryId) : { type: 'success', sortOrder: key };
+  }
+
   /** Only the columns of {@link QUESTION_FIELD_KEYS} are taken from `fields`. */
-  async createQuestion(fields: AdminQuestionFields): Promise<CreateQuestionOutcome> {
+  async createQuestion(
+    fields: AdminQuestionFields,
+    { after }: { after?: string } = {}
+  ): Promise<CreateQuestionOutcome> {
     const { category_id: categoryId, type } = fields;
     if (!categoryId || !type) return { type: 'invalid' };
-    const next = await this.nextSortOrder(categoryId);
+    const next = await (after ? this.#sortOrderAfter(categoryId, after) : this.nextSortOrder(categoryId));
     if (next.type === 'failure') return next;
     for (let attempt = 0; attempt < 2; attempt++) {
       const { data, error } = await this.scopedFrom('questions')
@@ -1058,31 +1094,31 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
   }
 
   /** Only the columns of {@link QUESTION_FIELD_KEYS} are written. */
-  async saveQuestion(
-    id: string,
-    changes: AdminQuestionFields,
-    expectedVersion: string,
+  async saveQuestions(
+    edits: ReadonlyArray<QuestionEdit>,
     { confirmed = false }: { confirmed?: boolean } = {}
-  ): Promise<SaveQuestionOutcome> {
-    const write = this.scopedFrom('questions')
-      .update({ ...questionColumns(changes), updated_at: expectedVersion })
-      .eq('id', id)
-      .select('updated_at');
+  ): Promise<SaveQuestionsOutcome> {
+    const write = this.supabase.rpc('admin_save_questions', {
+      p_project_id: this.projectId,
+      p_questions: edits.map(({ id, changes, expectedVersion }) => ({
+        ...questionColumns(changes),
+        id,
+        updated_at: expectedVersion
+      })) as Json
+    });
     if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
-    const { data, error } = await write.maybeSingle();
-    if (error) {
-      const policy = contentPolicyRefusalOf(error);
-      if (policy) return policy;
-      const refusal = questionWriteRefusalOf(error, ['rowChanged', 'answersInvalidated', 'forbidden']);
-      if (refusal.type !== 'changed') reportRpcFailure('questions.update', error.code);
-      return refusal;
-    }
-    if (data == null) return { type: 'not-found' };
-    return { type: 'saved', version: data.updated_at };
+    const { data, error } = await write;
+    if (error) return savedQuestionRefusalOf(error, 'admin_save_questions');
+    const versions = z.record(z.string(), z.string()).safeParse(data);
+    if (!versions.success) return reportAnswerFailure('admin_save_questions', versions.error);
+    return { type: 'saved', versions: versions.data };
   }
 
-  async deleteQuestion(id: string): Promise<DeleteOutcome> {
-    const { data, error } = await this.scopedFrom('questions').delete().eq('id', id).select('id');
+  async deleteQuestions(ids: ReadonlyArray<string>): Promise<DeleteOutcome> {
+    const { data, error } = await this.scopedFrom('questions')
+      .delete()
+      .in('id', [...ids])
+      .select('id');
     if (error) {
       reportRpcFailure('questions.delete', error.code);
       return rpcRefusalOf(error, ['forbidden']);
@@ -1101,17 +1137,23 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
   }
 
   /** The stored keys are read first, and each sibling list (the categories, and each category's questions) is diffed with `orderKeyMoves`, so only the rows that move are sent a new key. A list whose ids differ from the stored ones is sent without keys, and the function refuses the call as stale. On a stale refusal the keys are read and diffed again and the call is made once more. */
-  async reorderQuestions(order: QuestionReorderPayload): Promise<ReorderQuestionsOutcome> {
+  async reorderQuestions(
+    order: QuestionReorderPayload,
+    { moved = [], confirmed = false }: { moved?: ReadonlyArray<QuestionMove>; confirmed?: boolean } = {}
+  ): Promise<ReorderQuestionsOutcome> {
     let error: { code?: string } | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const stored = await this.#readOrderKeys();
       if (!stored) return { type: 'failure' };
       try {
-        ({ error } = await this.supabase.rpc('admin_reorder_questions', {
+        const write = this.supabase.rpc('admin_reorder_questions', {
           p_project_id: this.projectId,
           p_order: order,
-          p_order_keys: arrangementKeyMoves(order, stored)
-        }));
+          p_order_keys: arrangementKeyMoves(order, stored, moved),
+          p_moved: [...moved]
+        });
+        if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
+        ({ error } = await write);
       } catch {
         reportRpcFailure('admin_reorder_questions', 'threw');
         return { type: 'failure' };
@@ -1120,6 +1162,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
       if (!isRefusal(error, 'questionSetChanged')) break;
     }
     if (!error) return { type: 'saved' };
+    if (isRefusal(error, 'unconfirmed')) return { type: 'unconfirmed' };
     const refusal = rpcRefusalOf(error, ['questionSetChanged', 'forbidden', 'invalid']);
     if (refusal.type === 'failure') reportRpcFailure('admin_reorder_questions', error.code);
     return refusal;
@@ -1311,18 +1354,24 @@ type StoredOrderKeys = {
  * The new keys of the rows an order moves, one sibling list at a time: the categories, and each category's questions. A list whose ids are not exactly the stored ones, or a category the order names twice, contributes no key, so the function refuses the order as stale.
  * @param order - The arranged categories, each with its questions.
  * @param stored - The stored keys.
+ * @param moved - The questions the order puts in another category. Each is a row without a key among its new siblings.
  * @returns The `p_order_keys` argument of `admin_reorder_questions`.
  */
 function arrangementKeyMoves(
   order: QuestionReorderPayload,
-  stored: StoredOrderKeys
+  stored: StoredOrderKeys,
+  moved: ReadonlyArray<QuestionMove>
 ): { categories: Array<OrderKeyMove>; questions: Array<OrderKeyMove> } {
   const categoryIds = order.map((entry) => entry.category_id);
   const categories = sameIds(stored.categories, categoryIds) ? orderKeyMoves(stored.categories, categoryIds) : [];
   const repeated = categoryIds.filter((id, index) => categoryIds.indexOf(id) !== index);
+  const movedIds = new Set(moved.map(({ id }) => id));
   const questions = order.flatMap((entry) => {
     if (repeated.includes(entry.category_id)) return [];
-    const siblings = stored.questions.filter((row) => row.category_id === entry.category_id);
+    const siblings = stored.questions.flatMap((row) => {
+      if (!movedIds.has(row.id)) return row.category_id === entry.category_id ? [row] : [];
+      return entry.question_ids.includes(row.id) ? [{ ...row, sort_order: null }] : [];
+    });
     return sameIds(siblings, entry.question_ids) ? orderKeyMoves(siblings, entry.question_ids) : [];
   });
   return { categories, questions };
@@ -1387,6 +1436,18 @@ function questionWriteRefusalOf<TKey extends OutcomeRefusalKey>(
 ): { type: RefusalType<TKey> } | { type: 'invalid' } | { type: 'failure' } {
   const refusal = rpcRefusalOf(error, accepted);
   return refusal.type === 'failure' && isInvalidValue(error) ? { type: 'invalid' } : refusal;
+}
+
+/** The refusal of a save of one question or of several, reported by code unless a question was only written since it was read. */
+function savedQuestionRefusalOf(
+  error: Parameters<typeof contentPolicyRefusalOf>[0],
+  call: string
+): Exclude<SaveQuestionOutcome, { type: 'saved' }> {
+  const policy = contentPolicyRefusalOf(error);
+  if (policy) return policy;
+  const refusal = questionWriteRefusalOf(error, ['rowChanged', 'answersInvalidated', 'forbidden']);
+  if (refusal.type !== 'changed') reportRpcFailure(call, error.code);
+  return refusal;
 }
 
 /** The fields a candidate and an organization row share, as the admin page edits them. */

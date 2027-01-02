@@ -240,6 +240,19 @@ describe('focusNavigationTarget', () => {
     expect(document.activeElement).toBe(tab);
   });
 
+  it('leaves focus inside an element whose navigations change it in place', async () => {
+    const list = document.body.appendChild(document.createElement('div'));
+    list.dataset.keepFocusOnNav = '';
+    const search = list.appendChild(document.createElement('input'));
+    document.body.appendChild(document.createElement('h1'));
+    search.focus();
+    const frame = manualFrame();
+    focusNavigationTarget({ schedule: frame.schedule });
+    frame.runFrame();
+    await flushMutations();
+    expect(document.activeElement).toBe(search);
+  });
+
   it('still moves focus from a button outside any tablist', async () => {
     const button = document.body.appendChild(document.createElement('button'));
     const h1 = document.createElement('h1');

@@ -5,6 +5,7 @@
  */
 import { API_ROOT } from '../api/base/universalApiRoutes';
 import type { ClientErrorKind } from '@openvaa/app-shared';
+import type { AnalyticsUsage } from '../analytics/modes';
 
 export { CLIENT_ERROR_KINDS, type ClientErrorKind } from '@openvaa/app-shared';
 
@@ -87,4 +88,6 @@ export type WireReport = {
   error: WireError;
   /** Whether the server may forward the report to the analytics provider; absent means it may not. */
   forward?: boolean;
+  /** Whose use of the apps the error was met in, present on a report that may be forwarded. */
+  usage?: AnalyticsUsage;
 };

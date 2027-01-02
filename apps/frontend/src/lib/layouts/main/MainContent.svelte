@@ -18,6 +18,7 @@ The layout varies slightly based on the presence of a video player.
 ### Properties
 
 - `title`: The required page `title`.
+- `icon`: Optional icon of the page's section, drawn before the default title.
 - `noteClass`: Optional class string to add to the `<div>` tag wrapping the `note` slot.
 - `noteRole`: Aria role for the `note` slot. @default 'note'
 - `primaryActionsLabel`: Optional `aria-label` for the section that contains the primary page actions. @default t('common.primaryActions')
@@ -27,13 +28,16 @@ The layout varies slightly based on the presence of a video player.
 -->
 
 <script lang="ts">
+  import { PageTitle } from '#lib/components/pageTitle/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
+  import RouteTitle from './RouteTitle.svelte';
   import type { MainContentProps } from './MainContent.type';
 
   let {
     title,
+    icon,
     noteClass = 'text-secondary text-center max-w-xl',
     noteRole = 'note',
     primaryActionsLabel = undefined,
@@ -49,18 +53,11 @@ The layout varies slightly based on the presence of a video player.
   }: MainContentProps = $props();
 
   const { t } = getComponentContext();
-  // `video` is a stable controller reference; `setRouteTitle` is a stable function reference — both safe to destructure per the CLAUDE.md Context Destructuring Rule.
-  const { video, setRouteTitle } = getLayoutContext();
-
-  // Surface this route's already-localized `title` to the root #route-announcer. Reading the reactive `title` prop inside this $effect re-runs the registrar when the title changes; the registrar's own $effect cleanup resets the announcer on unmount.
-  $effect(() => {
-    setRouteTitle(title);
-  });
+  // `video` is a stable controller reference, safe to destructure per the CLAUDE.md Context Destructuring Rule.
+  const { video } = getLayoutContext();
 </script>
 
-<svelte:head>
-  <title>{title} – {t('dynamic.appName')}</title>
-</svelte:head>
+<RouteTitle {title} />
 
 <div
   style:view-transition-name="main-content"
@@ -85,10 +82,7 @@ The layout varies slightly based on the presence of a video player.
       {#if heading}
         {@render heading()}
       {:else}
-        <!-- tabindex="-1" makes this default heading the programmatic focus target for the
-             root afterNavigate focus-reset fallback (document.querySelector('h1')) on routes
-             that do not supply a custom [data-focus-on-nav] heading — NAVA11Y-02 app-wide. -->
-        <h1 tabindex="-1">{title}</h1>
+        <PageTitle {title} {icon} />
       {/if}
     </div>
 

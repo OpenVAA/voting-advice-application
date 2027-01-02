@@ -17,13 +17,15 @@ const ADMIN_ANSWER_PARSE_FAILURE_MESSAGE = 'An admin answer did not match its sc
 /** The event name of an admin write RPC that failed or replied out of shape. The RPC and the SQLSTATE go in the attributes. */
 const ADMIN_RPC_FAILURE_MESSAGE = 'An admin write did not complete.';
 
-/** The refusals of a value the database does not take: a trigger's own check, a check constraint, an argument check, a write that names a row that does not exist and an answer outside a limit of its question. */
+/** The refusals of a value the database does not take: a trigger's own check, a check constraint, an argument check, a write that names a row that does not exist, an answer outside a limit of its question, a question outside its category and a scale in no order. */
 const INVALID_VALUE_REFUSALS: ReadonlyArray<RefusalKey> = [
   'raised',
   'checkViolation',
   'invalid',
   'referenced',
-  'answerOutsideLimit'
+  'answerOutsideLimit',
+  'scaleNotMonotonic',
+  'outsideCategory'
 ];
 
 /** The outcome type each database refusal an admin write tells apart is answered with. */
@@ -56,11 +58,14 @@ const REFUSAL_OUTCOMES = {
   noPlan: 'no-plan',
   protectedElection: 'protected-election',
   contestantLimit: 'contestant-limit',
+  testContestantLimit: 'test-contestant-limit',
+  previewLinkLimit: 'preview-link-limit',
   duplicate: 'duplicate',
   forbidden: 'forbidden',
   invalid: 'invalid',
   checkViolation: 'invalid',
-  localeNotSupported: 'invalid'
+  localeNotSupported: 'invalid',
+  testMarkMismatch: 'invalid'
 } as const satisfies Partial<Record<RefusalKey, string>>;
 
 /** A refusal an admin write can answer with an outcome of its own. */

@@ -26,7 +26,7 @@ export const mailingCommands = {
     if ('ids' in recipients) outcome = await writer.createMailing(recipients.entityType, recipients);
     else {
       const query = parseContestantListQuery(new URLSearchParams(recipients.query));
-      outcome = await writer.createMailing(query.tab, query);
+      outcome = await writer.createMailing(query.entityType, query);
     }
     return outcome.type === 'success'
       ? { type: 'created' as const, id: outcome.id }

@@ -1,10 +1,11 @@
 import { log } from '@openvaa/app-shared';
 import * as m from '#lib/paraglide/messages.js';
+import { isLocale } from '#lib/paraglide/runtime.js';
 import { getOverride } from './overrides';
 import { withEmptyDefaults } from './utils/emptyParams';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 
-type MessageModule = Record<string, (params?: Record<string, unknown>) => string>;
+type MessageModule = Record<string, (params?: Record<string, unknown>, options?: { locale: string }) => string>;
 
 /**
  * Translation wrapper: checks runtime overrides first, then falls back to Paraglide.
@@ -37,4 +38,30 @@ export function t(key: TranslationKey, params?: Record<string, unknown>): string
 
   // 3. Key not found -- return key as fallback
   return key;
+}
+
+/**
+ * The message of the catalog in a given language, for a text that is stored in it. Runtime overrides, which belong to the language of the page, are not read.
+ * @param key - The message's key.
+ * @param params - Its parameters.
+ * @param locale - The language. One the catalog does not have gives the page's language.
+ */
+export function catalogMessageIn(key: TranslationKey, params: Record<string, unknown>, locale: string): string {
+  const message = (m as unknown as MessageModule)[key];
+  return message(withEmptyDefaults(params), isLocale(locale) ? { locale } : undefined);
+}
+
+/**
+ * The message of the catalog in each of the given languages, as {@link catalogMessageIn} answers it.
+ * @param key - The message's key.
+ * @param params - Its parameters.
+ * @param locales - The languages.
+ * @returns The message by language.
+ */
+export function catalogMessageInEach(
+  key: TranslationKey,
+  params: Record<string, unknown>,
+  locales: ReadonlyArray<string>
+): Record<string, string> {
+  return Object.fromEntries(locales.map((locale) => [locale, catalogMessageIn(key, params, locale)]));
 }
