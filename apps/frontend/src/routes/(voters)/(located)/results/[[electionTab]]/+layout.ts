@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { parseParams } from '#lib/routes/index.ts';
+import { readSelectionCookie, selectionInForce } from '#lib/voterFlow/selectionCookie.ts';
 import type { LayoutLoad } from './$types';
 
 /**
@@ -7,8 +7,7 @@ import type { LayoutLoad } from './$types';
  *
  * Name-disjoint dissociation:
  *   - ROUTE side: `params.electionTab` = SELECTED singular election whose results page is being rendered.
- *   - SEARCH side: `?electionId=…` / `electionId[N]=…` (PERSISTENT_SEARCH_PARAMS member at `#lib/routes/params.ts`) = AVAILABLE array (zero-or-more), surfaced via `voterContext.selectedElections`. Drives nomination + question filtering; set by the voter at `/elections`.
- * The two keys (`electionTab` vs `electionId`) are literally different identifiers throughout the codebase — they never alias.
+ *   - The kept selection (or `?electionId=…` of an address made earlier) = AVAILABLE array (zero-or-more), surfaced via `voterContext.selectedElections`. Drives nomination + question filtering; set by the voter at `/elections`.
  *
  * This loader does NOT force-fill `entityTab` into the URL. Force-filling it (`/results/{electionId}` → `/results/{electionId}/candidates`, `/results` → `/results/candidates`) bounces navigation, because downstream consumers (`buildListRoute`, `+page.ts` coupling-guard) emit same-shape URLs. The implied entity tab lives on `voterContext.currentResultsEntityType`; the URL carries `entityTab` only when the user explicitly selects a tab. The `+layout.svelte` `activeEntityType` derivation + `filterContext` scope tuple read the implied value uniformly.
  *
@@ -29,17 +28,16 @@ import type { LayoutLoad } from './$types';
  * Anything that reaches the bottom of this loader is a valid render shape (electionTab + optional entityTab/entity/id, or the bare `/results` picker case with 2+ available elections).
  */
 // eslint-disable-next-line func-style -- reason: SvelteKit LayoutLoad type-binding requires const-form annotation
-export const load: LayoutLoad = async ({ params, url }) => {
+export const load: LayoutLoad = async ({ params, parent, url }) => {
   // Skip-condition for detail URLs: when entity/id are present we have a drawer-shape URL. GUARD 1 still validates the electionTab segment (a stale electionTab still strips-and-redirects); GUARD 2 must not fire because the user has navigated to a specific entity via a deeplink and we don't want to rewrite that URL.
   const isDetailUrl = !!(params.entity || params.id);
 
-  // Read the AVAILABLE-array surface from the search-side persistent params (`?electionId=…` / `electionId[N]=…`). This is the same source `voterContext.selectedElections` reads from; here we just need the raw id-array for membership validation.
-  const parsed = parseParams({ url });
-  const availableRaw = parsed.electionId;
-  const available = Array.isArray(availableRaw) ? availableRaw : availableRaw ? [availableRaw] : [];
+  // The AVAILABLE elections as chosen: the kept selection, or what an address made earlier names. This is the same source `voterContext.selectedElections` reads from; here only the ids are needed, for membership validation. The browser reads its own cookie; the server's copy comes from the parent.
+  const kept = typeof document === 'undefined' ? (await parent()).voterSelection : readSelectionCookie();
+  const available = selectionInForce(url, kept).electionId;
 
   // GUARD 1 — Invalid electionTab: present but not a member of AVAILABLE.
-  // Only check when AVAILABLE is non-empty: with no `electionId` in the address the election may be implied, and the Voter App's layout load has already removed a segment that names no election.
+  // Only check when AVAILABLE is non-empty: with no election chosen the election may be implied, and the Voter App's layout load has already removed a segment that names no election.
   if (params.electionTab && available.length > 0 && !available.includes(params.electionTab)) {
     throw redirect(307, `/results${url.search}`);
   }

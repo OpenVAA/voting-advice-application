@@ -18,11 +18,13 @@ const state = $state({
 const track = vi.fn();
 const onClear = vi.fn();
 const onClose = vi.fn();
+const chooseSelection = vi.fn();
 
 const voterContext = {
   t: (key: string, params?: object) => (params ? `${key}:${JSON.stringify(params)}` : key),
   track,
   getRoute: { current: (options: object) => JSON.stringify(options) },
+  chooseSelection,
   appSettings: { matching: { minimumAnswers: 3 } },
   answers: {
     get answers() {
@@ -91,17 +93,25 @@ describe('SavedAnswersPopup', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('leads to the results and the questions with the saved elections and constituencies', () => {
+  it.each([
+    ['results', 'Results'],
+    ['questions', 'Questions']
+  ])('leads to the %s with the saved elections and constituencies chosen, and none in the address', (id, route) => {
     const target = render();
-    const ids = { electionId: ['e1'], constituencyId: ['c1'] };
-    expect(paramsOf(target, 'saved-answers-results')).toEqual({ route: 'Results', ...ids });
-    expect(paramsOf(target, 'saved-answers-questions')).toEqual({ route: 'Questions', ...ids });
+    const link = find(target, `saved-answers-${id}`)!;
+    expect(paramsOf(target, `saved-answers-${id}`)).toBe(route);
+    link.addEventListener('click', (event) => event.preventDefault());
+    link.click();
+    expect(chooseSelection).toHaveBeenCalledExactlyOnceWith({ electionId: ['e1'], constituencyId: ['c1'] });
   });
 
-  it('leaves the choice to the address when it names one', () => {
+  it('leaves a choice made on this visit as it is', () => {
     state.selected = [{ id: 'x', name: 'Lapland' }];
     const target = render();
-    expect(paramsOf(target, 'saved-answers-results')).toEqual({ route: 'Results' });
+    const link = find(target, 'saved-answers-results')!;
+    link.addEventListener('click', (event) => event.preventDefault());
+    link.click();
+    expect(chooseSelection).not.toHaveBeenCalled();
     expect(find(target, 'saved-answers-constituency')!.textContent).toContain('Lapland');
   });
 

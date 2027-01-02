@@ -38,6 +38,7 @@
   import { VoterTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
   import { storedVoterData } from '#lib/privacy/index.ts';
   import { VOTER_LOCATED } from '#lib/routes/index.ts';
+  import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
@@ -47,6 +48,9 @@
 
   // appSettings is a reactive accessor — read via `ctx.appSettings`; destructuring it captures one value at init and stops updating.
   const ctx = initVoterContext();
+
+  // An address made earlier may name the selection: it is kept for the visit and taken out of the address.
+  afterNavigate(() => void ctx.flow.keepNamedSelection());
   const { appType, popupQueue, t } = ctx;
   const appSettings = $derived(ctx.appSettings);
   appType.set('voter');

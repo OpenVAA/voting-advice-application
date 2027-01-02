@@ -14,7 +14,6 @@ See `+page.ts` for possible redirects.
 
 <script lang="ts">
   import { fewNominationsWarningOn } from '@openvaa/app-shared';
-  import qs from 'qs';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ConstituencySelector } from '#lib/components/constituencySelector/index.ts';
@@ -22,8 +21,8 @@ See `+page.ts` for possible redirects.
   import { Warning } from '#lib/components/warning/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { overrideLang } from '#lib/i18n/overrides.ts';
-  import { filterPersistent } from '#lib/routes/filterPersistent.ts';
-  import { fewNominationTypesOf, isVoterAppPath, parseParams, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { fewNominationTypesOf, isVoterAppPath, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { addressWithoutSelection } from '#lib/voterFlow/selectionCookie.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { FewNominationsEntityType } from '@openvaa/app-shared';
@@ -126,27 +125,21 @@ See `+page.ts` for possible redirects.
 
   async function handleSubmit(): Promise<void> {
     if (!canSubmit) return;
+    // The selection is kept for the visit, not written into the address. Picking the constituency first forgets elections chosen for another one.
+    voterCtx.chooseSelection(useSingleGroup ? { constituencyId, electionId: [] } : { constituencyId });
     // Deferred-target handling: if a `?next=` target is set, decode it, re-validate it against the Voter App path allowlist and navigate to it. The `(located)/+layout.ts` entry point already filtered it, but a fresh load of `/constituencies?next=...` bypasses that gate, so this layer re-validates before calling goto() to prevent an open redirect.
     const next = page.url.searchParams.get('next');
     if (next) {
       const decoded = decodeURIComponent(next);
       if (isVoterAppPath(decoded)) {
-        // The persistent search params of this page's address, the elections among them, and the constituencies just picked are appended to the deferred target. The target's own address carries neither, and the address is the only place the selection is kept: this page writes nothing back to the voter context, so `(located)/+layout.ts` would find no election and send the voter to the election selection again. The query params the deferred target already carries, such as `entityType`, are kept.
+        // The deferred target carries no selection: the one just kept is read by `(located)/+layout.ts`. A selection the target itself names, as an address made earlier does, would overrule it, so it is removed.
         const target = new URL(decoded, page.url.origin);
-        const persistent = filterPersistent(parseParams({ url: page.url }));
-        const targetParams = qs.parse(target.search.replace(/^\?/g, ''));
-        const merged = qs.stringify({ ...persistent, ...targetParams, constituencyId }, { encodeValuesOnly: true });
-        await goto(`${target.pathname}${merged ? `?${merged}` : ''}`);
+        await goto(addressWithoutSelection(target) ?? `${target.pathname}${target.search}`);
         return;
       }
       // Fall through to default navigation when whitelist rejects the value.
     }
-    await goto(
-      useSingleGroup
-        ? // Reset any lingering electionIds which may have been left in the search param if a different constituency was seleced before
-          getRoute.current({ route: 'Elections', constituencyId, electionId: undefined })
-        : getRoute.current({ route: 'Questions', constituencyId })
-    );
+    await goto(getRoute.current(useSingleGroup ? 'Elections' : 'Questions'));
   }
 
   const ingress = $derived(

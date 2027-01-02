@@ -47,6 +47,7 @@ import { answerAndAdvanceToResults, walkUntilQuestionsIntro } from '../../fixtur
 import { contestantUrlRe } from '../../utils/contestantEntityUrl';
 import { PASSWORD_1 } from '../../utils/contestantJourneyConstants';
 import { SIGN_IN_LINK_EMAIL_SUBJECT } from '../../utils/invitationConstants';
+import { keptSelection } from '../../utils/keptSelection';
 import { assertSignInLinkShape, openMailedLink, runOriginFromEnv, toRunOrigin } from '../../utils/mailedLink';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { L10N_POSITIVE_CANDIDATE_EMAIL } from '../../utils/testCredentials';
@@ -74,8 +75,8 @@ test.use({
 // in-flight answer/selection-state preserved across fi→en→fi.
 //
 // Module-scope helper so the per-switch assertions live OUTSIDE the test body's loop (playwright/no-standalone-expect + no-conditional-in-test): asserts the voter is STILL in the in-flight located+answered state after a full-reload locale switch. Two independent persistence channels are proven:
-//   (1) SELECTIONS — the located layout resolves the selected election from the URL (routes/(voters)/(located)/+layout.ts); the constituency is IMPLIED for this single-election/single-CG dataset (getImpliedConstituencyIds).
-//       The resolved electionId may be carried EITHER as a `?electionId=…` query param (pre-switch shape) OR as the `[[electionTab]]` path segment (`/results/<electionId>`, the canonical shape SvelteKit re-resolves to after the full-reload re-navigation). Paraglide's switchTo preserves the selection across the reload, so the SAME electionId MUST appear somewhere in the post-switch URL AND the located guard MUST resolve a constituency (else it redirects to the selector and the results list never renders).
+//   (1) SELECTIONS — the located layout resolves the selected election from the selection kept for the visit (routes/(voters)/(located)/+layout.ts); the constituency is IMPLIED for this single-election/single-CG dataset (getImpliedConstituencyIds).
+//       The kept selection survives the reload, so the SAME electionId MUST be kept after the switch AND the located guard MUST resolve a constituency (else it redirects to the selector and the results list never renders).
 //       The rendered results list is therefore the constituency-resolution proof.
 //   (2) ANSWERS — the given opinion answer persists in versioned localStorage (`VoterContext-answerStore`, contexts/voter/answerState.svelte.ts) and survives the reload. The candidate card's MatchScore (`match-score`, EntityCard.svelte:280-286) only renders when a match exists, and its value is a pure function of the persisted answer set. Asserting the SAME score readout after the switch proves the answer carried through — not merely that the UI re-localised.
 async function expectInFlightStatePreserved(
@@ -84,10 +85,10 @@ async function expectInFlightStatePreserved(
   expectedElectionId: string,
   expectedMatchScore: string
 ): Promise<void> {
-  // URL re-localised to the target locale AND still carrying the selected election (query-param OR path-segment form) — proves selection survived.
+  // URL re-localised to the target locale AND the selected election still kept — proves selection survived.
   const localePrefix = expectedLocale === 'en' ? '(?!(fi|sv|da|et|fr|lb)(/|$))' : `${expectedLocale}(/|$)`;
   await expect(page).toHaveURL(new RegExp(`^https?://[^/]+/${localePrefix}`));
-  await expect(page).toHaveURL(new RegExp(expectedElectionId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  expect((await keptSelection(page)).electionId).toEqual([expectedElectionId]);
 
   // Results list rendered (not the selector / no-answers gate) → located+answered (the located guard resolved BOTH the URL election AND the implied constituency).
   await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible({ timeout: L10N_SLOW_PAGE });
@@ -362,9 +363,9 @@ test.describe('perm-localisation-positive', () => {
     //    card's match score (a pure function of the single persisted answer).
     //    This is the value that MUST stay identical across every locale switch — if the answer were dropped on reload the match would change/vanish.
     await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible({ timeout: L10N_SLOW_PAGE });
-    await expect(page).toHaveURL(/[?&]electionId=/);
-    // Extract the resolved electionId — it is the value the post-switch URL must still carry (in query OR path form) to prove the selection persisted.
-    const expectedElectionId = new URL(page.url()).searchParams.get('electionId') ?? '';
+    await expect(page).not.toHaveURL(/[?&]electionId/);
+    // The election kept for the visit: the value that must still be kept after each switch.
+    const [expectedElectionId = ''] = (await keptSelection(page)).electionId;
     expect(expectedElectionId.length, 'in-flight baseline electionId must be non-empty').toBeGreaterThan(0);
     const baselineCard = page
       .getByTestId(testIds.voter.results.candidateSection)

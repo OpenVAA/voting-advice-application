@@ -3,6 +3,7 @@ import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
 import type { AnswerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
 import type { QuestionOrder } from '#lib/utils/questions/index.ts';
+import type { ChosenSelection } from '#lib/voterFlow/selectionCookie.ts';
 import type { VoterFlow } from '#lib/voterFlow/voterFlow.svelte.ts';
 import type { AppContext } from '../app';
 import type { FilterContext } from '../filter/filterContext.type';
@@ -59,7 +60,17 @@ export type VoterContext = AppContext & {
    */
   constituenciesSelectable: boolean | undefined;
   /**
-   * The elections and constituencies kept with the voter's answers and bookmarks, for when the address names none. `undefined` when none are saved or the project no longer has them all.
+   * The elections and constituencies the voter chose, kept for the visit, or what an address made earlier names. An empty list is a choice not made or left to be implied. See `#lib/voterFlow/selectionCookie.ts`.
+   *
+   * A reactive accessor: read it as `ctx.chosenSelection` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  chosenSelection: ChosenSelection;
+  /**
+   * Keep a selection for the visit. A member left out stays as it is; an empty list forgets it.
+   */
+  chooseSelection: (selection: Partial<ChosenSelection>) => void;
+  /**
+   * The elections and constituencies kept with the voter's answers and bookmarks, for when none is chosen on this visit. `undefined` when none are saved or the project no longer has them all.
    *
    * A reactive accessor: read it as `ctx.savedSelection` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
    */

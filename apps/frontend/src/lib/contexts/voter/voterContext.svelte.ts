@@ -13,7 +13,17 @@ import { voterDataState } from '#lib/privacy/voterDataState.svelte.ts';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
 import { toDistanceMetric } from '#lib/utils/matching/index.ts';
 import { QUESTION_ORDER } from '#lib/utils/questions/index.ts';
+import {
+  decodeSelection,
+  encodeSelection,
+  NO_SELECTION,
+  readSelectionCookie,
+  selectionInForce,
+  writeSelectionCookie
+} from '#lib/voterFlow/selectionCookie.ts';
 import { VoterFlow } from '#lib/voterFlow/voterFlow.svelte.ts';
+import { browser } from '$app/env';
+import { invalidateAll } from '$app/navigation';
 import { page } from '$app/state';
 import { answerState } from './answerState.svelte';
 import { bookmarkState } from './bookmarkState.svelte';
@@ -37,7 +47,6 @@ import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
 import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
-import { paramState } from '../utils/paramState.svelte';
 import { toQuestionBlocks } from '../utils/questionBlocks';
 import { rollUpQuestionCategories } from '../utils/questionRollup';
 import { sameRefs } from '../utils/sameRefs';
@@ -46,6 +55,7 @@ import type { Answers, AnyQuestionVariant, Constituency, Election, EntityType, Q
 import type { AnswerSavingState } from '#lib/privacy/answerSavingState.svelte.ts';
 import type { Frozen } from '#lib/utils/freeze.ts';
 import type { QuestionOrder } from '#lib/utils/questions/index.ts';
+import type { ChosenSelection } from '#lib/voterFlow/selectionCookie.ts';
 import type { AppContext } from '../app';
 import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { Bookmark } from './bookmarkState.type';
@@ -81,9 +91,20 @@ export class VoterContextProvider implements VoterContext {
   #opinionQuestions = $state<Array<AnyQuestionVariant>>([]);
   #selectedQuestionBlocks = $state<QuestionBlocks>(toQuestionBlocks([]));
 
-  // Param-based collection stores (class instances; read via `.value`).
-  #electionId = paramState('electionId');
-  #constituencyId = paramState('constituencyId');
+  // The selection in force: the one kept for the visit, or what an address made earlier names. The cookie is read anew after every navigation, because a load may have kept a selection on the way, and when `chooseSelection` bumps the version.
+  #selectionVersion = $state(0);
+  #selectionKey = $derived.by(() => {
+    void this.#selectionVersion;
+    return encodeSelection(selectionInForce(page.url, browser ? readSelectionCookie() : page.data.voterSelection));
+  });
+  // Derived from a string, so that a navigation that leaves the selection as it is wakes no reader of it.
+  #chosenSelection = $derived<ChosenSelection>(decodeSelection(this.#selectionKey));
+  #electionId = {
+    value: (): Array<Id> => this.#chosenSelection.electionId as Array<Id>
+  };
+  #constituencyId = {
+    value: (): Array<Id> => this.#chosenSelection.constituencyId as Array<Id>
+  };
 
   ////////////////////////////////////////////////////////////
   // The app context and its stable references, declared before the producers and projections below that read them.
@@ -374,8 +395,8 @@ export class VoterContextProvider implements VoterContext {
     $effect(() => {
       const dr = this.#dataRoot;
       const settings = this.#appSettings;
-      const electionId = this.#electionId.value;
-      const constituencyId = this.#constituencyId.value;
+      const electionId = this.#electionId.value();
+      const constituencyId = this.#constituencyId.value();
       if (!dr.elections.length) {
         if (this.#selectedElections.length !== 0) this.#selectedElections = [];
         return;
@@ -404,8 +425,8 @@ export class VoterContextProvider implements VoterContext {
 
     $effect(() => {
       const dr = this.#dataRoot;
-      const constituencyId = this.#constituencyId.value;
-      const electionId = this.#electionId.value;
+      const constituencyId = this.#constituencyId.value();
+      const electionId = this.#electionId.value();
       if (!dr.constituencies.length) {
         if (this.#selectedConstituencies.length !== 0) this.#selectedConstituencies = [];
         return;
@@ -432,8 +453,8 @@ export class VoterContextProvider implements VoterContext {
 
     // The choice is saved only with answers or bookmarks, so a voter who has neither leaves nothing behind. An address that names no choice, such as the front page's on a later visit, keeps what is saved.
     $effect(() => {
-      const electionId = this.#electionId.value ?? [];
-      const constituencyId = this.#constituencyId.value ?? [];
+      const electionId = this.#electionId.value();
+      const constituencyId = this.#constituencyId.value();
       if (!this.#hasAnswers && !this.#bookmarks.items.length) return;
       if (!this.#selectedElections.length || !this.#selectedConstituencies.length) return;
       if (electionId.length || constituencyId.length)
@@ -500,7 +521,24 @@ export class VoterContextProvider implements VoterContext {
     // The filter context reads the filter tree and the current entity type through these thunks, so it resolves its scope without `entityTab` in the URL. `initFilterContext` throws a 500 when called a second time.
     initFilterContext({
       entityFilters: () => this.#entityFilters.value,
-      currentEntityType: () => this.#currentResultsEntityType
+      currentEntityType: () => this.#currentResultsEntityType,
+      currentElectionId: () => this.#chosenSelection.electionId[0]
+    });
+
+    this.#voterData.add('chosenSelection', () => this.chooseSelection(NO_SELECTION));
+
+    // A kept selection that names an election or a constituency the project does not hold, such as one kept before it was removed, is forgotten, and the loads read again.
+    $effect(() => {
+      const dr = this.#dataRoot;
+      if (!browser || !dr.elections.length || !dr.constituencies.length) return;
+      void this.#chosenSelection;
+      const kept = selectionInForce({ search: '' }, readSelectionCookie());
+      const unknown =
+        kept.electionId.some((id) => !dr.elections.some((e) => e.id === id)) ||
+        kept.constituencyId.some((id) => !dr.constituencies.some((c) => c.id === id));
+      if (!unknown) return;
+      untrack(() => this.chooseSelection(NO_SELECTION));
+      void invalidateAll();
     });
 
     this.#voterData.add('resultFilters', () => {
@@ -512,6 +550,11 @@ export class VoterContextProvider implements VoterContext {
   ////////////////////////////////////////////////////////////
   // Resetting voter data (arrow field — survives detach as onclick)
   ////////////////////////////////////////////////////////////
+
+  chooseSelection = (selection: Partial<ChosenSelection>): void => {
+    writeSelectionCookie({ ...untrack(() => this.#chosenSelection), ...selection });
+    this.#selectionVersion++;
+  };
 
   resetVoterData = ({ keepBookmarks = false }: { keepBookmarks?: boolean } = {}): void => {
     const numBookmarks = this.#bookmarks.items.length;
@@ -622,6 +665,9 @@ export class VoterContextProvider implements VoterContext {
   }
   get resultsAvailable() {
     return this.#resultsAvailable;
+  }
+  get chosenSelection() {
+    return this.#chosenSelection;
   }
   get savedSelection() {
     return this.#savedSelection.current;

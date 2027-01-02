@@ -143,16 +143,18 @@ describe("the located layout and the request's project", () => {
   it('the server load returns the project beside the cookies, and `null` for a request that names none', async () => {
     const { load: serverLoad } = await import('./+layout.server');
     function run(projectId: string | undefined) {
-      return serverLoad({ cookies: { getAll: () => [] }, locals: { projectId } } as unknown as Parameters<
-        typeof serverLoad
-      >[0]);
+      return serverLoad({
+        cookies: { getAll: () => [] },
+        locals: { projectId }
+      } as unknown as Parameters<typeof serverLoad>[0]);
     }
 
     await expect(run('00000000-0000-0000-0000-000000000001')).resolves.toEqual({
       supabaseCookies: [],
-      projectId: '00000000-0000-0000-0000-000000000001'
+      projectId: '00000000-0000-0000-0000-000000000001',
+      voterSelection: null
     });
-    await expect(run(undefined)).resolves.toEqual({ supabaseCookies: [], projectId: null });
+    await expect(run(undefined)).resolves.toEqual({ supabaseCookies: [], projectId: null, voterSelection: null });
   });
 
   it('the universal load answers 404 for a request that names no project, and reads nothing', async () => {

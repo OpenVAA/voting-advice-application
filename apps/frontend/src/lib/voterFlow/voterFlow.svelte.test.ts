@@ -88,8 +88,8 @@ describe('what the flow reads', () => {
       constituencies: 'implied'
     });
     expect(flowOf(contextOf({ selectedElections: [{}] })).facts.selection?.elections).toBe('implied');
-    at('Home', { electionId: 'a' });
-    expect(flowOf(contextOf()).facts.selection?.elections).toBe('chosen');
+    const chosenSelection = { electionId: ['a'], constituencyId: [] };
+    expect(flowOf(contextOf({ chosenSelection })).facts.selection?.elections).toBe('chosen');
   });
 
   it('reads the selection as settled at the address of a view that needs it', () => {

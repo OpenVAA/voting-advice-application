@@ -62,14 +62,9 @@ describe('buildListRoute', () => {
     expect(buildListRoute('el-1', 'candidates', from)).toBe('/results/el-1/candidates');
   });
 
-  it('keeps the persistent search params and drops the others', () => {
+  it('carries no search param of the current address', () => {
     const url = buildListRoute('el-1', 'candidates', current('/results?electionId=el-1&constituencyId=co-1&other=x'));
-    const [path, search] = url.split('?');
-    expect(path).toBe('/results/el-1/candidates');
-    const query = new URLSearchParams(search);
-    expect(query.get('electionId')).toBe('el-1');
-    expect(query.get('constituencyId')).toBe('co-1');
-    expect(query.has('other')).toBe(false);
+    expect(url).toBe('/results/el-1/candidates');
   });
 
   it('carries the locale prefix of a locale other than the default', () => {

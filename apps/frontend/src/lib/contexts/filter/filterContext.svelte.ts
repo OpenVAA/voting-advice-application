@@ -30,14 +30,15 @@ class FilterContextProvider implements FilterContext {
   #version = $state(0);
   readonly #entityFilters: InitFilterContextArgs['entityFilters'];
   readonly #currentEntityType: InitFilterContextArgs['currentEntityType'];
+  readonly #currentElectionId: InitFilterContextArgs['currentElectionId'];
 
   // The active FilterGroup, derived from the URL scope tuple (reactive projection in a `$derived` field). `void this.#version` is the version-bridge defensive edge: it ensures a $derived that reads ONLY filterGroup still re-runs on filter mutation.
-  // We use `parseParams(page)` (matching the voterContext paramState analog) so the persistent `?electionId=` search param and the route-side `entityTab` key are merged transparently. When `currentEntityType` is injected (production path), prefer it over the URL-derived plural so the results route need not force-fill `entityTab` into the URL; fall back to the URL scope when absent.
+  // The election is the injected one (production path: the first election the voter chose), or the first `electionId` the address names. `parseParams(page)` merges the search and the route-side `entityTab` key. When `currentEntityType` is injected (production path), prefer it over the URL-derived plural so the results route need not force-fill `entityTab` into the URL; fall back to the URL scope when absent.
   readonly #filterGroup = $derived.by<FilterGroup<MaybeWrappedEntityVariant> | undefined>(() => {
     void this.#version;
     const tree = this.#entityFilters();
     const params = parseParams(page);
-    const electionIdRaw = params.electionId;
+    const electionIdRaw = this.#currentElectionId ? this.#currentElectionId() : params.electionId;
     const electionId = Array.isArray(electionIdRaw) ? electionIdRaw[0] : electionIdRaw;
     let entityType = this.#currentEntityType?.();
     if (!entityType) {
@@ -48,9 +49,10 @@ class FilterContextProvider implements FilterContext {
     return tree?.[electionId]?.[entityType];
   });
 
-  constructor({ entityFilters, currentEntityType }: InitFilterContextArgs) {
+  constructor({ entityFilters, currentEntityType, currentElectionId }: InitFilterContextArgs) {
     this.#entityFilters = entityFilters;
     this.#currentEntityType = currentEntityType;
+    this.#currentElectionId = currentElectionId;
 
     // sanctioned exception — constructor `$effect` is legal ONLY because `initFilterContext()` runs during component init (an effect context). Bridge: attach an onChange handler to the active FilterGroup. The $effect re-runs when #filterGroup changes (scope change), so the cleanup detaches the handler from the old group before the new one is attached.
     $effect(() => {

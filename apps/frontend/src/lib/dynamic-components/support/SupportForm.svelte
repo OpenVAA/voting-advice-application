@@ -48,7 +48,6 @@ The category is a select named by its visible label; the message has a visible l
   import { Select } from '#lib/components/select/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { SendFallback } from '#lib/dynamic-components/sendFallback/index.ts';
-  import { parseParams } from '#lib/routes/parseParams.ts';
   import { collectSupportContext } from '#lib/support/collectContext.ts';
   import { CATEGORY_KEYS, CONTEXT_KEYS } from '#lib/support/labels.ts';
   import {
@@ -59,6 +58,7 @@ The category is a select named by its visible label; the message has a visible l
   } from '#lib/support/supportDraft.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { isCanonicalUuid } from '#lib/utils/uuid.ts';
+  import { readSelectionCookie, selectionInForce } from '#lib/voterFlow/selectionCookie.ts';
   import { version } from '$app/env';
   import { page } from '$app/state';
   import type { SupportTicketCategory, SupportTicketContext } from '@openvaa/app-shared';
@@ -159,7 +159,7 @@ The category is a select named by its visible label; the message has a visible l
   ////////////////////////////////////////////////////////////////////
 
   const context: SupportTicketContext = $derived.by(() => {
-    const params = parseParams({ url: page.url });
+    const selection = selectionInForce(page.url, readSelectionCookie());
     const session = page.data?.session;
     return collectSupportContext(
       { errorStatus, failure },
@@ -171,8 +171,8 @@ The category is a select named by its visible label; the message has a visible l
         appVersion: String(staticSettings.appVersion.version),
         viewport: typeof window === 'undefined' ? undefined : { width: window.innerWidth, height: window.innerHeight },
         now: new Date(),
-        electionIds: [params.electionId ?? []].flat(),
-        constituencyIds: [params.constituencyId ?? []].flat(),
+        electionIds: [...selection.electionId],
+        constituencyIds: [...selection.constituencyId],
         signedIn: session === undefined ? undefined : !!session,
         hasPassword: page.data?.user?.passwordSet,
         clientErrors: recentClientErrors()

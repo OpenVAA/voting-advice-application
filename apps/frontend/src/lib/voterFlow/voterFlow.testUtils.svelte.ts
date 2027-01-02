@@ -4,6 +4,7 @@
 
 import { dynamicSettings, mergeSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
+import { NO_SELECTION } from './selectionCookie';
 import { VoterFlow } from './voterFlow.svelte';
 
 type FlowContext = ConstructorParameters<typeof VoterFlow>[0];
@@ -14,6 +15,8 @@ const DEFAULTS = {
   answerSaving: { choice: 'device' },
   appSettings: { ...staticSettings, ...dynamicSettings },
   bookmarks: { items: [] },
+  chosenSelection: NO_SELECTION,
+  chooseSelection: () => undefined,
   constituenciesSelectable: false,
   dataRoot: new DataRoot(),
   electionsSelectable: false,

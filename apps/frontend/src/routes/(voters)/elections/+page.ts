@@ -31,18 +31,18 @@ import {
   electionsOnOfferByNominations,
   electionsStepOutcome,
   fewNominationTypesOf,
-  parseParams,
   researchParamsOf,
   selectionDataOf
 } from '#lib/routes/index.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import { leadFromStep } from '#lib/voterFlow/follow.ts';
+import { carrySelection, keptSelectionOfLoad, selectionInForce } from '#lib/voterFlow/selectionCookie.ts';
 import type { FewNominationsEntityType } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 
 export async function load({ fetch, parent, params, route, url }) {
-  const { appSettingsData, constituencyData, electionData, projectId, supabaseClient } = await parent();
+  const { appSettingsData, constituencyData, electionData, projectId, supabaseClient, voterSelection } = await parent();
   // A temporary data root we use for implication
   const selectionData = selectionDataOf({
     appSettingsData: await appSettingsData,
@@ -53,8 +53,8 @@ export async function load({ fetch, parent, params, route, url }) {
   const { appSettings, dataRoot } = selectionData;
 
   // `elections.disallowSelection` is honoured. A single election held in the selected constituencies is not treated as implied: the election selector is shown for it, so that the voter of a multi-election app learns that only that election is held there. A constituency is never implied here either: if `startFromConstituencyGroup` is set, the constituency must be selected.
-  const { constituencyId } = parseParams({ params, url });
-  const constituencyIds = constituencyId ? [constituencyId].flat() : undefined;
+  const inForce = selectionInForce(url, keptSelectionOfLoad(voterSelection));
+  const constituencyIds = inForce.constituencyId.length ? [...inForce.constituencyId] : undefined;
   const constituencies = chosenConstituencies({ dataRoot, constituencyIds });
   const fewNominationsWarning = appSettings.elections.fewNominationsWarning;
   const warnOnPicker = fewNominationsWarningOn({ setting: fewNominationsWarning, place: 'picker' });
@@ -90,13 +90,13 @@ export async function load({ fetch, parent, params, route, url }) {
     constituencyIds
   });
 
-  // Deferred-target handling: a `?next=` target from `(voters)/(located)/+layout.ts` is NOT a persistent search param, so it gets dropped by buildRoute's `filterPersistent` pass. Forward it explicitly so an auto-implied election still chains the deferred target through to /constituencies.
+  // Deferred-target handling: a `?next=` target from `(voters)/(located)/+layout.ts` is forwarded explicitly, so that an auto-implied election still chains the deferred target through to /constituencies.
   const nextSearch = url.searchParams.get('next');
   const nextForward: { next?: string } = nextSearch ? { next: nextSearch } : {};
 
   // When the offer leaves elections out, the implied ones held in the chosen constituencies are named, because the Questions route would otherwise imply them from every election held there. An election on offer that is not held there is not named. At least one is held, because the offer is narrowed only when one is.
   const narrowed = offered.length < dataRoot.elections.length;
-  // On the way to the constituencies, the implied `electionId` is passed forward so that /constituencies and the voter context's `selectedElections` see it without implying it again.
+  // On the way to the constituencies, the implied elections are kept so that /constituencies and the voter context's `selectedElections` see them without implying them again.
   const electionIds =
     outcome.action === 'done'
       ? narrowed
@@ -111,7 +111,7 @@ export async function load({ fetch, parent, params, route, url }) {
         route: target,
         // The research parameters are read after the navigation ends, so every redirect carries them.
         ...researchParamsOf(url.searchParams),
-        ...(electionIds && { electionId: electionIds }),
+        ...carrySelection({ electionId: electionIds ?? inForce.electionId, constituencyId: inForce.constituencyId }),
         ...nextForward
       },
       { params, route, url }

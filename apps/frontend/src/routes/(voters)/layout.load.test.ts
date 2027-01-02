@@ -51,7 +51,13 @@ async function runLoad(
   const parent = vi.fn(async () => rootData);
   let redirected: { status: number; location: string } | undefined;
   try {
-    await load({ params: recordedParams, parent, untrack, url } as unknown as Parameters<typeof load>[0]);
+    await load({
+      data: { voterSelection: null },
+      params: recordedParams,
+      parent,
+      untrack,
+      url
+    } as unknown as Parameters<typeof load>[0]);
   } catch (thrown) {
     const { status, location } = thrown as { status?: number; location?: string };
     if (typeof status !== 'number' || typeof location !== 'string') throw thrown;

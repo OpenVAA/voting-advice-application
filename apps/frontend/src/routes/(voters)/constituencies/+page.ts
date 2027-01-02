@@ -22,19 +22,14 @@ import { fewNominationsWarningOn, log } from '@openvaa/app-shared';
 import { error } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
-import {
-  buildRoute,
-  constituenciesStepOutcome,
-  parseParams,
-  researchParamsOf,
-  selectionDataOf
-} from '#lib/routes/index.ts';
+import { buildRoute, constituenciesStepOutcome, researchParamsOf, selectionDataOf } from '#lib/routes/index.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import { leadFromStep } from '#lib/voterFlow/follow.ts';
+import { carrySelection, keptSelectionOfLoad, selectionInForce } from '#lib/voterFlow/selectionCookie.ts';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 
 export async function load({ fetch, parent, params, route, url }) {
-  const { appSettingsData, constituencyData, electionData, projectId, supabaseClient } = await parent();
+  const { appSettingsData, constituencyData, electionData, projectId, supabaseClient, voterSelection } = await parent();
   // A temporary data root we use for implication
   const selectionData = selectionDataOf({
     appSettingsData: await appSettingsData,
@@ -45,24 +40,24 @@ export async function load({ fetch, parent, params, route, url }) {
   const { appSettings, dataRoot } = selectionData;
 
   // Every election is on offer and `elections.disallowSelection` is honoured. A constituency is never implied while `startFromConstituencyGroup` is set: the constituency must then be selected, and the election selection comes after this page.
-  const { electionId } = parseParams({ params, url });
+  const inForce = selectionInForce(url, keptSelectionOfLoad(voterSelection));
   const outcome = constituenciesStepOutcome({
     dataRoot,
     appSettings,
     honourDisallowSelection: true,
     implyWithinChosenConstituencies: false,
     skipWhenFullyImplied: false,
-    electionIds: electionId ? [electionId].flat() : undefined
+    electionIds: inForce.electionId.length ? [...inForce.electionId] : undefined
   });
 
-  // Deferred-target handling: forward the `?next=` target past auto-redirects on this page. `next` is not a persistent search param, so buildRoute strips it unless passed through `extraParams`.
+  // Deferred-target handling: forward the `?next=` target past auto-redirects on this page.
   const nextSearch = url.searchParams.get('next');
   const nextForward: { next?: string } = nextSearch ? { next: nextSearch } : {};
 
   leadFromStep('constituencies', outcome, (target) =>
     buildRoute(
       // The research parameters are read after the navigation ends, so every redirect carries them.
-      { route: target, ...researchParamsOf(url.searchParams), ...nextForward },
+      { route: target, ...researchParamsOf(url.searchParams), ...carrySelection(inForce), ...nextForward },
       { params, route, url }
     )
   );

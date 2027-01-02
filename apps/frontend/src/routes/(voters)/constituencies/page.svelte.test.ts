@@ -61,9 +61,11 @@ function appSettingsOf(fewNominationsWarning: FewNominationsWarningSettings) {
   };
 }
 
+const chooseSelection = vi.fn((_selection: { constituencyId?: Array<string> }) => undefined);
 const context = {
   t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key),
   getRoute: { current: (options: RouteOptions) => JSON.stringify(options) },
+  chooseSelection,
   get appSettings() {
     return appSettingsOf(box.fewNominationsWarning);
   },
@@ -170,7 +172,8 @@ describe('while the elections are chosen first', () => {
     for (const picker of pickers) expect(picker.value).toMatch(/Region 2\s*$/);
     one(root, CONTINUE).click();
     await tick();
-    expect(goto.mock.lastCall?.[0]).toContain('"constituencyId":["region-2"]');
+    expect(chooseSelection.mock.lastCall?.[0]).toEqual({ constituencyId: ['region-2'] });
+    expect(goto.mock.lastCall?.[0]).toBe('"Questions"');
   });
 });
 
@@ -213,8 +216,8 @@ describe('while a constituency group is chosen first', () => {
     button.click();
     await tick();
     expect(goto).toHaveBeenCalledTimes(1);
-    const options = JSON.parse(goto.mock.calls[0][0]) as Record<string, unknown>;
-    expect(options).toMatchObject({ route: 'Elections', constituencyId: ['region-1'] });
+    expect(goto.mock.calls[0][0]).toBe('"Elections"');
+    expect(chooseSelection).toHaveBeenCalledExactlyOnceWith({ constituencyId: ['region-1'], electionId: [] });
   });
 });
 

@@ -38,7 +38,7 @@ describe('voterDataState', () => {
   it.each([false, true])('keeps each item where the registry says, saved to the device: %s', (saveByDefault) => {
     setup(saveByDefault);
     for (const [, item] of clearable) {
-      if (item.keptIn === 'page') continue;
+      if (item.keptIn === 'page' || item.keptIn === 'visitCookie') continue;
       const isOnDevice = item.keptIn === 'chosen' && saveByDefault;
       expect(localStorage.getItem(item.key) !== null, item.key).toBe(isOnDevice);
       expect(sessionStorage.getItem(item.key) !== null, item.key).toBe(!isOnDevice);

@@ -93,15 +93,14 @@ See `+page.ts` for possible redirects.
   // The navigation is awaited, so that an error of it reaches the click handler and the handler does not return before the address has changed.
   async function handleSubmit(): Promise<void> {
     if (!canSubmit) return;
-    // Deferred-target handling: forward the `?next=` target parameter through to the constituency selector so the final selector step can resume the originally-requested route. `next` is NOT a persistent search param (see params.ts PERSISTENT_SEARCH_PARAMS), so buildRoute drops it unless we pass it explicitly. No whitelist re-check here — the entry-point check in `(located)/+layout.ts` already filtered before this point.
+    // Deferred-target handling: forward the `?next=` target parameter through to the constituency selector so the final selector step can resume the originally-requested route. No whitelist re-check here — the entry-point check in `(located)/+layout.ts` already filtered before this point.
     const next = page.url.searchParams.get('next');
     const nextForward: { next?: string } = next ? { next } : {};
-    await goto(
-      constituencyFirst
-        ? getRoute.current({ route: 'Questions', electionId: selected, ...nextForward })
-        : // Reset any lingering electionIds which may have been left in the search param if a different constituency was seleced before
-          getRoute.current({ route: 'Constituencies', electionId: selected, constituencyId: undefined, ...nextForward })
+    // The selection is kept for the visit, not written into the address. Picking the elections first forgets constituencies chosen for other elections.
+    voterCtx.chooseSelection(
+      constituencyFirst ? { electionId: selected } : { electionId: selected, constituencyId: [] }
     );
+    await goto(getRoute.current({ route: constituencyFirst ? 'Questions' : 'Constituencies', ...nextForward }));
   }
 
   const ingress = $derived(

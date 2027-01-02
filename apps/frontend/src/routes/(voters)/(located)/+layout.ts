@@ -1,7 +1,7 @@
 /**
  * Load the data used by the located parts of the voter app, i.e. those requiring the elections and constituencies to be selected.
  *
- * The selection is what the address names, and what it leaves out where there is only one choice. While a step of the selection is still the voter's to take, the view controller leads to it (`leadToNeededStep`).
+ * The selection is the one kept for the visit, or what an address made earlier names, and what either leaves out where there is only one choice. While a step of the selection is still the voter's to take, the view controller leads to it (`leadToNeededStep`).
  *
  * TODO: Validate that the constituencies provided are applicable to the elections
  */
@@ -10,24 +10,19 @@ import { error } from '@sveltejs/kit';
 import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { buildRoute, isVoterAppPath, parseParams, researchParamsOf, selectionDataOf } from '#lib/routes/index.ts';
+import { buildRoute, isVoterAppPath, researchParamsOf, selectionDataOf } from '#lib/routes/index.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import { leadToNeededStep } from '#lib/voterFlow/follow.ts';
 import { chosenSelection, selectionOf } from '#lib/voterFlow/readFacts.ts';
-import type { Id } from '@openvaa/core';
+import { carrySelection, keptSelectionOfLoad, selectionInForce } from '#lib/voterFlow/selectionCookie.ts';
 import type { ReadSelection } from '#lib/voterFlow/readFacts.ts';
-
-function idsOf(value: Id | Array<Id> | undefined): Array<Id> | undefined {
-  return value == null ? undefined : [value].flat();
-}
 
 export async function load({ data, fetch, parent, untrack, url }) {
   const lang = getLocale();
 
   // Every read of the address is untracked, so that this load does not rerun on a navigation within the located views: a rerun streams the question and nomination data again and blanks the whole subtree through the layout's `ready` flag. Guarded by `layout.tracking.test.ts`.
-  const { electionId, constituencyId, pathname, search, researchParams } = untrack(() => ({
-    electionId: idsOf(parseParams({ url }).electionId),
-    constituencyId: idsOf(parseParams({ url }).constituencyId),
+  const { inForce, pathname, search, researchParams } = untrack(() => ({
+    inForce: selectionInForce(url, keptSelectionOfLoad(data.voterSelection)),
     pathname: url.pathname,
     search: url.search,
     // Read after the navigation ends, so every redirect carries them.
@@ -35,8 +30,9 @@ export async function load({ data, fetch, parent, untrack, url }) {
   }));
 
   let selection: ReadSelection;
-  // An empty list names nothing: an address with `?electionId=` holds one.
-  if (electionId?.length && constituencyId?.length) {
+  const electionId = [...inForce.electionId];
+  const constituencyId = [...inForce.constituencyId];
+  if (electionId.length && constituencyId.length) {
     selection = chosenSelection(electionId, constituencyId);
   } else {
     const { appSettingsData, constituencyData, electionData } = await parent();
@@ -53,8 +49,8 @@ export async function load({ data, fetch, parent, untrack, url }) {
     leadToNeededStep(selection, (step) =>
       buildRoute({
         route: step === 'elections' ? 'Elections' : 'Constituencies',
-        // The constituencies are chosen for the elections that are known.
-        ...(step === 'constituencies' && selection.electionId && { electionId: selection.electionId }),
+        // The selection so far stays kept, so that the step builds on it.
+        ...carrySelection(inForce),
         locale: lang,
         ...researchParams,
         ...next

@@ -4,7 +4,7 @@
  * The 6 not-located-redirect contracts against the minimal 2E×2disjointCG×2CO dataset:
  *   1. /results → bounces twice → resumes /results
  *   2. /results?foo=bar → bounces twice → resumes /results?foo=bar
- *   3. /results?electionId=<uuid> → single-bounce → resumes /results
+ *   3. /results?electionId=<uuid> → single-bounce → resumes /results, the election kept for the visit
  *   4. localStorage.clear() + reload → resumes /results
  *   5. external next= → whitelist rejects → lands on /(questions|results)
  *   6. ids that name nothing in the project → dropped, and the voter chooses and reaches /results
@@ -15,6 +15,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { expectLandedOn, iterateSelectOptions, settleNetworkIdle, TIMEOUTS } from '../../helpers';
+import { keptSelection } from '../../utils/keptSelection';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
@@ -102,7 +103,10 @@ test.describe('perm-not-located-2e2cg', () => {
 
     await fillAllConstituencies(page);
     await page.getByTestId(testIds.voter.constituencies.continue).click();
-    await expectLandedOn(page, /\/results\b.*[&?]electionId=/);
+    await expectLandedOn(page, /\/results(\/|\?|$)/);
+    // The election the link named is kept for the visit, and the address no longer names it.
+    await expect(page).not.toHaveURL(/[&?]electionId/);
+    expect((await keptSelection(page)).electionId).toEqual([electionUuid]);
   });
 
   test('unknown election and constituency ids are dropped, and the voter chooses and reaches the results', async ({

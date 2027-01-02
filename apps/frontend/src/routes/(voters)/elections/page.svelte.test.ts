@@ -41,9 +41,11 @@ const box: { dataRoot: DataRoot; chosenIds: Array<string>; savedIds: Array<strin
   savedIds: []
 };
 
+const chooseSelection = vi.fn((_selection: { electionId?: Array<string> }) => undefined);
 const context = {
   t: (key: string) => key,
   getRoute: { current: (options: RouteOptions) => JSON.stringify(options) },
+  chooseSelection,
   get appSettings() {
     return appSettings;
   },
@@ -134,11 +136,12 @@ function tickedIds(root: ParentNode): Array<string> {
   return [...root.querySelectorAll<HTMLInputElement>('input:checked')].map((input) => input.value);
 }
 
-/** Press Continue and return the election ids of the address it leads to. */
+/** Press Continue and return the election ids kept for the visit. The address carries none. */
 async function continuedWith(root: ParentNode): Promise<unknown> {
   root.querySelector<HTMLButtonElement>('[data-testid="voter-elections-continue"]')!.click();
   await tick();
-  return (JSON.parse(goto.mock.lastCall![0]) as { electionId: unknown }).electionId;
+  expect(goto.mock.lastCall![0]).not.toContain('electionId');
+  return chooseSelection.mock.lastCall![0].electionId;
 }
 
 describe('the sentence above the elections', () => {

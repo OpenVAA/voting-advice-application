@@ -51,12 +51,14 @@ popupQueue.push({ component: SavedAnswersPopup, props: { voterContext, onClear }
     voterCtx.selectedElections.length && voterCtx.selectedConstituencies.length ? undefined : voterCtx.savedSelection
   );
   const constituencies = $derived(selection?.constituencies ?? voterCtx.selectedConstituencies);
-  const params = $derived(
-    selection && {
-      electionId: selection.elections.length ? selection.elections.map((e) => e.id) : undefined,
-      constituencyId: selection.constituencies.length ? selection.constituencies.map((c) => c.id) : undefined
-    }
-  );
+  /** Takes up the saved selection for this visit, when none is chosen yet. */
+  function resumeSelection(): void {
+    if (!selection) return;
+    voterCtx.chooseSelection({
+      electionId: selection.elections.map((e) => e.id),
+      constituencyId: selection.constituencies.map((c) => c.id)
+    });
+  }
 
   let modalRef: Modal | undefined = $state();
 
@@ -97,16 +99,22 @@ popupQueue.push({ component: SavedAnswersPopup, props: { voterContext, onClear }
     <div class="mx-auto flex w-full max-w-md flex-col items-center">
       {#if numAnswers >= voterCtx.appSettings.matching.minimumAnswers}
         <Button
-          href={getRoute.current({ route: 'Results', ...params })}
-          onclick={() => trackChoice('results')}
+          href={getRoute.current('Results')}
+          onclick={() => {
+            resumeSelection();
+            trackChoice('results');
+          }}
           variant="main"
           icon="results"
           text={t('questions.savedAnswers.results')}
           data-testid="saved-answers-results" />
       {/if}
       <Button
-        href={getRoute.current({ route: 'Questions', ...params })}
-        onclick={() => trackChoice('questions')}
+        href={getRoute.current('Questions')}
+        onclick={() => {
+          resumeSelection();
+          trackChoice('questions');
+        }}
         icon="opinion"
         text={t('questions.savedAnswers.questions')}
         data-testid="saved-answers-questions" />

@@ -4,12 +4,13 @@
  * The loads ask the same controller about what they alone read: the selection an address comes to, and what the address of a step of the selection does.
  */
 
-import { parseParams, usesSingleConstituencyGroup, VOTER_LOCATED } from '#lib/routes/index.ts';
+import { usesSingleConstituencyGroup, VOTER_LOCATED } from '#lib/routes/index.ts';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { intentOfRoute, routeOfIntent } from './address';
 import { availability, resolve, steps, suggest } from './controller';
 import { settingsOf } from './readFacts';
+import { addressWithoutSelection, selectionOfAddress } from './selectionCookie';
 import { isSelectionView } from './views';
 import type { AnyQuestionVariant } from '@openvaa/data';
 import type { VoterContext } from '#lib/contexts/voter/index.ts';
@@ -25,6 +26,8 @@ type FlowContext = Pick<
   | 'answerSaving'
   | 'appSettings'
   | 'bookmarks'
+  | 'chosenSelection'
+  | 'chooseSelection'
   | 'constituenciesSelectable'
   | 'dataRoot'
   | 'electionsSelectable'
@@ -61,11 +64,11 @@ export class VoterFlow {
   #selection = $derived.by((): VoterFacts['selection'] => {
     const ctx = this.#ctx;
     if (!ctx.dataRoot.elections.length) return undefined;
-    const { electionId, constituencyId } = parseParams(page);
+    const { electionId, constituencyId } = ctx.chosenSelection;
     // The load of a view that needs the selection has led to it, so at such an address nothing is left to choose. The context's lists of the selected may lag a navigation.
     const settled = !!page.route.id?.startsWith(VOTER_LOCATED);
-    function fact(named: unknown, selected: Array<unknown>): SelectionFact {
-      if ([named].flat().filter(Boolean).length) return 'chosen';
+    function fact(named: ReadonlyArray<string>, selected: Array<unknown>): SelectionFact {
+      if (named.length) return 'chosen';
       return selected.length || settled ? 'implied' : 'needed';
     }
     return {
@@ -167,6 +170,16 @@ export class VoterFlow {
   /** The address of an intent, with what the present address carries along. */
   href(intent: Intent): string {
     return this.#ctx.getRoute.current(routeOfIntent(intent));
+  }
+
+  /**
+   * Keeps the selection an address made earlier names and takes it out of the address. Called after each navigation.
+   */
+  async keepNamedSelection(): Promise<void> {
+    const clean = addressWithoutSelection(page.url);
+    if (!clean) return;
+    this.#ctx.chooseSelection(selectionOfAddress(page.url));
+    await goto(clean, { replace: true, reset: false });
   }
 
   /** Goes to an intent. */
