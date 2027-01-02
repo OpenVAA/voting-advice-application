@@ -441,9 +441,9 @@
       "scope": {
         "categoryLimits": "Teema koskee kohteita: {scope}.",
         "categoryAll": "Teema koskee kaikkea.",
-        "hint": "Ilman rajausta se koskee kaikkea, mitä kategoriakin.",
+        "hint": "Ilman rajausta se koskee kaikkea, mitä teemakin.",
         "outside": "Osa valituista on teeman rajausten ulkopuolella, joten kysymystä ei näytetä niissä: {values}.",
-        "narrows": "Kysymys voi vain tiukentaa kategoriansa rajauksia, joten muita ei tarjota."
+        "narrows": "Kysymys voi vain tiukentaa teemansa rajauksia, joten muita ei tarjota."
       },
       "create": "Lisää kysymys",
       "save": "Tallenna kysymys",

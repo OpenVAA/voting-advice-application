@@ -273,8 +273,8 @@ export const VALID_EVENTS = {
   menu_open: { name: 'menu_open', ago: 2_000, visitId: SAMPLE_VISIT_ID, attributes: {} },
   nameChange_requested: { name: 'nameChange_requested', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: {} },
   notice_dismissed: { name: 'notice_dismissed', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: { kind: 'name' } },
-  picture_edited: {
-    name: 'picture_edited',
+  image_edited: {
+    name: 'image_edited',
     ago: 100,
     visitId: SAMPLE_VISIT_ID,
     attributes: { turned: true, cropped: false, backgroundRemoved: false }

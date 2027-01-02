@@ -197,7 +197,7 @@ describe('EntityProfileFields — colour and image', () => {
       flushSync();
     }
     expect(track).toHaveBeenCalledTimes(3);
-    expect(track).toHaveBeenLastCalledWith('picture_edited', {
+    expect(track).toHaveBeenLastCalledWith('image_edited', {
       turned: true,
       cropped: false,
       backgroundRemoved: false

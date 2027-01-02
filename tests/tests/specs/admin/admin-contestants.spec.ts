@@ -78,7 +78,7 @@ import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fi
  * - `dataset:` the spec's users exist, and the identity-provider account carries the identifier it is matched on.
  * - `list:` the admin reaches the list from the Admin home and from the admin menu. The list of candidates shows each reserved candidate's account state, address, masked identifier and one nomination cell per election: a single nomination as its symbol, party and constituency, two in one election as their count. Each name links to that contestant's page.
  * - `menu:` in English and in Finnish, the admin menu names the jobs page by that locale's jobs title and leads there.
- * - `list:` the list of parties shows the reserved party with its alliance, the address names the list across a reload, and the address without a type in its path leads to the list its `entityType` names.
+ * - `list:` the list of parties shows the reserved party with its alliance, and the address names the list across a reload.
  * - `search:` a name, an election symbol and a masked identifier find a contestant; a party's and a constituency's names do not.
  * - `filters:` the account state, the confirmation and the election narrow the list, the election to its own column; the address holds the search, the filters and the page, and a search keeps the filters.
  * - `refusal:` a candidate who opens the list is sent to the Contestant App's home, and an admin of another project only is refused at the login and has no session to open it with; the project's admin, as the control, is shown it.
@@ -278,7 +278,7 @@ test.describe('the contestant list', () => {
     }
   });
 
-  test('list: the list of parties shows the reserved party with its alliance, and the address without a type leads to it', async ({
+  test('list: the list of parties shows the reserved party with its alliance, and its address names it across a reload', async ({
     page,
     adminContestantsList: list
   }) => {

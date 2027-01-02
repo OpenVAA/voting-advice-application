@@ -39,7 +39,6 @@ const writer = {
   listScopeExternalIds: vi.fn(),
   createQuestion: vi.fn(),
   setQuestionDraft: vi.fn(),
-  deleteQuestion: vi.fn(),
   deleteQuestions: vi.fn(),
   createQuestionCategory: vi.fn(),
   saveQuestionCategory: vi.fn(),
@@ -102,7 +101,7 @@ describe('every Command on questions', () => {
     ['a publish without an id', 'setQuestionDraft', { draft: false }],
     ['a publish of something that is no uuid', 'setQuestionDraft', { id: 'q1', draft: false }],
     ['a draft flag that is no boolean', 'setQuestionCategoryDraft', { id: CATEGORY_ID, draft: 'true' }],
-    ['a delete of something that is no uuid', 'deleteQuestion', { id: 'q1' }],
+    ['a delete of something that is no uuid', 'deleteQuestions', { ids: ['q1'] }],
     ['a delete of no questions', 'deleteQuestions', { ids: [] }],
     ['a delete of no category', 'deleteQuestionCategory', {}],
     ['an empty order', 'reorderQuestions', { order: [] }],
@@ -223,20 +222,20 @@ describe('publishing a category', () => {
 });
 
 describe('deleting', () => {
-  it.each([
-    ['deleteQuestion', 'questionDeleted', writer.deleteQuestion],
-    ['deleteQuestionCategory', 'categoryDeleted', writer.deleteQuestionCategory]
-  ] as const)('%s tells it is done, or why not', async (name, notice, call) => {
-    call.mockResolvedValueOnce({ type: 'deleted' });
-    expect(await run(name, { id: QUESTION_ID })).toMatchObject({ data: { type: 'done', notice, id: QUESTION_ID } });
-    expect(call).toHaveBeenCalledWith(QUESTION_ID);
+  it('deletes a category, or tells why not', async () => {
+    const payload = { id: CATEGORY_ID };
+    writer.deleteQuestionCategory.mockResolvedValueOnce({ type: 'deleted' });
+    expect(await run('deleteQuestionCategory', payload)).toMatchObject({
+      data: { type: 'done', notice: 'categoryDeleted', id: CATEGORY_ID }
+    });
+    expect(writer.deleteQuestionCategory).toHaveBeenCalledWith(CATEGORY_ID);
     for (const [type, status] of [
       ['not-found', 404],
       ['forbidden', 403],
       ['failure', 500]
     ]) {
-      call.mockResolvedValueOnce({ type });
-      expect(await run(name, { id: QUESTION_ID })).toMatchObject({ type: 'failure', status });
+      writer.deleteQuestionCategory.mockResolvedValueOnce({ type });
+      expect(await run('deleteQuestionCategory', payload)).toMatchObject({ type: 'failure', status });
     }
   });
 

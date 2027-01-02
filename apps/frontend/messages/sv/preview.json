@@ -1,6 +1,6 @@
 {
   "preview": {
-    "button": "Förhandsvisningsläge",
+    "button": "Förhandsgranskningsläge",
     "title": {
       "maintenance": "Underhåll pågår",
       "voter": "Inte öppen för väljare",
@@ -16,6 +16,6 @@
     },
     "leave": "Tillbaka till administrationsappen",
     "moveSide": "Flytta till andra sidan",
-    "moveHint": "Du kan dra knappen Förhandsvisningsläge eller flytta den med piltangenterna."
+    "moveHint": "Du kan dra knappen Förhandsgranskningsläge eller flytta den med piltangenterna."
   }
 }

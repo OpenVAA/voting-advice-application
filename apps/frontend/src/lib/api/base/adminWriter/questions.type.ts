@@ -126,12 +126,6 @@ export interface QuestionAdminWriter {
    */
   saveQuestions(edits: ReadonlyArray<QuestionEdit>, options?: { confirmed?: boolean }): Promise<SaveQuestionsOutcome>;
   /**
-   * Delete a question of the project. The answers to it go with it.
-   * @param id - The question.
-   * @returns `deleted`, `not-found` when no such question is visible, `forbidden`, or a failure.
-   */
-  deleteQuestion(id: string): Promise<DeleteOutcome>;
-  /**
    * Delete questions of the project in one statement: all of them, or none. The answers to them go with them.
    * @param ids - The questions. One that is gone already counts as deleted.
    * @returns `deleted`, `not-found` when none of them is visible, `forbidden`, or a failure.

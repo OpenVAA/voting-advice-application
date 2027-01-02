@@ -2,7 +2,7 @@
 
 The four components here are the extracted complex markup branches of `Input.svelte`, one per branch:
 `MultilingualTextPart` (per-locale text fields and textareas), `SelectMultiplePart` (the options
-combobox plus the selected rows), `ImagePart` (the file input with its preview and the picture's tools)
+combobox plus the selected rows), `ImagePart` (the file input with its preview and the image tools)
 and `MultipleTextPart` (the row list). `../imageEditor/` holds the editor dialog and the drawing functions
 `ImagePart` uses, internal like the parts, with only the `ImageTools` type exported from the barrel.
 `Input` keeps the single-language textarea, the switch, the `select` combobox and the single-line

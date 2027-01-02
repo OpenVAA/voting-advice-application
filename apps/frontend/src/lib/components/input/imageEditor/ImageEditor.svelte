@@ -23,6 +23,7 @@ See `ImageEditor.type.ts`.
   import { Button } from '#lib/components/button/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { clamp } from '#lib/utils/clamp.ts';
   import {
     colorOf,
     contentCrop,
@@ -108,21 +109,17 @@ See `ImageEditor.type.ts`.
       draft.crop = contentCrop(turnedImage(image, draft.turns, PREVIEW_SIDE), draft.background ?? defaultBackground());
   }
 
-  function within(value: number, low: number, high: number): number {
-    return Math.min(high, Math.max(low, value));
-  }
-
   /** Move the part kept, or one corner of it, by shares of the image's sides. */
   function move(side: Side | undefined, start: ImageCrop, dx: number, dy: number): void {
     if (!side) {
-      draft.crop = { ...start, x: within(start.x + dx, 0, 1 - start.w), y: within(start.y + dy, 0, 1 - start.h) };
+      draft.crop = { ...start, x: clamp(start.x + dx, 0, 1 - start.w), y: clamp(start.y + dy, 0, 1 - start.h) };
       return;
     }
     let [left, top, right, bottom] = [start.x, start.y, start.x + start.w, start.y + start.h];
-    if (side.x === 'left') left = within(left + dx, 0, right - LEAST);
-    else right = within(right + dx, left + LEAST, 1);
-    if (side.y === 'top') top = within(top + dy, 0, bottom - LEAST);
-    else bottom = within(bottom + dy, top + LEAST, 1);
+    if (side.x === 'left') left = clamp(left + dx, 0, right - LEAST);
+    else right = clamp(right + dx, left + LEAST, 1);
+    if (side.y === 'top') top = clamp(top + dy, 0, bottom - LEAST);
+    else bottom = clamp(bottom + dy, top + LEAST, 1);
     draft.crop = { x: left, y: top, w: right - left, h: bottom - top };
   }
 

@@ -88,12 +88,6 @@ export const QUESTION_COMMANDS = {
     effect: 'change',
     programUse: { tool: false, reason: NOT_PREVIEWED }
   },
-  deleteQuestion: {
-    description: 'Delete a question and every answer to it.',
-    payload: RowSchema,
-    effect: 'delete',
-    programUse: { tool: false, reason: NOT_PREVIEWED }
-  },
   deleteQuestions: {
     description: 'Delete several questions and every answer to them, all at once.',
     payload: z.strictObject({ ids: z.array(IdSchema).min(1) }),

@@ -169,7 +169,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
       imageTools={type === 'candidate' ? 'crop' : 'crop-background'}
       onChange={image.onChange}
       onImageEdited={({ turns, crop, background }) =>
-        track('picture_edited', {
+        track('image_edited', {
           turned: turns % 4 !== 0,
           cropped: crop.w < 1 || crop.h < 1,
           backgroundRemoved: !!background

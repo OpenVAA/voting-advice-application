@@ -4,7 +4,7 @@
     "ingress": "Se valkompassen och kandidatappen som användarna ser dem, innan de öppnas. Testkandidater och testpartier visas i valkompassen bara när den inte är öppen för alla, och de räknas inte som kandidater.",
     "voter": {
       "title": "Valkompassen",
-      "text": "När appen är stängd ser du den som administratör. Knappen Förhandsvisningsläge säger det.",
+      "text": "När appen är stängd ser du den som administratör. Knappen Förhandsgranskningsläge säger det.",
       "open": "Öppna valkompassen",
       "noAddress": "Projektet har ingen adress ännu."
     },

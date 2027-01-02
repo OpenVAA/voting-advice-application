@@ -57,14 +57,7 @@ export const questionCommands = {
     }
   },
 
-  /** The question's answers go with it: the `cascade_question_delete_to_answers` trigger removes them from every candidate and party in the same statement. */
-  deleteQuestion: async ({ writer }, { id }) => {
-    const outcome = await writer.deleteQuestion(id);
-    if (outcome.type === 'deleted') return { type: 'done', notice: 'questionDeleted', id } as const;
-    return deleteRefusal(outcome, 'deleteQuestion');
-  },
-
-  /** The answers go with the questions, as with {@link questionCommands.deleteQuestion}. */
+  /** The questions' answers go with them: the `cascade_question_delete_to_answers` trigger removes them from every candidate and party in the same statement. */
   deleteQuestions: async ({ writer }, { ids }) => {
     const outcome = await writer.deleteQuestions(ids);
     if (outcome.type === 'deleted') return { type: 'done', notice: 'questionsDeleted' } as const;

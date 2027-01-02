@@ -21,6 +21,7 @@ function idsAt(search: string, rows = ROWS): Array<string> {
 it('keeps the given order, and searches, filters and sorts by the address', () => {
   expect(idsAt('')).toEqual(['o1', 'o2', 'c1']);
   expect(idsAt('?q=ADA')).toEqual(['c1']);
+  expect(idsAt('?q=aland', [{ id: 'o3', name: 'Åland', type: 'organization' }])).toEqual(['o3']);
   expect(idsAt('?type=organization')).toEqual(['o1', 'o2']);
   expect(idsAt('?type=alliance')).toEqual(['o1', 'o2', 'c1']);
   expect(idsAt('?sort=name')).toEqual(['c1', 'o2', 'o1']);

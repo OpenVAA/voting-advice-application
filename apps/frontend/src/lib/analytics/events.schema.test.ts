@@ -664,16 +664,16 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.reason'
     }
   ],
-  picture_edited: [
-    { why: 'no turn', input: withoutAttribute('picture_edited', 'turned'), path: 'attributes.turned' },
+  image_edited: [
+    { why: 'no turn', input: withoutAttribute('image_edited', 'turned'), path: 'attributes.turned' },
     {
       why: 'a number of turns',
-      input: withAttributes('picture_edited', { turned: 2 }),
+      input: withAttributes('image_edited', { turned: 2 }),
       path: 'attributes.turned'
     },
     {
       why: 'a file name',
-      input: withAttributes('picture_edited', { fileName: 'portrait.jpg' }),
+      input: withAttributes('image_edited', { fileName: 'portrait.jpg' }),
       path: 'attributes.fileName'
     }
   ],

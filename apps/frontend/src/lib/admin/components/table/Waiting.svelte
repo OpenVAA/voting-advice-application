@@ -53,11 +53,12 @@ An area that waits for its data. The sign that it waits comes only after a momen
     ]}>
     {@render children?.()}
   </div>
-  <div class="pointer-events-none absolute inset-x-0 top-0 flex max-h-[60vh] min-h-[24rem] items-center justify-center">
-    {#if shown}
-      <div transition:fade={{ duration: prefersReducedMotion() ? 0 : DELAY.sm }} data-testid="waiting-sign">
-        <Loading size="lg" />
-      </div>
-    {/if}
-  </div>
+  {#if shown}
+    <div
+      transition:fade={{ duration: prefersReducedMotion() ? 0 : DELAY.sm }}
+      class="pointer-events-none absolute inset-x-0 top-0 flex max-h-[60vh] min-h-[24rem] items-center justify-center"
+      data-testid="waiting-sign">
+      <Loading size="lg" />
+    </div>
+  {/if}
 </div>

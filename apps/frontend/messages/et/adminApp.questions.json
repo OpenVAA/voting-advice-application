@@ -441,9 +441,9 @@
       "scope": {
         "categoryLimits": "Teema kehtib: {scope}.",
         "categoryAll": "Teema kehtib kõikjal.",
-        "hint": "Ilma piiranguta kehtib see kõikjal, kus kategooriagi.",
+        "hint": "Ilma piiranguta kehtib see kõikjal, kus teemagi.",
         "outside": "Osa valitust jääb teema piirangutest välja, seega küsimust seal ei näidata: {values}.",
-        "narrows": "Küsimus saab oma kategooria piiranguid ainult kitsendada, seega ülejäänuid ei pakuta."
+        "narrows": "Küsimus saab oma teema piiranguid ainult kitsendada, seega ülejäänuid ei pakuta."
       },
       "create": "Lisa küsimus",
       "save": "Salvesta küsimus",

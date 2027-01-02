@@ -264,7 +264,7 @@ The development stack uses Supabase CLI for backend services:
 - `apps/frontend/src/lib/contestant/` - Contestant-app code, including its own component library
 - `apps/frontend/src/lib/contexts/` - Svelte context providers (app, voter, contestant, data, filter, layout, i18n)
 - `apps/frontend/src/lib/layouts/` - Route-root layout components, imported as `#layouts`
-- `apps/frontend/src/lib/preview/` - the preview fact of a request (`Preview`, `previewReason`), its cookie and header; read on the server by `lib/server/preview/readPreview.ts` and shown by `#layouts/preview`
+- `apps/frontend/src/lib/preview/` - the preview fact of a request (`AppPreview`, `appPreviewReason`), its cookie and header; read on the server by `lib/server/preview/readPreview.ts` and shown by `#layouts/preview`
 - `apps/frontend/src/lib/privacy/` - What the Voter App keeps about its user in the browser and what clears it (`voterData.ts`, the one list of both), where the answers are saved, and the facts the privacy pages show
 - `apps/frontend/src/lib/routes/` - Route constants, route building and app gates, imported as `#lib/routes/index.ts`
 - `apps/frontend/src/lib/server/` - Server-only code (admin, LLM)

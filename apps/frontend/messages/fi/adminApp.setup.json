@@ -42,7 +42,7 @@
       "answers": {
         "title": "Kerää vastaukset",
         "text": "Valitse vaiheessa ”Ketkä vastaavat kysymyksiin”, ketkä käyttävät ehdokassovellusta ja miten he kirjautuvat, ja tarkista siellä, että sovellus on avoinna. Kutsu sitten ehdokkaat.",
-        "showRegistration": "Näytä tämä vaihe"
+        "showRegistration": "Näytä se vaihe"
       },
       "look": {
         "title": "Tarkista tekstit ja ulkoasu",

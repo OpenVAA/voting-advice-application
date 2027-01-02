@@ -230,13 +230,17 @@ describe('GettingStarted', () => {
     expect(context.track).toHaveBeenCalledWith('adminProject_stepMarked', { step: 'look', done: true });
   });
 
-  it('sends no event for a mark that was not stored', async () => {
+  it('says that a mark was not stored, turns its switch back and sends no event', async () => {
     runCommand.mockResolvedValue({ type: 'failure', status: 403, data: { type: 'error', error: '' } });
     render(filled());
     toggle('look').click();
     flushSync();
     (byTestId('getting-started-step-look-mark') as HTMLInputElement).click();
+    await vi.waitFor(() => expect(byTestId('getting-started-mark-failed')).toBeTruthy());
     await vi.waitFor(() => expect(refreshAll).toHaveBeenCalled());
+    await vi.waitFor(() =>
+      expect((byTestId('getting-started-step-look-mark') as HTMLInputElement).checked).toBe(false)
+    );
     expect(context.track).not.toHaveBeenCalled();
   });
 
@@ -259,6 +263,21 @@ describe('GettingStarted', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(toggle('look')));
     expect(runCommand).toHaveBeenCalledWith('markGettingStartedStep', { step: 'look', done: false });
     expect(toggle('look').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('gives focus to the heading of a step that stays open when its switch lost it while the mark was saved', async () => {
+    const save = Promise.withResolvers<unknown>();
+    runCommand.mockReturnValue(save.promise);
+    render(filled(['look']));
+    toggle('look').click();
+    flushSync();
+    const mark = byTestId('getting-started-step-look-mark') as HTMLInputElement;
+    mark.focus();
+    mark.click();
+    // A browser takes the focus off a control that is disabled; jsdom does not.
+    mark.blur();
+    save.resolve({ type: 'failure', status: 500, data: {} });
+    await vi.waitFor(() => expect(document.activeElement).toBe(toggle('look')));
   });
 
   it('keeps the unsaved elections while a save of the languages loads the page anew', async () => {

@@ -394,9 +394,9 @@ const NON_PROJECT_SCOPED_TABLES = {
  * project as a required argument, refuses an item that names a project, and stamps that project on
  * every item it writes, so it is held to check 4.
  *
- * `admin_save_structure_row`, `admin_structure_deletion`, `admin_delete_structure_row` and
- * `admin_import_structure` read and write the elections, constituency groups and constituencies of one
- * project, and refuse a caller who does not hold `project.edit_structure` on it. Each takes the project
+ * `admin_save_structure_row`, `admin_structure_deletion`, `admin_delete_structure_row`,
+ * `admin_import_structure` and `admin_move_constituencies` read and write the elections, constituency
+ * groups and constituencies of one project, and refuse a caller who does not hold `project.edit_structure` on it. Each takes the project
  * as a required argument and touches no row outside it, so each is held to check 4.
  *
  * `admin_save_entity`, `admin_entity_deletion` and `admin_delete_entity` read and write the
@@ -506,6 +506,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_structure_deletion: 'requires p_project_id',
   admin_delete_structure_row: 'requires p_project_id',
   admin_import_structure: 'requires p_project_id',
+  admin_move_constituencies: 'requires p_project_id',
   admin_save_entity: 'requires p_project_id',
   admin_entity_deletion: 'requires p_project_id',
   admin_delete_entity: 'requires p_project_id',

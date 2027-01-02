@@ -93,6 +93,9 @@ See `GettingStartedProps`.
   /** Whether the page is being loaded anew after a save, which no dialog holds. */
   let leaving = $state(false);
   let marking = $state(false);
+  let markFailure = $state.raw<{ text: string } | undefined>();
+  /** How many marks were refused; a switch is drawn anew after each, since it holds the value it was turned to. */
+  let markFailures = $state(0);
 
   const steps = $derived(data.steps);
   const next = $derived(steps.find(({ done }) => !done)?.step);
@@ -234,14 +237,20 @@ See `GettingStartedProps`.
   async function mark(step: HandMarkedStep, done: boolean): Promise<void> {
     if (marking) return;
     marking = true;
+    markFailure = undefined;
     const result = await commands.markGettingStartedStep({ step, done });
     if (result.type === 'success') track('adminProject_stepMarked', { step, done });
+    else {
+      markFailure = { text: t('adminApp.collections.editor.writeFailed') };
+      markFailures++;
+    }
     await refreshAll();
     marking = false;
-    delete openByHand[step];
+    if (result.type === 'success') delete openByHand[step];
     await tick();
-    // A card that folded took the switch with it.
-    if (!isOpen(step)) document.getElementById(`getting-started-${step}`)?.focus();
+    // A card that folded took the switch with it, and a switch disabled meanwhile lost its focus.
+    if (!isOpen(step) || document.activeElement === document.body)
+      document.getElementById(`getting-started-${step}`)?.focus();
   }
 </script>
 
@@ -264,6 +273,14 @@ See `GettingStartedProps`.
     {t('adminApp.setup.count', { done: doneCount, total: steps.length })}
   </p>
   <StatusBanner mode="live" tone="success" {message} dismissKey={message} data-testid="getting-started-saved" />
+  {#if markFailure}
+    <StatusBanner
+      mode="alert"
+      tone="error"
+      message={markFailure.text}
+      dismissKey={markFailure}
+      data-testid="getting-started-mark-failed" />
+  {/if}
   <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
   <ol class="gap-md m-0 flex list-none flex-col p-0" role="list">
     {#each steps as { step, done }, index (step)}
@@ -356,13 +373,15 @@ See `GettingStartedProps`.
                 {/if}
               </ul>
               {#if isHandMarked(step)}
-                <Input
-                  type="boolean"
-                  label={t('adminApp.setup.markCompleted')}
-                  value={done}
-                  disabled={marking}
-                  onChange={(value) => mark(step, !!value)}
-                  data-testid="getting-started-step-{step}-mark" />
+                {#key markFailures}
+                  <Input
+                    type="boolean"
+                    label={t('adminApp.setup.markCompleted')}
+                    value={done}
+                    disabled={marking}
+                    onChange={(value) => mark(step, !!value)}
+                    data-testid="getting-started-step-{step}-mark" />
+                {/key}
               {/if}
             {/if}
           </div>

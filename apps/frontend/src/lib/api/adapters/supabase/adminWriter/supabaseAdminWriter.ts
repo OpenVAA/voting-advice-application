@@ -1103,15 +1103,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
     return { type: 'saved', versions: versions.data };
   }
 
-  async deleteQuestion(id: string): Promise<DeleteOutcome> {
-    const { data, error } = await this.scopedFrom('questions').delete().eq('id', id).select('id');
-    if (error) {
-      reportRpcFailure('questions.delete', error.code);
-      return rpcRefusalOf(error, ['forbidden']);
-    }
-    return data.length > 0 ? { type: 'deleted' } : { type: 'not-found' };
-  }
-
   async deleteQuestions(ids: ReadonlyArray<string>): Promise<DeleteOutcome> {
     const { data, error } = await this.scopedFrom('questions')
       .delete()

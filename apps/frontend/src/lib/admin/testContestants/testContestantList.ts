@@ -4,6 +4,7 @@ import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
 import { COLLECTION_PAGE_SIZE } from '#lib/admin/collections/collectionListPage.ts';
 import { choiceKey, defineListQuery, pageKey, searchKey, sortKey } from '#lib/admin/utils/listQuery.ts';
 import { pageCount } from '#lib/admin/utils/urlList.ts';
+import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { ListQueryOf } from '#lib/admin/utils/listQuery.ts';
 
@@ -34,9 +35,9 @@ export function testContestantListPage(
   { q, type, sort, page }: TestContestantListQuery,
   locale: string
 ): { rows: Array<TestContestantRow>; total: number; pageCount: number } {
-  const sought = q?.toLocaleLowerCase(locale);
+  const sought = q ? toSearchKey(q) : undefined;
   const found = all.filter(
-    (row) => (!type || row.type === type) && (!sought || row.name.toLocaleLowerCase(locale).includes(sought))
+    (row) => (!type || row.type === type) && (!sought || toSearchKey(row.name).includes(sought))
   );
   if (sort) {
     const collator = new Intl.Collator(locale, { numeric: true });

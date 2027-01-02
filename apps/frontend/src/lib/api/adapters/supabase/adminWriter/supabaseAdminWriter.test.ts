@@ -2406,25 +2406,6 @@ describe('SupabaseAdminWriter', () => {
     });
 
     describe('deletes', () => {
-      it('deleteQuestion deletes through the project filter and answers deleted', async () => {
-        mockSupabase._mockResponses.questions = { data: [{ id: QUESTION_ID }], error: null };
-        await expect(writer.deleteQuestion(QUESTION_ID)).resolves.toEqual({ type: 'deleted' });
-        const [chain] = chainsOf('questions');
-        expect(chain.delete).toHaveBeenCalled();
-        expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
-        expect(chain.eq).toHaveBeenCalledWith('id', QUESTION_ID);
-        expect(chain.select).toHaveBeenCalledWith('id');
-      });
-
-      it('deleteQuestion answers not-found, forbidden and failure', async () => {
-        mockSupabase._mockResponses.questions = { data: [], error: null };
-        await expect(writer.deleteQuestion(QUESTION_ID)).resolves.toEqual({ type: 'not-found' });
-        mockSupabase._mockResponses.questions = { data: null, error: { code: '42501', message: 'x' } };
-        await expect(writer.deleteQuestion(QUESTION_ID)).resolves.toEqual({ type: 'forbidden' });
-        mockSupabase._mockResponses.questions = { data: null, error: { code: 'XX000', message: 'x' } };
-        await expect(writer.deleteQuestion(QUESTION_ID)).resolves.toEqual({ type: 'failure' });
-      });
-
       it('deleteQuestions deletes all in one statement, one that is gone already included', async () => {
         mockSupabase._mockResponses.questions = { data: [{ id: QUESTION_ID }], error: null };
         await expect(writer.deleteQuestions([QUESTION_ID, CATEGORY_ID])).resolves.toEqual({ type: 'deleted' });
@@ -2470,7 +2451,7 @@ describe('SupabaseAdminWriter', () => {
       mockSupabase.rpc.mockResolvedValue({ data: [], error: null });
       await writer.listQuestionsAndCategories();
       await writer.getQuestionAnswerCounts();
-      await writer.deleteQuestion(QUESTION_ID);
+      await writer.deleteQuestions([QUESTION_ID]);
       expect(new Set(tablesReached(mockSupabase))).toEqual(new Set(['question_categories', 'questions']));
       expect(mockSupabase.rpc.mock.calls.map((call) => call[0])).toEqual(['admin_question_answer_counts']);
       expect(mockSupabase.functions.invoke).not.toHaveBeenCalled();
