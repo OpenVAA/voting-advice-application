@@ -16,3 +16,6 @@
 3. **The address of a typed form is not corrected.** `/questions/3Z7N` stays so in the address bar until the next step.
 
 ## Evidence
+
+- Unit: see phase 377; `shortId`, `addressIds` and the endpoint have their own tests.
+- Browser, each wrapper exit 0: `voter-short-ids` 4 (an entity opened at an address of short ids and read by a new tab; a question by its short id, a mistyped one not found), `voter-journey` 5, `voter-results-redraw` 7, `eperm07-term-trigger` 3, `a11y-smoke` 38, `perm-question-weights` 15.

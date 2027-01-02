@@ -20,11 +20,11 @@ The controller comes first in each app, then its Commands: a move is a Command, 
 - [x] **Phase 373: Voter App Controller** — the conditions of every voter view in one place, the pages still drawn by their routes
 - [x] **Phase 374: Selection out of the Address** — elections and constituencies kept for the visit, old links honoured, a shared link outside the receiver's selection explained
 - [x] **Phase 375: Voter App Screens from One Table** — one host draws every view from its parts; the question and the results in the same form
-- [ ] **Phase 376: Voter App Commands** — every act of the voter is a Command; the door for a program
-- [ ] **Phase 377: Server Rendering of the Voter Views** — views drawn on the server, forwards answered with a redirect
-- [ ] **Phase 378: Short Ids in the Database** — every row an address names has a short id, unique within its project
-- [ ] **Phase 379: Short Ids in Addresses** — addresses are written with short ids and read back before the route is matched
-- [ ] **Phase 380: Documents and Skills** — the developers' guide, CLAUDE.md, the component skill, the checklist
+- [x] **Phase 376: Voter App Commands** — every act of the voter is a Command; the door for a program
+- [x] **Phase 377: Server Rendering of the Voter Views** — views drawn on the server, forwards answered with a redirect
+- [x] **Phase 378: Short Ids in the Database** — every row an address names has a short id, unique within its project
+- [x] **Phase 379: Short Ids in Addresses** — addresses are written with short ids and read back before the route is matched
+- [x] **Phase 380: Documents and Skills** — the developers' guide, CLAUDE.md, the component skill, the checklist
 - [ ] **Phase 381: Close** — the new browser tests in the canonical suite, one full run, the audit
 
 ## Phase Details

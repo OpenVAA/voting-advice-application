@@ -21,9 +21,9 @@
 ## Evidence
 
 - pgTAP: 148 files pass on an isolated, seeded database, `99ze-short-ids.test.sql` (39 assertions) among them. It tries every single wrong character and every swapped pair of neighbours over 4,000 ids.
-- `check-schema-equivalence.sh`: EQUAL. `assert:migrations-frozen`: passes. The schema advisors: 0 errors (the plpgsql lint runs with the stack, after the browser tests).
+- `check-schema-equivalence.sh`: EQUAL. `assert:migrations-frozen`: passes. The schema advisors: 0 errors ; `yarn db:lint:sql` on the migrated stack passes.
 - Seed package: unit tests and typecheck pass; frontend typecheck passes.
 
 ## Left
 
-- **The migration's number.** The Admin App branch holds `00113` to `00120`. Whoever lands second renumbers; this one is written to run after those. That branch also changes `get_nominations` (test contestants), so the second to land joins the two bodies.
+- **The migration's number.** The Admin App branch (PR 1052) holds `00113` to `00121`, and its first is already applied to a deployed database. So this one lands after it, takes the next free number then, and joins `get_nominations` from that branch's last body. Until then it is `00113` on this branch only, because `assert:migrations-frozen` refuses a gap.

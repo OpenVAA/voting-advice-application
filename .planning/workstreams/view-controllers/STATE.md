@@ -3,7 +3,7 @@ milestone: v2.30
 milestone_name: View Controllers and Commands
 workstream: view-controllers
 status: building
-current_phase: 376
+current_phase: 381
 last_updated: "2027-01-02"
 ---
 
@@ -37,3 +37,4 @@ last_updated: "2027-01-02"
 - 2027-01-02: phase 375 part 1 built (one host, one table, screens under `lib/voterFlow/screens`; f18158189). Summary and choices: `phases/375-voter-app-screens-from-one-table/375-01-SUMMARY.md`. Parts 2 (question state) and 3 (results' place) follow.
 - 2027-01-02: phase 375 part 2 built (the question from parts over `flow.question`; bc9eea1cb). Summary and choices: `phases/375-voter-app-screens-from-one-table/375-02-SUMMARY.md`. Part 3 (results' place) follows.
 - 2027-01-02: phase 375 closed (the results' place, e8b489db4). Summary and choices: `phases/375-voter-app-screens-from-one-table/375-03-SUMMARY.md`. Next: 376 (voter Commands and port).
+- 2027-01-02: phases 376 to 380 closed; summaries and choices under `phases/`. Left: 381 (the full browser suite, the visual project, the audit) and 372 part 2, which waits for PR 1048. PR 1051 lands after PR 1052, because of the migration's number.

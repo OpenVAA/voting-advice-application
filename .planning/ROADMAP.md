@@ -3141,7 +3141,7 @@ through one shared surface rather than being reachable only via bespoke UI event
 
 Plans:
 
-- [ ] TBD (promote with /gsd-review-backlog when ready)
+- [x] Built by milestone v2.30 in workstream `view-controllers`: phase 372 (Contestant App; its sign-in Commands still open) and phase 376 (Voter App). The Admin App has its own already.
 
 ### Phase 999.2: Follow-up — Phase 179.1 deferred UAT follow-up: Test 12 (BACKLOG)
 

@@ -291,6 +291,26 @@ test.describe('cold-entry-dataroot', () => {
   });
 });
 
+test.describe('the first response, with scripts off', () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const path of ['/elections', '/questions', '/results'])
+    test(`${path} holds the elections to choose from, at its own address`, async ({ page }) => {
+      await page.goto(path);
+      expect(new URL(page.url()).pathname).toBe(path);
+      await expect(page.getByTestId(testIds.voter.elections.option).first()).toBeVisible();
+      // No script has taken the page over, so a press would be lost.
+      const list = page.getByTestId(testIds.voter.elections.list);
+      expect(await list.evaluate((element) => !!element.closest('[inert]'))).toBe(true);
+    });
+
+  test('the front page holds its page and its start button', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId(testIds.voter.home.page)).toBeVisible();
+    await expect(page.getByTestId(testIds.voter.home.startButton)).toBeVisible();
+  });
+});
+
 test.describe('cold-entry-dataroot candidate @contestant-session', () => {
   test('cold direct-URL entry to /contestant/questions renders the question overview', async ({ page }) => {
     // COLD: bare hard navigation, carrying only the stored session. No login walk, no in-app navigation.

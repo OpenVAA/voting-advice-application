@@ -20,3 +20,7 @@ Built 2027-01-02.
 
 ## Evidence
 
+- Unit: the whole frontend with phases 378 to 380 on top, 24,490 passed. Lint, typecheck and every repository assertion pass.
+- Browser, each wrapper exit 0: the runs in the summary of phase 376; `cold-entry-dataroot` 11, of which four new ones read the first response with scripts off (`/`, `/elections`, `/questions`, `/results`); `perm-not-located-2e2cg` 5; `a11y-smoke` 38.
+- Two tests took the selection off an address, which carries none since phase 374. They open a link that names it (`linkWithSelection`).
+- The guard of phase 370 was red on this phase's load: its redirect moved into `follow.ts`.
