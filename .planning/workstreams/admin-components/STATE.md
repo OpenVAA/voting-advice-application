@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.28.1
 milestone_name: Admin App — second round
 current_phase: 369
-status: executing
+status: phase 369 closed; pull request open; migration numbering awaits the operator
 last_updated: "2027-01-02T00:05:00.000Z"
 progress:
   total_phases: 10
