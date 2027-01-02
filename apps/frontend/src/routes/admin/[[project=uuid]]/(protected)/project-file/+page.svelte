@@ -26,7 +26,7 @@ The whole project moved in one file, an Excel workbook or JSON: its electoral st
 
   <div class="gap-md flex w-full flex-col">
     <StatusBanner tone="success" message={status.text} dismissKey={status} data-testid="admin-project-file-status" />
-    <div class="gap-md flex flex-wrap items-center">
+    <div class="gap-md flex flex-wrap items-center justify-center">
       <CollectionTransferActions
         transfer={PROJECT_TRANSFER}
         testId="admin-project-file"

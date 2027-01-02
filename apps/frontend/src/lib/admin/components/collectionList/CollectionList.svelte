@@ -118,7 +118,7 @@ The list of one collection in the Admin App: the total, the search and the filte
   {:else if hasSelected}
     {@render bulk?.()}
   {:else if totalText && rows && !loadError}
-    <p class="small-info" role="status" data-testid="{testIdPrefix}-total">{totalText}</p>
+    <p class="page-wide small-info" role="status" data-testid="{testIdPrefix}-total">{totalText}</p>
   {/if}
 
   {#if loadError}

@@ -492,6 +492,12 @@
     margin-inline: auto;
   }
 
+  /* A legend's own inline margin, which the rule above does not replace, would put it at the page's edge. */
+  .page-columns :has(.page-wide) > legend {
+    margin-inline: auto;
+    padding-inline: var(--spacing-md);
+  }
+
   /**
    * A minimum width of the small container, or of the whole width where that is narrower: a block of short items is kept from shrinking to their width, and still never forces the page wider than its viewport.
    */

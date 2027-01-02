@@ -244,8 +244,8 @@ DECLARE
   v_rule public.nomination_admission;
   v_parent_id uuid;
   v_keys jsonb := '{}'::jsonb;
-  v_organization_ids uuid[] := '{}';
-  v_candidate_ids uuid[] := '{}';
+  v_organization_ids uuid[] := ARRAY[]::uuid[];
+  v_candidate_ids uuid[] := ARRAY[]::uuid[];
 BEGIN
   PERFORM private.require_project_permission('admin_add_test_contestants', p_project_id, 'project.edit_entities');
   PERFORM private.require_project_permission('admin_add_test_contestants', p_project_id, 'project.edit_nominations');
