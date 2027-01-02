@@ -6,6 +6,8 @@ export type TableEntry = {
   key: string;
   /** The id of the group a heading is of. */
   group?: string;
+  /** How many rows the group of a heading has, those of a folded group too. */
+  size?: number;
 };
 
 /** What parts the key of a group's heading from a row's id. */
@@ -31,14 +33,8 @@ export function allowsDrop(entries: ReadonlyArray<TableEntry>, key: string, gap:
  * @param entries - The entries of the body.
  * @param key - The key of the dragged entry.
  * @param gap - A gap that {@link allowsDrop} allows.
- * @param sizeOf - How many rows a group has, those of a folded group too.
  */
-export function dropAt(
-  entries: ReadonlyArray<TableEntry>,
-  key: string,
-  gap: number,
-  sizeOf: (group: string) => number
-): AdminTableDrop {
+export function dropAt(entries: ReadonlyArray<TableEntry>, key: string, gap: number): AdminTableDrop {
   const dragged = entries.find((entry) => entry.key === key)!;
   const before = entries.slice(0, gap);
   if (dragged.group !== undefined) {
@@ -49,7 +45,7 @@ export function dropAt(
   const group = heading < 0 ? undefined : entries[heading].group;
   const others = before.slice(heading + 1).filter((entry) => entry.key !== key).length;
   const folded = heading >= 0 && endOfGroup(entries, heading) === heading + 1;
-  return { type: 'row', id: key, group, index: folded ? sizeOf(group!) : others };
+  return { type: 'row', id: key, group, index: folded ? (entries[heading].size ?? 0) : others };
 }
 
 /** The gap after the last row of the group whose heading is at `heading`. */

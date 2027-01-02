@@ -63,6 +63,9 @@
         "confirm": "Quitter sans enregistrer"
       }
     },
+    "iconText": {
+      "titled": "{text} : {description}"
+    },
     "imageField": {
       "remove": "Supprimer : {label}"
     },
@@ -98,7 +101,7 @@
       "sortBy": "Trier par {column}",
       "showOnly": "Afficher seulement",
       "showAll": "Tout afficher",
-      "filtered": "filtré",
+      "filtered": "(filtré)",
       "columns": {
         "choose": "Choisir les colonnes",
         "show": "Afficher les colonnes",
@@ -108,7 +111,17 @@
       "selectGroup": "Tout sélectionner dans {name}",
       "drag": "Faites glisser {name} pour déplacer",
       "dragOff": "Retirez le tri et les filtres pour changer l’ordre",
-      "clearSelection": "Effacer"
+      "clearSelection": "Effacer",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ligne sélectionnée",
+            "count=*": "{count} lignes sélectionnées"
+          }
+        }
+      ]
     },
     "partTabs": {
       "changed": "modifications non enregistrées",

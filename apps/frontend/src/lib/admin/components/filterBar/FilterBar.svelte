@@ -44,8 +44,9 @@ The row above an Admin App list: how many rows there are and the search at the e
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { InfoBadge } from '#lib/components/infoBadge/index.ts';
+  import { rowClass, rowInputClass } from '#lib/components/input/shared.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { concatClass } from '#lib/utils/components.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import { goto } from '$app/navigation';
   import {
     appliedValues,
@@ -234,12 +235,12 @@ The row above an Admin App list: how many rows there are and the search at the e
           {#each Object.entries({ ...appliedValues(selects), ...kept }) as [name, value] (name)}
             {#if value}<input type="hidden" {name} {value} />{/if}
           {/each}
-          <label class="input vaa-control-edge min-h-touch flex w-full items-center gap-6">
+          <label class={cn(rowClass, 'px-md w-full gap-6')}>
             <Icon name="search" size="sm" class="text-secondary" />
             <span class="sr-only">{search.label ?? t('adminApp.common.search.label')}</span>
             <input
               type="search"
-              class="min-w-0 grow"
+              class={rowInputClass}
               name={search.name}
               value={searchText}
               placeholder={search.placeholder ?? t('adminApp.common.search.label')}

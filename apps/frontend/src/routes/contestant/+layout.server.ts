@@ -1,5 +1,5 @@
 import { sessionProjectionLoad } from '#lib/server/auth/accountLoads.ts';
-import { projectResolution } from '#lib/server/project/resolution.ts';
+import { adminsSignInOnProjectHost } from '#lib/server/project/resolution.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 
 /**
@@ -10,6 +10,6 @@ import type { RequestEvent } from '@sveltejs/kit';
 export async function load({ locals }: Pick<RequestEvent, 'locals'>) {
   return {
     ...(await sessionProjectionLoad({ locals })),
-    adminsSignInHere: projectResolution().mode === 'host'
+    adminsSignInHere: adminsSignInOnProjectHost()
   };
 }

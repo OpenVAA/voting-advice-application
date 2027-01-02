@@ -18,7 +18,7 @@ The constituencies of the project as one table, by constituency group. Where the
   import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
-  import { SelectionBar } from '#lib/admin/components/selection/index.ts';
+  import { createRowSelection, SelectionBar } from '#lib/admin/components/selection/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { moveTargets, searchTree, UNGROUPED_BAND } from '#lib/admin/structure/constituencyTree.ts';
   import { CONSTITUENCIES, STRUCTURE_TRANSFER } from '#lib/admin/structure/structure.ts';
@@ -54,9 +54,8 @@ The constituencies of the project as one table, by constituency group. Where the
   /** The rows being moved, and the larger constituency chosen for them. */
   let moving = $state<Array<TreeRow>>([]);
   let target = $state('');
-  /** The larger constituencies whose smaller ones are hidden, and the selected rows, both by the key of {@link keyOf}. */
+  /** The larger constituencies whose smaller ones are hidden, by the key of {@link keyOf}. */
   const folded = new SvelteSet<string>();
-  const selected = new SvelteSet<string>();
 
   const query = $derived(QUERY.parse(new URLSearchParams(page.url.search)));
   const all = $derived(data.tree?.rows ?? []);
@@ -66,8 +65,15 @@ The constituencies of the project as one table, by constituency group. Where the
       (row) => !row.parentId || query.q || !folded.has(`${row.band}/${row.parentId}`)
     )
   );
-  const chosen = $derived(all.filter((row) => selected.has(keyOf(row))));
-  const chosenTargets = $derived(moveTargets(all, new Set(chosen.map(({ id }) => id))));
+  const selection = createRowSelection<TreeRow>({
+    rows: () => all,
+    rowId: keyOf,
+    queryKey: () => '',
+    label: (row) => row.name,
+    selectAllLabel: () => t('adminApp.structure.tree.selection.all'),
+    isSelectable: (row) => !!row.parentId
+  });
+  const chosenTargets = $derived(moveTargets(all, new Set(selection.rows.map(({ id }) => id))));
   /** The larger constituencies offered for the rows being moved: not the one they all lie in already. */
   const targets = $derived(
     moveTargets(all, new Set(moving.map(({ id }) => id))).filter(
@@ -140,7 +146,7 @@ The constituencies of the project as one table, by constituency group. Where the
     await refreshAll();
     if (result.type === 'success') {
       track('adminConstituencies_moved', { moved: result.data.moved });
-      selected.clear();
+      selection.clear();
       status = {
         message: t('adminApp.structure.tree.move.done', { parent: parent.name, count: result.data.moved }),
         tone: 'success'
@@ -192,15 +198,15 @@ The constituencies of the project as one table, by constituency group. Where the
 {#snippet bulk()}
   <SelectionBar
     label={t('adminApp.structure.tree.selection.label')}
-    count={t('adminApp.structure.tree.selection.count', { count: chosen.length })}
-    onClear={() => selected.clear()}
+    count={t('adminApp.structure.tree.selection.count', { count: selection.rows.length })}
+    onClear={() => selection.clear()}
     testId="{TEST_ID}-selection">
     <Button
       type="button"
       icon="list"
       text={t('adminApp.structure.tree.actions.move')}
       disabled={chosenTargets.length === 0}
-      onclick={() => askMove(chosen)}
+      onclick={() => askMove(selection.rows)}
       data-testid="{TEST_ID}-move-selected" />
     {#if chosenTargets.length === 0}
       <span class="small-info">{t('adminApp.structure.tree.selection.onlySmaller')}</span>
@@ -252,16 +258,7 @@ The constituencies of the project as one table, by constituency group. Where the
       {columns}
       caption={t('adminApp.structure.constituencies.title')}
       regionLabel={t('adminApp.structure.constituencies.title')}
-      selection={{
-        selected,
-        label: (row) => row.name,
-        selectAllLabel: t('adminApp.structure.tree.selection.all'),
-        onChange: (next) => {
-          selected.clear();
-          for (const key of next) selected.add(key);
-        },
-        isSelectable: (row) => !!row.parentId
-      }}
+      selection={selection.table}
       actions={(row) => [
         {
           label: t('adminApp.structure.tree.actions.edit'),
@@ -294,7 +291,7 @@ The constituencies of the project as one table, by constituency group. Where the
             : undefined;
         }
       }}
-      bulk={chosen.length > 0 ? bulk : undefined}
+      bulk={selection.rows.length > 0 ? bulk : undefined}
       emptyText={t('adminApp.structure.tree.empty')}
       noResultsText={t('adminApp.structure.tree.noResults')} />
   </div>

@@ -202,6 +202,7 @@ The rows of an official list that share a state, with what can be done about the
   {/if}
 
   {#if action && writable.length}
+    <p class="sr-only" role="status">{t('adminApp.officialList.selected', { count: selection.rows.length })}</p>
     <SelectionBar
       label={t(`adminApp.officialList.statuses.${status}`)}
       count={t('adminApp.officialList.selected', { count: selection.rows.length })}

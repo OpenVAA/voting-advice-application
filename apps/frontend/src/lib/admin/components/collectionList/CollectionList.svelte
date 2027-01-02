@@ -6,14 +6,14 @@ The list of one collection in the Admin App: the total, the search and the filte
 
 - A list that could not be read says so, in place of the total and the table; the filter bar stays.
 - With no rows it says one of three things: that the page is past the last one, with a link to the first; that nothing matches the search and the filters, with a link that clears them; or that the collection is empty, with `emptyAction`.
-- The total is announced politely when it changes.
+- The total is announced politely when it changes, and so is the number of selected rows.
 - While another page, order or narrowing of the list is fetched, the table stays, and after a moment it fades under a sign that it waits.
 - While rows are selected, their actions take the place of the total and the search. When the selection ends, focus that was on them goes to the table's first checkbox.
 - The columns can be chosen by the user, and a filter that a shown column offers at any width is left out of the bar.
 
 ### Properties
 
-- `testIdPrefix`: the start of the `data-testid`s: those of the `FilterBar`, and `-load-failed`, `-total`, `-scroll-region`, `-table`, `-row`, `-pager`, `-previous`, `-next`, `-out-of-range`, `-first-page`, `-no-result`, `-clear-all` and `-empty`.
+- `testIdPrefix`: the start of the `data-testid`s: those of the `FilterBar`, and `-selected`, `-load-failed`, `-total`, `-scroll-region`, `-table`, `-row`, `-pager`, `-previous`, `-next`, `-out-of-range`, `-first-page`, `-no-result`, `-clear-all` and `-empty`.
 - `filters`: the `fields`, `kept` and `href` of the `FilterBar`.
 - `rows`, `total`, `totalText`: the rows of the page shown, how many there are on every page, and the sentence that says so.
 - `loadError`: what to say when the list could not be read.
@@ -104,6 +104,10 @@ The list of one collection in the Admin App: the total, the search and the filte
 </script>
 
 <div {...concatClass(restProps, 'flex w-full min-w-0 grow flex-col gap-xs')} bind:this={list}>
+  <!-- Always mounted: a live region inserted together with its text is not reliably announced -->
+  <p class="sr-only" role="status" data-testid="{testIdPrefix}-selected">
+    {hasSelected ? t('adminApp.components.table.selected', { count: selection?.selected.size ?? 0 }) : ''}
+  </p>
   {#if filters}
     <FilterBar
       {...filters}

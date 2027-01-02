@@ -1,5 +1,5 @@
 /**
- * The address of the contestant lists without a type in its path: it sends to the list its `entityType` names, with the rest of the query.
+ * The address of the contestant lists without a type in its path: it sends to the list its `entityType`, or the `tab` of an older address, names, with the rest of the query.
  *
  * @vitest-environment node
  */
@@ -26,6 +26,8 @@ describe('the address of the contestant lists without a type', () => {
     ['', '/admin/contestants/candidate'],
     ['?entityType=organization', '/admin/contestants/organization'],
     ['?entityType=organization&q=a&page=2', '/admin/contestants/organization?q=a&page=2'],
+    ['?tab=organization&q=a', '/admin/contestants/organization?q=a'],
+    ['?tab=bogus', '/admin/contestants/candidate'],
     ['?q=a', '/admin/contestants/candidate?q=a']
   ])('sends %s to %s', (search, location) => {
     expect(locationOf(search)).toBe(location);

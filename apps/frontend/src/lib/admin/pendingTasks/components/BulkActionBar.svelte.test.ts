@@ -83,10 +83,10 @@ function renderBar(rows: Array<PendingTask>) {
 }
 
 describe('BulkActionBar', () => {
-  it('names the selection count in a polite live region', () => {
+  it('names the selection count, which the list around the bar announces', () => {
     const { target } = renderBar([groupRow('g1'), unconfirmedRow('u1')]);
     const count = one(target, `${BAR}-count`);
-    expect(count.getAttribute('role')).toBe('status');
+    expect(count.hasAttribute('role')).toBe(false);
     expect(textOf(count)).toBe('adminApp.pendingTasks.bulk.selected{"count":2}');
   });
 

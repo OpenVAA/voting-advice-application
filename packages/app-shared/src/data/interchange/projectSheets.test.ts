@@ -23,7 +23,7 @@ const EMPTY = {
 
 const LOCALES = ['en', 'fi'];
 
-/** What the wizard makes: one election and one constituency. */
+/** What the setup makes: one election and one constituency. */
 const SET_UP = {
   ...EMPTY,
   elections: [

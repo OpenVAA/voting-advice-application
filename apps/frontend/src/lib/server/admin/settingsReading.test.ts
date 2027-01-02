@@ -132,7 +132,7 @@ describe('previewSettingsAdvice', () => {
     const advice = await previewSettingsAdvice(writerOf({}), 'matching', { 'matching.minimumAnswers': 9 });
     expect(advice).toMatchObject({
       after: { 'matching.minimumAnswers': 9 },
-      warnings: ['adminApp.settings.warnings.minimumAnswers'],
+      warnings: [{ setting: 'matching.minimumAnswers', message: 'adminApp.settings.warnings.minimumAnswers' }],
       effects: []
     });
   });
@@ -159,7 +159,9 @@ describe('previewSettingsAdvice', () => {
     const advice = await previewSettingsAdvice(writerOf({}, WITHOUT_HIDE_CREDIT), 'header', {
       'footer.showCredit': false
     });
-    expect(advice?.warnings).toEqual(['adminApp.common.notInPlan.hide_credit']);
+    expect(advice?.warnings).toEqual([
+      { setting: 'footer.showCredit', message: 'adminApp.common.notInPlan.hide_credit' }
+    ]);
   });
 
   it.each([

@@ -4,6 +4,7 @@
 
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isActionsRowShown } from '#lib/admin/components/formActions/formActions.testUtils.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { EditorFormProps } from './EditorForm.type';
@@ -91,7 +92,7 @@ function part(name: string): HTMLElement | null {
 }
 
 function isIdle(): boolean {
-  return !!part('x-save')!.closest('.invisible');
+  return !isActionsRowShown(part('x-save')!);
 }
 
 async function type(value: string): Promise<void> {

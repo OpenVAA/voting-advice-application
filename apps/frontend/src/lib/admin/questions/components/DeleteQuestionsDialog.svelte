@@ -146,7 +146,7 @@ Open it with `open(rows)`.
     showUnpublishButton={false}
     onUnpublishInstead={unpublishInstead} />
   {#snippet actions()}
-    <div class="gap-sm flex w-full flex-col items-center">
+    <div class="flex w-full flex-col items-center">
       {#if single && !single.draft}
         <Button
           type="button"

@@ -63,6 +63,9 @@
         "confirm": "Forlad uden at gemme"
       }
     },
+    "iconText": {
+      "titled": "{text}: {description}"
+    },
     "imageField": {
       "remove": "Fjern: {label}"
     },
@@ -98,7 +101,7 @@
       "sortBy": "Sortér efter {column}",
       "showOnly": "Vis kun",
       "showAll": "Vis alle",
-      "filtered": "filtreret",
+      "filtered": "(filtreret)",
       "columns": {
         "choose": "Vælg kolonner",
         "show": "Vis kolonner",
@@ -108,7 +111,17 @@
       "selectGroup": "Vælg alle i {name}",
       "drag": "Træk {name} for at flytte",
       "dragOff": "Ryd sorteringen og filtrene for at ændre rækkefølgen",
-      "clearSelection": "Ryd"
+      "clearSelection": "Ryd",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 række valgt",
+            "count=*": "{count} rækker valgt"
+          }
+        }
+      ]
     },
     "partTabs": {
       "changed": "ugemte ændringer",

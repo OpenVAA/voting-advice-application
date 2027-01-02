@@ -37,7 +37,6 @@ The choices the project's other scale questions have, each different scale once 
 
   let dialog = $state<AdminDialog | undefined>();
   let search = $state('');
-  let chosen: ScaleQuestion | undefined;
 
   /** Each different scale with the questions that have it. */
   const groups = $derived(
@@ -85,14 +84,13 @@ The choices the project's other scale questions have, each different scale once 
 
   /** Open the dialog. */
   export function open(): void {
-    chosen = undefined;
     search = '';
     dialog?.openModal();
   }
 
   function choose(question: ScaleQuestion): void {
-    chosen = question;
     dialog?.closeModal();
+    onChoose(question);
   }
 </script>
 
@@ -101,9 +99,6 @@ The choices the project's other scale questions have, each different scale once 
   bind:this={dialog}
   title={t('adminApp.questions.editor.choices.other.title')}
   autofocusId={searchId}
-  onClose={() => {
-    if (chosen) onChoose(chosen);
-  }}
   data-testid="admin-question-editor-other-choices">
   <!-- The dialog is inside the question's form, which must neither read the search nor be sent by Enter in it -->
   <FormField

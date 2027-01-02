@@ -166,10 +166,13 @@ On a wide screen what `drawerHost` shows is a column of its own beside `main`, a
       style:--two-columns="{maxWidth + 36 + PADDINGS}rem"
       style:--column-height="{windowHeight - Math.max(0, headerHeight - scrollY)}px">
       {#if drawers}<DrawerHost side="start" {isNewPage} />{/if}
-      <main bind:this={main} id={mainContentId} class="flex min-w-0 flex-grow flex-col items-stretch [grid-area:main]">
-        <!-- Video, in an inline-size query container whose width the player's `cqw` sizes resolve against. `isolate` keeps the player's own levels inside it, so that none of them covers what the header raises above the page. -->
+      <main
+        bind:this={main}
+        id={mainContentId}
+        class="group/main flex min-w-0 flex-grow flex-col items-stretch [grid-area:main]">
+        <!-- Video, in an inline-size query container whose width the player's `cqw` sizes resolve against. `isolate` keeps the player's own levels inside it, so that none of them covers what the header raises above the page. A `data-page-banner` stands right under the header, without the gap. -->
         <div
-          class="@container isolate flex max-h-dvh w-screen justify-center overflow-hidden transition-all sm:mt-[1.75rem] sm:w-full sm:grow-0"
+          class="@container isolate flex max-h-dvh w-screen justify-center overflow-hidden transition-all sm:mt-[1.75rem] sm:w-full sm:grow-0 sm:group-has-[[data-page-banner]]/main:mt-0"
           class:!max-h-[0]={!video.show}
           inert={!video.show}
           data-testid="video-container">

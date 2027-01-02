@@ -63,6 +63,9 @@
         "confirm": "Ouni Späicheren erausgoen"
       }
     },
+    "iconText": {
+      "titled": "{text}: {description}"
+    },
     "imageField": {
       "remove": "Ewechhuelen: {label}"
     },
@@ -98,7 +101,7 @@
       "sortBy": "Sortéieren no {column}",
       "showOnly": "Nëmmen uweisen",
       "showAll": "All uweisen",
-      "filtered": "gefiltert",
+      "filtered": "(gefiltert)",
       "columns": {
         "choose": "Kolonnen auswielen",
         "show": "Kolonnen uweisen",
@@ -108,7 +111,17 @@
       "selectGroup": "All an {name} auswielen",
       "drag": "Zitt {name} fir ze réckelen",
       "dragOff": "Sortéierung an Filteren ewechhuelen, fir d’Reiefolleg z’änneren",
-      "clearSelection": "Ophiewen"
+      "clearSelection": "Ophiewen",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Zeil ausgewielt",
+            "count=*": "{count} Zeilen ausgewielt"
+          }
+        }
+      ]
     },
     "partTabs": {
       "changed": "net gespäichert Ännerungen",

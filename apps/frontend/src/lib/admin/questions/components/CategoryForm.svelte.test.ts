@@ -4,6 +4,7 @@
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { isActionsRowShown } from '#lib/admin/components/formActions/formActions.testUtils.ts';
 import {
   offeredOptions,
   pickerInput,
@@ -459,7 +460,7 @@ describe('CategoryForm — save row', () => {
   }
 
   function isShown(root: ParentNode): boolean {
-    return !row(root).classList.contains('invisible');
+    return isActionsRowShown(row(root));
   }
 
   function renderEdit(props: Partial<CategoryFormProps> = {}): HTMLElement {

@@ -129,15 +129,18 @@ A table of the Admin App: a caption, a column header per column and a row per it
   /** Whether the table fits its region. Unknown until measured, and the region then scrolls. */
   const isFitting = $derived(regionWidth > 0 && tableWidth <= regionWidth);
 
+  function hasRoom(hideBelow: AdminColumn<TRow>['hideBelow']): boolean {
+    return !hideBelow || regionWidth / 16 >= WIDTHS[hideBelow].rem;
+  }
+
   function fits({ id, hideBelow }: AdminColumn<TRow>): boolean {
-    return !hideBelow || !!choice.current[id] || !regionWidth || regionWidth / 16 >= WIDTHS[hideBelow].rem;
+    return hasRoom(hideBelow) || !!choice.current[id] || !regionWidth;
   }
 
   function pickColumn(id: string, on: boolean): void {
     const { [id]: _, ...others } = choice.current;
     const column = columns.find((candidate) => candidate.id === id)!;
-    const isOwnChoice =
-      on === (!column.optional && (!column.hideBelow || regionWidth / 16 >= WIDTHS[column.hideBelow].rem));
+    const isOwnChoice = on === (!column.optional && hasRoom(column.hideBelow));
     choice.current = isOwnChoice ? others : { ...others, [id]: on };
   }
 
@@ -214,7 +217,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
       const own = rows.filter((row) => groups.of(row) === heading.id);
       if (!own.length && !groups.showEmpty) return [];
       return [
-        { key: GROUP_PREFIX + heading.id, group: heading.id, heading, rows: own },
+        { key: GROUP_PREFIX + heading.id, group: heading.id, size: own.length, heading, rows: own },
         ...(folded.has(heading.id) ? [] : own.map((row) => ({ key: rowId(row), row })))
       ];
     });
@@ -238,8 +241,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
     ghostStripped: ['data-drag-id', 'data-drag-source'],
     allows: (key, gap) => allowsDrop(entries, key, gap),
     canStart: () => !!drag?.enabled,
-    onDrop: (key, gap) =>
-      drag?.onDrop(dropAt(entries, key, gap, (group) => rows.filter((row) => groups!.of(row) === group).length))
+    onDrop: (key, gap) => drag?.onDrop(dropAt(entries, key, gap))
   });
 
   function toggleGroup(id: string): void {

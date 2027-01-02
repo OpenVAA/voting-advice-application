@@ -63,6 +63,9 @@
         "confirm": "Lämna utan att spara"
       }
     },
+    "iconText": {
+      "titled": "{text}: {description}"
+    },
     "imageField": {
       "remove": "Ta bort: {label}"
     },
@@ -98,7 +101,7 @@
       "sortBy": "Sortera efter {column}",
       "showOnly": "Visa endast",
       "showAll": "Visa alla",
-      "filtered": "filtrerad",
+      "filtered": "(filtrerad)",
       "columns": {
         "choose": "Välj kolumner",
         "show": "Visa kolumner",
@@ -108,7 +111,17 @@
       "selectGroup": "Välj alla i {name}",
       "drag": "Dra {name} för att flytta",
       "dragOff": "Rensa sorteringen och filtren för att ändra ordningen",
-      "clearSelection": "Rensa"
+      "clearSelection": "Rensa",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 rad vald",
+            "count=*": "{count} rader valda"
+          }
+        }
+      ]
     },
     "partTabs": {
       "changed": "osparade ändringar",

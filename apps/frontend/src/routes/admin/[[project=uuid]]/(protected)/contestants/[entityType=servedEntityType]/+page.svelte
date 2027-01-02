@@ -34,6 +34,7 @@ The project's candidates or its parties, searched, filtered and paged on the ser
     serializeContestantListQuery
   } from '#lib/admin/contestants/listQuery.ts';
   import { ENTITY_TRANSFER } from '#lib/admin/entities/entityTransfer.ts';
+  import { isPageOffered } from '#lib/admin/features.ts';
   import { listHref as hrefOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -199,7 +200,7 @@ The project's candidates or its parties, searched, filtered and paged on the ser
   // The page's secondary actions: export and import, and for whoever may confirm nominations the comparison with the official list.
   const secondaryActions = $derived([
     ...transferTools({ t, testId: 'admin-contestants', dialogs: () => transferDialogs }),
-    ...(!data.permissions || data.permissions.includes('nomination.confirm')
+    ...(isPageOffered(data, 'AdminAppOfficialList')
       ? [
           {
             label: t('adminApp.officialList.title'),

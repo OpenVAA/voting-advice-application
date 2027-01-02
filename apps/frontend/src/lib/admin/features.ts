@@ -294,6 +294,15 @@ export function getOfferedFeaturePages({
 }
 
 /**
+ * Whether the caller is offered a page, for a link to it from another page.
+ * @param access - The protected load's answer, usually `page.data`.
+ * @param route - The page's route.
+ */
+export function isPageOffered(access: AdminPageAccess, route: Route): boolean {
+  return getOfferedFeaturePages(access).some((page) => page.route === route);
+}
+
+/**
  * The offered pages by group.
  * @param access - The protected load's answer, usually `page.data`.
  * @returns Each group with an offered, listed page, in the order of `ADMIN_PAGE_GROUPS`, with its heading's translation key.

@@ -84,6 +84,7 @@ export {
   previewSettingsAdvice,
   readSettings,
   type SettingDescription,
+  type SettingNotice,
   type SettingsAdvice,
   type SettingsGroupDescription,
   type SettingsReadOutcome
@@ -96,7 +97,7 @@ export { setProjectLocalesAndRefresh } from '#lib/server/i18n/setProjectLocales.
 export { type AdminActionFailure, adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 /** The address where a person invited to the Admin App asks for a sign-in link. */
 export { adminSignInLinkUrl } from '#lib/server/admin/adminSignInLinkUrl.ts';
-/** Whether a project can be set up with the setup wizard by the caller. */
+/** Whether a project can be set up by the caller, by answering the setup's steps on the list of getting started. */
 export { setupOffer, type SetupState } from '#lib/server/admin/projectSetup.ts';
 /** The failures an Admin App form action answers. */
 export { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';

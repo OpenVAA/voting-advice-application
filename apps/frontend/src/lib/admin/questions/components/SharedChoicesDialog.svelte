@@ -27,7 +27,6 @@ Asks whether an edit of a question's choices goes to every question that has the
   const { t } = ctx;
 
   let dialog = $state<AdminDialog | undefined>();
-  let chosen: ChoiceSharing | undefined;
 
   const answered = $derived(
     peers.filter(({ answers }) => answers && hasOrMayHaveAnswers(answers.candidates + answers.organizations)).length
@@ -35,13 +34,12 @@ Asks whether an edit of a question's choices goes to every question that has the
 
   /** Open the dialog. */
   export function open(): void {
-    chosen = undefined;
     dialog?.openModal();
   }
 
   function choose(sharing: ChoiceSharing): void {
-    chosen = sharing;
     dialog?.closeModal();
+    onChoose(sharing);
   }
 </script>
 
@@ -49,9 +47,6 @@ Asks whether an edit of a question's choices goes to every question that has the
 <AdminDialog
   bind:this={dialog}
   title={t('adminApp.questions.editor.choices.shared.title')}
-  onClose={() => {
-    if (chosen) onChoose(chosen);
-  }}
   data-testid="admin-question-editor-shared">
   <p>
     {t('adminApp.questions.editor.choices.shared.count', { count: peers.length })}

@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
-import { gettingStartedSteps } from '../gettingStarted';
+import { GETTING_STARTED_STEPS, gettingStartedSteps } from '../gettingStarted';
 import { emptyElection } from '../projectSetup';
 import type { GettingStartedData } from '#lib/server/admin/projectSetup.ts';
 import type { StepFacts } from '../gettingStarted';
@@ -119,7 +119,9 @@ describe('GettingStarted', () => {
     expect(step('languages').getAttribute('aria-current')).toBe('step');
     expect(toggle('elections').getAttribute('aria-expanded')).toBe('false');
     expect(byTestId('admin-setup-languages-form')).not.toBeNull();
-    expect(byTestId('getting-started-count')!.textContent).toContain('{"done":0,"total":10}');
+    expect(byTestId('getting-started-count')!.textContent).toContain(
+      JSON.stringify({ done: 0, total: GETTING_STARTED_STEPS.length })
+    );
     await expectNoAxeViolations(document.body);
   });
 

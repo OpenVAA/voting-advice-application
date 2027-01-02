@@ -347,7 +347,7 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
   ],
   adminProject_setUp: [
     {
-      why: 'an arrangement the wizard does not offer',
+      why: 'an arrangement the setup does not offer',
       input: withAttributes('adminProject_setUp', { arrangement: 'other' }),
       path: 'attributes.arrangement'
     },

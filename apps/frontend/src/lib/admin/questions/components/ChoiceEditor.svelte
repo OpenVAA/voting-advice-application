@@ -47,7 +47,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
   import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
-  import { labelClass } from '#lib/components/input/shared.ts';
+  import { inputBgColor, labelClass } from '#lib/components/input/shared.ts';
   import { RANKED_ROWS, RowHandle } from '#lib/components/ranking/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
@@ -358,12 +358,12 @@ The choices of a choice question in the Admin App's question editor, as a table:
 </script>
 
 <div
-  {...concatClass(restProps, 'page-wide gap-sm @container flex max-w-[72rem] flex-col')}
+  {...concatClass(restProps, 'page-wide gap-sm @container mx-auto flex w-full max-w-[72rem] flex-col')}
   role="group"
   aria-labelledby={titleId}
   aria-describedby={idRefs(locked ? sharedId : hintId, listError ? errorId : undefined, uneven ? unevenId : undefined)}
   data-testid="admin-question-editor-choices">
-  <div class="gap-sm flex min-h-44 flex-wrap items-center justify-between">
+  <div class="gap-sm min-h-touch flex flex-wrap items-center justify-between">
     <span id={titleId} class={cn(labelClass, 'mx-md')}>{t('adminApp.questions.editor.choices.legend')}</span>
     {#if locked}
       <Button
@@ -407,7 +407,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
   <div
     class="flex flex-col gap-6"
     style:max-width={maxWidth}
-    style:--inputBgColor="var(--color-base-100)"
+    style:--inputBgColor={inputBgColor(true)}
     {@attach drag.zone}>
     <div class={cn(GRID_CLASS, 'small-label hidden @min-[34rem]:grid')} aria-hidden="true">
       {#if ordinal}

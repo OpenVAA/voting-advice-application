@@ -12,6 +12,7 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
 ### Properties
 
 - `type`: the entity type of the rows.
+- `portraits`: the image of each row that has one, by the row's id. A row without one shows its initials.
 - `onLinkSent`: called with the sentence that says a link was sent.
 - `columns`: the columns, as `contestantColumns` makes them.
 - Any other property of a `CollectionList`.

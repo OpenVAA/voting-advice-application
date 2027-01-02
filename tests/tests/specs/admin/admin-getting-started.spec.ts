@@ -12,6 +12,7 @@ import {
   freshInvitationAddress,
   freshPassword
 } from '../../utils/invitationConstants';
+import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
@@ -155,7 +156,9 @@ async function importFile(page: Page, file: ImportFile): Promise<void> {
 test('an empty project waits for its setup, whose steps are saved in order', async ({ page }, testInfo) => {
   await signInToAdminApp(page, persona);
   await expect(page.getByTestId('admin-home-pending')).toBeVisible({ timeout: TIMEOUTS.slowPage });
-  await expect(page.getByRole('button', { name: 'Questions', exact: true })).toHaveAttribute('aria-disabled', 'true');
+  await expect(
+    page.getByRole('button', { name: messageOf('adminApp.questions', 'title'), exact: true })
+  ).toHaveAttribute('aria-disabled', 'true');
   await checkState(
     page,
     { name: 'admin-home-pending', routeId: 'AdminAppHome', contentTestId: 'admin-home-pending' },
@@ -338,11 +341,13 @@ test('the workbook makes the whole project anew in an empty one', async ({ page 
 
 test('a project with content of its own answers the setup on its own pages', async ({ page }) => {
   await signInToAdminApp(page, persona);
-  await openAdminPage(page, 'AdminAppSetup');
+  await openAdminPage(page, 'AdminAppGettingStarted');
   await expect(page).toHaveURL(/\/getting-started$/);
   await expect(page.getByTestId('getting-started-count')).toBeVisible({ timeout: TIMEOUTS.slowPage });
   await expect(page.getByTestId('getting-started-import')).toHaveCount(0);
   await unfold(page, 'elections');
   await expect(page.getByTestId('admin-setup-elections-form')).toHaveCount(0);
-  await expect(stepOf(page, 'elections').getByRole('link', { name: 'Elections' })).toBeVisible();
+  await expect(
+    stepOf(page, 'elections').getByRole('link', { name: messageOf('adminApp.structure', 'elections.title') })
+  ).toBeVisible();
 });

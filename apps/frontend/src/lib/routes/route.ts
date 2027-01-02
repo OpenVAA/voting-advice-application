@@ -200,8 +200,6 @@ export const ROUTE = {
   AdminAppTryApps: `${ADMIN_PROT}/try`,
   /** The steps from an empty project to an open one, with the setup's questions. */
   AdminAppGettingStarted: `${ADMIN_PROT}/getting-started`,
-  /** The former address of the setup, which sends to the list of getting started. */
-  AdminAppSetup: `${ADMIN_PROT}/setup`,
   /** The settings of the project and its apps, by group. */
   AdminAppSettings: `${ADMIN_PROT}/settings`,
   /** One group of settings, named by its id. */
@@ -219,7 +217,7 @@ export const ROUTE = {
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,
-  /** The address of the contestant lists before each type had its own: it redirects to the list its `tab` names, the candidates' without one. */
+  /** Redirects to the list its `tab` names, the candidates' without one. */
   AdminAppContestants: `${ADMIN_PROT}/contestants`,
   /** The candidates or the parties: their account states and nominations, searched and filtered by the address bar's query. */
   AdminAppContestantList: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]`,
@@ -281,8 +279,6 @@ export const ROUTE = {
   AdminAppPrograms: `${ADMIN_PROT}/programs`,
   /** The signed-in administrator's own settings: the address, the password, the two-step sign-in and the deletion of the account. */
   AdminAppUserSettings: `${ADMIN_PROT}/your-settings`,
-  /** The address the two-step sign-in had as a page of its own: redirects to the user's settings. */
-  AdminAppSecondFactor: `${ADMIN_PROT}/second-factor`,
   AdminAppLogin: `${ADMIN}/login`,
   /** Where an administrator of an account that has no project creates the first one, on the central host. */
   AdminAppStart: `${ADMIN}/start`,

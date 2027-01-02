@@ -63,6 +63,9 @@
         "confirm": "Poistu tallentamatta"
       }
     },
+    "iconText": {
+      "titled": "{text}: {description}"
+    },
     "imageField": {
       "remove": "Poista: {label}"
     },
@@ -98,7 +101,7 @@
       "sortBy": "Järjestä: {column}",
       "showOnly": "Näytä vain",
       "showAll": "Näytä kaikki",
-      "filtered": "suodatettu",
+      "filtered": "(suodatettu)",
       "columns": {
         "choose": "Valitse sarakkeet",
         "show": "Näytä sarakkeet",
@@ -108,7 +111,17 @@
       "selectGroup": "Valitse kaikki: {name}",
       "drag": "Siirrä vetämällä: {name}",
       "dragOff": "Poista järjestys ja suodattimet, jotta voit muuttaa järjestystä",
-      "clearSelection": "Tyhjennä"
+      "clearSelection": "Tyhjennä",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 rivi valittu",
+            "count=*": "{count} riviä valittu"
+          }
+        }
+      ]
     },
     "partTabs": {
       "changed": "tallentamattomia muutoksia",

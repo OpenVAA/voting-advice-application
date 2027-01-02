@@ -17,8 +17,10 @@ import type {
 /** The most test contestants a project holds, as the database counts them. */
 export const MAX_TEST_CONTESTANTS = 300;
 
-/** The most parties one request adds, and the most candidates of each party in one constituency. */
+/** The most parties one request adds. */
 export const MAX_TEST_ORGANIZATIONS = 8;
+
+/** The most candidates of each party that one request adds in one constituency. */
 export const MAX_TEST_LIST_SIZE = 5;
 
 /** How far a single test contestant is filled in. Each level holds those before it. */

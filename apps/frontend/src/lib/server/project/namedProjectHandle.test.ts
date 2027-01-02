@@ -225,8 +225,7 @@ describe('the named-project handle in host mode', () => {
 
   it.each([
     [ROUTE.AdminAppHome, '/admin'],
-    [ROUTE.AdminAppUserSettings, '/admin/your-settings'],
-    [ROUTE.AdminAppSecondFactor, '/admin/second-factor']
+    [ROUTE.AdminAppUserSettings, '/admin/your-settings']
   ])('lets a projectless request for %s through when the caller has no admin project', async (routeId, pathname) => {
     for (const projects of [[], [project(PROJECT_E, 'Aardvark', 'entity', 'editor')]]) {
       const { resolve, redirected, seenProjectId } = await run({ projects, routeId, pathname });

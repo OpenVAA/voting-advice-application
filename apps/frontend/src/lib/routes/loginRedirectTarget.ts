@@ -51,7 +51,7 @@ export function namesContestantPage(redirectTo: string | null | undefined): bool
 }
 
 /** The `redirectTo` value of an administrator's way into the project's apps while the public may not open them. */
-export const PREVIEW_REDIRECT_TARGET = 'preview';
+export const PREVIEW_REDIRECT_TARGET = ROUTE.AppPreview.slice(1);
 
 /**
  * Whether a sign-in page is one an administrator signs in on: a page of the Contestant App's password sign-in, on a host where administrators sign in, reached from a link to one contestant's page or from the preview entry. It is shown while the Contestant App is closed or the apps are under maintenance; anyone else who signs in this way meets the notice after it.

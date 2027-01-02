@@ -4,6 +4,7 @@
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { isActionsRowShown } from '#lib/admin/components/formActions/formActions.testUtils.ts';
 import { offeredOptions, pickerInput, pickOption } from '#lib/admin/components/picker/picker.testUtils.ts';
 import { mockLayout, press } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { questionRefusalKey } from '#lib/admin/questions/questionRefusals.ts';
@@ -920,7 +921,7 @@ describe('QuestionForm — save row', () => {
   }
 
   function isShown(root: ParentNode): boolean {
-    return !row(root).classList.contains('invisible');
+    return isActionsRowShown(row(root));
   }
 
   it('is the last child of the form, with Cancel before Save question', () => {

@@ -73,6 +73,27 @@ function shows(testId: string): boolean {
 }
 
 describe('CollectionList', () => {
+  it('announces the number of selected rows in a region that is there before the first is selected', () => {
+    const state = $state({ selected: new Set<string>() });
+    render({
+      selection: {
+        get selected() {
+          return state.selected;
+        },
+        label: ({ id }) => id,
+        selectAllLabel: 'All',
+        onChange: () => {}
+      }
+    });
+    const region = document.querySelector('[data-testid="x-selected"]')!;
+    expect(region.getAttribute('role')).toBe('status');
+    expect(region.textContent?.trim()).toBe('');
+    state.selected = new Set(['a']);
+    flushSync();
+    expect(document.querySelector('[data-testid="x-selected"]')).toBe(region);
+    expect(region.textContent).toContain('adminApp.components.table.selected{"count":1}');
+  });
+
   it('shows the search, the total, the table and the pages', async () => {
     expect(render({ pagination: pagination(1) })).toEqual(['search', 'total', 'table', 'pager']);
     expect(shows('the-bulk')).toBe(false);

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROUTE } from '#lib/routes/index.ts';
 import { ALLIANCES, CONTESTANTS, FACTIONS } from './entities/entities';
-import { ADMIN_FEATURE_PAGES, pageAbove, pagePermission, pageSection } from './features';
+import { ADMIN_FEATURE_PAGES, isPageOffered, pageAbove, pagePermission, pageSection } from './features';
 import { CONSTITUENCIES, CONSTITUENCY_GROUPS, ELECTIONS } from './structure/structure';
 
 describe('pagePermission', () => {
@@ -22,6 +22,20 @@ describe('pagePermission', () => {
     [CONSTITUENCIES, 'AdminAppConstituencies']
   ] as const)('is the permission of the collection that the page lists: $name', ({ permission }, route) => {
     expect(permission).toBe(pagePermission(route));
+  });
+});
+
+describe('isPageOffered', () => {
+  it('follows the permission of the page, and offers it when the permissions could not be read', () => {
+    expect(isPageOffered({ permissions: ['nomination.confirm'] }, 'AdminAppOfficialList')).toBe(true);
+    expect(isPageOffered({ permissions: ['project.edit_questions'] }, 'AdminAppOfficialList')).toBe(false);
+    expect(isPageOffered({ permissions: null }, 'AdminAppOfficialList')).toBe(true);
+  });
+
+  it('leaves out a page of a feature that is disabled or that the plan leaves out', () => {
+    const { route } = ADMIN_FEATURE_PAGES.find(({ feature }) => feature === 'llm')!;
+    expect(isPageOffered({}, route)).toBe(true);
+    expect(isPageOffered({ disabledFeatures: ['llm'] }, route)).toBe(false);
   });
 });
 

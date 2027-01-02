@@ -63,6 +63,9 @@
         "confirm": "Lahku salvestamata"
       }
     },
+    "iconText": {
+      "titled": "{text}: {description}"
+    },
     "imageField": {
       "remove": "Eemalda: {label}"
     },
@@ -98,7 +101,7 @@
       "sortBy": "Sordi: {column}",
       "showOnly": "Näita ainult",
       "showAll": "Näita kõiki",
-      "filtered": "filtreeritud",
+      "filtered": "(filtreeritud)",
       "columns": {
         "choose": "Vali veerud",
         "show": "Näita veerge",
@@ -108,7 +111,17 @@
       "selectGroup": "Vali kõik: {name}",
       "drag": "Lohista, et liigutada: {name}",
       "dragOff": "Järjekorra muutmiseks tühista sordimine ja filtrid",
-      "clearSelection": "Tühista"
+      "clearSelection": "Tühista",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 rida valitud",
+            "count=*": "{count} rida valitud"
+          }
+        }
+      ]
     },
     "partTabs": {
       "changed": "salvestamata muudatused",

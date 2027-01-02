@@ -94,7 +94,7 @@ See `ColumnMenu.type.ts`.
     {#if sort?.current}<Icon name={sort.current === 'ascending' ? 'moveUp' : 'moveDown'} size="sm" />{/if}
     {#if filtered}
       <Icon name="filter" size="sm" />
-      <span class="sr-only">({t('adminApp.components.table.filtered')})</span>
+      <span class="sr-only">{t('adminApp.components.table.filtered')}</span>
     {/if}
     <Icon name="expand" size="sm" class="text-secondary" />
   </Popover.Trigger>

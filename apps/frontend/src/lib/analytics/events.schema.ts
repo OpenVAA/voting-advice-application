@@ -270,7 +270,7 @@ export const EventSchema = z.discriminatedUnion('name', [
     ...COMMON,
     attributes: z.strictObject({ moved: RowCountSchema })
   }),
-  /** An administrator set the project up with the wizard, for the first time or again: with how many elections, and how the constituencies are arranged. */
+  /** An administrator answered the setup, the first three steps of getting started, for the first time or again: with how many elections, and how the constituencies are arranged. */
   z.strictObject({
     name: z.literal('adminProject_setUp'),
     ...COMMON,

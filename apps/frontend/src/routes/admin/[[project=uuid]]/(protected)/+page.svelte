@@ -7,7 +7,7 @@ The Admin App's landing page: who the project's apps are open to, the way to the
 <script lang="ts">
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { SuspendedNotice } from '#lib/admin/components/suspendedNotice/index.ts';
-  import { getOfferedPageGroups, pageRoute } from '#lib/admin/features.ts';
+  import { getOfferedPageGroups, isPageOffered, pageRoute } from '#lib/admin/features.ts';
   import { PROJECT_ACCESS, projectAccessKey } from '#lib/admin/projectAccess.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
@@ -32,7 +32,7 @@ The Admin App's landing page: who the project's apps are open to, the way to the
 
   /** The pages that are open before the project is set up: its settings hold the access, and the file sets everything up at once. */
   const EARLY: ReadonlyArray<string> = ['AdminAppSettings', 'AdminAppProjectFile'];
-  const maySetAccess = $derived(!page.data.permissions || page.data.permissions.includes('project.edit_app_settings'));
+  const maySetAccess = $derived(isPageOffered(page.data, 'AdminAppSettings'));
 </script>
 
 {#snippet accessBadge(access: ProjectAccess)}

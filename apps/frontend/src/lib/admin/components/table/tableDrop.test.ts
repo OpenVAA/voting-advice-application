@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { allowsDrop, dropAt, GROUP_PREFIX } from './tableDrop';
 import type { TableEntry } from './tableDrop';
 
-function heading(group: string): TableEntry {
-  return { key: GROUP_PREFIX + group, group };
+function heading(group: string, size: number): TableEntry {
+  return { key: GROUP_PREFIX + group, group, size };
 }
 
 /** Two groups with rows, and a folded one. */
 const ENTRIES: Array<TableEntry> = [
-  heading('A'),
+  heading('A', 2),
   { key: 'a1' },
   { key: 'a2' },
-  heading('B'),
+  heading('B', 1),
   { key: 'b1' },
-  heading('C')
+  heading('C', 7)
 ];
 
 function gapsOf(key: string): Array<number> {
@@ -21,7 +21,7 @@ function gapsOf(key: string): Array<number> {
 }
 
 function drop(key: string, gap: number) {
-  return dropAt(ENTRIES, key, gap, () => 7);
+  return dropAt(ENTRIES, key, gap);
 }
 
 describe('allowsDrop', () => {

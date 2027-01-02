@@ -64,14 +64,14 @@ export type SettingsReadOutcome =
   | { type: 'failure' };
 
 /** What is said of one setting. */
-type SettingNotice = Extract<SettingsReadOutcome, { type: 'read' }>['warnings'][number];
+export type SettingNotice = Extract<SettingsReadOutcome, { type: 'read' }>['warnings'][number];
 
 /** What a person is told before a change of one group's settings is made. */
 export type SettingsAdvice = {
   /** The values of the group that would be in effect, by key. */
   after: SettingValues;
   /** What the values would contradict, and which of the group's settings have no effect under the project's plan. */
-  warnings: Array<string>;
+  warnings: Array<SettingNotice>;
   /** What the change leads to beyond the settings themselves, for the person to agree to. */
   effects: Array<string>;
 };
@@ -170,10 +170,9 @@ export async function previewSettingsAdvice(
   const before = initialValues(group, stored, POOL);
   const after = initialValues(group, { ...stored, ...valuesByKey(result.changes) }, POOL);
   const closedBy = project.status === 'suspended' ? 'suspension' : timeOver?.voters ? 'time' : undefined;
-  const warnings = [...(app ? contradictions(group, { ...app.values, ...after }, app.facts) : []), ...plan];
   return {
     after,
-    warnings: warnings.map(({ message }) => message),
+    warnings: [...(app ? contradictions(group, { ...app.values, ...after }, app.facts) : []), ...plan],
     effects: settingEffects(group, before, after, closedBy).map(({ message, locale }) =>
       t(message, { language: locale ? localeName(locale, getLocale()) : '' })
     )

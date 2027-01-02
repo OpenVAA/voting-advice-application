@@ -21,10 +21,13 @@ A short piece of information, such as a row's status, as an icon with its text. 
 
 <script lang="ts">
   import { Icon } from '#lib/components/icon/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { IconTextProps } from './IconText.type';
 
   let { icon, text, description, mode = 'auto', tone = 'secondary', ...restProps }: IconTextProps = $props();
+
+  const { t } = getAppContext();
 
   const TONE_CLASS = {
     secondary: 'text-secondary',
@@ -41,7 +44,7 @@ A short piece of information, such as a row's status, as an icon with its text. 
 
 <span
   {...concatClass(restProps, `gap-6 relative inline-flex items-center align-middle text-sm ${TONE_CLASS[tone]}`)}
-  title={description ? `${text}: ${description}` : text}>
+  title={description ? t('adminApp.components.iconText.titled', { text, description }) : text}>
   <Icon name={icon} size="sm" />
   <span class={TEXT_CLASS[mode]}>{text}</span>
   {#if description}<span class="sr-only">{description}</span>{/if}

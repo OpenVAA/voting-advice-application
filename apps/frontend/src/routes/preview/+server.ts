@@ -8,7 +8,7 @@
 
 import { redirect } from '@sveltejs/kit';
 import { buildRoute, PREVIEW_REDIRECT_TARGET } from '#lib/routes/index.ts';
-import { projectResolution } from '#lib/server/project/resolution.ts';
+import { adminsSignInOnProjectHost } from '#lib/server/project/resolution.ts';
 import type { RequestEvent } from './$types';
 
 /**
@@ -19,6 +19,6 @@ export async function GET({ locals }: RequestEvent): Promise<never> {
   const locale = locals.currentLocale;
   const { session } = await locals.safeGetSession();
   if (session) redirect(303, buildRoute({ route: 'Home', locale }));
-  const route = projectResolution().mode === 'host' ? 'ContestantAppLoginEmail' : 'AdminAppLogin';
-  redirect(303, `${buildRoute({ route, locale })}?redirectTo=${PREVIEW_REDIRECT_TARGET}`);
+  const route = adminsSignInOnProjectHost() ? 'ContestantAppLoginEmail' : 'AdminAppLogin';
+  redirect(303, buildRoute({ route, locale, redirectTo: PREVIEW_REDIRECT_TARGET }));
 }

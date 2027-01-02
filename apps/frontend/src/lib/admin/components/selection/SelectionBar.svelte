@@ -2,7 +2,7 @@
 
 # Selection bar
 
-The actions on the selected rows of an Admin App list, after a sentence that says how many are selected. A change of the count is announced politely. With `onClear` it ends with a button that clears the selection.
+The actions on the selected rows of an Admin App list, after a sentence that says how many are selected. The sentence is not a live region: what shows the bar announces the count from a region that is there before the first row is selected, as the `CollectionList` does. With `onClear` it ends with a button that clears the selection.
 
 Hold the selection with `createRowSelection`, and give the bar to the `CollectionList` as its `bulk` snippet, which shows it while rows are selected.
 
@@ -43,7 +43,7 @@ Hold the selection with `createRowSelection`, and give the bar to the `Collectio
   role="group"
   aria-label={label}
   data-testid={testId}>
-  <p role="status" class="m-0 font-bold" data-testid={testId ? `${testId}-count` : undefined}>{count}</p>
+  <p class="m-0 font-bold" data-testid={testId ? `${testId}-count` : undefined}>{count}</p>
   {@render children()}
   {#if onClear}
     <Button

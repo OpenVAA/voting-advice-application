@@ -91,6 +91,7 @@ The stored nominations that no row of an official list is of. They stay as they 
     <p>{t(absent.length ? 'adminApp.officialList.absent.hint' : 'adminApp.officialList.absent.none')}</p>
   </div>
   {#if absent.length}
+    <p class="sr-only" role="status">{t('adminApp.officialList.selected', { count: selection.rows.length })}</p>
     <SelectionBar
       label={t('adminApp.officialList.absent.title')}
       count={t('adminApp.officialList.selected', { count: selection.rows.length })}

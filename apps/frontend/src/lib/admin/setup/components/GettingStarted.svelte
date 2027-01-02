@@ -196,7 +196,7 @@ See `GettingStartedProps`.
           testId="getting-started-step-{step}"
           data-done={done}
           aria-current={step === next ? 'step' : undefined}
-          class={step === next ? 'border-primary' : done ? 'bg-base-200' : ''}>
+          class={step === next ? 'border-primary' : done && !unfolded ? 'bg-base-200' : ''}>
           {#snippet lead()}
             <span
               class={[

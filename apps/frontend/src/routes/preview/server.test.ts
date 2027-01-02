@@ -1,16 +1,12 @@
 /**
- * The preview entry: a caller with a session goes on to the Voter App; a caller with none is sent to sign in and back, on the Contestant App's sign-in page in `host` mode and on the Admin App's otherwise.
+ * The preview entry: a caller with a session goes on to the Voter App; a caller with none is sent to sign in and back, on the Contestant App's sign-in page where administrators sign in on a project's own host and on the Admin App's otherwise.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { projectResolution } = vi.hoisted(() => ({ projectResolution: vi.fn() }));
+const { adminsSignInOnProjectHost } = vi.hoisted(() => ({ adminsSignInOnProjectHost: vi.fn() }));
 
-vi.mock('#lib/server/project/resolution.ts', () => ({ projectResolution }));
-vi.mock('#lib/routes/index.ts', () => ({
-  PREVIEW_REDIRECT_TARGET: 'preview',
-  buildRoute: ({ route, locale }: { route: string; locale: string }) => `/${locale}/${route}`
-}));
+vi.mock('#lib/server/project/resolution.ts', () => ({ adminsSignInOnProjectHost }));
 
 const { GET } = await import('./+server');
 
@@ -31,15 +27,18 @@ afterEach(() => vi.resetAllMocks());
 
 describe('GET /preview', () => {
   it('sends a caller with a session to the Voter App', async () => {
-    projectResolution.mockReturnValue({ mode: 'host' });
-    expect(await locationFor({})).toEqual({ status: 303, location: '/fi/Home' });
+    adminsSignInOnProjectHost.mockReturnValue(true);
+    expect(await locationFor({})).toEqual({ status: 303, location: '/fi/' });
   });
 
   it.each([
-    ['host', '/fi/ContestantAppLoginEmail?redirectTo=preview'],
-    ['single', '/fi/AdminAppLogin?redirectTo=preview']
-  ])('in %s mode sends a caller with no session to sign in and back', async (mode, location) => {
-    projectResolution.mockReturnValue({ mode });
-    expect(await locationFor(null)).toEqual({ status: 303, location });
-  });
+    [true, '/fi/contestant/login/email?redirectTo=preview'],
+    [false, '/fi/admin/login?redirectTo=preview']
+  ])(
+    'sends a caller with no session to sign in and back (on the project host: %s)',
+    async (onProjectHost, location) => {
+      adminsSignInOnProjectHost.mockReturnValue(onProjectHost);
+      expect(await locationFor(null)).toEqual({ status: 303, location });
+    }
+  );
 });

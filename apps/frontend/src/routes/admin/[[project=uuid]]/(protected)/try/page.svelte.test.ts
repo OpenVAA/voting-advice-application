@@ -11,7 +11,8 @@ const mocks = vi.hoisted(() => ({
   runCommand: vi.fn(),
   refreshAll: vi.fn(),
   track: vi.fn(),
-  confirm: undefined as (() => Promise<string | void>) | undefined
+  confirm: undefined as (() => Promise<string | void>) | undefined,
+  closed: undefined as (() => void) | undefined
 }));
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -34,8 +35,12 @@ vi.mock('#lib/admin/components/page/index.ts', async () => ({
 }));
 vi.mock('#lib/admin/components/dialog/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  ConfirmDialog: (_anchor: unknown, { onConfirm }: { onConfirm: () => Promise<string | void> }) => {
+  ConfirmDialog: (
+    _anchor: unknown,
+    { onConfirm, onClose }: { onConfirm: () => Promise<string | void>; onClose: () => void }
+  ) => {
     mocks.confirm = onConfirm;
+    mocks.closed = onClose;
     return {};
   }
 }));
@@ -67,6 +72,16 @@ function render(data: Record<string, unknown>): void {
       }
     } as never
   });
+  flushSync();
+}
+
+/** Render the page with data that the next read replaces with `next`. */
+function renderThen(data: Record<string, unknown>, next: Record<string, unknown>): void {
+  const props = $state({ data: { testContestants: null, contestantAppOrigin: null, voterAppHref: null, ...data } });
+  mocks.refreshAll.mockImplementationOnce(async () => {
+    Object.assign(props.data, next);
+  });
+  component = mount(Page as Component<never>, { target: document.body, props: props as never });
   flushSync();
 }
 
@@ -187,6 +202,32 @@ it('lists the preview links and withdraws one', async () => {
   await vi.waitFor(() => expect(mocks.runCommand).toHaveBeenCalledWith('removePreviewLink', { id: 'l1' }));
   await vi.waitFor(() => expect(byTestId('admin-try-status')!.textContent).toContain('links.outcome.withdrawn'));
   expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
+});
+
+it('gives focus to the heading of the links once one is withdrawn, and leaves it after a refusal', async () => {
+  const links = [
+    { id: 'l1', name: 'The board', opened: 3, expiresAt: '2027-02-01T10:00:00Z', createdAt: '2027-01-01' }
+  ];
+  renderThen({ links }, { links: [] });
+  const button = byTestId('admin-try-link-withdraw')!;
+  button.focus();
+  mocks.runCommand.mockResolvedValueOnce({ type: 'error', error: { status: 500, message: '500' } });
+  button.click();
+  await vi.waitFor(() => expect(byTestId('admin-try-status')!.textContent).toContain('outcome.failed'));
+  expect(document.activeElement).toBe(button);
+  mocks.runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'withdrawn' } });
+  button.click();
+  await vi.waitFor(() => expect(document.activeElement?.id).toBe('admin-try-links'));
+});
+
+it('gives focus to the heading of the list when the dialog closes with every test contestant removed', async () => {
+  renderThen({ testContestants: TESTS }, { testContestants: null });
+  mocks.closed!();
+  expect(document.activeElement).toBe(document.body);
+  mocks.runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'removed', removed: 2 } });
+  await mocks.confirm!();
+  mocks.closed!();
+  expect(document.activeElement?.id).toBe('admin-try-list');
 });
 
 it('closes the three forms that add and make when the plan leaves previews out', () => {

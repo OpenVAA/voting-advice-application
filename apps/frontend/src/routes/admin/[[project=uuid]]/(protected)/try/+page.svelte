@@ -6,6 +6,7 @@ The way into the Voter App and the Contestant App before they are open, with the
 
 <script lang="ts">
   import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+  import { tick } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { PlanNotice } from '#lib/admin/components/planNotice/index.ts';
@@ -154,6 +155,10 @@ The way into the Voter App and the Contestant App before they are open, with the
         () => t('adminApp.tryApps.links.outcome.withdrawn')
       )
     );
+    if (data.links?.some((link) => link.id === id)) return;
+    // The row went with the button that had focus.
+    await tick();
+    document.getElementById('admin-try-links')?.focus();
   }
 
   function removeAll(): Promise<string | undefined> {
@@ -270,7 +275,7 @@ The way into the Voter App and the Contestant App before they are open, with the
   </div>
 
   <section class="gap-md flex flex-col" aria-labelledby="admin-try-links" data-testid="admin-try-links">
-    <h2 id="admin-try-links" class="text-lg font-bold">{t('adminApp.tryApps.links.title')}</h2>
+    <h2 id="admin-try-links" tabindex="-1" class="text-lg font-bold">{t('adminApp.tryApps.links.title')}</h2>
     <p>{t('adminApp.tryApps.links.text')}</p>
     <form
       class="gap-md flex flex-col"
@@ -352,7 +357,7 @@ The way into the Voter App and the Contestant App before they are open, with the
   </section>
 
   <section class="gap-md flex flex-col" aria-labelledby="admin-try-list" data-testid="admin-try-list">
-    <h2 id="admin-try-list" class="text-lg font-bold">{t('adminApp.tryApps.list.title')}</h2>
+    <h2 id="admin-try-list" tabindex="-1" class="text-lg font-bold">{t('adminApp.tryApps.list.title')}</h2>
     {#if tests.length === 0}
       <p class="small-info">{t('adminApp.tryApps.list.empty')}</p>
     {:else}
@@ -402,6 +407,9 @@ The way into the Voter App and the Contestant App before they are open, with the
   title={t('adminApp.tryApps.remove.title')}
   confirmLabel={t('adminApp.tryApps.remove.confirm')}
   onConfirm={removeAll}
+  onClose={() => {
+    if (!tests.length) document.getElementById('admin-try-list')?.focus();
+  }}
   confirmTestId="admin-try-remove-confirm">
   <p>{t('adminApp.tryApps.remove.text')}</p>
 </ConfirmDialog>

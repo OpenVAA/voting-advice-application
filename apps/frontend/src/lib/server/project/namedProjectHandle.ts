@@ -35,12 +35,8 @@ export type NamedProjectHandleDeps = {
   listCallerProjects: (event: RequestEvent) => Promise<ReadonlyArray<UserProject> | undefined>;
 };
 
-/** The protected Admin App routes that are served to a request with no project: the home, whose layout decides where such a caller goes, and the user's own settings, with the address the two-step sign-in had. Every other protected page reads a project. */
-const SERVED_WITHOUT_PROJECT: ReadonlySet<string> = new Set([
-  ROUTE.AdminAppHome,
-  ROUTE.AdminAppUserSettings,
-  ROUTE.AdminAppSecondFactor
-]);
+/** The protected Admin App routes that are served to a request with no project: the home, whose layout decides where such a caller goes, and the user's own settings. Every other protected page reads a project. */
+const SERVED_WITHOUT_PROJECT: ReadonlySet<string> = new Set([ROUTE.AdminAppHome, ROUTE.AdminAppUserSettings]);
 
 /**
  * Create the handle that admits a project named in the URL, or refuses the request.
@@ -50,7 +46,7 @@ const SERVED_WITHOUT_PROJECT: ReadonlySet<string> = new Set([
  * In `host` mode, on a deployment host and for a route whose hosts have an `acceptedGrants` entry:
  * - a named project with no session is left unset, so the app gate redirects to the login page;
  * - a named project whose grant read fails answers 503, and one the caller's grants do not reach answers a bare 404, as a project that does not exist does;
- * - a protected route naming no project redirects (303) a signed-in caller to the same page of their first accepted project, by name and then id, preferring one that is not archived; with none, a request for the Admin home or the second-factor page continues, and the protected layout asks for an owed second factor, redirects an administrator of an account to the start page and refuses anyone else, while a request for any other protected page redirects (303) to the Admin home. Each redirect is thrown, so that SvelteKit adds the session cookies refreshed earlier in the request.
+ * - a protected route naming no project redirects (303) a signed-in caller to the same page of their first accepted project, by name and then id, preferring one that is not archived; with none, a request for the Admin home or the user's own settings continues, and the protected layout asks for an owed second factor, redirects an administrator of an account to the start page and refuses anyone else, while a request for any other protected page redirects (303) to the Admin home. Each redirect is thrown, so that SvelteKit adds the session cookies refreshed earlier in the request.
  *
  * @param deps - The configuration, the accepted grants and the two reads.
  * @returns The handle.

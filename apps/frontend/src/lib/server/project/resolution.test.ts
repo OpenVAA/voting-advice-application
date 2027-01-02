@@ -3,6 +3,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
+  adminsSignInOnProjectHost,
   centralHostOf,
   projectResolution,
   projectResolutionStartupProblems,
@@ -110,6 +111,10 @@ describe('projectResolution', () => {
     const first = projectResolution();
     expect(first).toEqual({ mode: 'host', deploymentHosts: new Set(['admin.vaalit.example']) });
     expect(projectResolution()).toBe(first);
+  });
+
+  it('has administrators sign in on a project’s own host in host mode', () => {
+    expect(adminsSignInOnProjectHost()).toBe(true);
   });
 });
 
