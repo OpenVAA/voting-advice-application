@@ -590,7 +590,7 @@ const LAYOUT_PAGES = [
     route: 'AdminAppHome',
     ready: (page: Page) => page.getByRole('link', { name: messageOf('adminApp.jobs', 'title') })
   },
-  { route: 'AdminAppQuestions', ready: (page: Page) => page.getByTestId(QUESTION_LIST_TEST_IDS.filters) },
+  { route: 'AdminAppQuestions', ready: (page: Page) => page.getByTestId(QUESTION_LIST_TEST_IDS.total) },
   { route: 'AdminAppQuestionInfoGeneration', ready: (page: Page) => page.getByTestId('admin-question-info-form') }
 ] as const;
 
@@ -643,7 +643,7 @@ test.describe("the Admin App's layout", () => {
         measured.clientWidth - measured.padding - 2
       );
       expect(measured.ingress, `the ingress's width on ${route}`).toBeLessThanOrEqual(36 * measured.rem + 1);
-      expect(measured.title, `the title block's width on ${route}`).toBeLessThanOrEqual(36 * measured.rem + 1);
+      expect(measured.title, `the title's width on ${route}`).toBeLessThanOrEqual(36 * measured.rem + 1);
     }
   });
 });

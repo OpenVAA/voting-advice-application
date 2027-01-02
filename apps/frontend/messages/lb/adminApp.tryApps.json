@@ -1,0 +1,121 @@
+{
+  "adminApp.tryApps": {
+    "title": "D’Appe probéieren",
+    "ingress": "Kuckt d’Wielerapp an d’Kandidatenapp esou, wéi hir Benotzer se gesinn, ier se opginn. Testkandidaten an Testparteie ginn an der Wielerapp nëmme gewisen, soulaang se net fir jiddereen op ass, a si ginn net als Kandidate gezielt.",
+    "voter": {
+      "title": "Wielerapp",
+      "text": "Soulaang d’App zou ass, gesitt Dir se als Administrateur. De Knäppche Virschau-Modus seet Iech dat.",
+      "open": "Wielerapp opmaachen",
+      "noAddress": "De Projet huet nach keng Adress."
+    },
+    "many": {
+      "title": "Méi Testkandidaten an Testparteien derbäisetzen",
+      "text": "All Partei gëtt an all Wal opgestallt, mat Kandidaten an all Walbezierk. Hir Äntwerte sinn erfonnt.",
+      "parties": "Parteien",
+      "listSize": "Kandidate pro Partei an engem Walbezierk",
+      "submit": "Derbäisetzen"
+    },
+    "contestant": {
+      "title": "Kandidatenapp",
+      "text": "Maacht d’Kandidatenapp als Testkandidat oder Testpartei op, fir ze gesinn, wat si gesinn, an d’Äntweren ze probéieren."
+    },
+    "single": {
+      "title": "Een eenzele Kandidat oder eng Partei derbäisetzen",
+      "kind": "Wat gëtt derbäigesat",
+      "kinds": {
+        "candidate": "E Kandidat",
+        "organization": "Eng Partei"
+      },
+      "level": "Wéi vill ausgefëllt ass",
+      "levels": {
+        "name": "Näischt",
+        "info": "Basisinformatiounen",
+        "nominations": "Basisinformatiounen a Kandidaturen",
+        "most": "Déi meescht Äntwerten",
+        "all": "All Äntwerten"
+      },
+      "submit": "Derbäisetzen"
+    },
+    "list": {
+      "title": "Testkandidaten an Testparteien",
+      "empty": "Et ginn nach keng.",
+      "open": "An der Kandidatenapp opmaachen",
+      "candidate": "Kandidat",
+      "organization": "Partei"
+    },
+    "remove": {
+      "button": "All Testkandidaten an Testparteie läschen",
+      "title": "All Testkandidaten an Testparteie läschen?",
+      "text": "Hir Äntwerten a Kandidature gi mat geläscht. Dat kann net réckgängeg gemaach ginn.",
+      "confirm": "All läschen"
+    },
+    "outcome": {
+      "addedOrganizations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Partei gouf derbäigesat.",
+            "count=*": "{count} Parteie goufen derbäigesat."
+          }
+        }
+      ],
+      "addedCandidates": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Kandidat gouf derbäigesat.",
+            "count=*": "{count} Kandidate goufen derbäigesat."
+          }
+        }
+      ],
+      "testLimit": "E Projet huet héchstens {max} Testkandidaten an Testparteien. Läscht se, fir neier derbäizesetzen.",
+      "noContests": "Setzt fir d’éischt eng Wal an hir Walbezierker derbäi.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Testkandidat oder Testpartei gouf geläscht.",
+            "count=*": "{count} Testkandidaten an Testparteie goufe geläscht."
+          }
+        }
+      ],
+      "failed": "Dat huet net geklappt. Probéiert nach eng Kéier."
+    },
+    "generated": {
+      "partyName": "Testpartei {letter}",
+      "partyShortName": "T{letter}",
+      "lastNames": "Beispill|Prouf|Tester|Versuch|Demo|Pilot|Entworf|Modell|Muster|Übung",
+      "info": "Testtext",
+      "answer": "Dëst ass eng Testäntwert."
+    },
+    "links": {
+      "title": "Virschau-Linken",
+      "text": "Gitt engem ouni Kont e Link, fir him d’Wieler-App ze weisen, och wann se nach net fir jiddereen op ass. Hie gesäit och d’Testkandidaten an d’Testparteien. E Link funktionéiert um Apparat, op deem en opgemaach gëtt, sou laang wéi Dir wielt.",
+      "name": "Fir wien de Link ass",
+      "days": "Wéi laang e funktionéiert",
+      "daysOptions": {
+        "1": "Een Dag",
+        "7": "Eng Woch",
+        "30": "30 Deeg"
+      },
+      "submit": "E Link maachen",
+      "created": "De Link ass prett. Kopéiert en elo: e gëtt nëmmen dës Kéier gewisen.",
+      "address": "De Link",
+      "copy": "De Link kopéieren",
+      "copied": "De Link gouf kopéiert.",
+      "copyFailed": "D’Kopéiere huet net geklappt. Markéiert de Link a kopéiert en.",
+      "listEmpty": "Et gi keng Linken.",
+      "opened": "Wéi oft opgemaach",
+      "withdraw": "Zréckzéien",
+      "outcome": {
+        "withdrawn": "De Link gouf zréckgezunn. E funktionéiert net méi.",
+        "limit": "E Projet huet héchstens {max} Linken. Zitt een zréck, fir en neien ze maachen.",
+        "notInPlan": "Äre Plang enthält dat net.",
+        "noAddress": "De Projet huet nach keng Adress."
+      }
+    }
+  }
+}

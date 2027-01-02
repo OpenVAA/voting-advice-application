@@ -1156,6 +1156,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
 
     await expect(page.getByTestId(testIds.admin.branding.invalidStored)).toContainText('partnerLogos');
     await assertAxeScan(page, EDITOR_SCAN, testInfo, `${EDITOR_SCAN.name}-invalid-stored`);
+    await fillLightColors(page, LIGHT_INPUT);
     const save = saveColorsButton(page);
     await expect(save).toHaveAttribute('aria-disabled', 'true');
     await expect(save).toHaveAccessibleDescription(/partnerLogos/);

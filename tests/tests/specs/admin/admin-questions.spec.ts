@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { staticSettings } from '@openvaa/app-shared';
+import { openFilters } from '../../fixtures/admin/adminKit.fixture';
 import { createAdminQuestionCategoryPage } from '../../fixtures/admin/adminQuestionCategoryPage';
 import { createAdminQuestionEditorPage } from '../../fixtures/admin/adminQuestionEditorPage';
 import { createAdminExportDialog, createAdminImportDialog } from '../../fixtures/admin/adminQuestionImport';
@@ -40,43 +41,47 @@ import type { Page, Request } from '@playwright/test';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 import type { AdminQuestionEditorPageFixture } from '../../fixtures/admin/adminQuestionEditorPage';
 import type { AdminImportDialogFixture, DownloadedFile, ImportFile } from '../../fixtures/admin/adminQuestionImport';
-import type { NewChoice, NewQuestion, QuestionListFilter } from '../../utils/adminQuestionsData';
+import type { NewChoice, NewQuestion } from '../../utils/adminQuestionsData';
 import type { AdminQuestionsFixture, OwnedIds, StoredChoice, StoredQuestion } from '../../utils/adminQuestionsRows';
 
 /**
  * # The Admin App's question management
  *
- * An admin of the project lists the project's questions grouped by category, with each question's type, effective status, readiness and answer counts, and narrows the list with its filters.
+ * An admin of the project lists the project's questions in one table below the headings of their categories, with each question's type, effective status, what it lacks and its answer counts, narrows and sorts the list, puts it in order, and changes questions one by one or together.
  *
  * ## The cases
  *
- * - `list:` the categories are listed in stored order, the owned ones after every base one, each with its name and a meta line saying it is a draft; an empty category says so; a draft question lacking names reads Draft with a readiness line naming the missing languages; a published question in a draft category reads as hidden by its category; a base question's answer cells equal the database's counts; the total line counts the whole project.
- * - `filters:` the election, constituency, entity-type, category-type and status filters each narrow the list alone, the total line says how many are shown, the address keeps the filter across a reload, and Clear filters restores the whole list.
- * - `publish:` a draft question that is not ready has a Publish button marked disabled that stays focusable and is described by its readiness line; a ready draft in a draft category is published, reads as hidden by its category, and is unpublished back to Draft, the focus staying on the one toggle whose label flips and the banner stating each outcome; publishing a draft category opens a dialog stating how many questions it makes visible and how many drafts stay hidden, and Cancel changes nothing; a category whose questions are all drafts is published and unpublished through its dialogs; with the Status filter set, a question that leaves the list moves focus to its category heading and the banner says it is no longer listed.
+ * - `list:` the categories are listed in stored order, the owned ones after every base one, each with its name, its number of questions and that it is a draft, and with its questions below it; a draft question lacking names reads Draft and names the missing languages; a published question in a draft category reads as hidden by its category; a base question's answer cells equal the database's counts; the total line counts the whole project; a column is sorted from its header within each category, and a column is taken away from the header row.
+ * - `filters:` two filters are chosen in the Filters popover and applied together; a status is chosen from the header of its column, which then says it is filtered; the address keeps a filter across a reload; Clear filters restores the whole list; and every other filter and the search narrow the list at their addresses, the total line saying how many are shown.
+ * - `publish:` a draft question that is not ready has a disabled Publish in its menu, with what it lacks; a ready draft in a draft category is published, reads as hidden by its category, and is unpublished back to Draft, the focus returning to its menu each time and the banner stating each outcome; publishing a draft category opens a dialog stating how many questions it makes visible and how many drafts stay hidden, and Cancel changes nothing; a category whose questions are all drafts is published and unpublished through its dialogs; with the Status filter set, a question that leaves the list moves focus to its category's menu and the banner says it is no longer listed.
  * - `admin-questions-publish-category-dialog` and `admin-questions-unpublish-category-dialog`: the two category dialogs open, scanned in both themes.
- * - `delete:` the delete dialog of an answered base question names its candidate and party answers and their total, offers Unpublish instead and keeps its confirm disabled until the external id is typed, and Cancel changes nothing; an owned draft question is deleted after its external id is typed, focus moving to its category heading; Unpublish instead unpublishes an owned published question and closes the dialog; Delete category on a category that still holds questions explains why it cannot be deleted; an empty owned category is deleted through its dialog, focus moving to the next category heading.
- * - `admin-questions-delete-question-dialog`, `admin-questions-delete-category-dialog` and `admin-questions-category-not-deletable-dialog`: the three delete dialogs open on owned rows, scanned in both themes.
+ * - `delete:` the delete dialog of an answered base question names its candidate and party answers and their total, offers Unpublish instead and keeps its confirm disabled until the external id is typed, and Cancel changes nothing; an owned draft question is deleted after its external id is typed, focus moving to its category's menu; Unpublish instead unpublishes an owned published question and closes the dialog; Delete category is disabled, with its reason, on a category that still holds questions; an empty owned category is deleted through its dialog, focus moving to the page's title.
+ * - `admin-questions-delete-question-dialog` and `admin-questions-delete-category-dialog`: the two delete dialogs open on owned rows, scanned in both themes.
  * - `category:` Add category on the list opens the new-category page, where a category is created with its name, short name and description in every project locale and its type, as a draft placed last, and the list says it was added and takes the `created` parameter out of the address; Edit category opens a category's page, whose external id is read-only, and a save of one locale's name and of its scope keeps every other stored locale, and Back to questions returns to the list; a save over a version written meanwhile is refused with a conflict banner, Reload category and Save category again, which then lands; changing the type of a base category whose questions are answered asks first, naming the answer total, and Cancel writes nothing; a save without the default locale's name shows the error summary, focused, and creates nothing.
  * - `admin-question-category-page-errors`: the new-category page after a save without a name, scanned in both themes.
- * - `admin-questions-list-states`: the list with the owned rows, the draft question's readiness line shown, scanned for accessibility in the light theme and in a browser context created dark.
- * - `reorder:` Reorder questions enters reorder mode with focus on the first category's Move down; Move up and Move down, pressed from the keyboard, move an owned category and an owned question one place, each move announced with its position, and Save order stores the order, which stands after a reload; a question dragged by its handle moves within its category, a question released over another category drops nothing, and the saved order is stored; a category dragged by its handle is dropped in another's place, announced, focus on its Move up, and the saved order stands after a reload; a save the server fails leaves the stored order whole and the arrangement on screen, and a second save lands; a save after another question was added is refused as stale, and Reload questions ends reorder mode and lists the added question; a navigation away with an unsaved order asks first, and Cancel keeps the arrangement with focus on Save order; with a filter set, Reorder questions is disabled and says why.
- * - The reorder-mode scan: the list in reorder mode after one move, scanned in both themes.
+ * - `admin-questions-list-states`: the list with the owned rows, what the draft question lacks shown, scanned for accessibility in the light theme and in a browser context created dark.
+ * - `reorder:` Move up and Move down, chosen from the keyboard in the menus of an owned category and an owned question, are each saved at once, announced with the new position, and return focus to the menu; the order stands after a reload; a question dragged by its handle takes its place within its category and in another one; a category dragged by its handle takes its questions along; a move the server fails is said in an alert and leaves the list and the stored order as they were, and the next one lands; a move after another question was added is refused as stale, and Reload questions lists the added question; while the list is filtered the moves are disabled and say why.
+ * - `move:` a question is moved from its menu to an owned category and to a new one named in the dialog, which is added as a draft of the same type; moving an answered base question to an information category asks first, naming the answer total, and Cancel moves nothing.
+ * - `duplicate:` an owned published question is copied as a draft right below it.
+ * - `selection:` selected owned questions are published, the unready one staying a draft and the banner saying so, then unpublished, moved and deleted together.
+ * - `admin-questions-selection-and-row-menu` and `admin-questions-move-dialog`: the bar of the selected questions with a row's menu open, and the move dialog asking for a new category's name, scanned in both themes.
+ * - `admin-questions-column-menu`, `admin-questions-filters-open` and `admin-questions-column-picker`: the menu of the Status column, the Filters popover and the choice of columns, each open over the list and scanned in both themes.
  * - `menu:` in English and in Finnish, the Admin menu has one item named by that locale's questions title, and it leads to the questions list.
  * - `home:` the Admin front page has one link named by the questions title, and it leads to the questions list.
  * - `locale:` in Finnish, an owned question's editor, the new-question page, an owned category's page, the new-category page, the export dialog and the import preview of the file it downloads show no English catalogue string, and the page of a question the project does not have is titled with the Finnish not-found message and shows none either. The import is only checked, never committed.
- * - `editor:` on a question's edit page, a missing translation is named under the question field and in the Before-publishing line until every project locale is filled, each state saved and the questions list's readiness line agreeing; Move up and Move down change only the order of an ordinal question's choices, each stored choice keeping its id, label and value, and the order stands after a reload; a save over a version written meanwhile is refused with a conflict banner, Reload question and Save question again, which then lands and keeps what the other writer stored; a key a background job merged into `custom_data` after the page loaded moves the version, so the first save meets the conflict banner, and Save question again keeps the job's key beside the edit and the question's own settings; a question moved to another category is stored last in it and the page says so; a save without the default locale's name shows the error summary, focused, keeps every typed value and writes nothing.
+ * - `editor:` on a question's edit page, a missing translation is named under the question field and in the Before-publishing line until every project locale is filled, each state saved and the questions list agreeing; Move up and Move down in a choice's menu change the order of an ordinal question's choices, each stored choice keeping its id and label and taking the value of its new place, and the order stands after a reload; a save over a version written meanwhile is refused with a conflict banner, Reload question and Save question again, which then lands and keeps what the other writer stored; a key a background job merged into `custom_data` after the page loaded moves the version, so the first save meets the conflict banner, and Save question again keeps the job's key beside the edit and the question's own settings; a question moved to another category is stored last in it and the page says so; a save without the default locale's name shows the error summary, focused, keeps every typed value and writes nothing.
  * - `admin-question-editor-edit`, `admin-question-editor-conflict` and `admin-question-editor-errors`: the edit page with an ordinal question's choices and a missing translation, the conflict banner, and the error summary, scanned in both themes.
  * - `editor:` on an answered base question, a changed choice label opens the confirmation, which names the candidate and party answer counts and lists the change, and Cancel keeps what was typed, returns focus to Save question and writes nothing; a confirmed change of a published base question's selection limit that its stored answers would not fit, with every translation the question lacks filled so that the save is not refused as not ready, is refused by the database, the banner reads the catalogue's text and the page shows no id and no candidate's name, and the row is unchanged; a navigation away with unsaved changes opens the leave dialog, Cancel keeps the typed value and the address, and Leave without saving reaches the questions list.
  * - `admin-question-editor-confirm` and `admin-question-editor-leave`: the confirmation open on an answered base question and the leave dialog open on an owned question, scanned in both themes.
  * - `editor:` Add a question, opened with an owned category in its address, preselects that category; a question of each of the eight answer types is created there with its name in every editor locale, its settings and, on a choice type, its choices, each choice with a generated id, its labels and, on an ordinal question, its value; each is stored as a draft placed after every other question of the category, with a generated external id and with no locale key but the editor's, and the editor opens on it saying it was added as a draft, the `created` parameter gone from the address.
- * - `editor:` on the questions list, each category's Add question, described by the category's heading, and an empty category's own Add question open the new-question page with that category chosen; a question's name is a link to its edit page; in reorder mode the names are plain text and no Add question is shown.
+ * - `editor:` on the questions list, the category's menu opens the new-question page with that category chosen, the page's Add question opens it without one, and a question's name is a link to its edit page.
  * - `admin-question-editor-new`: the new-question page with a category preselected, scanned in both themes.
  * - `import:` a relabelled choice of an answered base question is listed under Needs confirmation with its answer counts, and Import changes stays disabled until the confirmation is ticked; removing a choice its stored answers use is an error under Errors, decided by the server's fits check; a row another writer changes after the check makes the commit stale and writes nothing, and Check the file again rebuilds the preview, whose commit lands; the summary counts the stored rows the file does not name. The base questions are only read: each such test cancels and asserts the stored row unchanged.
  * - `admin-questions-export-dialog`, `admin-questions-import-choose`, `admin-questions-import-preview`, `admin-questions-import-stale` and `admin-questions-import-result`: the export dialog with CSV chosen, the import's first step, a preview with every section, the confirmation and the Unchanged section opened, the stale warning, and the result step, scanned in both themes. The preview's answered base question is never committed.
  *
  * ## What it writes
  *
- * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft (a question a reorder test adds after the list was loaded carries the prefix too), so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name; a test edits only owned categories, and the base category whose type change it opens is never saved: its dialog is cancelled and its version asserted unchanged. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. A reorder test moves only owned categories, among themselves, and owned questions. The one write on base rows is their display order, which a saved reorder renumbers, keeping their relative order: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. The editor tests edit only the owned questions, and move one only into another owned category; the questions the create tests add are written into the owned category `cat-editor` with generated external ids, and `removeOwnedRows` removes them with every other question in an owned category; the background-job key they merge into a question's `custom_data` lives on that owned question, which the next `beforeEach` removes. The answer-aware editor tests and the confirmation scan open answered base questions and only read them: every save on one is cancelled in the confirmation or refused by the database, each test asserts the stored row equals what it recorded before opening the page, and `afterEach` writes back any recorded choices and `custom_data` that differ and asserts every recorded column. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
+ * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft (a question a reorder test adds after the list was loaded carries the prefix too), so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name; a test edits only owned categories, and the base category whose type change it opens is never saved: its dialog is cancelled and its version asserted unchanged. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. A reorder, move or selection test moves only owned categories, among themselves, and owned questions; the move of a base question is cancelled. The one write on base rows is their display order, which a saved reorder renumbers, keeping their relative order: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. The editor tests edit only the owned questions, and move one only into another owned category; the questions the create tests add are written into the owned category `cat-editor` with generated external ids, and `removeOwnedRows` removes them with every other question in an owned category; the background-job key they merge into a question's `custom_data` lives on that owned question, which the next `beforeEach` removes. The answer-aware editor tests and the confirmation scan open answered base questions and only read them: every save on one is cancelled in the confirmation or refused by the database, each test asserts the stored row equals what it recorded before opening the page, and `afterEach` writes back any recorded choices and `custom_data` that differ and asserts every recorded column. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
  *
  * Rigidity contract: HARD assertions only (no soft expectation, no try-catch around an expectation). No expectation takes a password as its subject.
  */
@@ -85,6 +90,9 @@ import type { AdminQuestionsFixture, OwnedIds, StoredChoice, StoredQuestion } fr
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const MESSAGES = 'adminApp.questions';
+
+/** What a save bar says while something is not saved. */
+const UNSAVED = messageOf('adminApp.components', 'formActions.unsaved');
 
 /** A short random token, so a run's names are its own. */
 function randomToken(): string {
@@ -127,7 +135,7 @@ async function fillMissingTranslations(editor: AdminQuestionEditorPageFixture, r
   }
 }
 
-/** Type a question of {@link NEW_QUESTIONS} into the new-question page: its name in every editor locale, its type, its choices, each with its labels and value, and its settings. */
+/** Type a question of {@link NEW_QUESTIONS} into the new-question page: its name in every editor locale, its type, its choices, each with its labels, and its settings. */
 async function fillNewQuestion(editor: AdminQuestionEditorPageFixture, question: NewQuestion): Promise<void> {
   await editor.fill('name', question.name);
   await editor.selectType(question.type);
@@ -138,12 +146,11 @@ async function fillNewQuestion(editor: AdminQuestionEditorPageFixture, question:
   }
   for (const [index, choice] of choices.entries()) {
     for (const code of EDITOR_LOCALES) await editor.fillChoice(index, code, choice.label[code]);
-    if (choice.value !== undefined) await editor.fillChoiceValue(index, choice.value);
   }
   for (const [key, value] of Object.entries(question.settings)) await editor.setSetting(key, value);
 }
 
-/** A choice as the database stores one the editor created: a generated id, the labels typed and, on an ordinal question, the value typed. */
+/** A choice as the database stores one the editor created: a generated id, the labels typed and, on an ordinal question, the value of its place. */
 function expectedChoice(choice: NewChoice): StoredChoice {
   return {
     id: expect.stringMatching(CHOICE_ID_PATTERN) as unknown as string,
@@ -505,38 +512,38 @@ test.describe("the Admin App's question list", () => {
     expect(await list.sectionIds()).toEqual(storedOrder);
 
     const draft = messageOf(MESSAGES, 'status.draft');
+    const info = messageOf(MESSAGES, 'categoryTypes.info');
     for (const category of OWNED) {
-      const section = list.section(owned.categories[category.key]);
-      await expect(list.heading(section)).toHaveText(category.name.en);
-      await expect(section).toContainText(
-        selectedMessageOf(MESSAGES, 'category.meta', {
-          count: category.questions.length,
-          type: messageOf(MESSAGES, `categoryTypes.${category.categoryType}`),
-          status: draft
-        })
+      const categoryId = owned.categories[category.key];
+      const section = list.section(categoryId);
+      await expect(list.heading(categoryId)).toHaveText(category.name.en);
+      await expect(section.getByTestId(LIST_TEST_IDS.categoryCount)).toHaveText(
+        selectedMessageOf(MESSAGES, 'category.count', { count: category.questions.length })
+      );
+      await expect(section).toContainText(draft);
+      expect(await list.rowQuestionIds(categoryId)).toEqual(
+        category.questions.map((question) => owned.questions[question.key])
       );
     }
-    await expect(list.section(owned.categories['cat-empty'])).toContainText(messageOf(MESSAGES, 'category.empty'));
+    await expect(list.section(owned.categories['cat-info'])).toContainText(info);
+    await expect(list.section(owned.categories['cat-a'])).not.toContainText(info);
 
-    const categoryA = list.section(owned.categories['cat-a']);
-    const unready = list.row(categoryA, ownedQuestion('q-unready').name.en);
+    const unready = list.row(owned.questions['q-unready']);
     await expect(await list.statusOf(unready)).toContainText(draft);
     const missing = staticSettings.supportedLocales.filter(({ code }) => !ownedQuestion('q-unready').name[code]);
     expect(missing.length).toBeGreaterThan(0);
     const reasons = fillMessage(messageOf(MESSAGES, 'readiness.nameMissing'), {
       languages: languageList(missing)
     });
-    await expect(list.readinessOf(unready, owned.questions['q-unready'])).toHaveText(
-      fillMessage(messageOf(MESSAGES, 'readiness.notReady'), { reasons })
-    );
-    const ready = list.row(categoryA, ownedQuestion('q-ready').name.en);
+    await expect(list.lackOf(unready)).toHaveText(reasons);
+    const ready = list.row(owned.questions['q-ready']);
     await expect(await list.statusOf(ready)).toContainText(draft);
-    await expect(list.readinessOf(ready, owned.questions['q-ready'])).toHaveCount(0);
-    const published = list.row(categoryA, ownedQuestion('q-published-1').name.en);
+    await expect(list.lackOf(ready)).toHaveCount(0);
+    const published = list.row(owned.questions['q-published-1']);
     await expect(await list.statusOf(published)).toContainText(messageOf(MESSAGES, 'status.hiddenByCategory'));
 
     const answered = await adminQuestions.baseAnsweredQuestion();
-    const counts = await list.countsOf(list.row(list.section(answered.categoryId), answered.name));
+    const counts = await list.countsOf(list.row(answered.id));
     await expect(counts.candidates).toHaveText(String(answered.candidates));
     await expect(counts.organizations).toHaveText(String(answered.organizations));
 
@@ -564,83 +571,114 @@ test.describe("the Admin App's question list", () => {
       await geometry.expectWithinViewportWidth(list.rowsNamed(unbroken), `the row of the name with no space, ${code}`);
       for (const width of [1280, 1024, 768, 390]) {
         await page.setViewportSize({ width, height: 900 });
-        await geometry.expectWordsUnbroken(
-          list.labelCells(),
-          `the labels of the question tables, ${code}, ${width} px`
-        );
+        await geometry.expectWordsUnbroken(list.labelCells(), `the labels of the question table, ${code}, ${width} px`);
         await geometry.expectNoHorizontalOverflow();
       }
     }
   });
 
-  test('filters: election, constituency, entity type, category type and status each narrow the list, the address keeps them, and Clear filters restores the whole list', async ({
+  test('filters: the Filters popover, a column header and the address each narrow the list, a reload keeps the filters, and Clear filters restores the whole list', async ({
     page,
     adminQuestions,
     adminQuestionsList: list
   }) => {
     await signInToAdminApp(page, persona);
     const { elections, constituencies } = await adminQuestions.scopeRows();
+    const names = await adminQuestions.electionNames();
     const totals = await adminQuestions.projectCounts();
-    const ownedCategoryIds = new Set(Object.values(owned.categories));
     const nameOf = (key: string) => ownedQuestion(key).name.en;
     const shown = (count: number) =>
       selectedMessageOf(MESSAGES, 'list.shown', { shown: count, total: totals.questions });
 
-    /** Open the whole list, set one filter and apply it. */
-    async function filterAlone(name: QuestionListFilter, value: string): Promise<void> {
-      await list.goto();
+    /** Open the list at an address and assert whether it lists an owned question. */
+    async function expectAt(query: string, key: string, listed: boolean): Promise<void> {
+      await list.goto(query);
       await list.expectLoaded();
-      await list.filter(name, value);
-      await list.apply({ [name]: value });
-      await list.expectLoaded();
+      await expect(list.rowsNamed(nameOf(key))).toHaveCount(listed ? 1 : 0);
     }
 
-    await filterAlone('election', elections[0]);
-    await expect(list.rowsNamed(nameOf('q-scope-election'))).toHaveCount(0);
-    await filterAlone('election', elections[1]);
+    // From the popover, two filters at once.
+    await list.goto();
+    await list.expectLoaded();
+    const second = names.find(({ id }) => id === elections[1])!;
+    await list.filter('election', second.name);
+    await list.filter('entityType', messageOf(MESSAGES, 'entityTypes.organization'));
+    await list.apply({ election: second.id, entityType: 'organization' });
+    await expect(list.activeFilters()).toHaveCount(2);
     await expect(list.rowsNamed(nameOf('q-scope-election'))).toHaveCount(1);
-
-    await filterAlone('constituency', constituencies[0]);
-    await expect(list.rowsNamed(nameOf('q-scope-constituency'))).toHaveCount(1);
-    await filterAlone('constituency', constituencies[1]);
-    await expect(list.rowsNamed(nameOf('q-scope-constituency'))).toHaveCount(0);
-
-    await filterAlone('entityType', 'organization');
     await expect(list.rowsNamed(nameOf('q-scope-party'))).toHaveCount(1);
-    await filterAlone('entityType', 'candidate');
-    await expect(list.rowsNamed(nameOf('q-scope-party'))).toHaveCount(0);
 
-    await filterAlone('categoryType', 'info');
-    expect((await list.sectionIds()).filter((id) => ownedCategoryIds.has(id))).toEqual([owned.categories['cat-info']]);
-    await expect(list.total()).toHaveText(shown(totals.questionsByCategoryType.info));
-    await page.reload();
-    await list.expectQuery({ categoryType: 'info' });
-    await list.expectLoaded();
-    await expect(list.filterControl('categoryType')).toHaveValue('info');
-    expect((await list.sectionIds()).filter((id) => ownedCategoryIds.has(id))).toEqual([owned.categories['cat-info']]);
-    await expect(list.total()).toHaveText(shown(totals.questionsByCategoryType.info));
+    // From the header of a column, which then says that it is filtered.
     await list.clear();
+    const status = messageOf(MESSAGES, 'columns.status');
+    const menu = await list.openColumn(status);
+    await menu.getByRole('link', { name: messageOf(MESSAGES, 'status.draft'), exact: true }).click();
+    await list.expectQuery({ status: 'draft' });
+    const ownedDrafts = OWNED_QUESTIONS.filter((question) => question.draft).length;
+    await expect(list.total()).toHaveText(shown(ownedDrafts));
+    await expect(list.rowsNamed(nameOf('q-unready'))).toHaveCount(1);
+    await expect(list.rowsNamed(nameOf('q-published-1'))).toHaveCount(0);
+    await expect(page.getByRole('columnheader', { name: new RegExp(`^${status}`) })).toContainText(
+      messageOf('adminApp.components', 'table.filtered')
+    );
+    await page.reload();
+    await list.expectQuery({ status: 'draft' });
     await list.expectLoaded();
+    await expect(list.total()).toHaveText(shown(ownedDrafts));
+    await list.clear();
     await expect(list.total()).toHaveText(
       selectedMessageOf(MESSAGES, 'list.total', { count: totals.questions, categories: totals.categories })
     );
 
-    const ownedDrafts = OWNED_QUESTIONS.filter((question) => question.draft).length;
-    await filterAlone('status', 'draft');
-    await expect(list.rowsNamed(nameOf('q-unready'))).toHaveCount(1);
-    await expect(list.rowsNamed(nameOf('q-published-1'))).toHaveCount(0);
-    await expect(list.total()).toHaveText(shown(ownedDrafts));
-    await filterAlone('status', 'hidden');
-    await expect(list.rowsNamed(nameOf('q-unready'))).toHaveCount(1);
-    await expect(list.rowsNamed(nameOf('q-published-1'))).toHaveCount(1);
-    await expect(list.total()).toHaveText(shown(OWNED_QUESTIONS.length));
-    await filterAlone('status', 'visible');
-    await expect(list.rowsNamed(nameOf('q-unready'))).toHaveCount(0);
-    await expect(list.rowsNamed(nameOf('q-published-1'))).toHaveCount(0);
+    // Every other filter, at its address.
+    await expectAt(`?election=${elections[0]}`, 'q-scope-election', false);
+    await expectAt(`?constituency=${constituencies[0]}`, 'q-scope-constituency', true);
+    await expectAt(`?constituency=${constituencies[1]}`, 'q-scope-constituency', false);
+    await expectAt('?entityType=candidate', 'q-scope-party', false);
+    await expectAt('?type=text', 'q-ready', false);
+    await expectAt('?type=text,boolean', 'q-ready', true);
+    await expectAt('?status=hiddenByCategory', 'q-published-1', true);
+    await expect(list.total()).toHaveText(shown(OWNED_QUESTIONS.length - ownedDrafts));
+    await expectAt('?status=visible', 'q-published-1', false);
     await expect(list.total()).toHaveText(shown(totals.questions - OWNED_QUESTIONS.length));
+    await expectAt(`?q=${encodeURIComponent(nameOf('q-b1'))}`, 'q-b1', true);
+    await expect(list.total()).toHaveText(shown(1));
+    await expectAt('?categoryType=info', 'q-info', true);
+    await expect(list.total()).toHaveText(shown(totals.questionsByCategoryType.info));
+    const ownedIds = new Set(Object.values(owned.categories));
+    expect((await list.sectionIds()).filter((id) => ownedIds.has(id))).toEqual([owned.categories['cat-info']]);
   });
 
-  test('publish: a draft question that is not ready shows why and its Publish button is disabled with that reason', async ({
+  test('list: a column is sorted from its header within each category, and its columns are chosen from the header row', async ({
+    page,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto();
+    await list.expectLoaded();
+    const catA = owned.categories['cat-a'];
+    const header = messageOf(MESSAGES, 'columns.question');
+
+    const menu = await list.openColumn(header);
+    await menu
+      .getByRole('link', { name: messageOf('adminApp.components', 'table.sortText.descending'), exact: true })
+      .click();
+    await expect(page.getByRole('columnheader', { name: new RegExp(`^${header}`) })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+      { timeout: TIMEOUTS.page }
+    );
+    const sorted = [...ownedCategory('cat-a').questions].sort((a, b) => b.name.en.localeCompare(a.name.en, 'en'));
+    await expect.poll(() => list.rowQuestionIds(catA)).toEqual(sorted.map(({ key }) => owned.questions[key]));
+
+    const type = page.getByRole('columnheader', { name: new RegExp(`^${messageOf(MESSAGES, 'columns.type')}`) });
+    await expect(type).toHaveCount(1);
+    await page.getByTestId(LIST_TEST_IDS.columns).click();
+    await page.getByRole('checkbox', { name: messageOf(MESSAGES, 'columns.type'), exact: true }).uncheck();
+    await expect(type).toHaveCount(0);
+  });
+
+  test('publish: a draft question that is not ready shows why, and its Publish is disabled with that reason', async ({
     page,
     adminQuestionsList: list
   }) => {
@@ -648,16 +686,13 @@ test.describe("the Admin App's question list", () => {
     await list.goto();
     await list.expectLoaded();
 
-    const name = ownedQuestion('q-unready').name.en;
-    const toggle = list.questionToggle(name);
-    await expect(toggle).toHaveAccessibleName(messageOf(MESSAGES, 'publish.question'));
-    await expect(toggle).toHaveAttribute('aria-disabled', 'true');
-    await toggle.focus();
-    await list.expectFocused(toggle);
-    const readiness = list.readinessOf(list.rowsNamed(name), owned.questions['q-unready']);
-    const reasonText = (await readiness.textContent())?.trim() ?? '';
-    expect(reasonText.length).toBeGreaterThan(0);
-    await expect(toggle).toHaveAccessibleDescription(`${reasonText} ${name}`);
+    const row = list.row(owned.questions['q-unready']);
+    const lack = (await list.lackOf(row).textContent())?.trim() ?? '';
+    expect(lack.length).toBeGreaterThan(0);
+    const publish = await list.openItem(row, LIST_TEST_IDS.rowVisibility);
+    await expect(publish).toHaveAttribute('aria-disabled', 'true');
+    await expect(publish).toContainText(messageOf(MESSAGES, 'publish.question'));
+    await expect(publish).toContainText(fillMessage(messageOf(MESSAGES, 'readiness.notReady'), { reasons: lack }));
   });
 
   test('publish: a ready draft question in a draft category is published and stays hidden, and unpublishing it returns it to Draft', async ({
@@ -671,10 +706,12 @@ test.describe("the Admin App's question list", () => {
 
     const name = ownedQuestion('q-ready').name.en;
     const id = owned.questions['q-ready'];
-    const toggle = list.questionToggle(name);
-    await expect(toggle).toHaveAccessibleName(messageOf(MESSAGES, 'publish.question'));
-    const element = await toggle.elementHandle();
-    expect(element).not.toBeNull();
+    const row = list.row(id);
+    const menu = list.menuOf(row);
+    await expect(await list.openItem(row, LIST_TEST_IDS.rowVisibility)).toHaveText(
+      messageOf(MESSAGES, 'publish.question')
+    );
+    await list.closeMenu();
 
     await list.toggleQuestion(name);
     await expect(list.banner()).toContainText(
@@ -684,9 +721,11 @@ test.describe("the Admin App's question list", () => {
     await expect(await list.statusOf(list.rowsNamed(name))).toContainText(
       messageOf(MESSAGES, 'status.hiddenByCategory')
     );
-    await expect(toggle).toHaveAccessibleName(messageOf(MESSAGES, 'unpublish.question'));
-    await list.expectFocused(toggle);
-    expect(await element!.evaluate((node) => node === document.activeElement)).toBe(true);
+    await list.expectFocused(menu);
+    await expect(await list.openItem(row, LIST_TEST_IDS.rowVisibility)).toHaveText(
+      messageOf(MESSAGES, 'unpublish.question')
+    );
+    await list.closeMenu();
     expect(await adminQuestions.storedDraft(id)).toBe(false);
 
     await list.toggleQuestion(name);
@@ -695,8 +734,7 @@ test.describe("the Admin App's question list", () => {
       { timeout: TIMEOUTS.page }
     );
     await expect(await list.statusOf(list.rowsNamed(name))).toContainText(messageOf(MESSAGES, 'status.draft'));
-    await expect(toggle).toHaveAccessibleName(messageOf(MESSAGES, 'publish.question'));
-    await list.expectFocused(toggle);
+    await list.expectFocused(menu);
     expect(await adminQuestions.storedDraft(id)).toBe(true);
   });
 
@@ -711,8 +749,7 @@ test.describe("the Admin App's question list", () => {
 
     const categoryId = owned.categories['cat-a'];
     const category = ownedCategory('cat-a');
-    const toggle = list.categoryToggle(categoryId);
-    await expect(toggle).toHaveAccessibleName(messageOf(MESSAGES, 'category.publish'));
+    const section = list.section(categoryId);
     const published = category.questions.filter((question) => !question.draft).length;
     const drafts = category.questions.length - published;
     expect(published).toBe(2);
@@ -730,8 +767,8 @@ test.describe("the Admin App's question list", () => {
 
     await dialog.getByRole('button', { name: messageOf('common', 'cancel'), exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await list.expectFocused(toggle);
-    await expect(toggle).toHaveAccessibleName(messageOf(MESSAGES, 'category.publish'));
+    await list.expectFocused(list.menuOf(section));
+    await expect(section).toContainText(messageOf(MESSAGES, 'status.draft'));
     expect(await adminQuestions.storedDraft(categoryId)).toBe(true);
   });
 
@@ -748,7 +785,8 @@ test.describe("the Admin App's question list", () => {
     const category = ownedCategory('cat-b');
     expect(category.questions.every((question) => question.draft)).toBe(true);
     const section = list.section(categoryId);
-    const toggle = list.categoryToggle(categoryId);
+    const draft = messageOf(MESSAGES, 'status.draft');
+    await expect(section).toContainText(draft);
 
     const publishDialog = await list.toggleCategory(categoryId);
     await expect(publishDialog).toContainText(
@@ -763,15 +801,8 @@ test.describe("the Admin App's question list", () => {
     await expect(list.banner()).toContainText(
       selectedMessageOf(MESSAGES, 'publish.categoryDone', { count: 0, category: category.name.en })
     );
-    await expect(section).toContainText(
-      selectedMessageOf(MESSAGES, 'category.meta', {
-        count: category.questions.length,
-        type: messageOf(MESSAGES, `categoryTypes.${category.categoryType}`),
-        status: messageOf(MESSAGES, 'status.visible')
-      })
-    );
-    await expect(toggle).toHaveAccessibleName(messageOf(MESSAGES, 'category.unpublish'));
-    await list.expectFocused(toggle);
+    await expect(section).not.toContainText(draft);
+    await list.expectFocused(list.menuOf(section));
     expect(await adminQuestions.storedDraft(categoryId)).toBe(false);
 
     const unpublishDialog = await list.toggleCategory(categoryId);
@@ -784,12 +815,12 @@ test.describe("the Admin App's question list", () => {
     await expect(list.banner()).toContainText(
       fillMessage(messageOf(MESSAGES, 'unpublish.categoryDone'), { category: category.name.en })
     );
-    await expect(toggle).toHaveAccessibleName(messageOf(MESSAGES, 'category.publish'));
-    await list.expectFocused(toggle);
+    await expect(section).toContainText(draft);
+    await list.expectFocused(list.menuOf(section));
     expect(await adminQuestions.storedDraft(categoryId)).toBe(true);
   });
 
-  test('publish: with the Status filter set, a question that leaves the list moves focus to its category heading and the banner says so', async ({
+  test("publish: with the Status filter set, a question that leaves the list moves focus to its category's menu and the banner says so", async ({
     page,
     adminQuestions,
     adminQuestionsList: list
@@ -804,7 +835,7 @@ test.describe("the Admin App's question list", () => {
     await list.toggleQuestion(name);
     await expect(list.rowsNamed(name)).toHaveCount(0, { timeout: TIMEOUTS.page });
     await list.expectQuery({ status: 'draft' });
-    await list.expectFocused(list.heading(list.section(owned.categories['cat-a'])));
+    await list.expectFocused(list.menuOf(list.section(owned.categories['cat-a'])));
     await expect(list.banner()).toContainText(
       `${fillMessage(messageOf(MESSAGES, 'publish.questionDoneHidden'), { question: name })} ${messageOf(MESSAGES, 'list.leftFilter')}`
     );
@@ -846,7 +877,7 @@ test.describe("the Admin App's question list", () => {
         const publishDialog = await list.toggleCategory(categoryId);
         await publishDialog.getByTestId(LIST_TEST_IDS.publishCategoryConfirm).click();
         await expect(publishDialog).toHaveCount(0, { timeout: TIMEOUTS.page });
-        await expect(list.categoryToggle(categoryId)).toHaveAccessibleName(messageOf(MESSAGES, 'category.unpublish'));
+        await expect(list.section(categoryId)).not.toContainText(messageOf(MESSAGES, 'status.draft'));
         await list.toggleCategory(categoryId);
       },
       proveReach: async (page) => {
@@ -902,8 +933,7 @@ test.describe("the Admin App's question list", () => {
     expect(counts.candidates).toBeGreaterThan(0);
     const draftBefore = await adminQuestions.storedDraft(answered.id);
     expect(draftBefore).toBe(false);
-    const row = list.row(list.section(answered.categoryId), answered.name);
-    const opener = list.rowDelete(row);
+    const row = list.row(answered.id);
 
     const dialog = await list.openDelete(row);
     await expect(dialog).toContainText(
@@ -928,7 +958,7 @@ test.describe("the Admin App's question list", () => {
 
     await dialog.getByRole('button', { name: messageOf('common', 'cancel'), exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await list.expectFocused(opener);
+    await list.expectFocused(list.menuOf(row));
     expect(await adminQuestions.questionExists(answered.id)).toBe(true);
     expect(await adminQuestions.storedDraft(answered.id)).toBe(draftBefore);
     expect(await adminQuestions.answerCounts(answered.id)).toEqual(counts);
@@ -945,8 +975,7 @@ test.describe("the Admin App's question list", () => {
 
     const name = ownedQuestion('q-ready').name.en;
     const id = owned.questions['q-ready'];
-    const categoryA = list.section(owned.categories['cat-a']);
-    const dialog = await list.openDelete(list.row(categoryA, name));
+    const dialog = await list.openDelete(list.row(id));
     await expect(dialog).toContainText(fillMessage(messageOf(MESSAGES, 'delete.questionTitle'), { question: name }));
     await expect(dialog).toContainText(
       selectedMessageOf(MESSAGES, 'delete.questionAnswers', { total: 0, candidates: 0, parties: 0 })
@@ -968,7 +997,7 @@ test.describe("the Admin App's question list", () => {
       fillMessage(messageOf(MESSAGES, 'delete.questionDone'), { question: name })
     );
     await expect(list.rowsNamed(name)).toHaveCount(0);
-    await list.expectFocused(list.heading(categoryA));
+    await list.expectFocused(list.menuOf(list.section(owned.categories['cat-a'])));
     expect(await adminQuestions.questionExists(id)).toBe(false);
   });
 
@@ -984,7 +1013,7 @@ test.describe("the Admin App's question list", () => {
     const name = ownedQuestion('q-published-1').name.en;
     const id = owned.questions['q-published-1'];
     expect(await adminQuestions.storedDraft(id)).toBe(false);
-    const dialog = await list.openDelete(list.row(list.section(owned.categories['cat-a']), name));
+    const dialog = await list.openDelete(list.row(id));
     await expect(dialog).toContainText(messageOf(MESSAGES, 'delete.unpublishOffer'));
     await dialog.getByTestId(LIST_TEST_IDS.deleteUnpublishInstead).click();
     await expect(dialog).toHaveCount(0, { timeout: TIMEOUTS.page });
@@ -996,38 +1025,18 @@ test.describe("the Admin App's question list", () => {
     expect(await adminQuestions.questionExists(id)).toBe(true);
   });
 
-  test('delete: a category that still holds questions cannot be deleted and the dialog says why', async ({
+  test('delete: a category that still holds questions cannot be deleted, and its menu says why', async ({
     page,
-    adminQuestions,
     adminQuestionsList: list
   }) => {
     await signInToAdminApp(page, persona);
     await list.goto();
     await list.expectLoaded();
 
-    const categoryId = owned.categories['cat-a'];
-    const category = ownedCategory('cat-a');
-    const opener = list.categoryDelete(categoryId);
-    await expect(opener).toHaveAccessibleName(messageOf(MESSAGES, 'category.delete'));
-    const dialog = await list.openCategoryDelete(categoryId);
-    await expect(dialog).toHaveAttribute('data-testid', LIST_TEST_IDS.categoryNotDeletable);
-    await expect(dialog).toContainText(
-      fillMessage(messageOf(MESSAGES, 'delete.categoryBlockedTitle'), { category: category.name.en })
-    );
-    await expect(dialog).toContainText(
-      selectedMessageOf(MESSAGES, 'delete.categoryBlockedBody', { count: category.questions.length })
-    );
-    // The kit's modal carries its own close-dialog icon button beside the action row, which holds the one Close.
-    const buttons = dialog.getByRole('button');
-    await expect(buttons).toHaveCount(2);
-    const close = dialog.getByTestId(LIST_TEST_IDS.categoryNotDeletableClose);
-    await expect(close).toHaveAccessibleName(messageOf('common', 'close'));
-    await expect(dialog.getByRole('button', { name: messageOf('common', 'closeDialog'), exact: true })).toHaveCount(1);
-
-    await close.click();
-    await expect(dialog).toHaveCount(0);
-    await list.expectFocused(opener);
-    expect(await adminQuestions.categoryExists(categoryId)).toBe(true);
+    const item = await list.openItem(list.section(owned.categories['cat-a']), LIST_TEST_IDS.categoryDelete);
+    await expect(item).toHaveAttribute('aria-disabled', 'true');
+    await expect(item).toContainText(messageOf(MESSAGES, 'category.deleteAsk'));
+    await expect(item).toContainText(messageOf(MESSAGES, 'category.notEmpty'));
   });
 
   test('delete: an empty owned category is deleted through its dialog', async ({
@@ -1056,7 +1065,7 @@ test.describe("the Admin App's question list", () => {
       fillMessage(messageOf(MESSAGES, 'delete.categoryDone'), { category: category.name.en })
     );
     await expect(list.section(categoryId)).toHaveCount(0);
-    await list.expectFocused(list.heading(list.section(owned.categories['cat-info'])));
+    await list.expectFocused(page.getByRole('heading', { level: 1 }));
     expect(await adminQuestions.categoryExists(categoryId)).toBe(false);
   });
 
@@ -1070,7 +1079,7 @@ test.describe("the Admin App's question list", () => {
         const list = createAdminQuestionsList(page);
         await list.goto();
         await list.expectLoaded();
-        await list.openDelete(list.row(list.section(owned.categories['cat-a']), ownedQuestion('q-ready').name.en));
+        await list.openDelete(list.row(owned.questions['q-ready']));
       },
       proveReach: async (page) => {
         await expect(createAdminQuestionsList(page).dialog()).toContainText(
@@ -1102,27 +1111,6 @@ test.describe("the Admin App's question list", () => {
     test
   );
 
-  declareLightAndDarkScans(
-    {
-      name: 'admin-questions-category-not-deletable-dialog',
-      routeId: 'AdminAppQuestions',
-      contentTestId: LIST_TEST_IDS.categoryNotDeletable,
-      open: (page) => signInToAdminApp(page, persona),
-      reach: async (page) => {
-        const list = createAdminQuestionsList(page);
-        await list.goto();
-        await list.expectLoaded();
-        await list.openCategoryDelete(owned.categories['cat-a']);
-      },
-      proveReach: async (page) => {
-        await expect(createAdminQuestionsList(page).dialog()).toContainText(
-          fillMessage(messageOf(MESSAGES, 'delete.categoryBlockedTitle'), { category: ownedCategory('cat-a').name.en })
-        );
-      }
-    },
-    test
-  );
-
   test("category: Add category creates a draft category, last, with every locale's name, short name and description, and the list says so", async ({
     page,
     adminQuestions,
@@ -1140,6 +1128,7 @@ test.describe("the Admin App's question list", () => {
     await form.expectLoaded();
     await expect(form.title()).toHaveText(messageOf(MESSAGES, 'category.newTitle'));
     await expect(form.externalId()).toHaveCount(0);
+    await form.showPart('scope');
     await expect(form.typeRadio('opinion')).toBeChecked();
 
     const name = `${UI_NAME_MARKER} New ${randomToken()}`;
@@ -1158,14 +1147,9 @@ test.describe("the Admin App's question list", () => {
     await expect(page).toHaveURL((url) => !url.searchParams.has('created'), { timeout: TIMEOUTS.page });
     const id = await adminQuestions.categoryIdNamed(name);
     expect((await list.sectionIds()).at(-1)).toBe(id);
-    await expect(list.heading(list.section(id))).toHaveText(name);
-    await expect(list.section(id)).toContainText(
-      selectedMessageOf(MESSAGES, 'category.meta', {
-        count: 0,
-        type: messageOf(MESSAGES, 'categoryTypes.info'),
-        status: messageOf(MESSAGES, 'status.draft')
-      })
-    );
+    await expect(list.heading(id)).toHaveText(name);
+    await expect(list.section(id)).toContainText(messageOf(MESSAGES, 'categoryTypes.info'));
+    await expect(list.section(id)).toContainText(messageOf(MESSAGES, 'status.draft'));
 
     const stored = await adminQuestions.categoryRow(id);
     expect(stored.draft).toBe(true);
@@ -1195,8 +1179,8 @@ test.describe("the Admin App's question list", () => {
     expect(before.name).toEqual(category.name);
     const [firstElection] = await adminQuestions.electionNames();
 
-    const edit = list.categoryEdit(id);
-    await expect(edit).toHaveAccessibleName(messageOf(MESSAGES, 'category.edit'));
+    const edit = await list.openItem(list.section(id), LIST_TEST_IDS.categoryEdit);
+    await expect(edit).toHaveText(messageOf(MESSAGES, 'category.edit'));
     await edit.click();
     await expect(page).toHaveURL((url) => url.pathname === form.editPath(id), { timeout: TIMEOUTS.slowPage });
     await form.expectLoaded();
@@ -1205,6 +1189,7 @@ test.describe("the Admin App's question list", () => {
     );
     await expect(form.externalId()).toHaveValue(ownedExternalId('cat-info'));
     await expect(form.externalId()).toHaveAttribute('readonly', '');
+    await form.showPart('scope');
     await expect(form.typeRadio('info')).toBeChecked();
 
     const fiName = `Edited ${randomToken()}`;
@@ -1239,12 +1224,11 @@ test.describe("the Admin App's question list", () => {
     await signInToAdminApp(page, persona);
     const id = owned.categories['cat-b'];
     await form.gotoEdit(id);
-    await expect(form.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'category.save'));
-
     await adminQuestions.bumpCategoryVersion(id);
     const bumped = await adminQuestions.categoryRow(id);
     const enName = `Owned cat-b ${randomToken()}`;
     await form.fillLocalized('name', { en: enName });
+    await expect(form.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'category.save'));
     await form.save();
 
     const conflict = form.conflictBanner();
@@ -1299,7 +1283,7 @@ test.describe("the Admin App's question list", () => {
     await dialog.getByRole('button', { name: messageOf('common', 'cancel'), exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(form.saveButton()).toBeFocused();
-    await expect(form.banner()).toHaveText('');
+    await expect(form.banner()).toHaveText(UNSAVED);
     const after = await adminQuestions.categoryRow(answered.categoryId);
     expect(after.category_type).toBe(before.category_type);
     expect(after.updated_at).toBe(before.updated_at);
@@ -1328,7 +1312,7 @@ test.describe("the Admin App's question list", () => {
     expect((await adminQuestions.projectCounts()).categories).toBe(before.categories);
   });
 
-  test('category: Save category waits for a change, and Cancel returns to the list without saving', async ({
+  test('category: Save category appears with the first change, and Cancel returns to the list without saving', async ({
     page,
     adminQuestions,
     adminQuestionCategoryPage: form
@@ -1336,7 +1320,6 @@ test.describe("the Admin App's question list", () => {
     await signInToAdminApp(page, persona);
     const id = owned.categories['cat-b'];
     const before = await adminQuestions.categoryRow(id);
-    const unchanged = messageOf('adminApp.components', 'formActions.unchanged');
     const posts: Array<string> = [];
     page.on('request', (request) => {
       if (isCommandPost(page, request)) posts.push(request.url());
@@ -1344,13 +1327,10 @@ test.describe("the Admin App's question list", () => {
 
     await form.gotoEdit(id);
     const save = form.saveButton();
-    await expect(save).toHaveAttribute('aria-disabled', 'true');
-    await expect(save).toHaveAccessibleDescription(unchanged);
-    await save.press('Enter');
+    await expect(save).toBeHidden();
     const stored = await form.input('name', 'en').inputValue();
     await form.fillLocalized('name', { en: `${stored} ${randomToken()}` });
-    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
-    await expect(save).not.toHaveAccessibleDescription(unchanged);
+    await expect(save).toBeVisible();
 
     const cancel = form.cancelButton();
     await expect(cancel).toHaveAccessibleName(messageOf('common', 'cancel'));
@@ -1364,12 +1344,8 @@ test.describe("the Admin App's question list", () => {
     expect(await adminQuestions.categoryRow(id)).toEqual(before);
 
     await form.gotoNew();
+    await expect(save).toBeVisible();
     await expect(save).toHaveAccessibleName(messageOf(MESSAGES, 'category.save'));
-    await expect(save).toHaveAttribute('aria-disabled', 'true');
-    await expect(save).toHaveAccessibleDescription(unchanged);
-    await form.fillLocalized('name', { en: `${UI_NAME_MARKER} New ${randomToken()}` });
-    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
-    expect(posts).toEqual([]);
   });
 
   declareLightAndDarkScans(
@@ -1403,10 +1379,9 @@ test.describe("the Admin App's question list", () => {
       reach: (page) => createAdminQuestionsList(page).goto(),
       proveReach: async (page) => {
         const list = createAdminQuestionsList(page);
-        const categoryA = list.section(owned.categories['cat-a']);
-        await expect(categoryA).toBeVisible({ timeout: TIMEOUTS.slowPage });
-        const unready = list.row(categoryA, ownedQuestion('q-unready').name.en);
-        await expect(list.readinessOf(unready, owned.questions['q-unready'])).toBeVisible();
+        const unready = list.row(owned.questions['q-unready']);
+        await expect(unready).toBeVisible({ timeout: TIMEOUTS.slowPage });
+        await expect(list.lackOf(unready)).toBeVisible();
       }
     },
     test
@@ -1428,7 +1403,17 @@ test.describe("the Admin App's question list", () => {
     return keys.map((key) => owned.questions[key]);
   }
 
-  test('reorder: Move up and Move down reorder owned categories and questions, each move is announced, and the saved order stands after a reload', async ({
+  /** What the list announces once a question has a new place. */
+  function movedQuestion(key: string, categoryKey: string, position: number, count: number): string {
+    return fillMessage(messageOf(MESSAGES, 'reorder.movedQuestion'), {
+      question: ownedQuestion(key).name.en,
+      position,
+      count,
+      category: ownedCategory(categoryKey).name.en
+    });
+  }
+
+  test('reorder: Move up and Move down, chosen from the keyboard, are saved at once and announced, and the order stands after a reload', async ({
     page,
     adminQuestions,
     adminQuestionsList: list
@@ -1437,66 +1422,45 @@ test.describe("the Admin App's question list", () => {
     const ownedIds = ownedCategoryIds();
     const before = await adminQuestions.categoryOrder();
     const baseIds = before.filter((id) => !ownedIds.includes(id));
+    const catA = owned.categories['cat-a'];
+    const catB = list.section(owned.categories['cat-b']);
+    const ready = list.row(owned.questions['q-ready']);
     await list.goto();
     await list.expectLoaded();
-    await list.enterReorder();
 
-    const firstName = (await list.heading(list.sections().first()).textContent())?.trim() ?? '';
-    expect(firstName).not.toBe('');
-    await list.expectFocused(list.moveButton('category', firstName, 'down'));
+    const firstUp = await list.openItem(list.section(before[0]), LIST_TEST_IDS.categoryUp);
+    await expect(firstUp).toHaveAttribute('aria-disabled', 'true');
+    await list.closeMenu();
 
-    const catB = ownedCategory('cat-b').name.en;
-    const catBUp = list.moveButton('category', catB, 'up');
-    await catBUp.focus();
-    await page.keyboard.press('Enter');
+    await (await list.openItem(catB, LIST_TEST_IDS.categoryUp)).press('Enter');
     await expect(list.announcer()).toHaveText(
       fillMessage(messageOf(MESSAGES, 'reorder.movedCategory'), {
-        category: catB,
+        category: ownedCategory('cat-b').name.en,
         position: before.indexOf(owned.categories['cat-b']),
         count: before.length
       }),
       { timeout: TIMEOUTS.page }
     );
-    await list.expectFocused(catBUp);
+    await list.expectFocused(list.menuOf(catB));
 
-    const catA = ownedCategory('cat-a').name.en;
-    const ready = ownedQuestion('q-ready').name.en;
-    const readyDown = list.moveButton('question', ready, 'down');
-    await readyDown.focus();
-    await page.keyboard.press('Enter');
-    await expect(list.announcer()).toHaveText(
-      fillMessage(messageOf(MESSAGES, 'reorder.movedQuestion'), {
-        question: ready,
-        position: 3,
-        count: 4,
-        category: catA
-      }),
-      { timeout: TIMEOUTS.page }
-    );
-    await list.expectFocused(readyDown);
+    await (await list.openItem(ready, LIST_TEST_IDS.rowDown)).press('Enter');
+    await expect(list.announcer()).toHaveText(movedQuestion('q-ready', 'cat-a', 3, 4), { timeout: TIMEOUTS.page });
+    await list.expectFocused(list.menuOf(ready));
 
     const expectedCategories = ownedIdsInOrder(['cat-b', 'cat-a', 'cat-empty', 'cat-info', 'cat-scope']);
     const expectedCatA = questionIds(['q-unready', 'q-published-1', 'q-ready', 'q-published-2']);
-    expect((await list.sectionIds()).slice(-ownedIds.length)).toEqual(expectedCategories);
-    expect(await list.rowQuestionIds(list.section(owned.categories['cat-a']))).toEqual(expectedCatA);
-
-    await list.saveOrder();
-    await expect(list.banner()).toContainText(messageOf(MESSAGES, 'reorder.saved'), { timeout: TIMEOUTS.page });
-    await list.expectFocused(list.reorderButton());
-    await expect(list.saveOrderButton()).toHaveCount(0);
-
     const stored = await adminQuestions.storedOrder(ownedIds);
     expect(stored.map(({ id }) => id)).toEqual(expectedCategories);
-    expect(stored.find(({ id }) => id === owned.categories['cat-a'])?.questionIds).toEqual(expectedCatA);
+    expect(stored.find(({ id }) => id === catA)?.questionIds).toEqual(expectedCatA);
     expect((await adminQuestions.categoryOrder()).filter((id) => !ownedIds.includes(id))).toEqual(baseIds);
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await list.expectLoaded();
     expect((await list.sectionIds()).slice(-ownedIds.length)).toEqual(expectedCategories);
-    expect(await list.rowQuestionIds(list.section(owned.categories['cat-a']))).toEqual(expectedCatA);
+    expect(await list.rowQuestionIds(catA)).toEqual(expectedCatA);
   });
 
-  test('reorder: dragging a question by its handle reorders it within its category and saves', async ({
+  test('reorder: a question is dragged by its handle within its category and into another, and each drop is saved', async ({
     page,
     adminQuestions,
     adminQuestionsList: list
@@ -1504,43 +1468,25 @@ test.describe("the Admin App's question list", () => {
     await signInToAdminApp(page, persona);
     await list.goto();
     await list.expectLoaded();
-    await list.enterReorder();
+    const catA = owned.categories['cat-a'];
+    const catB = owned.categories['cat-b'];
+    const row = (key: string) => list.row(owned.questions[key]);
 
-    const catBId = owned.categories['cat-b'];
-    const catAId = owned.categories['cat-a'];
-    const catB = ownedCategory('cat-b').name.en;
-    const b1 = ownedQuestion('q-b1').name.en;
-    const b2 = ownedQuestion('q-b2').name.en;
+    await list.dragBefore(row('q-b2'), row('q-b1'));
+    await expect(list.announcer()).toHaveText(movedQuestion('q-b2', 'cat-b', 1, 2), { timeout: TIMEOUTS.page });
+    expect(await list.rowQuestionIds(catB)).toEqual(questionIds(['q-b2', 'q-b1']));
 
-    await list.dragQuestion(b1, list.section(catAId));
-    expect(await list.rowQuestionIds(list.section(catBId))).toEqual(questionIds(['q-b1', 'q-b2']));
-    expect(await list.rowQuestionIds(list.section(catAId))).toEqual(
-      questionIds(['q-unready', 'q-ready', 'q-published-1', 'q-published-2'])
-    );
-    await expect(list.saveOrderButton()).toBeDisabled();
-    await expect(list.saveOrderButton()).toHaveAccessibleDescription(messageOf(MESSAGES, 'reorder.unchanged'));
-
-    await list.dragQuestion(b2, b1);
-    await expect.poll(() => list.rowQuestionIds(list.section(catBId))).toEqual(questionIds(['q-b2', 'q-b1']));
-    await expect(list.announcer()).toHaveText(
-      fillMessage(messageOf(MESSAGES, 'reorder.movedQuestion'), {
-        question: b2,
-        position: 1,
-        count: 2,
-        category: catB
-      }),
-      { timeout: TIMEOUTS.page }
-    );
-    await list.expectFocused(list.moveButton('question', b2, 'down'));
-    await expect(list.saveOrderButton()).toBeEnabled();
-
-    await list.saveOrder();
-    await expect(list.banner()).toContainText(messageOf(MESSAGES, 'reorder.saved'), { timeout: TIMEOUTS.page });
-    const [stored] = await adminQuestions.storedOrder([catBId]);
-    expect(stored.questionIds).toEqual(questionIds(['q-b2', 'q-b1']));
+    await list.dragBefore(row('q-b2'), row('q-ready'));
+    await expect(list.announcer()).toHaveText(movedQuestion('q-b2', 'cat-a', 2, 5), { timeout: TIMEOUTS.page });
+    const expectedCatA = questionIds(['q-unready', 'q-b2', 'q-ready', 'q-published-1', 'q-published-2']);
+    expect(await list.rowQuestionIds(catA)).toEqual(expectedCatA);
+    expect((await adminQuestions.storedOrder([catA, catB])).map(({ questionIds: ids }) => ids)).toEqual([
+      expectedCatA,
+      questionIds(['q-b1'])
+    ]);
   });
 
-  test('reorder: dragging a category by its handle reorders the categories and the saved order stands after a reload', async ({
+  test('reorder: a category is dragged by its handle with its questions, and the order stands after a reload', async ({
     page,
     adminQuestions,
     adminQuestionsList: list
@@ -1551,66 +1497,55 @@ test.describe("the Admin App's question list", () => {
     const baseIds = before.filter((id) => !ownedIds.includes(id));
     await list.goto();
     await list.expectLoaded();
-    await list.enterReorder();
 
-    const catInfo = ownedCategory('cat-info').name.en;
-    await list.dragCategory(owned.categories['cat-info'], owned.categories['cat-b']);
+    await list.dragBefore(list.section(owned.categories['cat-info']), list.section(owned.categories['cat-b']));
     const expectedCategories = ownedIdsInOrder(['cat-a', 'cat-info', 'cat-b', 'cat-empty', 'cat-scope']);
-    await expect.poll(async () => (await list.sectionIds()).slice(-ownedIds.length)).toEqual(expectedCategories);
     await expect(list.announcer()).toHaveText(
       fillMessage(messageOf(MESSAGES, 'reorder.movedCategory'), {
-        category: catInfo,
+        category: ownedCategory('cat-info').name.en,
         position: before.indexOf(owned.categories['cat-b']) + 1,
         count: before.length
       }),
       { timeout: TIMEOUTS.page }
     );
-    await list.expectFocused(list.moveButton('category', catInfo, 'up'));
-
-    await list.saveOrder();
-    await expect(list.banner()).toContainText(messageOf(MESSAGES, 'reorder.saved'), { timeout: TIMEOUTS.page });
     expect((await adminQuestions.storedOrder(ownedIds)).map(({ id }) => id)).toEqual(expectedCategories);
     expect((await adminQuestions.categoryOrder()).filter((id) => !ownedIds.includes(id))).toEqual(baseIds);
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await list.expectLoaded();
     expect((await list.sectionIds()).slice(-ownedIds.length)).toEqual(expectedCategories);
+    expect(await list.rowQuestionIds(owned.categories['cat-info'])).toEqual(questionIds(['q-info']));
   });
 
-  test('reorder: a failed save leaves the stored order whole and keeps the new arrangement on screen', async ({
+  test('reorder: a move that cannot be saved is said in an alert, and the list and the stored order stay as they were', async ({
     page,
     adminQuestions,
     adminQuestionsList: list
   }) => {
     await signInToAdminApp(page, persona);
     const ownedIds = ownedCategoryIds();
+    const catB = list.section(owned.categories['cat-b']);
     const storedBefore = await adminQuestions.storedOrder(ownedIds);
     const endFailure = await routeUntilEnded(page, isReorderCommand, (route) =>
       route.fulfill({ status: 500, body: '' })
     );
-
     await list.goto();
     await list.expectLoaded();
-    await list.enterReorder();
-    await list.moveButton('category', ownedCategory('cat-b').name.en, 'up').click();
-    const moved = ownedIdsInOrder(['cat-b', 'cat-a', 'cat-empty', 'cat-info', 'cat-scope']);
 
-    await list.saveOrder();
+    await list.choose(catB, LIST_TEST_IDS.categoryUp);
     await expect(list.refused()).toContainText(messageOf(MESSAGES, 'reorder.failed'), { timeout: TIMEOUTS.page });
     await expect(list.refused()).toHaveAttribute('role', 'alert');
-    await expect(list.saveOrderButton()).toBeVisible();
-    await list.expectFocused(list.saveOrderButton());
-    expect((await list.sectionIds()).slice(-ownedIds.length)).toEqual(moved);
+    expect((await list.sectionIds()).slice(-ownedIds.length)).toEqual(ownedIds);
     expect(await adminQuestions.storedOrder(ownedIds)).toEqual(storedBefore);
 
     endFailure();
-    await list.saveOrder();
-    await expect(list.banner()).toContainText(messageOf(MESSAGES, 'reorder.saved'), { timeout: TIMEOUTS.page });
+    await list.choose(catB, LIST_TEST_IDS.categoryUp);
+    const moved = ownedIdsInOrder(['cat-b', 'cat-a', 'cat-empty', 'cat-info', 'cat-scope']);
+    await expect.poll(async () => (await adminQuestions.storedOrder(ownedIds)).map(({ id }) => id)).toEqual(moved);
     await expect(list.refused()).toHaveCount(0);
-    expect((await adminQuestions.storedOrder(ownedIds)).map(({ id }) => id)).toEqual(moved);
   });
 
-  test('reorder: a save after a question was added is refused as stale, and Reload questions shows the current list', async ({
+  test('reorder: a move after a question was added is refused as stale, and Reload questions shows the current list', async ({
     page,
     adminQuestions,
     adminQuestionsList: list
@@ -1619,120 +1554,181 @@ test.describe("the Admin App's question list", () => {
     const ownedIds = ownedCategoryIds();
     await list.goto();
     await list.expectLoaded();
-    await list.enterReorder();
     const late = await adminQuestions.insertDraftQuestionAfterLoad('cat-b');
     const storedBefore = await adminQuestions.storedOrder(ownedIds);
     expect(storedBefore.find(({ id }) => id === owned.categories['cat-b'])?.questionIds).toContain(late.id);
 
-    await list.moveButton('category', ownedCategory('cat-b').name.en, 'up').click();
-    await list.saveOrder();
+    await list.choose(list.section(owned.categories['cat-b']), LIST_TEST_IDS.categoryUp);
     await expect(list.refused()).toContainText(messageOf(MESSAGES, 'reorder.stale'), { timeout: TIMEOUTS.page });
     await expect(list.reloadQuestionsButton()).toHaveAccessibleName(messageOf(MESSAGES, 'reorder.reload'));
     expect(await adminQuestions.storedOrder(ownedIds)).toEqual(storedBefore);
 
     await list.reloadQuestionsButton().click();
-    await expect(list.saveOrderButton()).toHaveCount(0, { timeout: TIMEOUTS.page });
+    await expect(list.refused()).toHaveCount(0, { timeout: TIMEOUTS.page });
     await expect(list.rowsNamed(late.name)).toHaveCount(1);
-    await list.expectFocused(list.reorderButton());
+    await list.expectFocused(page.getByRole('heading', { level: 1 }));
     expect(await adminQuestions.storedOrder(ownedIds)).toEqual(storedBefore);
   });
 
-  test('reorder: the Save order row stays in view below a long list, and a refused save shows above Save order', async ({
+  test('reorder: the order cannot be changed while the list is filtered, and the menu says why', async ({
+    page,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto('?status=draft');
+    await list.expectLoaded();
+    const down = await list.openItem(list.row(owned.questions['q-b1']), LIST_TEST_IDS.rowDown);
+    await expect(down).toHaveAttribute('aria-disabled', 'true');
+    await expect(down).toContainText(messageOf(MESSAGES, 'reorder.off'));
+  });
+
+  test('move: a question is moved to another category from its menu, and to a new category named in the dialog', async ({
     page,
     adminQuestions,
     adminQuestionsList: list
   }) => {
     await signInToAdminApp(page, persona);
-    const ownedIds = ownedCategoryIds();
-    await page.setViewportSize({ width: 1280, height: 600 });
     await list.goto();
     await list.expectLoaded();
-    await list.enterReorder();
-    const row = list.reorderSaveRow();
-    const save = list.saveOrderButton();
-    expect(
-      await page.evaluate(() => document.documentElement.scrollHeight),
-      'the reorder list overflows'
-    ).toBeGreaterThan(700);
+    const id = owned.questions['q-b1'];
+    const row = list.row(id);
+    const done = (category: string) => selectedMessageOf(MESSAGES, 'move.done', { count: 1, category });
 
-    await list.moveButton('category', ownedCategory('cat-b').name.en, 'up').click();
-    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
-    await expect(row.getByTestId(LIST_TEST_IDS.reorderDiscard)).toHaveCount(1);
-    const discardBox = await list.discardButton().boundingBox();
-    const saveBox = await save.boundingBox();
-    expect(discardBox && saveBox && discardBox.x + discardBox.width <= saveBox.x).toBe(true);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(row).toBeInViewport({ ratio: 1 });
-    const stuck = await row.boundingBox();
-    expect(stuck && 600 - (stuck.y + stuck.height)).toBeGreaterThanOrEqual(0);
-    expect(stuck && 600 - (stuck.y + stuck.height)).toBeLessThanOrEqual(8);
-    const lastIds = await list.sectionIds();
-    const sectionBox = await list.section(lastIds[lastIds.length - 1]).boundingBox();
-    expect(sectionBox && stuck && sectionBox.y + sectionBox.height > stuck.y + stuck.height).toBe(true);
+    let dialog = await list.openMove(row);
+    const catEmpty = ownedCategory('cat-empty').name.en;
+    await dialog.getByTestId(LIST_TEST_IDS.moveCategory).filter({ hasText: catEmpty }).click();
+    await expect(list.banner()).toContainText(done(catEmpty), { timeout: TIMEOUTS.page });
+    await expect(dialog).toHaveCount(0);
+    await list.expectFocused(list.menuOf(row));
+    expect(await list.rowQuestionIds(owned.categories['cat-empty'])).toEqual([id]);
+    expect((await adminQuestions.readQuestion(id)).category_id).toBe(owned.categories['cat-empty']);
 
-    const late = await adminQuestions.insertDraftQuestionAfterLoad('cat-b');
-    const storedBefore = await adminQuestions.storedOrder(ownedIds);
-    await list.saveOrder();
-    const refused = row.getByTestId(LIST_TEST_IDS.refused);
-    await expect(refused).toContainText(messageOf(MESSAGES, 'reorder.stale'), { timeout: TIMEOUTS.page });
-    await expect(list.refused()).toHaveCount(1);
-    await expect(row.getByTestId(LIST_TEST_IDS.reorderReload)).toHaveAccessibleName(
-      messageOf(MESSAGES, 'reorder.reload')
-    );
-    const refusedBox = await refused.boundingBox();
-    const saveAfter = await save.boundingBox();
-    expect(refusedBox && saveAfter && refusedBox.y + refusedBox.height <= saveAfter.y).toBe(true);
-    await expect(save).toBeInViewport({ ratio: 1 });
-
-    await list.dismissRefused().click();
-    await expect(refused).toHaveText('');
-    await list.expectFocused(save);
-    expect(await adminQuestions.storedOrder(ownedIds)).toEqual(storedBefore);
-    expect(storedBefore.find(({ id }) => id === owned.categories['cat-b'])?.questionIds).toContain(late.id);
+    const name = `${UI_NAME_MARKER} Moved ${randomToken()}`;
+    dialog = await list.openMove(row);
+    await dialog.getByTestId(LIST_TEST_IDS.moveNew).click();
+    const nameInput = dialog.getByTestId(LIST_TEST_IDS.moveNewName);
+    await expect(nameInput).toBeFocused();
+    await nameInput.fill(name);
+    await dialog.getByTestId(LIST_TEST_IDS.moveCreate).click();
+    await expect(list.banner()).toContainText(done(name), { timeout: TIMEOUTS.page });
+    const created = await adminQuestions.categoryIdNamed(name);
+    expect(await list.rowQuestionIds(created)).toEqual([id]);
+    const stored = await adminQuestions.categoryRow(created);
+    expect(stored.draft).toBe(true);
+    expect(stored.category_type).toBe('opinion');
   });
 
-  test('reorder: leaving with an unsaved order asks first, and Cancel keeps the arrangement', async ({
+  test('move: moving an answered question between opinion and information categories asks first, and Cancel moves nothing', async ({
     page,
+    adminQuestions,
     adminQuestionsList: list
   }) => {
     await signInToAdminApp(page, persona);
-    const ownedIds = ownedCategoryIds();
+    const answered = await adminQuestions.baseAnsweredQuestion('singleChoiceOrdinal');
+    expect((await adminQuestions.categoryRow(answered.categoryId)).category_type).toBe('opinion');
+    const before = await adminQuestions.recordQuestion(answered.id);
     await list.goto();
     await list.expectLoaded();
-    await list.enterReorder();
-    await list.moveButton('category', ownedCategory('cat-b').name.en, 'up').click();
-    const moved = ownedIdsInOrder(['cat-b', 'cat-a', 'cat-empty', 'cat-info', 'cat-scope']);
+    const idsBefore = await list.rowQuestionIds(answered.categoryId);
 
-    const menu = createNavMenu(page);
-    await menu.openMobileNav();
-    await menu.menu.getByRole('link', { name: messageOf('adminApp.jobs', 'title'), exact: true }).click();
-    const dialog = page.getByRole('dialog').filter({ hasText: messageOf(MESSAGES, 'reorder.leaveTitle') });
-    await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
-    await expect(dialog).toContainText(messageOf(MESSAGES, 'reorder.leaveBody'));
-    await expect(dialog.getByTestId(LIST_TEST_IDS.reorderLeaveConfirm)).toHaveAccessibleName(
-      messageOf(MESSAGES, 'reorder.leaveConfirm')
+    const target = ownedCategory('cat-info').name.en;
+    const choice = await list.openMove(list.row(answered.id));
+    await choice.getByTestId(LIST_TEST_IDS.moveCategory).filter({ hasText: target }).click();
+    const confirm = page.getByTestId(LIST_TEST_IDS.moveConfirm);
+    await expect(confirm).toBeVisible({ timeout: TIMEOUTS.page });
+    const dialog = list.dialog();
+    await expect(dialog).toContainText(fillMessage(messageOf(MESSAGES, 'move.confirmTitle'), { category: target }));
+    await expect(dialog).toContainText(
+      selectedMessageOf(MESSAGES, 'move.confirmBody', { total: answered.candidates + answered.organizations })
     );
-
     await dialog.getByRole('button', { name: messageOf('common', 'cancel'), exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await list.expectQuery({});
-    await expect(list.saveOrderButton()).toBeVisible();
-    await list.expectFocused(list.saveOrderButton());
-    expect((await list.sectionIds()).slice(-ownedIds.length)).toEqual(moved);
+    expect(await list.rowQuestionIds(answered.categoryId)).toEqual(idsBefore);
+    expect(await adminQuestions.readQuestion(answered.id)).toEqual(before);
   });
 
-  test('reorder: Reorder questions is disabled while a filter is set', async ({ page, adminQuestionsList: list }) => {
+  test('duplicate: a question is copied as a draft below the original', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
     await signInToAdminApp(page, persona);
     await list.goto();
     await list.expectLoaded();
-    await expect(list.reorderButton()).toBeEnabled();
-    await list.filter('status', 'draft');
-    await list.apply({ status: 'draft' });
-    await list.expectLoaded();
+    const id = owned.questions['q-published-1'];
+    const name = ownedQuestion('q-published-1').name;
+    await list.choose(list.row(id), LIST_TEST_IDS.rowDuplicate);
+    await expect(list.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'duplicate.done'), { question: name.en }),
+      { timeout: TIMEOUTS.page }
+    );
+    const ids = await list.rowQuestionIds(owned.categories['cat-a']);
+    expect(ids).toHaveLength(ownedCategory('cat-a').questions.length + 1);
+    const copy = await adminQuestions.readQuestion(ids[ids.indexOf(id) + 1]);
+    expect(copy.name?.en).toBe(fillMessage(messageOf(MESSAGES, 'duplicate.name'), { name: name.en }));
+    expect(copy.draft).toBe(true);
+    expect(copy.type).toBe('boolean');
+  });
 
-    await expect(list.reorderButton()).toHaveAccessibleName(messageOf(MESSAGES, 'actions.reorder'));
-    await expect(list.reorderButton()).toBeDisabled();
-    await expect(list.reorderButton()).toHaveAccessibleDescription(messageOf(MESSAGES, 'reorder.filtersActive'));
+  test('selection: the selected questions are published, unpublished, moved and deleted together, and what could not be done is said', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto();
+    await list.expectLoaded();
+    const nameOf = (key: string) => ownedQuestion(key).name.en;
+    const bulk = page.getByTestId(LIST_TEST_IDS.bulk);
+    const selected = (count: number) => selectedMessageOf(MESSAGES, 'bulk.selected', { count });
+    await expect(bulk).toHaveCount(0);
+
+    await list.select(nameOf('q-unready'), nameOf('q-ready'), nameOf('q-b1'));
+    await expect(page.getByTestId(LIST_TEST_IDS.bulkCount)).toHaveText(selected(3));
+    await expect(page.getByTestId(LIST_TEST_IDS.bulkUnpublish)).toBeDisabled();
+    await page.getByTestId(LIST_TEST_IDS.bulkPublish).click();
+    await expect(list.banner()).toContainText(
+      `${selectedMessageOf(MESSAGES, 'bulk.published', { count: 2 })} ${selectedMessageOf(MESSAGES, 'bulk.notReady', { count: 1 })}`,
+      { timeout: TIMEOUTS.page }
+    );
+    await expect(bulk).toHaveCount(0);
+    for (const [key, draft] of [
+      ['q-unready', true],
+      ['q-ready', false],
+      ['q-b1', false]
+    ] as const)
+      expect(await adminQuestions.storedDraft(owned.questions[key])).toBe(draft);
+
+    await list.select(nameOf('q-ready'), nameOf('q-b1'));
+    await page.getByTestId(LIST_TEST_IDS.bulkUnpublish).click();
+    await expect(list.banner()).toContainText(selectedMessageOf(MESSAGES, 'bulk.unpublished', { count: 2 }), {
+      timeout: TIMEOUTS.page
+    });
+    expect(await adminQuestions.storedDraft(owned.questions['q-ready'])).toBe(true);
+
+    await list.select(nameOf('q-ready'), nameOf('q-b1'));
+    await page.getByTestId(LIST_TEST_IDS.bulkMove).click();
+    const target = ownedCategory('cat-empty').name.en;
+    await list.dialog().getByTestId(LIST_TEST_IDS.moveCategory).filter({ hasText: target }).click();
+    await expect(list.banner()).toContainText(
+      selectedMessageOf(MESSAGES, 'move.done', { count: 2, category: target }),
+      { timeout: TIMEOUTS.page }
+    );
+    const moved = questionIds(['q-ready', 'q-b1']);
+    expect(await list.rowQuestionIds(owned.categories['cat-empty'])).toEqual(moved);
+
+    await list.select(nameOf('q-ready'), nameOf('q-b1'));
+    await page.getByTestId(LIST_TEST_IDS.bulkDelete).click();
+    const dialog = list.dialog();
+    await expect(dialog).toContainText(selectedMessageOf(MESSAGES, 'bulk.deleteTitle', { count: 2 }));
+    const confirm = dialog.getByTestId(LIST_TEST_IDS.deleteConfirm);
+    await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    await dialog.getByRole('textbox').fill('2');
+    await confirm.click();
+    await expect(list.banner()).toContainText(selectedMessageOf(MESSAGES, 'bulk.deleted', { count: 2 }), {
+      timeout: TIMEOUTS.page
+    });
+    for (const id of moved) expect(await adminQuestions.questionExists(id)).toBe(false);
   });
 
   test("menu: the Admin menu leads to the questions list, named in the admin's locale", async ({
@@ -1766,7 +1762,7 @@ test.describe("the Admin App's question list", () => {
     await page.goto(buildRoute({ route: 'AdminAppHome', locale: 'en' }), { waitUntil: 'domcontentloaded' });
 
     const entry = page.getByRole('main').getByRole('link', { name: messageOf(MESSAGES, 'title'), exact: true });
-    await expect(entry).toHaveCount(1);
+    await expect(entry).toHaveCount(1, { timeout: TIMEOUTS.page });
     await expect(entry).toHaveAttribute('href', new RegExp(`^(?:/en)?${LIST_PATH}$`));
     await entry.click();
     await expect(page).toHaveURL(new RegExp(`${LIST_PATH}$`));
@@ -1818,19 +1814,113 @@ test.describe("the Admin App's question list", () => {
 
   declareLightAndDarkScans(
     {
-      name: 'admin-questions-reorder-mode',
+      name: 'admin-questions-selection-and-row-menu',
       routeId: 'AdminAppQuestions',
-      contentTestId: LIST_TEST_IDS.reorderSave,
+      contentTestId: LIST_TEST_IDS.rowMove,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        // Room for the menu below its row, so that it covers no header, whose contrast could then not be judged.
+        await page.setViewportSize({ width: 1280, height: 2400 });
+        await list.goto();
+        await list.expectLoaded();
+        await list.select(ownedQuestion('q-unready').name.en, ownedQuestion('q-ready').name.en);
+        await list.openItem(list.row(owned.questions['q-unready']), LIST_TEST_IDS.rowMove);
+      },
+      proveReach: async (page) => {
+        await expect(page.getByTestId(LIST_TEST_IDS.bulk)).toBeVisible();
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-column-menu',
+      routeId: 'AdminAppQuestions',
+      contentTestId: LIST_TEST_IDS.statusMenu,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        // Room for the menu below its header, so that it covers no other button, whose contrast could then not be judged.
+        await page.setViewportSize({ width: 1280, height: 2400 });
+        await list.goto();
+        await list.expectLoaded();
+        await list.openColumn(messageOf(MESSAGES, 'columns.status'));
+      },
+      proveReach: async (page) => {
+        await expect(
+          page
+            .getByTestId(LIST_TEST_IDS.statusMenu)
+            .getByRole('link', { name: messageOf(MESSAGES, 'status.draft'), exact: true })
+        ).toBeVisible();
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-filters-open',
+      routeId: 'AdminAppQuestions',
+      contentTestId: LIST_TEST_IDS.filters,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        await page.setViewportSize({ width: 1280, height: 2400 });
+        await list.goto();
+        await list.expectLoaded();
+        // Without these columns the popover covers no header's button, whose contrast could then not be judged.
+        await list.openColumnPicker();
+        for (const id of ['type', 'candidates', 'organizations', 'status']) await list.columnChoice(id).uncheck();
+        await page.keyboard.press('Escape');
+        await expect(list.columnChoice('status')).toBeHidden();
+        await openFilters(page, 'admin-questions');
+      },
+      proveReach: async (page) => {
+        await expect(page.getByTestId(LIST_TEST_IDS.filter.status)).toBeVisible();
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-column-picker',
+      routeId: 'AdminAppQuestions',
+      contentTestId: `${LIST_TEST_IDS.columns}-type`,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        await page.setViewportSize({ width: 1280, height: 2400 });
+        await list.goto();
+        await list.expectLoaded();
+        await list.openColumnPicker();
+      },
+      proveReach: async (page) => {
+        await expect(createAdminQuestionsList(page).columnChoice('type')).toBeChecked();
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-move-dialog',
+      routeId: 'AdminAppQuestions',
+      contentTestId: LIST_TEST_IDS.moveNewName,
       open: (page) => signInToAdminApp(page, persona),
       reach: async (page) => {
         const list = createAdminQuestionsList(page);
         await list.goto();
         await list.expectLoaded();
-        await list.enterReorder();
-        await list.moveButton('category', ownedCategory('cat-b').name.en, 'up').click();
+        const dialog = await list.openMove(list.row(owned.questions['q-ready']));
+        await dialog.getByTestId(LIST_TEST_IDS.moveNew).click();
       },
       proveReach: async (page) => {
-        await expect(createAdminQuestionsList(page).saveOrderButton()).toBeEnabled({ timeout: TIMEOUTS.page });
+        await expect(createAdminQuestionsList(page).dialog()).toContainText(
+          selectedMessageOf(MESSAGES, 'move.title', { count: 1 })
+        );
       }
     },
     test
@@ -1869,8 +1959,9 @@ test.describe("the Admin App's question list", () => {
 
     await list.goto();
     await list.expectLoaded();
-    const row = list.row(list.section(owned.categories['cat-a']), question.name.en);
-    await expect(list.readinessOf(row, id)).toHaveText(nameNotReady(rest));
+    await expect(list.lackOf(list.row(id))).toHaveText(
+      fillMessage(messageOf(MESSAGES, 'readiness.nameMissing'), { languages: languageList(rest) })
+    );
 
     await editor.goto(id);
     await expect(await editor.missingLine('name')).toHaveText(missingIn(rest));
@@ -1891,10 +1982,8 @@ test.describe("the Admin App's question list", () => {
 
     await list.goto();
     await list.expectLoaded();
-    await expect(list.row(list.section(owned.categories['cat-a']), question.name.en)).toHaveCount(1);
-    await expect(list.readinessOf(list.row(list.section(owned.categories['cat-a']), question.name.en), id)).toHaveCount(
-      0
-    );
+    await expect(list.row(id)).toHaveCount(1);
+    await expect(list.lackOf(list.row(id))).toHaveCount(0);
   });
 
   test("editor: language names are in the interface's language: Finnish and Swedish in English, suomi and ruotsi in Finnish", async ({
@@ -1923,7 +2012,7 @@ test.describe("the Admin App's question list", () => {
     }
   });
 
-  test('editor: moving choices changes only their order; their ids and values stay', async ({
+  test('editor: moving choices keeps their ids and labels, and the values of the scale follow the new order', async ({
     page,
     adminQuestions,
     adminQuestionEditor: editor
@@ -1951,7 +2040,9 @@ test.describe("the Admin App's question list", () => {
 
     const after = await adminQuestions.readQuestion(id);
     const storedById = new Map((before.choices ?? []).map((choice) => [choice.id, choice]));
-    expect(after.choices).toEqual(order.map((choiceId) => storedById.get(choiceId)));
+    expect(after.choices).toEqual(
+      order.map((choiceId, index) => ({ ...storedById.get(choiceId), normalizableValue: index + 1 }))
+    );
     expect(after.type).toBe(before.type);
     expect(after.updated_at).not.toBe(before.updated_at);
 
@@ -1968,12 +2059,11 @@ test.describe("the Admin App's question list", () => {
     await signInToAdminApp(page, persona);
     const id = owned.questions['q-edit'];
     await editor.goto(id);
-    await expect(editor.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'editor.save'));
-
     await adminQuestions.bumpQuestionVersion(id);
     const bumped = await adminQuestions.readQuestion(id);
     const enName = `Owned q-edit ${randomToken()}`;
     await editor.fill('name', { en: enName });
+    await expect(editor.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'editor.save'));
     await editor.save();
 
     const conflict = editor.conflictBanner();
@@ -1992,7 +2082,6 @@ test.describe("the Admin App's question list", () => {
       { timeout: TIMEOUTS.page }
     );
     await expect(editor.conflictBanner()).toHaveCount(0);
-    await expect(editor.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'editor.save'));
     const stored = await adminQuestions.readQuestion(id);
     expect(stored.name?.en).toBe(enName);
     expect(stored.info?.da).toBe(bumped.info?.da);
@@ -2059,7 +2148,7 @@ test.describe("the Admin App's question list", () => {
 
     await list.goto();
     await list.expectLoaded();
-    expect((await list.rowQuestionIds(list.section(target))).at(-1)).toBe(id);
+    expect((await list.rowQuestionIds(target)).at(-1)).toBe(id);
   });
 
   test('editor: field errors are listed in the error summary, which takes focus, and keep what was typed', async ({
@@ -2101,7 +2190,8 @@ test.describe("the Admin App's question list", () => {
     await editor.goto(answered.id);
 
     const label = `Relabelled ${randomToken()}`;
-    await editor.choiceLabel(0, 'en').fill(label);
+    await editor.unlockChoices('this');
+    await editor.fillChoice(0, 'en', label);
     await editor.save();
 
     const dialog = editor.confirmDialog();
@@ -2122,7 +2212,7 @@ test.describe("the Admin App's question list", () => {
     await editor.cancelDialog(dialog);
     await expect(editor.saveButton()).toBeFocused();
     await expect(editor.choiceLabel(0, 'en')).toHaveValue(label);
-    await expect(editor.banner()).toHaveText('');
+    await expect(editor.banner()).toHaveText(UNSAVED);
     expect(await adminQuestions.readQuestion(answered.id)).toEqual(before);
   });
 
@@ -2143,7 +2233,7 @@ test.describe("the Admin App's question list", () => {
     await editor.goto(base.id);
 
     await fillMissingTranslations(editor, base.row);
-    await editor.setting('maxSelections').fill('1');
+    await editor.setSetting('maxSelections', 1);
     await editor.save();
 
     const dialog = editor.confirmDialog();
@@ -2199,7 +2289,7 @@ test.describe("the Admin App's question list", () => {
     expect((await adminQuestions.readQuestion(id)).updated_at).toBe(before.updated_at);
   });
 
-  test('editor: Save question waits for a change and says why, and a change enables it, on the editor and the new-question page', async ({
+  test('editor: Save question is shown while something has changed, and always on the new-question page', async ({
     page,
     adminQuestions,
     adminQuestionEditor: editor
@@ -2207,7 +2297,6 @@ test.describe("the Admin App's question list", () => {
     await signInToAdminApp(page, persona);
     const id = owned.questions['q-edit'];
     const before = await adminQuestions.readQuestion(id);
-    const unchanged = messageOf('adminApp.components', 'formActions.unchanged');
     const posts: Array<string> = [];
     page.on('request', (request) => {
       if (isCommandPost(page, request)) posts.push(request.url());
@@ -2215,26 +2304,18 @@ test.describe("the Admin App's question list", () => {
 
     await editor.goto(id);
     const save = editor.saveButton();
-    await expect(save).toHaveAttribute('aria-disabled', 'true');
-    await expect(save).toHaveAccessibleDescription(unchanged);
-    await save.press('Enter');
+    await expect(save).toBeHidden();
     const stored = await editor.field('name', 'en').inputValue();
     await editor.fill('name', { en: `${stored} ${randomToken()}` });
-    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
-    await expect(save).not.toHaveAccessibleDescription(unchanged);
+    await expect(save).toBeVisible();
     await editor.fill('name', { en: stored });
-    await expect(save).toHaveAttribute('aria-disabled', 'true');
-    await expect(save).toHaveAccessibleDescription(unchanged);
+    await expect(save).toBeHidden();
     expect(posts).toEqual([]);
     expect((await adminQuestions.readQuestion(id)).updated_at).toBe(before.updated_at);
 
     await editor.gotoNew(owned.categories['cat-editor']);
+    await expect(save).toBeVisible();
     await expect(save).toHaveAccessibleName(messageOf(MESSAGES, 'editor.create'));
-    await expect(save).toHaveAttribute('aria-disabled', 'true');
-    await expect(save).toHaveAccessibleDescription(unchanged);
-    await editor.fill('name', { en: `New ${randomToken()}` });
-    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
-    expect(posts).toEqual([]);
   });
 
   test('editor: Cancel returns to the questions list without asking and writes nothing', async ({
@@ -2247,7 +2328,7 @@ test.describe("the Admin App's question list", () => {
     const before = await adminQuestions.readQuestion(id);
     await editor.goto(id);
     await editor.fill('name', { en: `Typed ${randomToken()}` });
-    await expect(editor.saveButton()).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(editor.saveButton()).toBeVisible();
 
     const cancel = editor.cancelButton();
     await expect(cancel).toHaveAccessibleName(messageOf('common', 'cancel'));
@@ -2264,7 +2345,7 @@ test.describe("the Admin App's question list", () => {
     expect(await adminQuestions.readQuestion(id)).toEqual(before);
   });
 
-  test('editor: the save row stays in view while the form is on screen, and the saved message above Save question can be dismissed', async ({
+  test('editor: the save row stays in view while the form is on screen, and the saved message stands in it until the next change', async ({
     page,
     adminQuestions,
     adminQuestionEditor: editor
@@ -2278,6 +2359,8 @@ test.describe("the Admin App's question list", () => {
     const row = editor.saveRow();
     const save = editor.saveButton();
 
+    await editor.setSetting('maxlength', 400);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expect(row).toBeInViewport({ ratio: 1 });
     const stuck = await row.boundingBox();
     expect(stuck && 600 - (stuck.y + stuck.height)).toBeGreaterThanOrEqual(0);
@@ -2290,9 +2373,7 @@ test.describe("the Admin App's question list", () => {
       })
       .toBe(true);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const lastSection = page
-      .getByTestId(EDITOR_TEST_IDS.form)
-      .getByRole('region', { name: messageOf(MESSAGES, 'editor.sections.scope'), exact: true });
+    const lastSection = page.getByTestId(`${EDITOR_TEST_IDS.panelPrefix}-answers`);
     await expect
       .poll(async () => {
         const [rowBox, sectionBox] = await Promise.all([row.boundingBox(), lastSection.boundingBox()]);
@@ -2300,19 +2381,14 @@ test.describe("the Admin App's question list", () => {
       })
       .toBe(true);
 
-    await editor.setting('maxlength').fill('400');
     await editor.save();
     await expect(editor.banner()).toHaveText(savedText, { timeout: TIMEOUTS.page });
     await expect(row.getByTestId(EDITOR_TEST_IDS.status)).toHaveCount(1);
-    const statusBox = await editor.banner().boundingBox();
-    const saveBox = await save.boundingBox();
-    expect(statusBox && saveBox && statusBox.y + statusBox.height <= saveBox.y).toBe(true);
+    await expect(editor.banner()).toBeInViewport({ ratio: 1 });
     await expect(editor.announcer()).toHaveText(savedText);
-    await editor.dismissBanner().click();
-    await expect(editor.banner()).toHaveText('');
-    await expect(save).toBeFocused();
 
-    await editor.setting('maxlength').fill('300');
+    await editor.setSetting('maxlength', 300);
+    await expect(editor.banner()).toHaveText(UNSAVED);
     await editor.save();
     await expect(editor.banner()).toHaveText(savedText, { timeout: TIMEOUTS.page });
     expect((await adminQuestions.readQuestion(id)).custom_data?.maxlength).toBe(300);
@@ -2369,60 +2445,47 @@ test.describe("the Admin App's question list", () => {
     }
   });
 
-  test('editor: Add question opens the editor with its category chosen, an empty category offers it too, and a question name opens its editor', async ({
+  test("editor: a category's menu adds a question to it, the page's Add question asks for the category, and a question's name opens its editor", async ({
     page,
     adminQuestionsList: list,
     adminQuestionEditor: editor
   }) => {
     await signInToAdminApp(page, persona);
-    const addQuestion = messageOf(MESSAGES, 'editor.addQuestion');
     const newPath = editor.newPath();
+    const categoryId = owned.categories['cat-empty'];
+    await list.goto();
+    await list.expectLoaded();
+    const add = await list.openItem(list.section(categoryId), LIST_TEST_IDS.categoryAddQuestion);
+    await expect(add).toHaveText(messageOf(MESSAGES, 'actions.addHere'));
+    await add.click();
+    await expect(page).toHaveURL((url) => url.pathname === newPath && url.searchParams.get('category') === categoryId, {
+      timeout: TIMEOUTS.slowPage
+    });
+    await editor.expectLoaded();
+    await expect(editor.title()).toHaveText(messageOf(MESSAGES, 'editor.newTitle'));
+    await expect(editor.categorySelect()).toHaveValue(categoryId);
 
-    const entries = [
-      { key: 'cat-a', testId: LIST_TEST_IDS.categoryAddQuestion },
-      { key: 'cat-empty', testId: LIST_TEST_IDS.categoryEmptyAddQuestion }
-    ] as const;
-    for (const { key, testId } of entries) {
-      const categoryId = owned.categories[key];
-      await list.goto();
-      await list.expectLoaded();
-      const section = list.section(categoryId);
-      const headerAction = section.getByTestId(LIST_TEST_IDS.categoryAddQuestion);
-      await expect(headerAction).toHaveAccessibleName(addQuestion);
-      await expect(headerAction).toHaveAccessibleDescription(ownedCategory(key).name.en);
-      await expect(section.getByTestId(LIST_TEST_IDS.categoryEmptyAddQuestion)).toHaveCount(
-        key === 'cat-empty' ? 1 : 0
-      );
-      const action = section.getByTestId(testId);
-      await expect(action).toHaveAccessibleName(addQuestion);
-      await action.click();
-      await expect(page).toHaveURL(
-        (url) => url.pathname === newPath && url.searchParams.get('category') === categoryId,
-        { timeout: TIMEOUTS.slowPage }
-      );
-      await editor.expectLoaded();
-      await expect(editor.title()).toHaveText(messageOf(MESSAGES, 'editor.newTitle'));
-      await expect(editor.categorySelect()).toHaveValue(categoryId);
-    }
+    await list.goto();
+    await list.expectLoaded();
+    const addQuestion = page.getByTestId(LIST_TEST_IDS.addQuestion);
+    await expect(addQuestion).toHaveAccessibleName(messageOf(MESSAGES, 'editor.addQuestion'));
+    await addQuestion.click();
+    await expect(page).toHaveURL((url) => url.pathname === newPath && url.search === '', {
+      timeout: TIMEOUTS.slowPage
+    });
+    await editor.expectLoaded();
 
     const questionId = owned.questions['q-ready'];
     const name = ownedQuestion('q-ready').name.en;
     await list.goto();
     await list.expectLoaded();
-    const link = list.row(list.section(owned.categories['cat-a']), name).getByTestId(LIST_TEST_IDS.rowEdit);
+    const link = list.row(questionId).getByTestId(LIST_TEST_IDS.rowEdit);
     await expect(link).toHaveRole('link');
     await expect(link).toHaveAccessibleName(name);
     await link.click();
     await expect(page).toHaveURL((url) => url.pathname === editor.path(questionId), { timeout: TIMEOUTS.slowPage });
     await editor.expectLoaded();
     await expect(editor.field('name', 'en')).toHaveValue(name);
-
-    await list.goto();
-    await list.expectLoaded();
-    await list.enterReorder();
-    await expect(list.rowsNamed(name)).toHaveCount(1);
-    await expect(page.getByTestId(LIST_TEST_IDS.rowEdit)).toHaveCount(0);
-    await expect(page.getByTestId(LIST_TEST_IDS.categoryAddQuestion)).toHaveCount(0);
   });
 
   declareLightAndDarkScans(
@@ -2502,7 +2565,8 @@ test.describe("the Admin App's question list", () => {
         await steps.recordQuestion(answered.id);
         const editor = createAdminQuestionEditorPage(page);
         await editor.goto(answered.id);
-        await editor.choiceLabel(0, 'en').fill(`Relabelled ${randomToken()}`);
+        await editor.unlockChoices('this');
+        await editor.fillChoice(0, 'en', `Relabelled ${randomToken()}`);
         await editor.save();
       },
       proveReach: async (page) => {

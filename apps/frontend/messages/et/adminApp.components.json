@@ -4,13 +4,17 @@
       "label": "Leheküljed",
       "previous": "Eelmine lehekülg",
       "next": "Järgmine lehekülg",
-      "pageOf": "Lehekülg {page}/{pages}"
+      "pageOf": "Lehekülg {page}/{pages}",
+      "page": "Lehekülg {page}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Tõlked {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Jätkamiseks paranda need väljad"
+      "toFix": "Vajab parandamist: {count}",
+      "show": "Näita",
+      "hide": "Peida"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +27,8 @@
     },
     "formActions": {
       "label": "Salvestamise toimingud",
-      "unchanged": "Salvestamiseks pole muudatusi."
+      "unsaved": "Salvestamata muudatused",
+      "saving": "Salvestamine…"
     },
     "picker": {
       "placeholder": "Otsimiseks kirjuta",
@@ -45,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "See loendi leht on tühi.",
-      "firstPage": "Mine esimesele lehele"
+      "firstPage": "Mine esimesele lehele",
+      "clearAll": "Tühista otsing ja filtrid"
     },
     "editorForm": {
       "conflict": "Seda muudeti pärast seda, kui sa selle avasid – kas mõni teine administraator või taustatöö. Laadi uuesti, et näha praegust versiooni, mis tühistab sinu muudatused, või salvesta uuesti, et see asendada.",
@@ -56,6 +62,9 @@
         "body": "Sinu muudatusi ei ole salvestatud. Kui lahkud, lähevad need kaotsi.",
         "confirm": "Lahku salvestamata"
       }
+    },
+    "iconText": {
+      "titled": "{text}: {description}"
     },
     "imageField": {
       "remove": "Eemalda: {label}"
@@ -72,6 +81,55 @@
       "noNomination": "Kinnitatud kandideerimist ei ole.",
       "noneUnder": "Selle all ei ole ühtegi kinnitatud kandideerimisega kandidaati ega erakonda.",
       "notOpen": "Valimiskompass ei ole valijatele avatud."
+    },
+    "actionMenu": {
+      "more": "Rohkem toiminguid"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "A-st Y-ni",
+        "descending": "Y-st A-ni"
+      },
+      "sortNumber": {
+        "ascending": "Väikseim enne",
+        "descending": "Suurim enne"
+      },
+      "sortDate": {
+        "ascending": "Vanim enne",
+        "descending": "Uusim enne"
+      },
+      "sortBy": "Sordi: {column}",
+      "showOnly": "Näita ainult",
+      "showAll": "Näita kõiki",
+      "filtered": "(filtreeritud)",
+      "columns": {
+        "choose": "Vali veerud",
+        "show": "Näita veerge",
+        "reset": "Tagasi tavaliste veergude juurde"
+      },
+      "rowActions": "Tegevused: {name}",
+      "selectGroup": "Vali kõik: {name}",
+      "drag": "Lohista, et liigutada: {name}",
+      "dragOff": "Järjekorra muutmiseks tühista sordimine ja filtrid",
+      "clearSelection": "Tühista",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 rida valitud",
+            "count=*": "{count} rida valitud"
+          }
+        }
+      ]
+    },
+    "partTabs": {
+      "changed": "salvestamata muudatused",
+      "problem": "midagi parandada"
+    },
+    "languagesField": {
+      "default": "Vaikimisi",
+      "defaultOf": "{language} on vaikekeel"
     }
   }
 }

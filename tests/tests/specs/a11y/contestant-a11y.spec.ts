@@ -1,13 +1,13 @@
 /**
  * axe accessibility smoke — the CANDIDATE half of the two-file scan family.
  *
- * Scans twenty-three surfaces in both themes (46 scans), over the SHARED scan core in `tests/tests/utils/axeScan.ts`: the ten candidate `(protected)` surfaces a user who has accepted the terms of use reaches, two of them the ranking question's page and the preview's opinions tab, the profile with a question's translations shown and with its picture opened large, the logout modal in its unsaved-changes state over the profile, which holds an unsaved draft, and over a question page, which holds a selection outside its limits, the password-reset page as that user is shown it, the terms-of-use view a user who has not accepted is shown in their place, the profile selection screen and the open menu of a user who edits several entities, that menu over the home of the organization the user edits with the reason its closed preview shows, the view a user with nothing to edit is shown, the set-password view a user whose account has no password is shown, as it opens and with its confirmation in error, and the confirm page a mailed link opens, as the base candidate's signed-in browser is shown it for another address's link. The voter half is `a11y-smoke.spec.ts` in this same directory; neither file declares a gate of its own, so the two halves differ only in their route tables.
+ * Scans twenty-five surfaces in both themes (50 scans), over the SHARED scan core in `tests/tests/utils/axeScan.ts`: the ten candidate `(protected)` surfaces a user who has accepted the terms of use reaches, two of them the ranking question's page and the preview's opinions tab, the profile with a question's translations shown, with its picture opened large and with its picture in the image editor, the logout modal in its unsaved-changes state over the profile, which holds an unsaved draft, and over a question page, which holds a selection outside its limits, the password-reset page as that user is shown it, the terms-of-use view a user who has not accepted is shown in their place, the profile selection screen and the open menu of a user who edits several entities, that menu over the home of the organization the user edits with the reason its closed preview shows, that organization's profile with its logo in the image editor and its background taken away, the view a user with nothing to edit is shown, the set-password view a user whose account has no password is shown, as it opens and with its confirmation in error, and the confirm page a mailed link opens, as the base candidate's signed-in browser is shown it for another address's link. The voter half is `a11y-smoke.spec.ts` in this same directory; neither file declares a gate of its own, so the two halves differ only in their route tables.
  *
  * Runs AUTHENTICATED: the `contestant-a11y-scan` project supplies the stored candidate session (`STORAGE_STATE`, written by `auth-setup`) as its `storageState`, which is what makes `(protected)` reachable at all. That is the one structural difference from the voter half, and it is why this is a separate FILE rather than more entries in the voter table: a Playwright project selects by directory and filename, so a family that needs its own `storageState` and its own dependency edges needs its own file to match on.
  *
  * The terms-of-use view is scanned under a SECOND stored session, `TERMS_PENDING_STORAGE_STATE`, which `auth-setup` also writes: the session of a user who has not accepted. One `describe` at the foot of this file swaps it in with `test.use`; the project's own `storageState` is unchanged.
  *
- * Two more stored sessions, both written by `data-setup-entity-selection` and both READ-ONLY for the run, are swapped in the same way, each by its own `describe`: `MULTI_ENTITY_STORAGE_STATE`, the session of a user who edits two candidates and an organization, for the profile selection screen and for the menu of the entity homes that user reaches; and `NO_ENTITY_STORAGE_STATE`, the session of a user who edits nothing, for the "nothing to edit" view. No scan under either accepts, saves, changes a grant or signs out.
+ * Two more stored sessions, both written by `data-setup-entity-selection` and both READ-ONLY for the run, are swapped in the same way, each by its own `describe`: `MULTI_ENTITY_STORAGE_STATE`, the session of a user who edits two candidates and an organization, for the profile selection screen, for the menu of the entity homes that user reaches and for the image editor over the organization's logo; and `NO_ENTITY_STORAGE_STATE`, the session of a user who edits nothing, for the "nothing to edit" view. No scan under either accepts, saves, changes a grant or signs out.
  *
  * Three tests under the project's own session, and one under the last session below, are not scans. One opens the first category expander of the questions list and closes and reopens it with Enter and Space, asserting the disclosure button's `aria-expanded` and the content its `aria-controls` names; it toggles only disclosure state, which is not persisted. The other measures the edge of a profile field against the unshaded page in both themes, which axe does not check. The third measures the placeholder of the questions list's compact open-answer field against its fill in both themes, which axe does not check either; the one under the last session measures the password field's placeholder, its only visible label, in the same way.
  *
@@ -49,7 +49,7 @@
  *
  * 1. **These scans carry a stored candidate session; the voter scans run with an
  *    empty storage state.** Not a choice: every scanned surface sits behind `(protected)/+layout.server.ts`'s `redirect(307, ContestantAppLogin)`. This is also the only reason the two halves need separate projects at all.
- * 2. **The dark-theme guard runs on ALL TWENTY-THREE dark twins here, the confirm page's in its
+ * 2. **The dark-theme guard runs on ALL TWENTY-FIVE dark twins here, the confirm page's in its
  *    form without the layout's chrome; on the voter side it runs only on the fixture-driven ones.** A deliberate strictness INCREASE, not a mismatch. The voter raw twins emulate dark before their own `goto`, so there is no walked-in-light document to strand; here the context is born dark and every twin is checked anyway. Cost: one probe-node read per scan.
  * 3. **`cand-preview` anchors on the entity-details article, not on
  *    `contestant-preview-container` — the testid the visual baselines use.**
@@ -61,7 +61,7 @@
  *
  * ## Known gaps — recorded as unknowns, never as zeros
  *
- * The zero above covers ten surfaces and the password-reset page in the state the base candidate's user puts them in, that user's profile with a question's translations shown and with a chosen picture opened large, the logout modal's unsaved-changes state over that user's profile and one question page, the terms-of-use view as a user who has not accepted meets it, the profile selection screen and the open menu as a user who edits three entities meets them, the "nothing to edit" view as a user with no grant meets it, the set-password view as a user with no password meets it, and the confirm page with its signed-in notice as the base candidate's browser meets it.
+ * The zero above covers ten surfaces and the password-reset page in the state the base candidate's user puts them in, that user's profile with a question's translations shown, with a chosen picture opened large and with it in the image editor, the logout modal's unsaved-changes state over that user's profile and one question page, the terms-of-use view as a user who has not accepted meets it, the profile selection screen, the open menu and the image editor over an organization's logo as a user who edits three entities meets them, the "nothing to edit" view as a user with no grant meets it, the set-password view as a user with no password meets it, and the confirm page with its signed-in notice as the base candidate's browser meets it.
  * These are NOT covered, and none of them is claimed to be 0.
  *
  * ### Reachable-but-not-scanned STATES of routes that are otherwise scanned
@@ -87,7 +87,7 @@
  *    an ubuntu runner. Colour values are computed rather than rendered so contrast should transfer; layout-dependent rules were not re-observed there.
  * 2. **One contention profile.** The measurement was taken inside the real
  *    suite, which covers the recorded run but not every future scheduling shape — scan-timing pressure is exactly what produced phantom `color-contrast` failures on the voter side (see `awaitAnimationsSettled`).
- * 3. **One identity per surface, on one dataset.** The user of CA-AA-1 for the ten surfaces, the unsaved-changes logout modal over two of them and the password-reset page, a user with no terms-of-use acceptance for the terms-of-use view, a user who edits two candidates and an organization for the selection screen and its menu, a user with no grant for the "nothing to edit" view, and a user with no password and a project-scope grant for the set-password view, all on `e2e/base`. Every state in the table above is unmeasured.
+ * 3. **One identity per surface, on one dataset.** The user of CA-AA-1 for the ten surfaces, the unsaved-changes logout modal over two of them and the password-reset page, a user with no terms-of-use acceptance for the terms-of-use view, a user who edits two candidates and an organization for the selection screen, its menu and the image editor over a logo, a user with no grant for the "nothing to edit" view, and a user with no password and a project-scope grant for the set-password view, all on `e2e/base`. Every state in the table above is unmeasured.
  * 4. **One viewport.** 1280×720 (`devices['Desktop Chrome']`), matching the voter
  *    family. Mobile candidate layouts are not scanned — nor are mobile voter ones.
  */
@@ -236,6 +236,20 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
       const profilePage = createContestantProfilePage(page);
       await profilePage.uploadPortrait({ path: PORTRAIT_PATH });
       await profilePage.openImageLarge();
+    }
+  },
+  {
+    // The same profile with a picture chosen but not saved, open in the image editor, which offers a portrait no background tools.
+    name: 'cand-profile-image-editor',
+    fixture: 'raw',
+    routeId: 'ContestantAppProfile',
+    contentTestId: testIds.contestant.profile.infoItem,
+    postLoginTestId: testIds.contestant.profile.identity,
+    reach: async (page) => {
+      await waitForNavigationFocusReset(page);
+      const profilePage = createContestantProfilePage(page);
+      await profilePage.uploadPortrait({ path: PORTRAIT_PATH });
+      await profilePage.openImageEditor();
     }
   },
   {
@@ -465,7 +479,7 @@ const MULTI_ENTITY_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
     }
   },
   {
-    // The nav drawer of the same user over the home of the organization it edits, which has answered nothing, so that its preview is closed; the preview item is clicked, so that the reason it is closed is shown under it. The organization's card is the one of the selection screen's last group: the candidates are listed before it. The drawer opens through the fixture, for the reason given at `contestant-nav-menu`.
+    // The nav drawer of the same user over the home of the organization it edits, which has answered nothing, so that its preview is closed; the preview item is clicked, so that the reason it is closed is shown under it. The drawer opens through the fixture, for the reason given at `contestant-nav-menu`.
     // Anchor on a nav menu item, which exists only once the drawer is open.
     // Marker: the shown reason, which the menu renders only once a closed item is clicked.
     name: 'contestant-nav-reason-open',
@@ -474,22 +488,31 @@ const MULTI_ENTITY_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
     contentTestId: testIds.shared.navigation.menuItem,
     postLoginTestId: testIds.contestant.nav.closedReason,
     reach: async (page) => {
-      // The groups exist only once the page has provided the user's entities, after it has hydrated; until then the list shows its loading state. A card is the sign, as at `contestant-entity-selection`.
-      await page
-        .getByTestId(testIds.contestant.entitySelection.list)
-        .getByTestId(testIds.voter.results.card)
-        .first()
-        .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
-      const organizationGroup = page.getByTestId(testIds.contestant.entitySelection.group).last();
-      await expect(organizationGroup).toHaveAttribute('data-entity-type', 'organization');
-      await organizationGroup.getByTestId(testIds.voter.results.cardAction).first().click();
-      await page.waitForURL(contestantHomeUrlRe(), { timeout: TIMEOUTS.slowPage });
-      await page
-        .getByTestId(testIds.contestant.home.statusMessage)
-        .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+      await openOrganizationHome(page);
       const navMenu = createNavMenu(page);
       await navMenu.openMobileNav();
       await navMenu.openClosedItemReason('preview', 'previewNotReady');
+    }
+  },
+  {
+    // The profile of the same organization with a logo chosen but not saved, open in the image editor with its background taken away, so that the colour field, the slider and the second switch are shown.
+    // Anchor on the hex field of the profile, which the page renders for an organization alone.
+    // Marker: the editor's switch that takes the background away, which the dialog shows for a logo alone.
+    name: 'org-profile-image-editor',
+    fixture: 'raw',
+    routeId: 'ContestantAppHome',
+    contentTestId: testIds.contestant.profile.colorHex,
+    postLoginTestId: testIds.shared.inputImageEditorBackground,
+    reach: async (page) => {
+      await openOrganizationHome(page);
+      await createContestantHomePage(page).clickTask('profile');
+      const profilePage = createContestantProfilePage(page);
+      await profilePage.expectLoaded();
+      await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
+      await profilePage.expectIdentity({ entityType: 'organization', nameState: 'editable' });
+      await profilePage.uploadLogo(PORTRAIT_PATH);
+      await profilePage.openImageEditor();
+      await profilePage.takeImageBackgroundAway();
     }
   }
 ];
@@ -593,6 +616,25 @@ const CONFIRM_PAGE_SIGNED_IN_ROUTES: ReadonlyArray<EntryAxeRoute> = [
  */
 async function expandEveryCategory(page: Page): Promise<void> {
   await createContestantQuestionsOverviewPage(page).expandAllCategories();
+}
+
+/**
+ * From the profile selection screen, open the home of the organization the user edits by activating its card, which is in the screen's last group: the candidates are listed before it.
+ */
+async function openOrganizationHome(page: Page): Promise<void> {
+  // The groups exist only once the page has provided the user's entities, after it has hydrated; until then the list shows its loading state. A card is the sign, as at `contestant-entity-selection`.
+  await page
+    .getByTestId(testIds.contestant.entitySelection.list)
+    .getByTestId(testIds.voter.results.card)
+    .first()
+    .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+  const organizationGroup = page.getByTestId(testIds.contestant.entitySelection.group).last();
+  await expect(organizationGroup).toHaveAttribute('data-entity-type', 'organization');
+  await organizationGroup.getByTestId(testIds.voter.results.cardAction).first().click();
+  await page.waitForURL(contestantHomeUrlRe(), { timeout: TIMEOUTS.slowPage });
+  await page
+    .getByTestId(testIds.contestant.home.statusMessage)
+    .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
 }
 
 /**

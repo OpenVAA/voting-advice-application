@@ -157,12 +157,12 @@ export function createSupportPage(page: Page) {
     },
 
     /**
-     * Search the queue through its form and wait until the address carries the search.
+     * Search the queue and wait until the address carries the search.
      * @param query - The text searched for.
      */
     async search(query: string): Promise<void> {
       await page.getByTestId(ids.search).fill(query);
-      await page.getByTestId(ids.apply).click();
+      await page.getByTestId(ids.search).press('Enter');
       await expect(page).toHaveURL((url) => url.searchParams.get('q') === query, { timeout: TIMEOUTS.slowPage });
     },
 

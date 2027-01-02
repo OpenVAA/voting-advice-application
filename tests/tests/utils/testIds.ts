@@ -268,7 +268,7 @@ export const testIds = {
       // The status region that says the password was changed.
       passwordUpdated: 'settings-password-updated',
       // Deleting the account: the button that asks, and the one that deletes.
-      deleteAccountStart: 'settings-delete-account-start',
+      deleteAccountStart: 'settings-delete-account',
       deleteAccountConfirm: 'settings-delete-account-confirm',
       // The locked control holding the account's address, or the pending address while it awaits its link.
       email: 'settings-email',
@@ -516,9 +516,8 @@ export const testIds = {
       optIn: 'admin-support-opt-in',
       // The count of tickets that pass the filters, in a polite live region.
       total: 'admin-support-total',
-      // The search field, and the button that applies the search and the filters.
+      // The search field.
       search: 'admin-support-search-input',
-      apply: 'admin-support-filters-apply',
       // One row of the table of tickets.
       row: 'admin-support-row',
       // A row's disclosure of the message and the details, which carries data-ticket-id, and what it shows.
@@ -990,6 +989,11 @@ export const testIds = {
     inputImagePreview: 'input-image-preview',
     // testid on the button around that preview, which opens the image large in a dialog. Chain it inside the owning Input's containerProps testid.
     inputImageOpen: 'input-image-open',
+    // testids of the image editor of Input's image kind: the button that opens it, its dialog, and, for a logo alone, the switch that takes the background away and the one that also takes away enclosed areas, shown while the first is on. Chain them inside the owning Input's containerProps testid.
+    inputImageEdit: 'input-image-edit',
+    inputImageEditor: 'input-image-editor',
+    inputImageEditorBackground: 'input-image-editor-background',
+    inputImageEditorEnclosed: 'input-image-editor-enclosed',
     // testid on the root <span> of ElectionTag.svelte. Consumed by perm-hide-election-tags spec to assert absence when elections.showElectionTags=false.
     electionTag: 'election-tag',
     // testid on the root <span> of CategoryTag.svelte. Consumed by perm-hide-category-tags spec to assert absence when questions.showCategoryTags=false.

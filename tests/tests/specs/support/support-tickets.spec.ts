@@ -387,6 +387,7 @@ declareLightAndDarkScans({
     await support.search(references.contestant);
     await support.expectTotal(1);
     await support.openDetails(references.contestant);
+    await support.select(references.contestant);
   },
   proveReach: async (page, label) => {
     await expect(

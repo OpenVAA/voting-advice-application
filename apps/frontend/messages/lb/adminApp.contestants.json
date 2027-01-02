@@ -27,7 +27,6 @@
     },
     "actions": {
       "changeAddress": "Adress änneren",
-      "confirm": "Bestätegen",
       "copy": "Kopéieren",
       "copyLink": "Login-Link kopéieren",
       "copyReset": "Link fir d’Passwuert zréckzesetze kopéieren",
@@ -36,12 +35,11 @@
       "removeSecondFactor": "Umeldung an zwee Schrëtt ewechhuelen",
       "replaceInvitation": "Invitatioun erneieren",
       "reveal": "Perséinlechen Identifiant weisen",
-      "save": "Nimm späicheren",
-      "saveAgain": "Nimm nach eng Kéier späicheren",
+      "save": "Detailer späicheren",
+      "saveAgain": "Detailer nach eng Kéier späicheren",
       "sendLink": "Login-Link schécken",
       "sendReset": "Link fir d’Passwuert zréckzesetze schécken",
-      "unconfirm": "Bestätegung ewechhuelen",
-      "uploadImage": "Bild eroplueden"
+      "unconfirm": "Bestätegung ewechhuelen"
     },
     "changed": "Een aneren huet dëse Kandidat geännert, während Dir en geännert hutt. D'Säit weist elo déi aktuell Wäerter: maacht Är Ännerungen nach eng Kéier a späichert.",
     "columns": {
@@ -50,7 +48,6 @@
       "email": "E-Mail",
       "externalId": "Externen Identifiant",
       "identifier": "Perséinlechen Identifiant",
-      "links": "Hëllef beim Aloggen",
       "name": "Numm",
       "nominationsRegion": "Nominatioune pro Wal",
       "party": "Partei",
@@ -68,8 +65,7 @@
         "title": "Adress änneren"
       },
       "confirm": {
-        "body": "D'Wieler gesinn {contestant}, soubal och eng vun den Nominatiounen bestätegt ass, an de Kandidat kann säin Numm net méi änneren.",
-        "title": "Kandidat bestätegen"
+        "body": "D'Wieler gesinn {contestant}, soubal och eng vun den Nominatiounen bestätegt ass, an de Kandidat kann säin Numm net méi änneren."
       },
       "copyLink": {
         "body": "Jiddereen, deen dëse Link huet, kann sech als {contestant} aloggen. Behandelt en wéi e Passwuert: gitt en nëmmen hinnen, iwwer e Kanal, deem Dir vertraut. E funktionéiert eng Kéier an nëmme bis en neie Link gemaach gëtt.",
@@ -106,8 +102,7 @@
     "emailMore": "+{count}",
     "empty": "Et gëtt nach keng Kandidaten vun dësem Typ.",
     "fields": {
-      "nameMissing": "Fëllt d’Nimm aus, déi als obligatoresch markéiert sinn, fir ze späicheren.",
-      "noImage": "Kee Bild"
+      "nameMissing": "Fëllt d’Nimm aus, déi als obligatoresch markéiert sinn, fir ze späicheren."
     },
     "filters": {
       "confirmed": "Bestätegung",
@@ -163,19 +158,26 @@
         "mailSend": "Massemail geschéckt",
         "editorSecondFactorRemove": "Umeldung an zwee Schrëtt ewechgeholl"
       },
-      "actor": "vun {actor}",
-      "actorThroughProgram": "vun {actor}, iwwer {program}",
-      "changedFields": "Geännert: {fields}",
+      "actorThroughProgram": "{actor}, iwwer {program}",
+      "columns": {
+        "action": "Aktioun",
+        "fields": "Geännert Felder",
+        "when": "Zäitpunkt",
+        "actor": "Vun"
+      },
       "fields": {
         "image": "Bild"
       },
-      "unknownActor": "vun engem Administrateur",
-      "unknownActorThroughProgram": "vun engem Administrateur, iwwer {program}"
+      "unknownActor": "En Administrateur"
     },
     "intro": "Fannt e Kandidat oder eng Partei, kuckt de Status vun hirem Kont a hëlleft hinnen, sech anzeloggen.",
     "invitation": {
-      "created": "Erstallt den {date}",
-      "expires": "Leeft den {date} of",
+      "columns": {
+        "kind": "Typ",
+        "state": "Zoustand",
+        "created": "Erstallt",
+        "expires": "Leeft of"
+      },
       "kinds": {
         "code": "Registréierungscode",
         "email": "E-Mail-Invitatioun"
@@ -192,7 +194,6 @@
       "noContestantApp": "Fir d’Kandidaten-App vun dësem Projet gouf keng Adress fonnt, dofir ka kee Link gemaach ginn. Wann de Projet eng huet, luet d’Säit nei.",
       "none": "Et gëtt keng Adress, un déi e Link geschéckt kéint ginn. Maacht d’Säit vum Kandidat op, fir eng anzelueden.",
       "open": "E Link schécken",
-      "openFor": "E Link schécken: {name}",
       "resetSentTo": "{name}: De Link fir d’Passwuert zréckzesetze gouf geschéckt.",
       "sentTo": "{name}: De Login-Link gouf geschéckt.",
       "title": "E Link schécken oder kopéieren: {name}"
@@ -220,6 +221,7 @@
       "actions": {
         "confirm": "Nominatioun confirméieren",
         "confirmAll": "All Nominatiounen confirméieren",
+        "editSymbol": "Nummer änneren",
         "saveSymbol": "Nummer späicheren",
         "unconfirm": "Confirmatioun vun der Nominatioun ewechhuelen"
       },
@@ -248,7 +250,6 @@
           "title": "D’Confirmatioun vun dëser Nominatioun ewechhuelen?"
         }
       },
-      "editNominations": "Nominatiounen änneren",
       "empty": "Dëse Kandidat huet keng Nominatiounen.",
       "fields": {
         "constituency": "Walbezierk",
@@ -304,7 +305,8 @@
       "back": "Zréck bei d'Kandidaten",
       "loadFailed": "De Kandidat konnt net geluede ginn. Probéiert w.e.g. nach eng Kéier.",
       "noContestantAppHost": "Fir d’Kandidaten-App vun dësem Projet gouf keng Adress fonnt, dofir kann se net vun hei aus opgemaach ginn. Wann de Projet eng huet, luet d’Säit nei.",
-      "openInContestantApp": "An der Kandidaten-App opmaachen"
+      "openInContestantApp": "An der Kandidaten-App opmaachen",
+      "parts": "Deeler vun der Säit vum Kandidat oder vun der Partei"
     },
     "pager": {
       "total": [
@@ -350,11 +352,16 @@
       "noHistory": "Et goufe keng Administrateursaktioune registréiert.",
       "noInvitations": "Keng Invitatiounen."
     },
-    "tabs": {
-      "candidate": "Kandidaten",
-      "label": "Kandidatentyp",
-      "organization": "Parteien"
-    },
-    "title": "Kandidaten"
+    "title": "Kandidaten",
+    "lists": {
+      "candidate": {
+        "title": "Kandidaten",
+        "intro": "Fannt e Kandidat, kuckt den Zoustand vu sengem Kont an hëlleft him beim Aloggen."
+      },
+      "organization": {
+        "title": "Parteien",
+        "intro": "Fannt eng Partei, kuckt den Zoustand vun hirem Kont an hëlleft hire Benotzer beim Aloggen."
+      }
+    }
   }
 }

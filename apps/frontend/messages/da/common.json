@@ -42,6 +42,22 @@
         "title": "Vælg en adgangskode",
         "why": "Din konto har endnu ingen adgangskode. Vælg en, så du kan logge ind med din e-mailadresse og adgangskode."
       },
+      "settings": {
+        "deleteAccount": {
+          "confirm": "Ja, slet min konto",
+          "error": "Din konto kunne ikke slettes. Prøv igen, eller kontakt support.",
+          "start": "Slet min konto",
+          "title": "Slet din konto"
+        },
+        "password": {
+          "current": "Nuværende adgangskode",
+          "currentInfo": "Ikke nødvendig, hvis du loggede ind med et link, vi sendte dig på e-mail.",
+          "currentRequired": "Indtast din nuværende adgangskode for at ændre den.",
+          "currentWrong": "Den nuværende adgangskode er ikke rigtig.",
+          "update": "Opdater adgangskode",
+          "updated": "Adgangskoden er opdateret!"
+        }
+      },
       "signedInAs": "Logget ind som",
       "tooManyAttempts": [
         {

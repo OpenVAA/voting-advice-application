@@ -4,13 +4,17 @@
       "label": "Säiten",
       "previous": "Vireg Säit",
       "next": "Nächst Säit",
-      "pageOf": "Säit {page} vun {pages}"
+      "pageOf": "Säit {page} vun {pages}",
+      "page": "Säit {page}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Iwwersetzungen {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Verbessert dës Felder, fir weiderzefueren"
+      "toFix": "Ze korrigéieren: {count}",
+      "show": "Weisen",
+      "hide": "Verstoppen"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +27,8 @@
     },
     "formActions": {
       "label": "Späicheraktiounen",
-      "unchanged": "Keng Ännerungen ze späicheren."
+      "unsaved": "Net gespäichert Ännerungen",
+      "saving": "Gëtt gespäichert…"
     },
     "picker": {
       "placeholder": "Tippt fir ze sichen",
@@ -45,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "Dës Säit vun der Lëscht ass eidel.",
-      "firstPage": "Op déi éischt Säit goen"
+      "firstPage": "Op déi éischt Säit goen",
+      "clearAll": "Sich a Filteren ewechhuelen"
     },
     "editorForm": {
       "conflict": "Dëst gouf geännert, nodeems Dir et opgemaach hutt, vun engem aneren Administrateur oder vun enger Hannergrondaufgab. Luet nei, fir déi aktuell Versioun ze gesinn, wat Är Ännerunge verwerft, oder späichert nach eng Kéier, fir se ze ersetzen.",
@@ -56,6 +62,9 @@
         "body": "Är Ännerungen sinn net gespäichert. Wann Dir erausgitt, gi se verluer.",
         "confirm": "Ouni Späicheren erausgoen"
       }
+    },
+    "iconText": {
+      "titled": "{text}: {description}"
     },
     "imageField": {
       "remove": "Ewechhuelen: {label}"
@@ -72,6 +81,55 @@
       "noNomination": "Et gëtt keng bestätegt Nominatioun.",
       "noneUnder": "Kee Kandidat a keng Partei mat enger bestätegter Nominatioun gehéiert derzou.",
       "notOpen": "D’App ass net op fir d’Wieler."
+    },
+    "actionMenu": {
+      "more": "Méi Aktiounen"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "A bis Z",
+        "descending": "Z bis A"
+      },
+      "sortNumber": {
+        "ascending": "Klengst fir d’éischt",
+        "descending": "Gréisst fir d’éischt"
+      },
+      "sortDate": {
+        "ascending": "Eelst fir d’éischt",
+        "descending": "Neist fir d’éischt"
+      },
+      "sortBy": "Sortéieren no {column}",
+      "showOnly": "Nëmmen uweisen",
+      "showAll": "All uweisen",
+      "filtered": "(gefiltert)",
+      "columns": {
+        "choose": "Kolonnen auswielen",
+        "show": "Kolonnen uweisen",
+        "reset": "Zréck op déi normal Kolonnen"
+      },
+      "rowActions": "Aktioune fir {name}",
+      "selectGroup": "All an {name} auswielen",
+      "drag": "Zitt {name} fir ze réckelen",
+      "dragOff": "Sortéierung an Filteren ewechhuelen, fir d’Reiefolleg z’änneren",
+      "clearSelection": "Ophiewen",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Zeil ausgewielt",
+            "count=*": "{count} Zeilen ausgewielt"
+          }
+        }
+      ]
+    },
+    "partTabs": {
+      "changed": "net gespäichert Ännerungen",
+      "problem": "eppes ze korrigéieren"
+    },
+    "languagesField": {
+      "default": "Standard",
+      "defaultOf": "{language} ass d’Standardsprooch"
     }
   }
 }

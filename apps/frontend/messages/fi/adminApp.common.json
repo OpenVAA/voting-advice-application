@@ -27,7 +27,8 @@
       "connected_programs": "Pakettiisi ei kuulu muiden ohjelmien, kuten tekoälysovellusten, yhdistäminen projektiin.",
       "hide_credit": "Pakettiisi ei kuulu rivin ”Rakennettu OpenVAA:n avulla” piilottaminen. Se näytetään aina.",
       "identity_provider": "Pakettiisi ei kuulu tunnistautuminen pankkitunnuksilla tai muulla tunnistuspalvelulla. Kukaan ei voi rekisteröityä sillä, vaikka se olisi valittu tässä.",
-      "llm": "Pakettiisi eivät kuulu kielimallitoiminnot."
+      "llm": "Pakettiisi eivät kuulu kielimallitoiminnot.",
+      "try_apps": "Tilaukseesi eivät kuulu testiehdokkaat ja -puolueet eivätkä esikatselulinkit."
     },
     "search": {
       "label": "Haku"
@@ -44,9 +45,40 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "Ihmiset ja viestit",
+      "support": "Ehdokkaiden tuki",
+      "contestants": "Ehdokkaat ja puolueet",
+      "configuration": "Asetukset",
       "content": "Sisältö",
       "tools": "Työkalut"
+    },
+    "access": {
+      "closed": "Ei vielä avoinna",
+      "contestants": "Avoinna ehdokkaille",
+      "both": "Avoinna ehdokkaille ja äänestäjille",
+      "voters": "Avoinna äänestäjille",
+      "suspended": "Keskeytetty",
+      "maintenance": "Huoltotilassa",
+      "archived": "Arkistoitu",
+      "hint": "Ketkä voivat käyttää sovelluksia. Muuta asetuksista.",
+      "openVoterApp": "Avaa vaalikone",
+      "openVoterAppHint": "Vain sinä ja projektin muut ylläpitäjät ja muokkaajat näette sen nyt. Kaikki muut näkevät ilmoituksen."
+    },
+    "projects": {
+      "open": "Avoin projekti",
+      "change": "Vaihda projektia",
+      "search": "Hae projekteja",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 projekti löytyi",
+            "count=*": "{count} projektia löytyi"
+          }
+        }
+      ],
+      "none": "Yhdelläkään projektilla ei ole tätä nimeä.",
+      "list": "Projektisi"
     }
   }
 }

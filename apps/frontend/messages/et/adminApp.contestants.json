@@ -27,7 +27,6 @@
     },
     "actions": {
       "changeAddress": "Muuda aadressi",
-      "confirm": "Kinnita",
       "copy": "Kopeeri",
       "copyLink": "Kopeeri sisselogimislink",
       "copyReset": "Kopeeri parooli lähtestamise link",
@@ -36,12 +35,11 @@
       "removeSecondFactor": "Eemalda kaheastmeline sisselogimine",
       "replaceInvitation": "Uuenda kutset",
       "reveal": "Näita isikutunnust",
-      "save": "Salvesta nimed",
-      "saveAgain": "Salvesta nimed uuesti",
+      "save": "Salvesta andmed",
+      "saveAgain": "Salvesta andmed uuesti",
       "sendLink": "Saada sisselogimislink",
       "sendReset": "Saada parooli lähtestamise link",
-      "unconfirm": "Eemalda kinnitus",
-      "uploadImage": "Laadi pilt üles"
+      "unconfirm": "Eemalda kinnitus"
     },
     "changed": "Keegi teine muutis seda kandidaati sinu muutmise ajal. Lehel on nüüd praegused andmed: tee oma muudatused uuesti ja salvesta.",
     "columns": {
@@ -50,7 +48,6 @@
       "email": "E-post",
       "externalId": "Väline ID",
       "identifier": "Isikutunnus",
-      "links": "Abi sisselogimisel",
       "name": "Nimi",
       "nominationsRegion": "Kandideerimised valimiste kaupa",
       "party": "Erakond",
@@ -68,8 +65,7 @@
         "title": "Muuda aadressi"
       },
       "confirm": {
-        "body": "Valijad näevad kandidaati {contestant}, kui ka üks tema kandideerimistest on kinnitatud, ning kandidaat ei saa enam oma nime muuta.",
-        "title": "Kinnita kandidaat"
+        "body": "Valijad näevad kandidaati {contestant}, kui ka üks tema kandideerimistest on kinnitatud, ning kandidaat ei saa enam oma nime muuta."
       },
       "copyLink": {
         "body": "Igaüks, kellel on see link, saab sisse logida kui {contestant}. Käsitle seda nagu parooli: anna see ainult neile, usaldusväärse kanali kaudu. See töötab ühe korra ja ainult seni, kuni luuakse uuem link.",
@@ -106,8 +102,7 @@
     "emailMore": "+{count}",
     "empty": "Seda tüüpi kandidaate veel pole.",
     "fields": {
-      "nameMissing": "Salvestamiseks täida kohustuslikuks märgitud nimed.",
-      "noImage": "Pilt puudub"
+      "nameMissing": "Salvestamiseks täida kohustuslikuks märgitud nimed."
     },
     "filters": {
       "confirmed": "Kinnitus",
@@ -163,19 +158,26 @@
         "mailSend": "Massikiri saadetud",
         "editorSecondFactorRemove": "Kaheastmeline sisselogimine eemaldatud"
       },
-      "actor": "tegija {actor}",
-      "actorThroughProgram": "tegija {actor}, programmi {program} kaudu",
-      "changedFields": "Muudetud: {fields}",
+      "actorThroughProgram": "{actor}, programmi {program} kaudu",
+      "columns": {
+        "action": "Tegevus",
+        "fields": "Muudetud väljad",
+        "when": "Aeg",
+        "actor": "Tegija"
+      },
       "fields": {
         "image": "Pilt"
       },
-      "unknownActor": "tegija administraator",
-      "unknownActorThroughProgram": "tegija administraator, programmi {program} kaudu"
+      "unknownActor": "Administraator"
     },
     "intro": "Leia kandidaat või erakond, vaata nende konto olekut ja aita neil sisse logida.",
     "invitation": {
-      "created": "Loodud {date}",
-      "expires": "Aegub {date}",
+      "columns": {
+        "kind": "Liik",
+        "state": "Olek",
+        "created": "Loodud",
+        "expires": "Aegub"
+      },
       "kinds": {
         "code": "Registreerimiskood",
         "email": "E-posti kutse"
@@ -192,7 +194,6 @@
       "noContestantApp": "Selle projekti kandidaatide rakendusele ei leitud aadressi, seega ei saa linki luua. Kui projektil on aadress, laadi leht uuesti.",
       "none": "Pole aadressi, kuhu linki saata. Kutse tegemiseks ava kandidaadi leht.",
       "open": "Saada link",
-      "openFor": "Saada link: {name}",
       "resetSentTo": "{name}: Parooli lähtestamise link saadeti.",
       "sentTo": "{name}: Sisselogimislink saadeti.",
       "title": "Saada või kopeeri link: {name}"
@@ -220,6 +221,7 @@
       "actions": {
         "confirm": "Kinnita kandideerimine",
         "confirmAll": "Kinnita kõik kandideerimised",
+        "editSymbol": "Muuda numbrit",
         "saveSymbol": "Salvesta number",
         "unconfirm": "Eemalda kandideerimise kinnitus"
       },
@@ -248,7 +250,6 @@
           "title": "Kas eemaldada selle kandideerimise kinnitus?"
         }
       },
-      "editNominations": "Muuda kandideerimisi",
       "empty": "Sellel kandidaadil ei ole kandideerimisi.",
       "fields": {
         "constituency": "Valimisringkond",
@@ -304,7 +305,8 @@
       "back": "Tagasi kandidaatide juurde",
       "loadFailed": "Kandidaati ei õnnestunud laadida. Proovi uuesti.",
       "noContestantAppHost": "Selle projekti kandidaatide rakendusele ei leitud aadressi, seega ei saa seda siit avada. Kui projektil on aadress, laadi leht uuesti.",
-      "openInContestantApp": "Ava kandidaatide rakenduses"
+      "openInContestantApp": "Ava kandidaatide rakenduses",
+      "parts": "Kandidaadi või erakonna lehe osad"
     },
     "pager": {
       "total": [
@@ -350,11 +352,16 @@
       "noHistory": "Administraatori toiminguid pole registreeritud.",
       "noInvitations": "Kutseid pole."
     },
-    "tabs": {
-      "candidate": "Kandidaadid",
-      "label": "Kandidaadi tüüp",
-      "organization": "Erakonnad"
-    },
-    "title": "Kandidaadid"
+    "title": "Kandidaadid",
+    "lists": {
+      "candidate": {
+        "title": "Kandidaadid",
+        "intro": "Leia kandidaat, vaata konto olekut ja aita sisse logida."
+      },
+      "organization": {
+        "title": "Erakonnad",
+        "intro": "Leia erakond, vaata selle konto olekut ja aita selle kasutajatel sisse logida."
+      }
+    }
   }
 }

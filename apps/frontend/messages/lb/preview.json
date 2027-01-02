@@ -1,0 +1,21 @@
+{
+  "preview": {
+    "button": "Virschau-Modus",
+    "title": {
+      "maintenance": "Ënnerhalt",
+      "voter": "Net op fir Wieler",
+      "contestant": "Net op fir Kandidaten"
+    },
+    "others": {
+      "maintenance": "All déi aner gesinn eng Notiz, datt d’Appe gewaart ginn.",
+      "closed": "All déi aner gesinn eng Notiz, datt dës App zou ass."
+    },
+    "why": {
+      "grant": "Dir gesitt d’App, well Dir de Projet verwalt.",
+      "link": "Dir gesitt d’App, well Dir e Virschau-Link kritt hutt."
+    },
+    "leave": "Zréck an d’Verwaltungsapp",
+    "moveSide": "Op déi aner Säit réckelen",
+    "moveHint": "Dir kënnt de Knäppche Virschau-Modus zéien oder mat de Feiltaste réckelen."
+  }
+}

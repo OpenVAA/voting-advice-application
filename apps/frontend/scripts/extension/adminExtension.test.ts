@@ -366,7 +366,6 @@ describe('the module renderers', () => {
     const server = await evaluate('server-empty', renderServerModule(EMPTY));
     expectFrozenRegistry(server.pages, []);
     expect(server.actionNames).toEqual([]);
-    expect(server.hasProjectSelection).toBe(false);
   });
 
   test('the nav module imports the project selection by its absolute path and lists the entries', async () => {
@@ -441,7 +440,6 @@ describe('the module renderers', () => {
     expect(pages.plain).toEqual({});
     expect(pages.queue.load).toBeUndefined();
     expect(server.actionNames).toEqual(['ping', 'refresh']);
-    expect(server.hasProjectSelection).toBe(true);
   });
 
   test('the server module throws on evaluation, naming the page, when a page has a default action', async () => {

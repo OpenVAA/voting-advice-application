@@ -438,7 +438,8 @@
       "unknown": "Tätä arvoa ei voi tuoda.",
       "near_clear_token": "Tämä solu on melkein tyhjennysmerkki {token}. Kirjoita täsmälleen {token} poistaaksesi tallennetun arvon, tai kirjoita muuta tekstiä.",
       "min_above_max": "Pienin arvo on suurempi kuin suurin.",
-      "ranking_ids_not_text": "Järjestyskysymyksen vastausvaihtoehtojen tunnisteiden on oltava tekstiä."
+      "ranking_ids_not_text": "Järjestyskysymyksen vastausvaihtoehtojen tunnisteiden on oltava tekstiä.",
+      "scale_not_monotonic": "Asteikon arvojen on joko noustava tai laskettava vaihtoehdosta seuraavaan."
     }
   }
 }

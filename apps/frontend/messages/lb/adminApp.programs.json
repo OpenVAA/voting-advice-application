@@ -8,9 +8,9 @@
       "failed": "D’Programmer konnten net gelies ginn. Probéiert et méi spéit nach eng Kéier.",
       "intro": "Dës Programmer däerfen an Ärem Numm handelen, all Programm an de Projeten, déi Dir dofir gewielt hutt. Wann Dir ännere wëllt, wat e Programm däerf maachen, huelt en ewech a verbannt en nei.",
       "noAccess": "Kënnt u kee Projet. Wann Dir de Programm nees benotze wëllt, huelt en ewech a verbannt en nei.",
-      "remove": "{name} ewechhuelen",
+      "program": "Programm",
+      "remove": "Ewechhuelen",
       "removeConfirm": "{name} aus Äre verbonnene Programmer ewechhuelen?",
-      "removeConfirmLabel": "Ewechhuelen",
       "removeFailed": "De Programm konnt net ewechgeholl ginn. Probéiert et nach eng Kéier.",
       "removed": "De Programm gouf ewechgeholl. En huet keen Zougang méi zu Äre Projeten.",
       "title": "Verbonne Programmer"

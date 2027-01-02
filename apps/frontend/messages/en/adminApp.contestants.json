@@ -27,7 +27,6 @@
     },
     "actions": {
       "changeAddress": "Change address",
-      "confirm": "Confirm",
       "copy": "Copy",
       "copyLink": "Copy sign-in link",
       "copyReset": "Copy password reset link",
@@ -36,12 +35,11 @@
       "removeSecondFactor": "Remove two-step sign-in",
       "replaceInvitation": "Reissue invitation",
       "reveal": "Show personal identifier",
-      "save": "Save names",
-      "saveAgain": "Save names again",
+      "save": "Save details",
+      "saveAgain": "Save details again",
       "sendLink": "Send sign-in link",
       "sendReset": "Send password reset",
-      "unconfirm": "Remove confirmation",
-      "uploadImage": "Upload image"
+      "unconfirm": "Remove confirmation"
     },
     "changed": "Someone else changed this contestant while you were editing. The page now shows the current values: make your changes again and save.",
     "columns": {
@@ -50,7 +48,6 @@
       "email": "Email",
       "externalId": "External id",
       "identifier": "Personal identifier",
-      "links": "Sign-in help",
       "name": "Name",
       "nominationsRegion": "Nominations by election",
       "party": "Party",
@@ -68,8 +65,7 @@
         "title": "Change address"
       },
       "confirm": {
-        "body": "Voters will see {contestant} once one of their nominations is confirmed too, and the contestant can no longer change their name.",
-        "title": "Confirm contestant"
+        "body": "Voters will see {contestant} once one of their nominations is confirmed too, and the contestant can no longer change their name."
       },
       "copyLink": {
         "body": "Anyone who has this link can sign in as {contestant}. Treat it like a password: give it only to them, through a channel you trust. It works once, and only until a newer link is made.",
@@ -106,8 +102,7 @@
     "emailMore": "+{count}",
     "empty": "There are no contestants of this type yet.",
     "fields": {
-      "nameMissing": "Fill in the names marked as required to save.",
-      "noImage": "No image"
+      "nameMissing": "Fill in the names marked as required to save."
     },
     "filters": {
       "confirmed": "Confirmation",
@@ -163,19 +158,26 @@
         "mailSend": "Mass mail sent",
         "editorSecondFactorRemove": "Two-step sign-in removed"
       },
-      "actor": "by {actor}",
-      "actorThroughProgram": "by {actor}, through {program}",
-      "changedFields": "Changed: {fields}",
+      "actorThroughProgram": "{actor}, through {program}",
+      "columns": {
+        "action": "Action",
+        "fields": "Changed fields",
+        "when": "When",
+        "actor": "By"
+      },
       "fields": {
         "image": "Image"
       },
-      "unknownActor": "by an administrator",
-      "unknownActorThroughProgram": "by an administrator, through {program}"
+      "unknownActor": "An administrator"
     },
     "intro": "Find a candidate or a party, see the state of their account and help them sign in.",
     "invitation": {
-      "created": "Created {date}",
-      "expires": "Expires {date}",
+      "columns": {
+        "kind": "Kind",
+        "state": "State",
+        "created": "Created",
+        "expires": "Expires"
+      },
       "kinds": {
         "code": "Registration code",
         "email": "Email invitation"
@@ -192,7 +194,6 @@
       "noContestantApp": "No address was found for this project’s Contestant App, so no link can be made. If the project has one, reload the page.",
       "none": "There is no address a link could be sent to. Open the contestant’s page to invite one.",
       "open": "Send a link",
-      "openFor": "Send a link: {name}",
       "resetSentTo": "{name}: The password reset link was sent.",
       "sentTo": "{name}: The sign-in link was sent.",
       "title": "Send or copy a link: {name}"
@@ -220,6 +221,7 @@
       "actions": {
         "confirm": "Confirm nomination",
         "confirmAll": "Confirm all nominations",
+        "editSymbol": "Change number",
         "saveSymbol": "Save number",
         "unconfirm": "Remove nomination confirmation"
       },
@@ -248,7 +250,6 @@
           "title": "Remove the confirmation of this nomination?"
         }
       },
-      "editNominations": "Edit nominations",
       "empty": "This contestant has no nominations.",
       "fields": {
         "constituency": "Constituency",
@@ -304,7 +305,8 @@
       "back": "Back to contestants",
       "loadFailed": "The contestant could not be loaded. Please try again.",
       "noContestantAppHost": "No address was found for this project's Contestant App, so it cannot be opened from here. If the project has one, reload the page.",
-      "openInContestantApp": "Open in Contestant App"
+      "openInContestantApp": "Open in Contestant App",
+      "parts": "Parts of the contestant’s page"
     },
     "pager": {
       "total": [
@@ -350,11 +352,16 @@
       "noHistory": "No administrator actions have been recorded.",
       "noInvitations": "No invitations."
     },
-    "tabs": {
-      "candidate": "Candidates",
-      "label": "Contestant type",
-      "organization": "Parties"
-    },
-    "title": "Contestants"
+    "title": "Contestants",
+    "lists": {
+      "candidate": {
+        "title": "Candidates",
+        "intro": "Find a candidate, see the state of their account and help them sign in."
+      },
+      "organization": {
+        "title": "Parties",
+        "intro": "Find a party, see the state of its account and help its people sign in."
+      }
+    }
   }
 }

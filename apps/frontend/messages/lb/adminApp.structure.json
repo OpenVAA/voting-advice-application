@@ -151,6 +151,47 @@
       "exportScope": "D’Datei enthält all d’Walen, Walbezierksgruppen a Walbezierker vum Projet, egal wat d’Filteren uweisen.",
       "cycle": "Et gouf näischt importéiert: e Walbezierk géif en Deel vu sech selwer ginn. Kontrolléiert d’Kolonn fir de gréissere Walbezierk.",
       "nominations": "Et gouf näischt importéiert: gespäichert Nominatioune widderspriechen enger Ännerung vun enger Wal oder enger Walbezierksgrupp."
+    },
+    "tree": {
+      "intro": "Wou d’Wale stattfannen, no Walbezierksgrupp. Wann d’Walbezierker vun enger Grupp an deene vun enger anerer leien, ginn déi méi kleng ënner de méi groussen opgelëscht.",
+      "addGroup": "Grupp derbäisetzen",
+      "search": "Walbezierker sichen",
+      "inside": "an {name}",
+      "ungrouped": "A kenger Grupp",
+      "held": "Walen: {elections}",
+      "notHeld": "Hei fënnt keng Wal statt",
+      "counts": {
+        "one": "Walbezierker: {count}",
+        "nested": "Méi grousser: {larger}, méi klenger: {smaller}"
+      },
+      "smaller": {
+        "show": "Déi {count} an {name} weisen",
+        "hide": "Déi {count} an {name} verstoppen"
+      },
+      "actions": {
+        "edit": "Änneren",
+        "move": "An en anere réckelen…",
+        "editGroup": "Grupp änneren: {name}"
+      },
+      "move": {
+        "title": "{name} réckelen an",
+        "titleMany": "Déi ausgewielte Walbezierker réckelen an",
+        "target": "Méi grousse Walbezierk",
+        "confirm": "Réckelen",
+        "done": "Walbezierker an {parent} geréckelt: {count}.",
+        "changed": "Een aneren huet an der Tëschenzäit e Walbezierk geännert. D’Lëscht weist elo den aktuelle Stand: maacht d’Réckelen nach eng Kéier.",
+        "cycle": "E Walbezierk kann net a sech selwer oder an engem leien, deen an him läit.",
+        "failed": "D’Réckele konnt net gemaach ginn. Probéiert w.e.g. nach eng Kéier."
+      },
+      "selection": {
+        "label": "Aktioune fir déi ausgewielte Walbezierker",
+        "count": "Ausgewielt: {count}",
+        "onlySmaller": "Nëmme Walbezierker, déi an engem anere vun der selwechter Grupp leien, kënnen zesumme geréckelt ginn.",
+        "all": "All Walbezierker auswielen, déi an engem anere leien"
+      },
+      "empty": "Et ginn nach keng Walbezierker.",
+      "noResults": "Kee Walbezierk passt op d’Sich.",
+      "loadFailed": "D’Walbezierker konnten net gelies ginn. Probéiert w.e.g. nach eng Kéier."
     }
   }
 }

@@ -7,7 +7,7 @@
  *
  *   - A background image that lies behind no text. axe stops at any `background-image` other than `none`, whatever the image draws. daisyUI gives a button the two layers `none, var(--fx-noise)`, and sizes the second `calc(var(--noise, 0) * 100%)`: with no `--noise` in the theme it is 0% wide and draws nothing. Its select draws the arrow as two gradients of 4 by 4 pixels in the end padding. {@link uncoverBackgrounds} states what counts as such an image.
  *   - The transparent close button a modal dialog lays over its own contents.
- *   - What lies behind an opaque background. axe gives no verdict on a text whose lines, or whose first letter and the rest, lie over different elements, those that an opaque box hides included: the page behind a dialog or behind a bar that stays at the window's edge. Nor does it give one on a text of a modal dialog when the page behind has a positioned element with a `z-index` there: axe takes that element to lie above the dialog, which the browser always draws on top. Such a text is scanned once more on its own, with everything outside its nearest opaque box hidden, or, in a modal dialog, everything outside the dialog. What covers a text inside its dialog so stays, and with it the lack of a verdict.
+ *   - What lies behind an opaque background. axe gives no verdict on a text whose lines, or whose first letter and the rest, lie over different elements, those that an opaque box hides included: the page behind a dialog or behind a bar that stays at the window's edge. Nor does it give one on a text of a modal dialog when the page behind has a positioned element with a `z-index` there: axe takes that element to lie above the dialog, which the browser always draws on top. Such a text is scanned once more on its own, with everything outside its nearest opaque box hidden, or, in a modal dialog, everything outside the dialog, the elements it stands in included. What covers a text inside its dialog so stays, and with it the lack of a verdict.
  *
  * Every other image stays, so text over a picture, a gradient or a video stays undecided. That is no failure, with one exception: the label of a button or a select must be judged (see {@link assertTextContrast}), so a control cannot leave the judged set unnoticed, as it would if a daisyUI release drew its buttons in another way.
  */
@@ -279,9 +279,14 @@ function uncoverBackgrounds(alone: string | null): () => void {
       .querySelectorAll('dialog[open] > .modal-backdrop')
       .forEach((button) => override(button, 'visibility', 'hidden'));
 
-    for (let inner = shieldOf(alone ? document.querySelector(alone) : null); inner?.parentElement;) {
+    const shield = shieldOf(alone ? document.querySelector(alone) : null);
+    const isModal = !!shield?.matches('dialog:modal');
+    if (shield && isModal) override(shield, 'visibility', 'visible');
+    for (let inner = shield; inner?.parentElement;) {
       const outer: Element = inner.parentElement;
       for (const sibling of outer.children) if (sibling !== inner) override(sibling, 'visibility', 'hidden');
+      // The edge of a box that holds the dialog's element can lie behind its text, too.
+      if (isModal) override(outer, 'visibility', 'hidden');
       inner = outer;
     }
   };

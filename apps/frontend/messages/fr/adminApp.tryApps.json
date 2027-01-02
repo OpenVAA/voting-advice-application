@@ -1,0 +1,121 @@
+{
+  "adminApp.tryApps": {
+    "title": "Essayer les applications",
+    "ingress": "Voyez l’application des électeurs et celle des candidats comme leurs utilisateurs, avant leur ouverture. Les candidats et partis de test ne sont affichés dans l’application des électeurs que tant qu’elle n’est pas ouverte à tous, et ils ne sont pas comptés comme candidats.",
+    "voter": {
+      "title": "Application des électeurs",
+      "text": "Tant que l’application est fermée, vous la voyez en tant qu’administrateur. Un bouton Mode aperçu vous l’indique.",
+      "open": "Ouvrir l’application des électeurs",
+      "noAddress": "Le projet n’a pas encore d’adresse."
+    },
+    "many": {
+      "title": "Ajouter plusieurs candidats et partis de test",
+      "text": "Chaque parti est présenté à chaque élection, avec des candidats dans chaque circonscription. Leurs réponses sont inventées.",
+      "parties": "Partis",
+      "listSize": "Candidats par parti dans une circonscription",
+      "submit": "Ajouter"
+    },
+    "contestant": {
+      "title": "Application des candidats",
+      "text": "Ouvrez l’application des candidats en tant que candidat ou parti de test pour voir ce qu’ils voient et essayer de répondre."
+    },
+    "single": {
+      "title": "Ajouter un seul candidat ou parti",
+      "kind": "Que faut-il ajouter",
+      "kinds": {
+        "candidate": "Un candidat",
+        "organization": "Un parti"
+      },
+      "level": "Ce qui est rempli",
+      "levels": {
+        "name": "Rien",
+        "info": "Informations de base",
+        "nominations": "Informations de base et candidatures",
+        "most": "La plupart des réponses",
+        "all": "Toutes les réponses"
+      },
+      "submit": "Ajouter"
+    },
+    "list": {
+      "title": "Candidats et partis de test",
+      "empty": "Il n’y en a pas encore.",
+      "open": "Ouvrir dans l’application des candidats",
+      "candidate": "Candidat",
+      "organization": "Parti"
+    },
+    "remove": {
+      "button": "Supprimer tous les candidats et partis de test",
+      "title": "Supprimer tous les candidats et partis de test ?",
+      "text": "Leurs réponses et leurs candidatures sont supprimées avec eux. Cette action est irréversible.",
+      "confirm": "Tout supprimer"
+    },
+    "outcome": {
+      "addedOrganizations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 parti a été ajouté.",
+            "count=*": "{count} partis ont été ajoutés."
+          }
+        }
+      ],
+      "addedCandidates": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidat a été ajouté.",
+            "count=*": "{count} candidats ont été ajoutés."
+          }
+        }
+      ],
+      "testLimit": "Un projet contient au plus {max} candidats et partis de test. Supprimez-les pour en ajouter de nouveaux.",
+      "noContests": "Ajoutez d’abord une élection et ses circonscriptions.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidat ou parti de test a été supprimé.",
+            "count=*": "{count} candidats et partis de test ont été supprimés."
+          }
+        }
+      ],
+      "failed": "Cela n’a pas fonctionné. Réessayez."
+    },
+    "generated": {
+      "partyName": "Parti de test {letter}",
+      "partyShortName": "PT{letter}",
+      "lastNames": "Exemple|Échantillon|Testeur|Essai|Démo|Pilote|Brouillon|Modèle|Motif|Fictif",
+      "info": "Texte de test",
+      "answer": "Ceci est une réponse de test."
+    },
+    "links": {
+      "title": "Liens d’aperçu",
+      "text": "Donnez un lien à une personne sans compte pour lui montrer l’application des électeurs alors qu’elle n’est pas ouverte à tous. Elle voit aussi les candidats et partis de test. Un lien fonctionne sur l’appareil où il est ouvert, pendant la durée que vous choisissez.",
+      "name": "À qui le lien est destiné",
+      "days": "Combien de temps il fonctionne",
+      "daysOptions": {
+        "1": "Un jour",
+        "7": "Une semaine",
+        "30": "30 jours"
+      },
+      "submit": "Créer un lien",
+      "created": "Le lien est prêt. Copiez-le maintenant : il n’est affiché que cette fois.",
+      "address": "Le lien",
+      "copy": "Copier le lien",
+      "copied": "Le lien a été copié.",
+      "copyFailed": "La copie n’a pas fonctionné. Sélectionnez le lien et copiez-le.",
+      "listEmpty": "Il n’y a aucun lien.",
+      "opened": "Nombre d’ouvertures",
+      "withdraw": "Retirer",
+      "outcome": {
+        "withdrawn": "Le lien a été retiré. Il ne fonctionne plus.",
+        "limit": "Un projet compte au plus {max} liens. Retirez-en un pour en créer un nouveau.",
+        "notInPlan": "Votre offre ne comprend pas cela.",
+        "noAddress": "Le projet n’a pas encore d’adresse."
+      }
+    }
+  }
+}

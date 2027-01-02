@@ -183,8 +183,6 @@ test.describe('perm-question-drafts (admin)', () => {
       await list.goto();
       await list.expectLoaded();
       await expect(list.rowsNamed(DRAFTS_QUESTIONS.pub1.name)).toHaveCount(1);
-      await expect(list.questionToggle(name)).toHaveAccessibleName(messageOf(MESSAGES, 'publish.question'));
-
       await list.toggleQuestion(name);
       await expect(list.banner()).toContainText(
         fillMessage(messageOf(MESSAGES, 'publish.questionDone'), { question: name }),
@@ -223,8 +221,6 @@ test.describe('perm-question-drafts (admin)', () => {
       await list.goto();
       await list.expectLoaded();
       await expect(list.rowsNamed(DRAFTS_QUESTIONS.inDraftCategory.name)).toHaveCount(1);
-      await expect(list.categoryToggle(id)).toHaveAccessibleName(messageOf(MESSAGES, 'category.publish'));
-
       const publishDialog = await list.toggleCategory(id);
       await expect(publishDialog).toContainText(selectedMessageOf(MESSAGES, 'publish.categoryBody', { count: 1 }));
       await publishDialog.getByTestId(LIST_TEST_IDS.publishCategoryConfirm).click();

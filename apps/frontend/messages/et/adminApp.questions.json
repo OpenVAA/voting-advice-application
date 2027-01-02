@@ -1,7 +1,7 @@
 {
   "adminApp.questions": {
     "title": "Küsimused",
-    "intro": "Küsimused, millele valijad vastavad, rühmitatud teemade kaupa. Siin saad neid avaldada, ümber järjestada ja kustutada.",
+    "intro": "Küsimused, millele valijad vastavad, teemade kaupa.",
     "list": {
       "total": [
         {
@@ -33,15 +33,18 @@
     },
     "actions": {
       "addCategory": "Lisa teema",
-      "reorder": "Muuda küsimuste järjekorda"
+      "edit": "Muuda",
+      "duplicate": "Tee koopia",
+      "moveUp": "Liiguta üles",
+      "moveDown": "Liiguta alla",
+      "move": "Vii teemasse…",
+      "delete": "Kustuta…",
+      "addHere": "Lisa siia küsimus"
     },
     "filters": {
       "entityType": "Vastajad",
       "categoryType": "Teema tüüp",
-      "status": "Olek",
-      "statusVisible": "Valijatele nähtav",
-      "statusHidden": "Valijate eest peidetud",
-      "statusDraft": "Mustand"
+      "status": "Olek"
     },
     "entityTypes": {
       "candidate": "Kandidaadid",
@@ -65,17 +68,12 @@
       "multipleChoiceCategorical": "Mitu valikut",
       "preferenceOrder": "Eelistuste järjekord"
     },
-    "table": {
-      "regionLabel": "Teema {category} küsimused"
-    },
     "columns": {
-      "position": "#",
       "question": "Küsimus",
       "type": "Tüüp",
       "candidateAnswers": "Kandidaatide vastused",
       "partyAnswers": "Erakondade vastused",
-      "status": "Olek",
-      "actions": "Toimingud"
+      "status": "Olek"
     },
     "question": {
       "untitled": "Pealkirjata küsimus",
@@ -101,28 +99,16 @@
     },
     "category": {
       "untitled": "Pealkirjata teema",
-      "meta": [
-        {
-          "declarations": ["input count", "input type", "input status"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "{type} · Küsimusi pole · {status}",
-            "count=1": "{type} · 1 küsimus · {status}",
-            "count=*": "{type} · {count} küsimust · {status}"
-          }
-        }
-      ],
-      "empty": "Selles teemas pole veel küsimusi.",
       "edit": "Muuda teemat",
       "publish": "Avalda teema",
       "unpublish": "Tühista teema avaldamine",
-      "delete": "Kustuta teema",
       "newTitle": "Lisa teema",
       "editTitle": "Muuda teemat: {category}",
       "back": "Tagasi küsimuste juurde",
       "sections": {
         "names": "Nimed",
-        "scope": "Tüüp ja ulatus"
+        "scope": "Tüüp ja ulatus",
+        "label": "Kategooria osad"
       },
       "save": "Salvesta teema",
       "saveAgain": "Salvesta teema uuesti",
@@ -148,7 +134,20 @@
         "tooLong": "Lühenda teksti: igas keeles kuni {max} märki.",
         "invalidType": "Vali Arvamus või Taustateave.",
         "unknownScope": "Mõned valitud valimised, valimisringkonnad või vastajad ei kuulu sellesse projekti. Laadi leht uuesti ja vali uuesti."
-      }
+      },
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 küsimus",
+            "count=*": "{count} küsimust"
+          }
+        }
+      ],
+      "deleteAsk": "Kustuta teema…",
+      "notEmpty": "Kustutada saab ainult tühja teemat.",
+      "draftHint": "Selle küsimused on valijate eest peidetud."
     },
     "publish": {
       "question": "Avalda",
@@ -209,7 +208,6 @@
       "categoryDone": "Avaldamine tühistatud: {category}. Selle küsimused on valijate eest peidetud."
     },
     "delete": {
-      "question": "Kustuta",
       "questionTitle": "Kas kustutada küsimus {question}?",
       "questionAnswers": [
         {
@@ -232,7 +230,6 @@
       "categoryBody": "Teema on tühi. Kustutamist ei saa tagasi võtta.",
       "categoryConfirm": "Kustuta teema",
       "categoryDone": "Kustutatud: {category}.",
-      "categoryBlockedTitle": "Teemat {category} ei saa kustutada",
       "categoryBlockedBody": [
         {
           "declarations": ["input count"],
@@ -245,24 +242,12 @@
       ]
     },
     "reorder": {
-      "instructions": "Lohista rida selle pidemest või kasuta nuppe Liiguta üles ja Liiguta alla. Küsimused liiguvad oma teema piires. Järjekorra rakendamiseks salvesta see.",
-      "filtersActive": "Järjekorra muutmiseks tühjenda filtrid: järjekord hõlmab kõiki küsimusi.",
-      "unchanged": "Midagi pole veel liigutatud.",
-      "save": "Salvesta järjekord",
-      "discard": "Loobu uuest järjekorrast",
-      "moveCategoryUp": "Liiguta teemat {category} üles",
-      "moveCategoryDown": "Liiguta teemat {category} alla",
-      "moveQuestionUp": "Liiguta küsimust {question} üles",
-      "moveQuestionDown": "Liiguta küsimust {question} alla",
       "movedCategory": "Teema {category}: koht {position}/{count}.",
       "movedQuestion": "{question}: koht {position}/{count} teemas {category}.",
-      "saved": "Uus järjekord on salvestatud.",
-      "failed": "Järjekorda ei õnnestunud salvestada ja eelmine järjekord on muutmata. Proovi uuesti või loobu uuest järjekorrast, et selle juurde naasta.",
+      "failed": "Järjekorda ei õnnestunud salvestada ja varasem järjekord on muutmata. Proovi uuesti.",
       "stale": "Pärast lehe laadimist on küsimusi või teemasid lisatud või eemaldatud. Praeguse loendi järjestamiseks laadi uuesti.",
       "reload": "Laadi küsimused uuesti",
-      "leaveTitle": "Kas lahkuda järjekorda salvestamata?",
-      "leaveBody": "Uut järjekorda pole salvestatud. Kui lahkud, jääb kehtima eelmine järjekord.",
-      "leaveConfirm": "Lahku salvestamata"
+      "off": "Järjekorra muutmiseks tühjenda otsing, filtrid ja sortimine."
     },
     "fields": {
       "name": "Nimi",
@@ -275,9 +260,11 @@
       "elections": "Valimised",
       "constituencies": "Valimisringkonnad",
       "entityTypes": "Vastajad",
-      "scopeHint": "Jäta kõik märkimata, et see kehtiks kõigile.",
+      "scopeHint": "Ilma piiranguta kehtib see kõigi kohta.",
       "externalId": "Väline tunnus",
-      "externalIdHint": "Kasutatakse importimisel ja eksportimisel. Seda ei saa muuta."
+      "externalIdHint": "Kasutatakse importimisel ja eksportimisel. Seda ei saa muuta.",
+      "noLimit": "Piirangut pole",
+      "onlyOption": "Ainus valik."
     },
     "errors": {
       "writeFailed": "Muudatust ei õnnestunud salvestada. Laadi leht uuesti ja proovi uuesti."
@@ -295,7 +282,9 @@
       "sections": {
         "text": "Küsimuse tekst",
         "answers": "Tüüp ja vastused",
-        "scope": "Teema ja ulatus"
+        "scope": "Teema ja ulatus",
+        "label": "Küsimuse osad",
+        "settings": "Seaded"
       },
       "fields": {
         "name": "Küsimus",
@@ -366,29 +355,95 @@
       },
       "choices": {
         "legend": "Valikud",
-        "hint": "Valiku liigutamine muudab ainult valijatele nähtavat järjekorda; selle tunnus jääb samaks.",
-        "ordinalHint": "Iga valiku väärtus paigutab vastused sobitamisel kasutatavale skaalale. Valiku liigutamine muudab ainult valijatele nähtavat järjekorda; selle väärtus ja tunnus jäävad samaks.",
+        "hint": "Enter viib järgmisele reale. Arvutustabelist kopeeritud read saab kleepida ükskõik millisele väljale.",
         "heading": "Valik {position}",
         "id": "Tunnus: {id}",
-        "label": "Silt",
         "value": "Väärtus",
-        "valueHint": "Kus see valik skaalal asub.",
-        "moveUp": "Liiguta valikut {position} üles",
-        "moveDown": "Liiguta valikut {position} alla",
-        "remove": "Eemalda valik",
+        "remove": "Eemalda",
         "add": "Lisa valik",
         "added": "Valik {position} on lisatud.",
         "removed": "Valik {position} on eemaldatud.",
         "moved": "{label}: koht {position}/{count}.",
         "minimum": "Selle tüübi küsimusel peab olema vähemalt kaks valikut.",
-        "scaleOrder": "Väärtused ei ole valikute järjekorras, seega erinevad valijatele nähtav skaala ja sobitamisel kasutatav skaala.",
-        "scaleDuplicate": "Kahel valikul on sama väärtus, seega ei saa sobitamine nende vastuseid eristada."
+        "missing": "Puudub",
+        "valueOf": "Valiku {position} väärtus",
+        "actions": "Valiku {position} toimingud",
+        "addAbove": "Lisa valik ülespoole",
+        "pasted": "Kleebitud read täideti. Küsimusel on nüüd {count} valikut.",
+        "uneven": "Väärtused ei ole ühtlaste vahedega, seega on mõned kõrvuti valikud võrdlemisel üksteisest kaugemal kui teised.",
+        "byHand": {
+          "open": "Määra väärtused käsitsi…",
+          "title": "Kas määrata väärtused käsitsi?",
+          "body": "Väärtused näitavad, kui kaugel valikud võrdlemisel üksteisest on. Automaatsed väärtused on ühtlaste vahedega, mis sobib peaaegu igale skaalale.",
+          "keep": "Jäta automaatseks",
+          "confirm": "Määra käsitsi",
+          "automatic": "Kasuta automaatseid väärtusi"
+        },
+        "sets": {
+          "use": "Kasuta valmis komplekti",
+          "agree5": "Ei nõustu kuni nõustun, 5 astet",
+          "agree4": "Ei nõustu kuni nõustun, 4 astet",
+          "yesNo": "Jah, ei",
+          "labels": {
+            "stronglyDisagree": "Ei nõustu üldse",
+            "disagree": "Pigem ei nõustu",
+            "neutral": "Neutraalne",
+            "agree": "Pigem nõustun",
+            "stronglyAgree": "Nõustun täielikult",
+            "yes": "Jah",
+            "no": "Ei"
+          },
+          "used": "Küsimusel on nüüd komplekti {count} valikut.",
+          "replaceTitle": "Kas asendada selle küsimuse {count} valikut?",
+          "replaceConfirm": "Asenda valikud"
+        },
+        "other": {
+          "open": "Teisest küsimusest…",
+          "title": "Kasuta teise küsimuse valikuid",
+          "search": "Otsi küsimusi ja valikuid",
+          "noMatch": "Ükski küsimus ega valik ei vasta otsingule.",
+          "found": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "1 valikute komplekt",
+                "count=*": "{count} valikute komplekti"
+              }
+            }
+          ],
+          "named": "„{question}”",
+          "namedMore": "„{question}” ja veel {count}",
+          "values": "Väärtused {values}"
+        },
+        "shared": {
+          "count": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "{count} teisel küsimusel on samad valikud.",
+                "count=*": "{count} teisel küsimusel on samad valikud."
+              }
+            }
+          ],
+          "goesToAll": "Muudatused tehakse kõigis {count} küsimuses, millel on need valikud.",
+          "goesToThis": "Muudatused tehakse ainult selles küsimuses.",
+          "edit": "Muuda valikuid",
+          "change": "Muuda",
+          "title": "Kas muuta valikuid kõigis küsimustes, millel need on?",
+          "answered": "Juba vastatud: {count}.",
+          "show": "Näita küsimusi",
+          "changeAll": "Muuda kõiki {count} küsimust",
+          "changeThis": "Ainult see küsimus"
+        }
       },
       "scope": {
         "categoryLimits": "Teema kehtib: {scope}.",
         "categoryAll": "Teema kehtib kõikjal.",
-        "hint": "Kehtib oma teema piires. Jäta kõik märkimata, et see kehtiks kõikjal, kus teema kehtib.",
-        "outside": "Osa märgitust jääb teema ulatusest välja, seega küsimust seal ei näidata: {values}."
+        "hint": "Ilma piiranguta kehtib see kõikjal, kus teemagi.",
+        "outside": "Osa valitust jääb teema piirangutest välja, seega küsimust seal ei näidata: {values}.",
+        "narrows": "Küsimus saab oma teema piiranguid ainult kitsendada, seega ülejäänuid ei pakuta."
       },
       "create": "Lisa küsimus",
       "save": "Salvesta küsimus",
@@ -431,7 +486,9 @@
             }
           }
         ],
-        "categoryCountsUnknown": "Selle küsimuste vastuste arvu ei õnnestunud lugeda, seega võib neil olla vastuseid."
+        "categoryCountsUnknown": "Selle küsimuste vastuste arvu ei õnnestunud lugeda, seega võib neil olla vastuseid.",
+        "sharedCounts": "Muudatus tehakse {questions} küsimuses. Neile antud vastuseid: {total}.",
+        "sharedCountsUnknown": "Muudatus tehakse {questions} küsimuses. Vastuste arvu ei õnnestunud lugeda, seega võib neil olla vastuseid."
       },
       "changes": {
         "questionText": "Küsimuse tekst.",
@@ -462,7 +519,8 @@
         "answers": "Muudatust ei salvestatud: mõned juba antud vastused ei oleks enam kehtivad. Jäta alles valikud, millele on vastatud, määra piirid, millesse vastused mahuvad, või jäta tüüp samaks ja salvesta siis uuesti.",
         "invalid": "Muudatust ei salvestatud, sest küsimuse valikud, piirid või teema ei ole kehtivad. Kontrolli neid ja salvesta uuesti.",
         "forbidden": "Sul pole enam õigust selle projekti küsimusi muuta. Küsi projekti administraatorilt juurdepääsu või mine tagasi küsimuste loendisse.",
-        "deleted": "See küsimus on kustutatud, seega muudatusi ei saa salvestada."
+        "deleted": "See küsimus on kustutatud, seega muudatusi ei saa salvestada.",
+        "sharedChanged": "Midagi ei salvestatud: teist samade valikutega küsimust on pärast selle lehe avamist muudetud või see on kustutatud. Laadi leht uuesti ja tee muudatus uuesti."
       },
       "notReady": "Ei salvestatud: avaldatud küsimus peab jääma täielikuks: {reasons}.",
       "errors": {
@@ -479,12 +537,152 @@
         "atLeast": "Kasuta väärtust {min} või suuremat.",
         "atMost": "Kasuta väärtust {max} või väiksemat.",
         "minAboveMax": "Väiksem piir ei tohi olla suuremast suurem.",
-        "unknownScope": "Üht märgitud üksust ei ole enam olemas. Laadi leht uuesti.",
+        "unknownScope": "Üht valitud üksust ei ole enam olemas. Laadi leht uuesti.",
         "rangeEmpty": "Väikseim ja suurim väärtus peavad erinema.",
         "rankingIdsNotText": "Eelistuste järjekorra küsimus ei saa neid valikuid säilitada: eemalda valikud {positions} ja lisa need uuesti.",
-        "scaleFlat": "Anna valikutele vähemalt kaks erinevat väärtust."
-      }
+        "scaleFlat": "Anna valikutele vähemalt kaks erinevat väärtust.",
+        "scaleNotMonotonic": "Las väärtustel igast valikust järgmiseni kasvada või kahaneda."
+      },
+      "savedShared": "Muudetud ka teistes küsimustes: {count}."
     },
-    "scopeFailed": "Valimisi ja valimisringkondi ei õnnestunud laadida. Proovimiseks laadi leht uuesti."
+    "scopeFailed": "Valimisi ja valimisringkondi ei õnnestunud laadida. Proovimiseks laadi leht uuesti.",
+    "duplicate": {
+      "name": "{name} (koopia)",
+      "done": "Kopeeritud mustandina originaali alla: {question}.",
+      "media": "Selle videot ja pilti ei kopeeritud."
+    },
+    "search": "Nimi või väline id",
+    "scope": {
+      "all": "Piiramata",
+      "none": "Mitte ükski: selle enda ja teema piirangutel pole midagi ühist"
+    },
+    "bulk": {
+      "label": "Toimingud valitud küsimustega",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 küsimus valitud",
+            "count=*": "{count} küsimust valitud"
+          }
+        }
+      ],
+      "selectRow": "Vali {name}",
+      "selectAll": "Vali kõik küsimused",
+      "allPublished": "Kõik valitud küsimused on juba avaldatud.",
+      "allDrafts": "Kõik valitud küsimused on juba mustandid.",
+      "published": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 küsimus avaldatud.",
+            "count=*": "{count} küsimust avaldatud."
+          }
+        }
+      ],
+      "unpublished": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 küsimuse avaldamine tühistatud.",
+            "count=*": "{count} küsimuse avaldamine tühistatud."
+          }
+        }
+      ],
+      "notReady": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 jääb mustandiks: selles on midagi puudu.",
+            "count=*": "{count} jääb mustanditeks: neis on midagi puudu."
+          }
+        }
+      ],
+      "failed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 küsimust ei õnnestunud muuta. Laadi leht uuesti ja proovi veel kord.",
+            "count=*": "{count} küsimust ei õnnestunud muuta. Laadi leht uuesti ja proovi veel kord."
+          }
+        }
+      ],
+      "deleteTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Kas kustutada 1 küsimus?",
+            "count=*": "Kas kustutada {count} küsimust?"
+          }
+        }
+      ],
+      "deleteConfirm": "Kustuta küsimused",
+      "deleted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 küsimus kustutatud.",
+            "count=*": "{count} küsimust kustutatud."
+          }
+        }
+      ],
+      "deleteAnswers": "Ka neile antud vastused eemaldatakse, kokku {total}. Seda ei saa tagasi võtta."
+    },
+    "move": {
+      "title": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vii küsimus teemasse",
+            "count=*": "Vii {count} küsimust teemasse"
+          }
+        }
+      ],
+      "newCategory": "Uus teema",
+      "newName": "Uue teema nimi",
+      "newHint": "See lisatakse mustandina: valijad ei näe selle küsimusi enne, kui selle avaldad.",
+      "create": "Loo ja vii",
+      "nameMissing": "Anna uuele teemale kõigepealt nimi.",
+      "done": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 küsimus viidud teemasse {category}.",
+            "count=*": "{count} küsimust viidud teemasse {category}."
+          }
+        }
+      ],
+      "noScope": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 küsimus ei kehti nüüd kellegi kohta: selle enda ja teema piirangutel pole midagi ühist.",
+            "count=*": "{count} küsimust ei kehti nüüd kellegi kohta: nende endi ja teema piirangutel pole midagi ühist."
+          }
+        }
+      ],
+      "confirmTitle": "Kas viia vastatud küsimused teemasse {category}?",
+      "confirmBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "Küsimustel on 1 vastus. Arvamusküsimusi kasutatakse sobivuse arvutamisel ja taustateabe küsimusi mitte, seega muudab viimine seda, millel valijate tulemused põhinevad.",
+            "total=*": "Küsimustel on {total} vastust. Arvamusküsimusi kasutatakse sobivuse arvutamisel ja taustateabe küsimusi mitte, seega muudab viimine seda, millel valijate tulemused põhinevad."
+          }
+        }
+      ],
+      "confirm": "Vii"
+    }
   }
 }

@@ -100,7 +100,7 @@
       },
       "access": {
         "underMaintenance": "Hoolduses",
-        "underMaintenanceHint": "Valija- ja kandidaadirakendus näitavad ainult hoolduslehte. Haldusrakendus jääb avatuks.",
+        "underMaintenanceHint": "Valija- ja kandidaadirakendus näitavad ainult hoolduslehte. Haldusrakendus jääb avatuks. Projekti haldurid ja toimetajad näevad rakendusi endiselt.",
         "contestantApp": "Kandidaadirakendus on avatud",
         "contestantAppHint": "Kui see on välja lülitatud, näevad kandidaadid ja erakonnad lehte, et rakendus ei ole saadaval, ning kutsed on ootel.",
         "contestantEditing": "Mida kandidaadid ja erakonnad võivad muuta",
@@ -424,6 +424,8 @@
       "cardQuestion": "Kaart näitab vastust küsimusele, mida enam ei ole. Eemalda see.",
       "constituencyGroup": "Siin valitud valimisringkondade rühma enam ei ole. Vali teine või jäta valimata.",
       "noRegistration": "Kandidaadirakendus on avatud, kuid keegi ei saa registreeruda: ühtegi registreerimisviisi ei ole lubatud.",
+      "servedCandidates": "Kandidaadid kasutavad kandidaadirakendust, kuid ühelgi valimisel neid üles ei seata. Vali uuesti, kes seda kasutab.",
+      "servedOrganizations": "Erakonnad kasutavad kandidaadirakendust, kuid ühelgi valimisel neid üles ei seata. Vali uuesti, kes seda kasutab.",
       "surveyNowhere": "Küsitlusel on link, kuid seda ei näidata kuskil. Vali, kus valijatelt küsitakse.",
       "surveyPopupOff": "Hüpikaken on ülal valitud, kuid 0 sekundi korral ei näidata seda kunagi.",
       "trackingOff": "Sellel ei ole mõju, kuni rakenduste kasutust üldse ei loendata.",
@@ -478,6 +480,23 @@
         "connected_programs": "Ühendatud programmid",
         "llm": "Keelemudeli funktsioonid"
       }
+    },
+    "list": {
+      "search": "Otsi seadeid",
+      "found": "{count} seadet {total}-st",
+      "total": "{total} seadet",
+      "showAll": "Näita kõiki",
+      "changedOnly": "Muudetud",
+      "changedOnlyHint": "Ainult seaded, mille väärtus erineb vaikeväärtusest",
+      "expandAll": "Ava kõik",
+      "collapseAll": "Sulge kõik",
+      "none": "Ühelgi seadel pole teksti „{search}“.",
+      "noneChanged": "Ühtegi seadet pole muudetud.",
+      "groupChanged": "Muudetud: {count}",
+      "groupToCheck": "Kontrollida: {count}",
+      "foundByChoice": "Valikuna „{choice}“",
+      "edited": "Salvestamata: {settings}",
+      "editedMore": "Salvestamata: {first}, {second} ja veel {count}"
     }
   }
 }

@@ -1,0 +1,11 @@
+{
+  "adminApp.userSettings": {
+    "title": "Dina inställningar",
+    "intro": "De här inställningarna är dina egna och följer dig i alla projekt.",
+    "emailInfo": "Du loggar in med den här adressen, och e-post till dig skickas till den.",
+    "deleteAccount": {
+      "info": "Detta tar bort ditt inloggningskonto och dina rättigheter i alla projekt och konton. Det du har gjort i projekten finns kvar. Detta kan inte ångras.",
+      "refused": "Du är den enda administratören för ett konto eller ett projekt. Lägg först till en annan administratör och ta sedan bort ditt konto."
+    }
+  }
+}

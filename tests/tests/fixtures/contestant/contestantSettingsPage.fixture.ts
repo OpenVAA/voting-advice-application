@@ -6,7 +6,7 @@
  * Another address is typed into the fields of the email-entry component, so they are reached by its ids. An address is typed and never asserted on but as the text a field shows.
  *
  * Surface:
- *  - open()                       — load the settings page's address and wait for the page.
+ *  - open()                       — load the settings page's address and wait for the page to be shown and hydrated.
  *  - expectShown()                — the URL is the settings page at the app's root, and the page's button that saves a new password is shown.
  *  - expectAddress(address)       — the locked field holds that address.
  *  - expectEmailPending(address)  — the locked field holds the pending address, with the sentence that it has not been confirmed, and "Send again" is shown.
@@ -29,7 +29,7 @@
 import { expect } from '@playwright/test';
 // Direct import, as `contestantEntityUrl.ts` makes it: the module depends on nothing of the application.
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
-import { TIMEOUTS } from '../../helpers';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { contestantHomeUrlRe, contestantSettingsUrlRe } from '../../utils/contestantEntityUrl';
 import { messageOf } from '../../utils/messages';
@@ -41,8 +41,8 @@ import type { Page } from '@playwright/test';
 /** The page's sentences that a step asserts, read from the message source rather than copied. */
 const MESSAGES = Object.freeze({
   pendingInfo: messageOf('contestantApp.settings', 'emailPendingInfo'),
-  currentWrong: messageOf('contestantApp.settings', 'password.currentWrong'),
-  passwordUpdated: messageOf('contestantApp.settings', 'password.updated'),
+  currentWrong: messageOf('common', 'account.settings.password.currentWrong'),
+  passwordUpdated: messageOf('common', 'account.settings.password.updated'),
   emailInUse: messageOf('contestantApp.identityProvider', 'emailInUse'),
   requested: messageOf('common', 'account.emailSent.resendRequested')
 });
@@ -55,11 +55,12 @@ export function createContestantSettingsPage(page: Page) {
 
   return {
     /**
-     * Load the settings page's address and wait for the page.
+     * Load the settings page's address and wait for the page to be shown and hydrated: a press of the button that saves a new password before that posts the form without the page's handler.
      */
     async open(): Promise<void> {
       await page.goto(buildRoute({ route: 'ContestantAppSettings', locale: 'en' }));
       await this.expectShown();
+      await waitForNavigationFocusReset(page);
     },
 
     /**

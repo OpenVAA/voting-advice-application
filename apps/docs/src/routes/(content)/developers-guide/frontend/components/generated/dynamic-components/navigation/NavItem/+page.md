@@ -25,7 +25,7 @@ Accesses `LayoutContext`.
 ```tsx
 <NavItem href={getRoute.current(ROUTE.Info)} icon="info" text="Show info"/>
 <NavItem onclick={(e) => foo(e)} text="Do foo"/>
-<NavItem href={getRoute.current(ROUTE.Preview)} text="Preview" disabled disabledReason="Answer the questions first."/>
+<NavItem href={getRoute.current(ROUTE.ContestantAppPreview)} text="Preview" disabled disabledReason="Answer the questions first."/>
 ```
 
 ## Source

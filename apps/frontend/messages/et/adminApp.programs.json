@@ -8,9 +8,9 @@
       "failed": "Programme ei õnnestunud lugeda. Proovi hiljem uuesti.",
       "intro": "Need programmid tohivad sinu eest tegutseda, igaüks projektides, mille sa sellele valisid. Kui soovid muuta, mida programm teha tohib, eemalda see ja ühenda uuesti.",
       "noAccess": "Ei pääse ühessegi projekti. Kui soovid programmi jälle kasutada, eemalda see ja ühenda uuesti.",
-      "remove": "Eemalda {name}",
+      "program": "Programm",
+      "remove": "Eemalda",
       "removeConfirm": "Kas eemaldada {name} sinu ühendatud programmide hulgast?",
-      "removeConfirmLabel": "Eemalda",
       "removeFailed": "Programmi ei õnnestunud eemaldada. Proovi uuesti.",
       "removed": "Programm eemaldati. Sellel pole enam juurdepääsu sinu projektidele.",
       "title": "Ühendatud programmid"

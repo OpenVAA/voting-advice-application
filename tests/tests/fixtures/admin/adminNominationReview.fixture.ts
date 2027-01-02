@@ -17,7 +17,8 @@
 
 import { expect } from '@playwright/test';
 import { createAdminContestantPage } from './adminContestants.fixture';
-import { TIMEOUTS } from '../../helpers';
+import { openFilters } from './adminKit.fixture';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { OTHER_PROJECT_ID } from '../../utils/adminContestantsData';
 import {
   ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX as PREFIX,
@@ -202,9 +203,10 @@ export function createAdminPendingTasksQueue(page: Page) {
     rows.filter({ has: page.getByTestId(T.subject).filter({ hasText: subject }) });
 
   return {
-    /** Open the page at a query and wait for its table. */
+    /** Open the page at a query and wait until it has hydrated and shows its table. */
     async open(query: Record<string, string> = {}): Promise<void> {
       await page.goto(queueAddress(query));
+      await waitForNavigationFocusReset(page);
       await expect(page.getByTestId(T.table)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
@@ -215,9 +217,12 @@ export function createAdminPendingTasksQueue(page: Page) {
 
     /** Filter by a kind and search for a text, and wait until the address holds both. */
     async filter(kind: string, q: string): Promise<void> {
+      await openFilters(page, 'admin-pending-tasks');
       await page.getByTestId(T.filterKind).selectOption(kind);
-      await page.getByTestId(T.searchInput).fill(q);
       await page.getByTestId(T.apply).click();
+      await expect(page).toHaveURL((url) => url.searchParams.get('kind') === kind, { timeout: TIMEOUTS.slowPage });
+      await page.getByTestId(T.searchInput).fill(q);
+      await page.getByTestId(T.searchInput).press('Enter');
       await expect(page).toHaveURL((url) => url.searchParams.get('kind') === kind && url.searchParams.get('q') === q, {
         timeout: TIMEOUTS.slowPage
       });

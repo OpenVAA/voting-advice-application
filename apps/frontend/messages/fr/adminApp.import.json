@@ -438,7 +438,8 @@
       "unknown": "Cette valeur ne peut pas être importée.",
       "near_clear_token": "Cette cellule ressemble presque au marqueur d’effacement {token}. Écrivez exactement {token} pour supprimer la valeur enregistrée, ou un autre texte.",
       "min_above_max": "La valeur la plus basse est au-dessus de la plus haute.",
-      "ranking_ids_not_text": "Les identifiants des choix d’une question de classement doivent être du texte."
+      "ranking_ids_not_text": "Les identifiants des choix d’une question de classement doivent être du texte.",
+      "scale_not_monotonic": "Les valeurs d’une échelle doivent toutes augmenter, ou toutes diminuer, d’un choix au suivant."
     }
   }
 }

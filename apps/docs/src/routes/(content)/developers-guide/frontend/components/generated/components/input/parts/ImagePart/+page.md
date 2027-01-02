@@ -1,10 +1,12 @@
 # ImagePart
 
-The image file input `Input` renders for its `image` kind: a hidden file input, the current image, a button that opens the file dialog and after it any control the caller gives. Pressing the image shows it large in a modal.
+The image file input `Input` renders for its `image` kind: a hidden file input, the current image, a button that opens the file dialog, the image's tools and after them any control the caller gives. Pressing the image shows it large in a modal.
 
-The button is the control a user operates, so it is named by the label followed by its own text, and names `describedBy` in its `aria-describedby`, as the file input does. With no image it shows its text; with one it is an icon button. The preview has an empty `alt`, because the label already names its button. The file input is marked `aria-invalid` while `invalid`.
+The button is the control a user operates, so it is named by the label followed by its own text, and names `describedBy` in its `aria-describedby`, as the file input does. With no image it shows its text; with one it is an icon button. The preview has an empty `alt`, because the label already names its button. The file input is marked `aria-invalid` while `invalid`. A polite live region tells that the image was turned once the turn button's edit is drawn.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
+
+A tool draws the image anew from the file it came from, or from the stored image, so editing again does not make it worse. The drawn image is put into the file input, so that a form posts it as it would a chosen file.
 
 ### Properties
 
@@ -13,6 +15,8 @@ See `ImagePart.type.ts`.
 ### Callbacks
 
 - `onChange`: triggered when a file is chosen, with the originating change event.
+- `onEdited`: triggered when a tool drew the image anew, or its edits were undone.
+- `onEditFailed`: triggered when the image could not be read or drawn.
 
 ## Source
 
@@ -27,8 +31,9 @@ From the README in [apps/frontend/src/lib/components/input/parts](https://github
 
 The four components here are the extracted complex markup branches of `Input.svelte`, one per branch:
 `MultilingualTextPart` (per-locale text fields and textareas), `SelectMultiplePart` (the options
-combobox plus the selected rows), `ImagePart` (the file input with its preview) and
-`MultipleTextPart` (the row list).
+combobox plus the selected rows), `ImagePart` (the file input with its preview and the image tools)
+and `MultipleTextPart` (the row list). `../imageEditor/` holds the editor dialog and the drawing functions
+`ImagePart` uses, internal like the parts, with only the `ImageTools` type exported from the barrel.
 `Input` keeps the single-language textarea, the switch, the `select` combobox and the single-line
 fields inline: extracting them would add indirection without removing size.
 

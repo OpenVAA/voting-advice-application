@@ -32,9 +32,10 @@ import { createContestantProfilePage } from '../../fixtures/contestant/contestan
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { createMultilingualTextField } from '../../fixtures/shared/multilingualTextFieldFixture.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
-import { SIGN_IN_TO_TARGET_TIMEOUT, TIMEOUTS } from '../../helpers';
+import { SIGN_IN_TO_TARGET_TIMEOUT, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { runTeardownAsserted } from '../../setup/shared/assertTeardown';
 import { setupFromTemplate } from '../../setup/shared/setupFromTemplate';
+import { LIST_TEST_IDS } from '../../utils/adminQuestionsData';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { PERM_LOCALE_SUBSET_ADDRESS_PREFIX as ADMIN_ADDRESS_PREFIX } from '../../utils/invitationConstants';
@@ -347,6 +348,7 @@ test.describe('a project that offers a subset of the locales', () => {
     await page.goto(editorPath, { waitUntil: 'domcontentloaded' });
     await editor.expectLoaded();
     for (const field of ['name', 'info'] as const) {
+      await editor.showTranslations(field);
       await expect(editor.field(field, 'fi')).toBeVisible();
       await expect(editor.field(field, 'en')).toBeVisible();
       await expect(editor.field(field, 'sv')).toHaveCount(0);
@@ -388,11 +390,14 @@ test.describe('a project that offers a subset of the locales', () => {
     await page.goto(`/en${buildRoute({ route: 'AdminAppQuestions', locale: 'en' })}`, {
       waitUntil: 'domcontentloaded'
     });
+    await waitForNavigationFocusReset(page);
     await list.expectLoaded();
-    const toggle = list.questionToggle(FI_EN_NAME_EN);
-    await expect(toggle).toHaveAccessibleName(messageOf('adminApp.questions', 'publish.question'));
-    await expect(toggle).not.toHaveAttribute('aria-disabled', 'true');
-    await expect(list.readinessOf(list.rowsNamed(FI_EN_NAME_EN), fiEnQuestionId)).toHaveCount(0);
+    const row = list.row(fiEnQuestionId);
+    await expect(list.rowsNamed(FI_EN_NAME_EN)).toHaveCount(1);
+    await expect(list.lackOf(row)).toHaveCount(0);
+    const publish = await list.openItem(row, LIST_TEST_IDS.rowVisibility);
+    await expect(publish).toHaveText(messageOf('adminApp.questions', 'publish.question'));
+    await expect(publish).not.toHaveAttribute('aria-disabled', 'true');
 
     const editor = createAdminQuestionEditorPage(page);
     await page.goto(`/en${editor.path(fiEnQuestionId)}`, { waitUntil: 'domcontentloaded' });

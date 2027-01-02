@@ -1,0 +1,11 @@
+{
+  "adminApp.userSettings": {
+    "title": "Your settings",
+    "intro": "These settings are your own and follow you in every project.",
+    "emailInfo": "You sign in with this address, and mail to you is sent to it.",
+    "deleteAccount": {
+      "info": "This removes your sign-in account and your rights in every project and account. What you have made in the projects stays. This cannot be undone.",
+      "refused": "You are the only administrator of an account or a project. Add another administrator first, then delete your account."
+    }
+  }
+}

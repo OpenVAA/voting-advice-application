@@ -3,18 +3,21 @@
  */
 
 import { expect } from '@playwright/test';
-import { kitDismissButton, kitSaveRow } from './adminKit.fixture';
+import { openFilters, openMenu, pickOption } from './adminKit.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
-import { TIMEOUTS } from '../../helpers';
-import { LIST_TEST_IDS } from '../../utils/adminQuestionsData';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import { GROUP_ENTRY_PREFIX, LIST_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
 import { localePath } from '../../utils/localePath';
-import { fillMessage, messageOf } from '../../utils/messages';
+import { messageOf } from '../../utils/messages';
 import type { Locator, Page } from '@playwright/test';
 import type { QuestionListFilter } from '../../utils/adminQuestionsData';
 
 /** The catalogue file of the question pages. */
 const MESSAGES = 'adminApp.questions';
+
+/** The test id prefix of the list. */
+const PREFIX = 'admin-questions';
 
 /**
  * The page object of the Admin App's question list. Every step waits for what it caused; none asserts the list's content.
@@ -24,29 +27,51 @@ const MESSAGES = 'adminApp.questions';
  */
 export function createAdminQuestionsList(page: Page, locale = 'en') {
   const listPath = localePath(locale) + buildRoute({ route: 'AdminAppQuestions', locale });
-  const sections = page.getByTestId(LIST_TEST_IDS.category);
+  const sections = page.getByTestId(LIST_TEST_IDS.group);
 
   /** The data columns a step reads, by their `columns.*` message key. */
   type DataColumn = 'candidateAnswers' | 'partyAnswers' | 'status';
 
   /**
-   * A row's data cell in a column. Every question table has the same columns, so the column is found among the first table's headers by its text; the row's data cells skip the row header, which the Question column holds.
+   * A row's data cell in a column. The column is found among the table's headers by the start of its text, which a filter adds to; the row's data cells skip the row header, which the Question column holds.
    */
   async function cell(row: Locator, column: DataColumn): Promise<Locator> {
-    const headers = page.getByTestId(LIST_TEST_IDS.table).first().getByRole('columnheader');
+    const headers = page.getByTestId(LIST_TEST_IDS.table).getByRole('columnheader');
     await expect(headers.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
     const texts = (await headers.allTextContents()).map((text) => text.trim());
-    const index = texts.indexOf(messageOf(MESSAGES, `columns.${column}`));
-    const rowHeaderIndex = texts.indexOf(messageOf(MESSAGES, 'columns.question'));
+    const indexOf = (key: string) => texts.findIndex((text) => text.startsWith(messageOf(MESSAGES, `columns.${key}`)));
+    const index = indexOf(column);
+    const rowHeaderIndex = indexOf('question');
     if (index < 0 || rowHeaderIndex < 0)
       throw new Error(`adminQuestionsList: the table has no ${column} or question column`);
     return row.getByRole('cell').nth(index > rowHeaderIndex ? index - 1 : index);
   }
 
+  /** The row or the category heading of a `data-entry`. */
+  function entry(key: string): Locator {
+    // reason: an entry is told apart by its `data-entry`, a uuid the markup declares beside the shared test id; it reads no translated string.
+    // eslint-disable-next-line playwright/no-restricted-locators
+    return page.getByTestId(LIST_TEST_IDS.table).locator(`tr[data-entry="${key}"]`);
+  }
+
+  /** The open dialog. A closed native dialog is not rendered, so it is never matched. */
+  function dialog(): Locator {
+    return page.getByRole('dialog');
+  }
+
+  /** Open a menu, choose an item and wait for the dialog it opens. */
+  async function chooseForDialog(trigger: Locator, item: string): Promise<Locator> {
+    await openMenu(trigger);
+    await page.getByTestId(item).click();
+    await expect(dialog()).toBeVisible({ timeout: TIMEOUTS.page });
+    return dialog();
+  }
+
   return {
-    /** Open the list at its address, with an optional search part such as `?status=draft`. What the address then shows is the caller's to assert. */
+    /** Open the list at its address, with an optional search part such as `?status=draft`, and wait until the page has hydrated. What the address then shows is the caller's to assert. */
     async goto(query = ''): Promise<void> {
       await page.goto(`${listPath}${query}`, { waitUntil: 'domcontentloaded' });
+      await waitForNavigationFocusReset(page);
     },
 
     /** Wait until the list shows its total line, which it does whenever it has read the project's questions. */
@@ -54,49 +79,44 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
       await expect(page.getByTestId(LIST_TEST_IDS.total)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
-    /** Every category section, in the order the page shows them. */
+    /** Every category's heading, in the order the table shows them. */
     sections(): Locator {
       return sections;
     },
 
-    /** The section of a category. */
+    /** The heading of a category. */
     section(categoryId: string): Locator {
-      // reason: a section is told apart by its `data-category-id`, a uuid the markup declares beside the shared test id; it reads no translated string.
-      // eslint-disable-next-line playwright/no-restricted-locators
-      return page.locator(`[data-testid="${LIST_TEST_IDS.category}"][data-category-id="${categoryId}"]`);
+      return entry(`${GROUP_ENTRY_PREFIX}${categoryId}`);
     },
 
-    /** The ids of the sections the page shows, in order. */
+    /** The ids of the categories the table shows, in order. */
     async sectionIds(): Promise<Array<string>> {
       await expect(sections.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
-      return sections.evaluateAll((elements) =>
-        elements.map((element) => element.getAttribute('data-category-id') ?? '')
-      );
+      const keys = await sections.evaluateAll((rows) => rows.map((row) => row.getAttribute('data-entry') ?? ''));
+      return keys.map((key) => key.slice(GROUP_ENTRY_PREFIX.length));
     },
 
-    /** A section's heading. */
-    heading(section: Locator): Locator {
-      return section.getByRole('heading', { level: 2 });
+    /** The button in a category's heading that folds its questions, named by the category. */
+    heading(categoryId: string): Locator {
+      return this.section(categoryId).getByRole('button', { expanded: true });
     },
 
-    /** The row of a section whose row header begins with the question's name. */
-    row(section: Locator, name: string): Locator {
-      return section
-        .getByTestId(LIST_TEST_IDS.row)
-        .filter({ has: page.getByRole('rowheader', { name: new RegExp(`^${escapeRegExp(name)}`) }) });
+    /** The row of a question. */
+    row(questionId: string): Locator {
+      return entry(questionId);
     },
 
-    /** Every row on the page whose row header begins with the question's name. */
+    /** Every row whose row header begins with the question's name. */
     rowsNamed(name: string): Locator {
       return page
         .getByTestId(LIST_TEST_IDS.row)
         .filter({ has: page.getByRole('rowheader', { name: new RegExp(`^${escapeRegExp(name)}`) }) });
     },
 
-    /** Every column header and data cell of the question tables: all their cells but the row headers, which hold the questions' names and external ids. */
+    /** Every column header and data cell of the table: all its cells but the row headers, which hold the questions' names and external ids. */
     labelCells(): Locator {
-      const tables = page.getByTestId(LIST_TEST_IDS.table);
-      return tables.getByRole('columnheader').or(tables.getByRole('cell'));
+      const table = page.getByTestId(LIST_TEST_IDS.table);
+      return table.getByRole('columnheader').or(table.getByRole('cell'));
     },
 
     /** A row's status cell. */
@@ -104,11 +124,9 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
       return cell(row, 'status');
     },
 
-    /** A question's readiness line, by the question's id. */
-    readinessOf(row: Locator, questionId: string): Locator {
-      // reason: the readiness line carries no test id; its id is the question's uuid followed by `-readiness`, which the status cell's publish button names as its reason and which reads no translated string.
-      // eslint-disable-next-line playwright/no-restricted-locators
-      return row.locator(`[id="${questionId}-readiness"]`);
+    /** What a draft question lacks before it can be published, in its row. */
+    lackOf(row: Locator): Locator {
+      return row.getByTestId(LIST_TEST_IDS.rowLack);
     },
 
     /** A row's candidate and party answer cells. */
@@ -116,14 +134,10 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
       return { candidates: await cell(row, 'candidateAnswers'), organizations: await cell(row, 'partyAnswers') };
     },
 
-    /** Choose an option of a filter by its value. The filter applies when {@link apply} is pressed. */
-    async filter(name: QuestionListFilter, value: string): Promise<void> {
-      await page.getByTestId(LIST_TEST_IDS.filter[name]).selectOption({ value });
-    },
-
-    /** A filter's control. */
-    filterControl(name: QuestionListFilter): Locator {
-      return page.getByTestId(LIST_TEST_IDS.filter[name]);
+    /** Open Filters and choose options of a filter by their labels. The filter applies when {@link apply} is pressed. */
+    async filter(name: QuestionListFilter, ...labels: ReadonlyArray<string>): Promise<void> {
+      await openFilters(page, PREFIX);
+      for (const label of labels) await pickOption(page, page.getByTestId(LIST_TEST_IDS.filter[name]), label);
     },
 
     /** Press Apply filters and wait until the address is the list's with exactly these filters. */
@@ -132,10 +146,40 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
       await this.expectQuery(expected);
     },
 
+    /** The filters that are set, each a link that takes it away. */
+    activeFilters(): Locator {
+      return page.getByTestId(LIST_TEST_IDS.filtersActive).getByRole('link');
+    },
+
     /** Follow Clear filters and wait until the address is the list's with no filter. */
     async clear(): Promise<void> {
-      await page.getByRole('link', { name: messageOf('adminApp.common', 'filters.clear'), exact: true }).click();
+      await page.getByTestId(LIST_TEST_IDS.filtersClear).click();
       await this.expectQuery({});
+    },
+
+    /** Open the menu of a column from its header, named by its text. */
+    async openColumn(header: string): Promise<Locator> {
+      const button = page
+        .getByTestId(LIST_TEST_IDS.table)
+        .getByRole('columnheader')
+        .getByRole('button', {
+          name: new RegExp(`^${escapeRegExp(header)}`)
+        });
+      await openMenu(button);
+      const menu = dialog();
+      await expect(menu).toBeVisible();
+      return menu;
+    },
+
+    /** Open the choice of columns in the header row. */
+    async openColumnPicker(): Promise<void> {
+      await openMenu(page.getByTestId(LIST_TEST_IDS.columns));
+      await expect(this.columnChoice('status')).toBeVisible();
+    },
+
+    /** The checkbox of a column in the choice of columns, by the column's id. */
+    columnChoice(id: string): Locator {
+      return page.getByTestId(`${LIST_TEST_IDS.columns}-${id}`);
     },
 
     /** Wait until the address is the list's and carries exactly these filters. */
@@ -143,7 +187,7 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
       await expect(page).toHaveURL(
         (url) =>
           url.pathname === listPath &&
-          (['election', 'constituency', 'entityType', 'categoryType', 'status'] as const).every(
+          (Object.keys(LIST_TEST_IDS.filter) as Array<QuestionListFilter>).every(
             (key) => url.searchParams.get(key) === (expected[key] ?? null)
           ),
         { timeout: TIMEOUTS.slowPage }
@@ -160,99 +204,71 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
       return page.getByTestId(LIST_TEST_IDS.status);
     },
 
-    /** The publish toggle of the question whose row header begins with the name. */
-    questionToggle(name: string): Locator {
-      return this.rowsNamed(name).getByTestId(LIST_TEST_IDS.rowVisibility);
+    /** The menu button of a question's row or a category's heading. */
+    menuOf(entry: Locator): Locator {
+      return entry.getByTestId(LIST_TEST_IDS.rowActions).or(entry.getByTestId(LIST_TEST_IDS.groupActions));
     },
 
-    /** Press the publish toggle of the question whose row header begins with the name. What it causes is the caller's to assert. */
+    /** Open the menu of a question's row or a category's heading and give one of its items. */
+    async openItem(entry: Locator, testId: string): Promise<Locator> {
+      await openMenu(this.menuOf(entry));
+      const item = page.getByTestId(testId);
+      await expect(item).toBeVisible();
+      return item;
+    },
+
+    /** Close the open menu with Escape. */
+    async closeMenu(): Promise<void> {
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu')).toHaveCount(0);
+    },
+
+    /** Choose an item in the menu of a question's row or a category's heading. What it causes is the caller's to assert. */
+    async choose(entry: Locator, testId: string): Promise<void> {
+      await (await this.openItem(entry, testId)).click();
+    },
+
+    /** Choose Publish or Unpublish in the menu of the question whose row header begins with the name. What it causes is the caller's to assert. */
     async toggleQuestion(name: string): Promise<void> {
-      await this.questionToggle(name).click();
+      await this.choose(this.rowsNamed(name), LIST_TEST_IDS.rowVisibility);
     },
 
-    /** The publish toggle of a category. */
-    categoryToggle(categoryId: string): Locator {
-      return this.section(categoryId).getByTestId(LIST_TEST_IDS.categoryVisibility);
-    },
-
-    /** Press a category's publish toggle and wait for the dialog it opens. */
+    /** Choose Publish category or Unpublish category in a category's menu and wait for the dialog it opens. */
     async toggleCategory(categoryId: string): Promise<Locator> {
-      await this.categoryToggle(categoryId).click();
-      const dialog = this.dialog();
-      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
-      return dialog;
+      return chooseForDialog(this.menuOf(this.section(categoryId)), LIST_TEST_IDS.categoryVisibility);
     },
 
-    /** The Delete button of a row. */
-    rowDelete(row: Locator): Locator {
-      return row.getByTestId(LIST_TEST_IDS.rowDelete);
-    },
-
-    /** Press a row's Delete and wait for the dialog it opens. */
+    /** Choose Delete in a row's menu and wait for the dialog it opens. */
     async openDelete(row: Locator): Promise<Locator> {
-      await this.rowDelete(row).click();
-      const dialog = this.dialog();
-      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
-      return dialog;
+      return chooseForDialog(this.menuOf(row), LIST_TEST_IDS.rowDelete);
     },
 
-    /** The Delete category button of a category. */
-    categoryDelete(categoryId: string): Locator {
-      return this.section(categoryId).getByTestId(LIST_TEST_IDS.categoryDelete);
-    },
-
-    /** Press a category's Delete category and wait for the dialog it opens. */
+    /** Choose Delete category in a category's menu and wait for the dialog it opens. */
     async openCategoryDelete(categoryId: string): Promise<Locator> {
-      await this.categoryDelete(categoryId).click();
-      const dialog = this.dialog();
-      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
-      return dialog;
+      return chooseForDialog(this.menuOf(this.section(categoryId)), LIST_TEST_IDS.categoryDelete);
     },
 
-    /** The toolbar's Add category link. */
+    /** Choose Move to a category in a row's menu and wait for the dialog it opens. */
+    async openMove(row: Locator): Promise<Locator> {
+      return chooseForDialog(this.menuOf(row), LIST_TEST_IDS.rowMove);
+    },
+
+    /** Select the rows of the questions whose row headers begin with these names. */
+    async select(...names: ReadonlyArray<string>): Promise<void> {
+      for (const name of names) await this.rowsNamed(name).getByRole('checkbox').check();
+    },
+
+    /** The page's Add category link. */
     addCategory(): Locator {
       return page.getByTestId(LIST_TEST_IDS.addCategory);
     },
 
-    /** The Edit category link of a category. */
-    categoryEdit(categoryId: string): Locator {
-      return this.section(categoryId).getByTestId(LIST_TEST_IDS.categoryEdit);
-    },
-
     /** The open dialog. A closed native dialog is not rendered, so it is never matched. */
-    dialog(): Locator {
-      return page.getByRole('dialog');
-    },
+    dialog,
 
     /** Wait until the locator's element has focus. */
     async expectFocused(locator: Locator): Promise<void> {
       await expect(locator).toBeFocused({ timeout: TIMEOUTS.page });
-    },
-
-    /** The toolbar's Reorder questions button. */
-    reorderButton(): Locator {
-      return page.getByTestId(LIST_TEST_IDS.reorder);
-    },
-
-    /** Press Reorder questions and wait until reorder mode shows Save order. */
-    async enterReorder(): Promise<void> {
-      await this.reorderButton().click();
-      await expect(this.saveOrderButton()).toBeVisible({ timeout: TIMEOUTS.page });
-    },
-
-    /** The Save order button of reorder mode. */
-    saveOrderButton(): Locator {
-      return page.getByTestId(LIST_TEST_IDS.reorderSave);
-    },
-
-    /** The Discard new order button of reorder mode. */
-    discardButton(): Locator {
-      return page.getByTestId(LIST_TEST_IDS.reorderDiscard);
-    },
-
-    /** Press Save order. What it causes is the caller's to assert. */
-    async saveOrder(): Promise<void> {
-      await this.saveOrderButton().click();
     },
 
     /** The live region that announces each reorder move. */
@@ -265,60 +281,29 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
       return page.getByTestId(LIST_TEST_IDS.refused);
     },
 
-    /** The Dismiss message button of the refusal banner. */
-    dismissRefused(): Locator {
-      return kitDismissButton(page, LIST_TEST_IDS.refused);
-    },
-
-    /** Reorder mode's save row: Discard new order, Save order and the messages above them. */
-    reorderSaveRow(): Locator {
-      return kitSaveRow(page);
-    },
-
-    /** The Reload questions button a stale reorder save offers. */
+    /** The Reload questions button a refused stale move offers. */
     reloadQuestionsButton(): Locator {
       return page.getByTestId(LIST_TEST_IDS.reorderReload);
     },
 
-    /** The Move up or Move down button of a category or a question in reorder mode, by the item's displayed name. */
-    moveButton(kind: 'category' | 'question', name: string, direction: 'up' | 'down'): Locator {
-      const key = `reorder.move${kind === 'category' ? 'Category' : 'Question'}${direction === 'up' ? 'Up' : 'Down'}`;
-      return page.getByRole('button', {
-        name: fillMessage(messageOf(MESSAGES, key), kind === 'category' ? { category: name } : { question: name }),
-        exact: true
-      });
+    /** The ids of the questions shown below a category's heading, in order. */
+    async rowQuestionIds(categoryId: string): Promise<Array<string>> {
+      const entries = page.getByTestId(LIST_TEST_IDS.group).or(page.getByTestId(LIST_TEST_IDS.row));
+      await expect(this.section(categoryId)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      const keys = await entries.evaluateAll((rows) => rows.map((row) => row.getAttribute('data-entry') ?? ''));
+      const below = keys.slice(keys.indexOf(`${GROUP_ENTRY_PREFIX}${categoryId}`) + 1);
+      const next = below.findIndex((key) => key.startsWith(GROUP_ENTRY_PREFIX));
+      return next < 0 ? below : below.slice(0, next);
     },
 
-    /** The ids of the questions a section's rows show, in the order shown. */
-    async rowQuestionIds(section: Locator): Promise<Array<string>> {
-      await expect(section.getByTestId(LIST_TEST_IDS.row).first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
-      return section
-        .getByTestId(LIST_TEST_IDS.row)
-        .evaluateAll((rows) =>
-          rows.map((row) => row.querySelector('th[scope="row"] [id$="-name"]')?.id.replace(/-name$/, '') ?? '')
-        );
-    },
-
-    /**
-     * Drag the question whose row header begins with `name` by its handle: press on the handle, move past the drag threshold in steps, then release over the upper quarter of the row of the question named `to`, which drops it in that row's place, or over the centre of a `to` locator.
-     */
-    async dragQuestion(name: string, to: string | Locator): Promise<void> {
-      const target = typeof to === 'string' ? this.rowsNamed(to) : to;
-      await dragTo(this.rowsNamed(name).getByTestId(LIST_TEST_IDS.dragHandle), target, typeof to === 'string');
-    },
-
-    /** Drag a category by its header's handle and release it over the upper quarter of another category's section, which drops it in that section's place. */
-    async dragCategory(categoryId: string, toCategoryId: string): Promise<void> {
-      await dragTo(
-        this.section(categoryId).getByTestId(LIST_TEST_IDS.dragHandle).first(),
-        this.section(toCategoryId),
-        true
-      );
+    /** Drag a question or a category by its handle and release it over the upper quarter of another entry, which puts it before that entry. */
+    async dragBefore(entry: Locator, target: Locator): Promise<void> {
+      await dragTo(entry.getByTestId(LIST_TEST_IDS.dragHandle), target);
     }
   };
 
-  /** Press on `handle`, move past the drag threshold in steps, bring `target` into view and release over its upper quarter, or its centre. */
-  async function dragTo(handle: Locator, target: Locator, upperQuarter: boolean): Promise<void> {
+  /** Press on `handle`, move past the drag threshold in steps, bring `target` into view and release over its upper quarter. */
+  async function dragTo(handle: Locator, target: Locator): Promise<void> {
     await handle.scrollIntoViewIfNeeded();
     const from = await handle.boundingBox();
     if (!from) throw new Error('adminQuestionsList: the drag handle has no box');
@@ -332,7 +317,7 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
     const box = await target.boundingBox();
     if (!box) throw new Error('adminQuestionsList: the drop target has no box');
     const toX = box.x + box.width / 2;
-    const toY = upperQuarter ? box.y + Math.min(box.height / 4, 12) : box.y + box.height / 2;
+    const toY = box.y + Math.min(box.height / 4, 12);
     await page.mouse.move(toX, toY, { steps: 12 });
     await page.mouse.up();
   }

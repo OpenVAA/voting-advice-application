@@ -27,7 +27,8 @@
       "connected_programs": "Your plan does not let other programs, such as AI apps, use the project.",
       "hide_credit": "Your plan does not include hiding the “Made with OpenVAA” line. It is always shown.",
       "identity_provider": "Your plan does not include signing in with a bank or another identity provider. Nobody can register that way, even if it is chosen here.",
-      "llm": "Your plan does not include the language model features."
+      "llm": "Your plan does not include the language model features.",
+      "try_apps": "Your plan does not include test candidates and parties or preview links."
     },
     "search": {
       "label": "Search"
@@ -44,9 +45,40 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "People and messages",
+      "support": "Contestant support",
+      "contestants": "Contestants",
+      "configuration": "Configuration",
       "content": "Content",
       "tools": "Tools"
+    },
+    "access": {
+      "closed": "Not open yet",
+      "contestants": "Open to candidates",
+      "both": "Open to candidates and voters",
+      "voters": "Open to voters",
+      "suspended": "Suspended",
+      "maintenance": "Under maintenance",
+      "archived": "Archived",
+      "hint": "Who can use the apps. Change it in the settings.",
+      "openVoterApp": "Open the Voter App",
+      "openVoterAppHint": "Only you and the project's other administrators and editors see it now. Everybody else sees a notice."
+    },
+    "projects": {
+      "open": "Open project",
+      "change": "Change project",
+      "search": "Search projects",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 project found",
+            "count=*": "{count} projects found"
+          }
+        }
+      ],
+      "none": "No project has that name.",
+      "list": "Your projects"
     }
   }
 }

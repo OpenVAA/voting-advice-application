@@ -42,6 +42,22 @@
         "title": "Vali parool",
         "why": "Sinu kontol pole veel parooli. Vali parool, et saaksid sisse logida oma e-posti aadressi ja parooliga."
       },
+      "settings": {
+        "deleteAccount": {
+          "confirm": "Jah, kustuta minu konto",
+          "error": "Sinu kontot ei õnnestunud kustutada. Proovi uuesti või võta ühendust kasutajatoega.",
+          "start": "Kustuta minu konto",
+          "title": "Kustuta oma konto"
+        },
+        "password": {
+          "current": "Praegune parool",
+          "currentInfo": "Pole vaja, kui logisid sisse meie e-kirjaga saadetud lingi kaudu.",
+          "currentRequired": "Parooli muutmiseks sisesta oma praegune parool.",
+          "currentWrong": "Praegune parool ei ole õige.",
+          "update": "Uuenda parooli",
+          "updated": "Parool on uuendatud!"
+        }
+      },
       "signedInAs": "Sisse logitud kasutajana",
       "tooManyAttempts": [
         {

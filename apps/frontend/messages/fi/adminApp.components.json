@@ -4,13 +4,17 @@
       "label": "Sivut",
       "previous": "Edellinen sivu",
       "next": "Seuraava sivu",
-      "pageOf": "Sivu {page}/{pages}"
+      "pageOf": "Sivu {page}/{pages}",
+      "page": "Sivu {page}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Käännökset {filled} / {total}"
     },
     "errorSummary": {
-      "heading": "Korjaa nämä kentät jatkaaksesi"
+      "toFix": "Korjattavaa: {count}",
+      "show": "Näytä",
+      "hide": "Piilota"
     },
     "confirmDialog": {
       "typeToConfirm": {
@@ -23,7 +27,8 @@
     },
     "formActions": {
       "label": "Tallennustoiminnot",
-      "unchanged": "Ei tallennettavia muutoksia."
+      "unsaved": "Tallentamattomia muutoksia",
+      "saving": "Tallennetaan…"
     },
     "picker": {
       "placeholder": "Hae kirjoittamalla",
@@ -45,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "Tämä luettelon sivu on tyhjä.",
-      "firstPage": "Siirry ensimmäiselle sivulle"
+      "firstPage": "Siirry ensimmäiselle sivulle",
+      "clearAll": "Tyhjennä haku ja suodattimet"
     },
     "editorForm": {
       "conflict": "Tätä muutettiin sen jälkeen, kun avasit sen, joko toisen ylläpitäjän tai taustatyön toimesta. Lataa nykyinen versio, jolloin muutoksesi hylätään, tai tallenna uudelleen korvataksesi sen.",
@@ -56,6 +62,9 @@
         "body": "Muutoksiasi ei ole tallennettu. Jos poistut, ne menetetään.",
         "confirm": "Poistu tallentamatta"
       }
+    },
+    "iconText": {
+      "titled": "{text}: {description}"
     },
     "imageField": {
       "remove": "Poista: {label}"
@@ -72,6 +81,55 @@
       "noNomination": "Vahvistettua ehdokkuutta ei ole.",
       "noneUnder": "Sen alla ei ole ehdokasta tai puoluetta, jonka ehdokkuus on vahvistettu.",
       "notOpen": "Vaalikone ei ole avoinna äänestäjille."
+    },
+    "actionMenu": {
+      "more": "Lisää toimintoja"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "A–Ö",
+        "descending": "Ö–A"
+      },
+      "sortNumber": {
+        "ascending": "Pienin ensin",
+        "descending": "Suurin ensin"
+      },
+      "sortDate": {
+        "ascending": "Vanhin ensin",
+        "descending": "Uusin ensin"
+      },
+      "sortBy": "Järjestä: {column}",
+      "showOnly": "Näytä vain",
+      "showAll": "Näytä kaikki",
+      "filtered": "(suodatettu)",
+      "columns": {
+        "choose": "Valitse sarakkeet",
+        "show": "Näytä sarakkeet",
+        "reset": "Palauta tavalliset sarakkeet"
+      },
+      "rowActions": "Toiminnot: {name}",
+      "selectGroup": "Valitse kaikki: {name}",
+      "drag": "Siirrä vetämällä: {name}",
+      "dragOff": "Poista järjestys ja suodattimet, jotta voit muuttaa järjestystä",
+      "clearSelection": "Tyhjennä",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 rivi valittu",
+            "count=*": "{count} riviä valittu"
+          }
+        }
+      ]
+    },
+    "partTabs": {
+      "changed": "tallentamattomia muutoksia",
+      "problem": "korjattavaa"
+    },
+    "languagesField": {
+      "default": "Oletus",
+      "defaultOf": "{language} on oletuskieli"
     }
   }
 }

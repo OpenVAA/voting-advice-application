@@ -4,6 +4,7 @@ import {
   accessTokenOf,
   commandPost,
   contestantAppEntityAddress,
+  contestantListAddress,
   contestantPageAddress,
   createAdminContestantPage,
   createAdminContestantsList,
@@ -45,7 +46,6 @@ import {
   IDENTITY_MATCH_VALUE,
   IDENTITY_MATCH_VALUE_MASKED,
   IDENTITY_PROVIDER,
-  LIST_TAB_INDEX,
   LIST_TEST_IDS,
   NO_MATCH_SEARCH,
   ORGANIZATION,
@@ -77,18 +77,18 @@ import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fi
  *
  * - `dataset:` the reserved contestants are seeded as the tests expect them: five candidates and one organization, each unconfirmed, with their unconfirmed nominations and election symbols.
  * - `dataset:` the spec's users exist, and the identity-provider account carries the identifier it is matched on.
- * - `list:` the admin reaches the list from the Admin home and from the admin menu. The candidates tab shows each reserved candidate's account state, address, masked identifier and one nomination cell per election: a single nomination as its symbol, party and constituency, two in one election as their count. Each name links to that contestant's page.
+ * - `list:` the admin reaches the list from the Admin home and from the admin menu. The list of candidates shows each reserved candidate's account state, address, masked identifier and one nomination cell per election: a single nomination as its symbol, party and constituency, two in one election as their count. Each name links to that contestant's page.
  * - `menu:` in English and in Finnish, the admin menu names the jobs page by that locale's jobs title and leads there.
- * - `list:` the parties tab shows the reserved party with its alliance, and the address keeps the tab across a reload.
+ * - `list:` the list of parties shows the reserved party with its alliance, and the address names the list across a reload.
  * - `search:` a name, an election symbol and a masked identifier find a contestant; a party's and a constituency's names do not.
  * - `filters:` the account state, the confirmation and the election narrow the list, the election to its own column; the address holds the search, the filters and the page, and a search keeps the filters.
  * - `refusal:` a candidate who opens the list is sent to the Contestant App's home, and an admin of another project only is refused at the login and has no session to open it with; the project's admin, as the control, is shown it.
  * - `refusal:` the `contestant-admin` Edge Function answers a list request with no token 401, a candidate's and another project's admin's 403, and the project's admin's 200.
- * - Axe scans, light and dark: the candidates tab, the parties tab, and a search that finds nothing.
+ * - Axe scans, light and dark: the list of candidates, the list of parties, and a search that finds nothing.
  * - `open:` a list row opens the contestant's page, which shows each account's support summary and the history.
  * - `fields:` an admin renames a confirmed candidate, and the candidate, signed in elsewhere on a question page, sees the new name on their profile after one navigation inside the entity, without a reload; saving one locale of a party's short name keeps every other stored locale.
  * - `fields:` an admin replaces the portrait, and an upload from a page read before a newer write is refused and stores nothing; the page then carries the current version, and the next upload lands.
- * - `confirm:` the confirmation is set and cleared through a dialog that says what voters will see, and the history names the admin.
+ * - `confirm:` the Confirmed switch is saved with the details, turning it off asks first, and the history names the admin.
  * - `version:` a save over a newer row is refused; the page says so and every form then carries the current row and its version, so a second save keeps the other writer's change, and the confirmation and the portrait save without a second refusal.
  * - `address:` a changed address is confirmed at once, a notice reaches both addresses, and only the new one signs in; a taken and a placeholder-domain address are refused.
  * - `link:` a copied link is shown only after the warning, opens the Contestant App once and fails the second time; a send right after a copy is refused by the shared throttle.
@@ -210,28 +210,24 @@ test.describe('the contestant list', () => {
     expect(await adminContestants.leftoversUnderPrefix()).toEqual({ users: 0, grants: 0, invitations: 0 });
   });
 
-  test('list: the candidates tab shows the reserved contestants with their states and nomination cells', async ({
+  test('list: the list of candidates shows the reserved contestants with their states and nomination cells', async ({
     page,
     adminContestantsList: list
   }) => {
-    const title = messageOf(MESSAGES, 'title');
-    const listPath = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+    const title = messageOf(MESSAGES, 'lists.candidate.title');
+    const listPath = contestantListAddress();
     await signInToAdminApp(page, personas.admin);
 
     // From the Admin home.
     await page.getByRole('link', { name: title, exact: true }).click();
-    await list.expectUrl({ tab: null, page: null });
+    await list.expectUrl({ entityType: null, page: null });
     await list.expectLoaded();
 
     // From the admin menu.
     const menu = createNavMenu(page);
     await menu.openMobileNav();
     await menu.expectItemLeadsTo(title, listPath);
-
-    await expect(page.getByTestId(LIST_TEST_IDS.tabs).getByTestId(`tab-${LIST_TAB_INDEX.candidate}`)).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
+    await menu.closeNavByEscape();
 
     const alpha = fullNameOf(CANDIDATE_A);
     const regional = await list.cell(alpha, ELECTION_NAMES.regional);
@@ -242,13 +238,14 @@ test.describe('the contestant list', () => {
     await expect(list.fieldCell(alpha, 'confirmed')).toHaveText(messageOf(MESSAGES, 'confirmed.no'));
     await expect(list.nameLink(alpha)).toHaveAttribute(
       'href',
-      new RegExp(
-        `${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}/candidate/${await entityIdOf(CANDIDATE_A.externalId)}$`
-      )
+      new RegExp(`${contestantPageAddress('candidate', await entityIdOf(CANDIDATE_A.externalId))}$`)
     );
 
     await expect(await list.cell(fullNameOf(CANDIDATE_B), ELECTION_NAMES.municipal)).toHaveText('2 nominations');
     await expect(await list.cell(fullNameOf(CANDIDATE_B), ELECTION_NAMES.regional)).toHaveText('');
+    // The external id and the identifier are columns the admin switches on.
+    await expect(list.fieldCell(fullNameOf(CANDIDATE_C), 'externalId')).toHaveCount(0);
+    await list.showColumns('externalId', 'identifier');
     await expect(list.fieldCell(fullNameOf(CANDIDATE_C), 'externalId')).toHaveText(CANDIDATE_C.externalId);
 
     const fix = fullNameOf(CANDIDATE_FIX);
@@ -283,14 +280,14 @@ test.describe('the contestant list', () => {
     }
   });
 
-  test('list: the parties tab shows the reserved party with its alliance, and the URL holds the tab', async ({
+  test('list: the list of parties shows the reserved party with its alliance, and its address names it across a reload', async ({
     page,
     adminContestantsList: list
   }) => {
     await signInToAdminApp(page, personas.admin);
     await list.open();
     await list.expectLoaded();
-    await list.tab('organization');
+    await list.openList('organization');
     await expect(list.row(fullNameOf(CANDIDATE_A))).toHaveCount(0);
 
     const regional = await list.cell(ORGANIZATION.name, ELECTION_NAMES.regional);
@@ -304,11 +301,8 @@ test.describe('the contestant list', () => {
 
     await page.reload();
     await list.expectLoaded();
-    await list.expectUrl({ tab: 'organization' });
+    await list.expectUrl({ entityType: 'organization' });
     await expect(list.row(ORGANIZATION.name)).toBeVisible();
-    await expect(
-      page.getByTestId(LIST_TEST_IDS.tabs).getByTestId(`tab-${LIST_TAB_INDEX.organization}`)
-    ).toHaveAttribute('aria-selected', 'true');
   });
 
   test('search: name, election symbol and masked identifier find a contestant; party and constituency names do not', async ({
@@ -440,7 +434,7 @@ test.describe('the contestant list', () => {
   declareLightAndDarkScans(
     {
       name: 'admin-contestants-list-candidates',
-      routeId: 'AdminAppContestants',
+      routeId: 'AdminAppContestantList',
       contentTestId: LIST_TEST_IDS.table,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
@@ -457,11 +451,11 @@ test.describe('the contestant list', () => {
   declareLightAndDarkScans(
     {
       name: 'admin-contestants-list-parties',
-      routeId: 'AdminAppContestants',
+      routeId: 'AdminAppContestantList',
       contentTestId: LIST_TEST_IDS.table,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
-        await createAdminContestantsList(page).open({ tab: 'organization' });
+        await createAdminContestantsList(page).open({ entityType: 'organization' });
       },
       reach: (page) => createAdminContestantsList(page).expectLoaded(),
       proveReach: async (page) => {
@@ -474,7 +468,7 @@ test.describe('the contestant list', () => {
   declareLightAndDarkScans(
     {
       name: 'admin-contestants-list-no-result',
-      routeId: 'AdminAppContestants',
+      routeId: 'AdminAppContestantList',
       contentTestId: LIST_TEST_IDS.noResult,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
@@ -482,7 +476,7 @@ test.describe('the contestant list', () => {
       },
       reach: (page) => createAdminContestantsList(page).expectLoaded(),
       proveReach: async (page) => {
-        await expect(page.getByTestId(LIST_TEST_IDS.table)).toHaveCount(0);
+        await expect(page.getByTestId(LIST_TEST_IDS.row)).toHaveCount(0);
       }
     },
     test
@@ -557,8 +551,12 @@ test.describe('the contestant page', () => {
     await expect(contestant.accountField(account, 'last-sign-in')).not.toBeEmpty();
     await expect(contestant.accountField(account, 'locale')).not.toBeEmpty();
     await expect(contestant.accountField(account, 'identifier')).toHaveCount(0);
-    await expect(page.getByTestId(PAGE_TEST_IDS.history)).toBeVisible();
+    await expect(page.getByTestId(PAGE_TEST_IDS.invitations)).toBeHidden();
+    await contestant.showPart('accounts');
     await expect(page.getByTestId(PAGE_TEST_IDS.invitations)).toBeVisible();
+    await contestant.showPart('history');
+    await expect(page.getByTestId(PAGE_TEST_IDS.history)).toBeVisible();
+    await expect(page).toHaveURL(/[?&]part=history$/);
   });
 
   test('fields: an admin renames the contestant, and the contestant sees it in the profile, the menu heading and the home greeting without a reload', async ({
@@ -654,7 +652,7 @@ test.describe('the contestant page', () => {
     );
   });
 
-  test("contestant page: the fields' Save stays in view while the form is on screen, and its saved message above Save can be dismissed", async ({
+  test("contestant page: the fields' Save stays in view while the form is on screen; it appears with the first change, and the saved message stands in its place until the next change", async ({
     page,
     adminContestantPage: contestant
   }) => {
@@ -665,6 +663,8 @@ test.describe('the contestant page', () => {
     await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
     const row = contestant.fieldsRow();
     const save = contestant.fieldsSaveButton();
+    await expect(save).toBeHidden();
+    await contestant.fillField('short_name', 'AA-short', 'en');
 
     const form = await page.getByTestId(PAGE_TEST_IDS.fieldsForm).boundingBox();
     expect(form && form.y + form.height, 'the fields form reaches below the window').toBeGreaterThan(viewportHeight);
@@ -673,25 +673,17 @@ test.describe('the contestant page', () => {
     expect(stuck && viewportHeight - (stuck.y + stuck.height)).toBeGreaterThanOrEqual(0);
     expect(stuck && viewportHeight - (stuck.y + stuck.height)).toBeLessThanOrEqual(8);
 
-    await contestant.fillField('short_name', 'AA-short', 'en');
     await contestant.saveFields();
     await expect(contestant.fieldsStatus()).toHaveText(savedText, { timeout: TIMEOUTS.slowPage });
     await expect(row.getByTestId(PAGE_TEST_IDS.fieldsStatus)).toHaveCount(1);
-    const statusBox = await contestant.fieldsStatus().boundingBox();
-    const saveBox = await save.boundingBox();
-    expect(statusBox && saveBox && statusBox.y + statusBox.height <= saveBox.y).toBe(true);
+    await expect(contestant.fieldsStatus()).toBeInViewport({ ratio: 1 });
     await expect(contestant.status()).toHaveText('');
     await expect(contestant.announcer()).toHaveText(savedText);
 
-    await contestant.fieldsStatusDismiss().click();
-    await expect(contestant.fieldsStatus()).toHaveText('');
-    await expect(save).toBeFocused();
-
-    // Another action's outcome is shown at the top of the page, not above the fields' Save.
-    await contestant.uploadImage(PORTRAIT);
-    await expect(contestant.status()).toHaveText(savedText, { timeout: TIMEOUTS.slowPage });
-    await expect(contestant.fieldsStatus()).toHaveText('');
-    await expect(contestant.announcer()).toHaveText(savedText);
+    // The outcome gives way to the next change.
+    await contestant.fillField('short_name', 'AA-shorter', 'en');
+    await expect(contestant.fieldsStatus()).toHaveText(messageOf('adminApp.components', 'formActions.unsaved'));
+    await expect(save).toBeVisible();
   });
 
   test('fields: an admin replaces the portrait, and a stale upload is refused', async ({
@@ -705,7 +697,9 @@ test.describe('the contestant page', () => {
 
     const uploadReloaded = nextPageDataReload(page);
     await contestant.uploadImage(PORTRAIT);
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.fieldsStatus()).toHaveText(messageOf(MESSAGES, 'notices.saved'), {
+      timeout: TIMEOUTS.slowPage
+    });
     await expect(contestant.image()).toBeVisible({ timeout: TIMEOUTS.slowPage });
     await uploadReloaded;
     const uploaded = (await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image;
@@ -714,43 +708,52 @@ test.describe('the contestant page', () => {
     // A newer write the page has not read.
     await adminContestants.bumpEntityVersion(CANDIDATE_FIX.externalId);
     await contestant.uploadImage(PORTRAIT);
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.fieldsChanged()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image).toEqual(uploaded);
 
     // The refusal left the page on the current version, so the next upload lands.
     await contestant.uploadImage(PORTRAIT);
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.fieldsStatus()).toHaveText(messageOf(MESSAGES, 'notices.saved'), {
+      timeout: TIMEOUTS.slowPage
+    });
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image).not.toEqual(uploaded);
   });
 
-  test('confirm: confirmed is set and cleared through a dialog that says what voters will see', async ({
+  test('confirm: the Confirmed switch is saved with the details, and turning it off asks first', async ({
     page,
     adminContestants,
     adminContestantPage: contestant
   }) => {
     await signInToAdminApp(page, personas.admin);
     await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
-    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.no'));
+    await expect(contestant.confirmed()).not.toBeChecked();
 
-    const confirmDialog = await contestant.openConfirmDialog();
-    await expect(confirmDialog).toContainText(
-      fillMessage(messageOf(MESSAGES, 'dialogs.confirm.body'), { contestant: fixName })
-    );
-    await confirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
-    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.yes'), {
+    await contestant.confirmed().click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await contestant.saveFields();
+    await expect(contestant.fieldsStatus()).toHaveText(messageOf(MESSAGES, 'notices.saved'), {
       timeout: TIMEOUTS.slowPage
     });
-    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(true);
+    await expect
+      .poll(async () => (await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed, {
+        timeout: TIMEOUTS.slowPage
+      })
+      .toBe(true);
+    await expect(contestant.confirmed()).toBeChecked();
 
-    const unconfirmDialog = await contestant.openConfirmDialog();
+    const unconfirmDialog = await contestant.openUnconfirmDialog();
     await expect(unconfirmDialog).toContainText(
       fillMessage(messageOf(MESSAGES, 'dialogs.unconfirm.body'), { contestant: fixName })
     );
     await unconfirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.unconfirm'), exact: true }).click();
-    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.no'), {
-      timeout: TIMEOUTS.slowPage
-    });
-    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(false);
+    await expect(contestant.confirmed()).not.toBeChecked();
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(true);
+    await contestant.saveFields();
+    await expect
+      .poll(async () => (await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed, {
+        timeout: TIMEOUTS.slowPage
+      })
+      .toBe(false);
 
     const [latest, before] = [contestant.historyEntries().nth(0), contestant.historyEntries().nth(1)];
     await expect(latest).toContainText(messageOf(MESSAGES, 'history.actions.entityUnconfirm'));
@@ -801,17 +804,19 @@ test.describe('the contestant page', () => {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       await route.fallback();
     });
-    const staleDialog = await contestant.openConfirmDialog();
-    await staleDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
+    await contestant.confirmed().click();
+    await contestant.saveFields();
+    await expect(contestant.fieldsChanged()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
     endSlowReload();
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(false);
-    const confirmDialog = await contestant.openConfirmDialog();
-    await confirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
-    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.yes'), {
-      timeout: TIMEOUTS.slowPage
-    });
-    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(true);
+    await expect(contestant.confirmed()).not.toBeChecked();
+    await contestant.confirmed().click();
+    await contestant.saveFields();
+    await expect
+      .poll(async () => (await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed, {
+        timeout: TIMEOUTS.slowPage
+      })
+      .toBe(true);
   });
 
   test('address: a changed address is confirmed at once, both addresses get a notice, and only the new one signs in', async ({
@@ -1154,12 +1159,15 @@ test.describe('the contestant page', () => {
     {
       name: 'admin-contestant-page',
       routeId: 'AdminAppContestant',
-      contentTestId: PAGE_TEST_IDS.details,
+      contentTestId: PAGE_TEST_IDS.accounts,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
-        await page.goto(await pagePathOf('candidate', CANDIDATE_FIX.externalId), { waitUntil: 'domcontentloaded' });
+        // The part with the most kinds of control: an account's lines and actions, and the invitations.
+        await page.goto(`${await pagePathOf('candidate', CANDIDATE_FIX.externalId)}?part=accounts`, {
+          waitUntil: 'domcontentloaded'
+        });
       },
-      reach: (page) => createAdminContestantPage(page).expectLoaded(),
+      reach: (page) => expect(page.getByTestId(PAGE_TEST_IDS.accounts)).toBeVisible({ timeout: TIMEOUTS.slowPage }),
       proveReach: async (page) => {
         await expect(createAdminContestantPage(page).account(personas.candidate.email)).toBeVisible();
       }
@@ -1179,7 +1187,7 @@ test.describe('the contestant page', () => {
       reach: async (page) => {
         const contestant = createAdminContestantPage(page);
         await contestant.expectLoaded();
-        await contestant.openConfirmDialog();
+        await contestant.openUnconfirmDialog();
       },
       proveReach: async (page) => {
         await expect(page.getByTestId(PAGE_TEST_IDS.confirmBody)).toBeVisible();

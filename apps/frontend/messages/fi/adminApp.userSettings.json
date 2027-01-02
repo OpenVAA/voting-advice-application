@@ -1,0 +1,11 @@
+{
+  "adminApp.userSettings": {
+    "title": "Omat asetukset",
+    "intro": "Nämä asetukset ovat omiasi ja seuraavat sinua jokaisessa projektissa.",
+    "emailInfo": "Kirjaudut tällä osoitteella, ja sinulle lähetettävät viestit tulevat siihen.",
+    "deleteAccount": {
+      "info": "Tämä poistaa kirjautumistilisi ja oikeutesi kaikissa projekteissa ja tileissä. Projekteissa tekemäsi työ säilyy. Tätä ei voi perua.",
+      "refused": "Olet tilin tai projektin ainoa ylläpitäjä. Lisää ensin toinen ylläpitäjä ja poista tilisi sitten."
+    }
+  }
+}

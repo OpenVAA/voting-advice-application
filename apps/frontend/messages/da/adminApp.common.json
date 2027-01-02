@@ -27,7 +27,8 @@
       "connected_programs": "Din pakke lader ikke andre programmer, for eksempel AI-apps, bruge projektet.",
       "hide_credit": "Din pakke omfatter ikke at skjule linjen om OpenVAA. Den vises altid.",
       "identity_provider": "Din pakke omfatter ikke login med bank eller en anden identitetsudbyder. Ingen kan registrere sig på den måde, selv om det er valgt her.",
-      "llm": "Din pakke omfatter ikke sprogmodelfunktionerne."
+      "llm": "Din pakke omfatter ikke sprogmodelfunktionerne.",
+      "try_apps": "Din plan omfatter ikke testkandidater og testpartier eller forhåndsvisningslinks."
     },
     "search": {
       "label": "Søg"
@@ -44,9 +45,40 @@
       "value": "{field}: {value}"
     },
     "groups": {
-      "people": "Personer og beskeder",
+      "support": "Støtte til kandidater",
+      "contestants": "Kandidater og partier",
+      "configuration": "Konfiguration",
       "content": "Indhold",
       "tools": "Værktøjer"
+    },
+    "access": {
+      "closed": "Ikke åben endnu",
+      "contestants": "Åben for kandidater",
+      "both": "Åben for kandidater og vælgere",
+      "voters": "Åben for vælgere",
+      "suspended": "Suspenderet",
+      "maintenance": "Under vedligeholdelse",
+      "archived": "Arkiveret",
+      "hint": "Hvem der kan bruge apps. Ændres i indstillingerne.",
+      "openVoterApp": "Åbn valgtesten",
+      "openVoterAppHint": "Kun du og projektets andre administratorer og redaktører ser den nu. Alle andre ser en besked."
+    },
+    "projects": {
+      "open": "Åbent projekt",
+      "change": "Skift projekt",
+      "search": "Søg i projekter",
+      "found": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 projekt fundet",
+            "count=*": "{count} projekter fundet"
+          }
+        }
+      ],
+      "none": "Intet projekt har det navn.",
+      "list": "Dine projekter"
     }
   }
 }

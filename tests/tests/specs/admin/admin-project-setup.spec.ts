@@ -79,10 +79,7 @@ const FACTION = 'Harbour Youth';
 const ALLIANCE = 'Waterside Alliance';
 const CATEGORY = 'Transport';
 const QUESTIONS = ['The ferry should be free.', 'The harbour should be closed to cars.'] as const;
-const CHOICES = [
-  { label: 'Disagree', value: 1 },
-  { label: 'Agree', value: 5 }
-];
+const CHOICES = ['Disagree', 'Agree'];
 const REWORDED = 'Find your Lakeside candidate';
 const MAIL_SUBJECT = 'Your candidate page is open';
 
@@ -229,7 +226,10 @@ test('the electoral structure is built, one part of it with the keyboard alone',
   await page.keyboard.press('Escape');
   await tabTo(page, 'admin-constituency-groups-save');
   await page.keyboard.press('Enter');
-  await groups.expectListed(GROUP);
+  await expect(page.getByTestId('admin-constituencies-row-group').filter({ hasText: GROUP })).toBeVisible({
+    timeout: TIMEOUTS.slowPage
+  });
+  for (const name of DISTRICTS) await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
 
   const elections = createAdminCollectionEditor(page, ADMIN_COLLECTIONS.elections.testId);
   await openAdminPage(page, ADMIN_COLLECTIONS.elections.create);
@@ -256,10 +256,8 @@ test('a category and its questions are written and published', async ({ page }) 
     await editor.gotoNew(categoryId);
     await editor.fill('name', inEveryLocale(question));
     await editor.selectType('singleChoiceOrdinal');
-    for (const [index, choice] of CHOICES.entries()) {
-      for (const [locale, label] of Object.entries(inEveryLocale(choice.label)))
-        await editor.fillChoice(index, locale, label);
-      await editor.fillChoiceValue(index, choice.value);
+    for (const [index, label] of CHOICES.entries()) {
+      for (const [locale, text] of Object.entries(inEveryLocale(label))) await editor.fillChoice(index, locale, text);
     }
     await editor.save();
     await expect(editor.banner()).toBeVisible({ timeout: TIMEOUTS.slowPage });
@@ -310,7 +308,7 @@ test('entities are added by hand, and candidates with nominations and invitation
   expect((await svc.rowsOf('factions')).map(({ confirmed }) => confirmed)).toEqual([true]);
   await checkState(
     page,
-    { name: 'admin-faction', routeId: 'AdminAppFaction', contentTestId: 'admin-factions-save' },
+    { name: 'admin-faction', routeId: 'AdminAppFaction', contentTestId: 'admin-factions-field-confirmed' },
     testInfo
   );
 
@@ -342,7 +340,7 @@ test('entities are added by hand, and candidates with nominations and invitation
       email
     ])
   ]);
-  await openAdminPage(page, 'AdminAppContestants');
+  await openAdminPage(page, 'AdminAppContestantList', { entityType: 'candidate' });
   const importer = createContestantsImport(page);
   await importer.open();
   await importer.choose(sheet);
@@ -486,7 +484,7 @@ test('settings are saved over the change of another admin, which is kept, and a 
 
 test('a mass mail reaches the invited candidates once', async ({ page }, testInfo) => {
   await signInToAdminApp(page, persona);
-  await openAdminPage(page, 'AdminAppContestants');
+  await openAdminPage(page, 'AdminAppContestantList', { entityType: 'candidate' });
   const list = createAdminContestantsList(page);
   await list.selectAll(CANDIDATES.length);
   await list.writeMail();
@@ -525,7 +523,7 @@ test('a mass mail reaches the invited candidates once', async ({ page }, testInf
 
 test('an announcement of the invitations reaches the same people once', async ({ page }, testInfo) => {
   await signInToAdminApp(page, persona);
-  await openAdminPage(page, 'AdminAppContestants');
+  await openAdminPage(page, 'AdminAppContestantList', { entityType: 'candidate' });
   const list = createAdminContestantsList(page);
   await list.selectAll(CANDIDATES.length);
   await list.announce(CANDIDATES.length);
@@ -668,11 +666,11 @@ test('the dialogs of a file export and import are checked', async ({ page }, tes
   await reachAndCheck(
     page,
     {
-      routeId: 'AdminAppContestants',
+      routeId: 'AdminAppContestantList',
       name: 'admin-contestants-export',
       contentTestId: EXPORT_TEST_IDS.options,
       reach: async (reached) => {
-        await openAdminPage(reached, 'AdminAppContestants');
+        await openAdminPage(reached, 'AdminAppContestantList', { entityType: 'candidate' });
         await createAdminExportDialog(reached, {
           open: 'admin-contestants-export',
           dialog: 'admin-contestants-export-dialog'
@@ -717,13 +715,13 @@ test('the dialogs of a file export and import are checked', async ({ page }, tes
   await reachAndCheck(
     page,
     {
-      routeId: 'AdminAppContestants',
+      routeId: 'AdminAppContestantList',
       name: 'admin-contestants-import-codes',
       contentTestId: IMPORT_TEST_IDS.codes,
       // An open invitation gets no second code, so each theme imports a candidate of its own.
       reach: async (reached) => {
         const key = `elsa-${randomUUID().slice(0, 8)}`;
-        await openAdminPage(reached, 'AdminAppContestants');
+        await openAdminPage(reached, 'AdminAppContestantList', { entityType: 'candidate' });
         const importer = createContestantsImport(reached);
         await importer.open();
         await importer.choose(
@@ -747,7 +745,7 @@ test('codes are made for the candidates not yet invited by email, and the file t
   browser
 }) => {
   await signInToAdminApp(page, persona);
-  await openAdminPage(page, 'AdminAppContestants');
+  await openAdminPage(page, 'AdminAppContestantList', { entityType: 'candidate' });
   const candidates = await svc.rowsOf('candidates');
   await createAdminContestantsList(page).selectAll(candidates.length);
   const file = await createAdminContestantsList(page).makeCodes({ existing: 'replace' });

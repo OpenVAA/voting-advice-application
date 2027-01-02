@@ -1,7 +1,7 @@
 {
   "adminApp.questions": {
     "title": "Questionnaire",
-    "intro": "Les questions auxquelles répondent les électeurs, regroupées par catégorie. Publiez-les, réordonnez-les et supprimez-les ici.",
+    "intro": "Les questions auxquelles les électeurs répondent, regroupées par catégorie.",
     "list": {
       "total": [
         {
@@ -33,15 +33,18 @@
     },
     "actions": {
       "addCategory": "Ajouter une catégorie",
-      "reorder": "Réordonner les questions"
+      "edit": "Modifier",
+      "duplicate": "Dupliquer",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "move": "Déplacer vers une catégorie…",
+      "delete": "Supprimer…",
+      "addHere": "Ajouter une question ici"
     },
     "filters": {
       "entityType": "Répondants",
       "categoryType": "Type de catégorie",
-      "status": "Statut",
-      "statusVisible": "Visible par les électeurs",
-      "statusHidden": "Masquée pour les électeurs",
-      "statusDraft": "Brouillon"
+      "status": "Statut"
     },
     "entityTypes": {
       "candidate": "Candidats",
@@ -65,17 +68,12 @@
       "multipleChoiceCategorical": "Choix multiple",
       "preferenceOrder": "Ordre de préférence"
     },
-    "table": {
-      "regionLabel": "Questions de la catégorie {category}"
-    },
     "columns": {
-      "position": "#",
       "question": "Intitulé",
       "type": "Type de question",
       "candidateAnswers": "Réponses des candidats",
       "partyAnswers": "Réponses des partis",
-      "status": "Statut",
-      "actions": "Opérations"
+      "status": "Statut"
     },
     "question": {
       "untitled": "Question sans titre",
@@ -101,28 +99,16 @@
     },
     "category": {
       "untitled": "Catégorie sans titre",
-      "meta": [
-        {
-          "declarations": ["input count", "input type", "input status"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "{type} · Aucune question · {status}",
-            "count=1": "{type} · Question : 1 · {status}",
-            "count=*": "{type} · Questions : {count} · {status}"
-          }
-        }
-      ],
-      "empty": "Cette catégorie ne contient encore aucune question.",
       "edit": "Modifier la catégorie",
       "publish": "Publier la catégorie",
       "unpublish": "Dépublier la catégorie",
-      "delete": "Supprimer la catégorie",
       "newTitle": "Ajouter une catégorie",
       "editTitle": "Modifier la catégorie : {category}",
       "back": "Retour aux questions",
       "sections": {
         "names": "Noms",
-        "scope": "Type et portée"
+        "scope": "Type et portée",
+        "label": "Parties de la catégorie"
       },
       "save": "Enregistrer la catégorie",
       "saveAgain": "Enregistrer à nouveau la catégorie",
@@ -148,7 +134,20 @@
         "tooLong": "Raccourcissez le texte : {max} caractères au plus dans chaque langue.",
         "invalidType": "Choisissez Opinion ou Information.",
         "unknownScope": "Certaines des élections, circonscriptions ou répondants choisis n’appartiennent pas à ce projet. Rechargez la page et choisissez à nouveau."
-      }
+      },
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question",
+            "count=*": "{count} questions"
+          }
+        }
+      ],
+      "deleteAsk": "Supprimer la catégorie…",
+      "notEmpty": "Seule une catégorie vide peut être supprimée.",
+      "draftHint": "Ses questions sont masquées aux électeurs."
     },
     "publish": {
       "question": "Publier",
@@ -209,7 +208,6 @@
       "categoryDone": "Dépubliée : {category}. Ses questions sont masquées pour les électeurs."
     },
     "delete": {
-      "question": "Supprimer",
       "questionTitle": "Supprimer la question {question} ?",
       "questionAnswers": [
         {
@@ -232,7 +230,6 @@
       "categoryBody": "La catégorie est vide. Sa suppression est irréversible.",
       "categoryConfirm": "Supprimer la catégorie",
       "categoryDone": "Supprimée : {category}.",
-      "categoryBlockedTitle": "La catégorie {category} ne peut pas être supprimée",
       "categoryBlockedBody": [
         {
           "declarations": ["input count"],
@@ -245,24 +242,12 @@
       ]
     },
     "reorder": {
-      "instructions": "Faites glisser une ligne par sa poignée, ou utilisez Monter et Descendre. Les questions se déplacent au sein de leur catégorie. Enregistrez l’ordre pour l’appliquer.",
-      "filtersActive": "Effacez les filtres pour réordonner : l’ordre porte sur toutes les questions.",
-      "unchanged": "Rien n’a encore été déplacé.",
-      "save": "Enregistrer l’ordre",
-      "discard": "Abandonner le nouvel ordre",
-      "moveCategoryUp": "Monter la catégorie {category}",
-      "moveCategoryDown": "Descendre la catégorie {category}",
-      "moveQuestionUp": "Monter {question}",
-      "moveQuestionDown": "Descendre {question}",
       "movedCategory": "Catégorie {category} : position {position} sur {count}.",
       "movedQuestion": "{question} : position {position} sur {count} dans {category}.",
-      "saved": "Le nouvel ordre est enregistré.",
-      "failed": "L’ordre n’a pas pu être enregistré et l’ordre précédent est inchangé. Réessayez, ou abandonnez le nouvel ordre pour y revenir.",
+      "failed": "L'ordre n'a pas pu être enregistré et l'ordre précédent reste inchangé. Réessayez.",
       "stale": "Des questions ou des catégories ont été ajoutées ou supprimées depuis le chargement de cette page. Rechargez pour réordonner la liste actuelle.",
       "reload": "Recharger les questions",
-      "leaveTitle": "Quitter sans enregistrer l’ordre ?",
-      "leaveBody": "Le nouvel ordre n’a pas été enregistré. Si vous quittez la page, l’ordre précédent est conservé.",
-      "leaveConfirm": "Quitter sans enregistrer"
+      "off": "Effacez la recherche, les filtres et le tri pour changer l'ordre."
     },
     "fields": {
       "name": "Nom",
@@ -275,9 +260,11 @@
       "elections": "Élections",
       "constituencies": "Circonscriptions",
       "entityTypes": "Répondants",
-      "scopeHint": "Ne cochez rien pour l’appliquer à toutes.",
+      "scopeHint": "Sans limite, elle s’applique à tous.",
       "externalId": "Identifiant externe",
-      "externalIdHint": "Utilisé par les imports et les exports. Il ne peut pas être modifié."
+      "externalIdHint": "Utilisé par les imports et les exports. Il ne peut pas être modifié.",
+      "noLimit": "Aucune limite",
+      "onlyOption": "La seule option."
     },
     "errors": {
       "writeFailed": "La modification n’a pas pu être enregistrée. Rechargez la page et réessayez."
@@ -295,7 +282,9 @@
       "sections": {
         "text": "Texte de la question",
         "answers": "Type et réponses",
-        "scope": "Catégorie et portée"
+        "scope": "Catégorie et portée",
+        "label": "Parties de la question",
+        "settings": "Paramètres"
       },
       "fields": {
         "name": "Intitulé de la question",
@@ -366,29 +355,95 @@
       },
       "choices": {
         "legend": "Choix possibles",
-        "hint": "Déplacer un choix ne change que l’ordre que voient les électeurs ; son identifiant reste.",
-        "ordinalHint": "La valeur de chaque choix place les réponses sur l’échelle utilisée dans la correspondance. Déplacer un choix ne change que l’ordre que voient les électeurs ; sa valeur et son identifiant restent.",
+        "hint": "Entrée passe à la ligne suivante. Les lignes copiées d’un tableur peuvent être collées dans n’importe quel champ.",
         "heading": "Choix {position}",
         "id": "Identifiant : {id}",
-        "label": "Libellé",
         "value": "Valeur",
-        "valueHint": "La place de ce choix sur l’échelle.",
-        "moveUp": "Monter le choix {position}",
-        "moveDown": "Descendre le choix {position}",
-        "remove": "Supprimer le choix",
+        "remove": "Retirer",
         "add": "Ajouter un choix",
         "added": "Choix {position} ajouté.",
         "removed": "Choix {position} supprimé.",
         "moved": "{label} : position {position} sur {count}.",
         "minimum": "Une question de ce type nécessite au moins deux choix.",
-        "scaleOrder": "Les valeurs ne suivent pas l’ordre des choix, donc l’échelle que voient les électeurs et celle utilisée dans la correspondance diffèrent.",
-        "scaleDuplicate": "Deux choix ont la même valeur, donc la correspondance ne peut pas distinguer leurs réponses."
+        "missing": "Manquant",
+        "valueOf": "Valeur du choix {position}",
+        "actions": "Actions du choix {position}",
+        "addAbove": "Ajouter un choix au-dessus",
+        "pasted": "Les lignes collées ont été remplies. La question a maintenant {count} choix.",
+        "uneven": "Les valeurs ne sont pas régulièrement espacées : dans la comparaison, certains choix voisins sont plus éloignés que d’autres.",
+        "byHand": {
+          "open": "Définir les valeurs à la main…",
+          "title": "Définir les valeurs à la main ?",
+          "body": "Les valeurs indiquent l’écart entre les choix dans la comparaison. Les valeurs automatiques sont régulièrement espacées, ce qui convient à presque toutes les échelles.",
+          "keep": "Garder les valeurs automatiques",
+          "confirm": "Définir à la main",
+          "automatic": "Utiliser les valeurs automatiques"
+        },
+        "sets": {
+          "use": "Utiliser une série prête à l’emploi",
+          "agree5": "Pas d’accord à d’accord, 5 niveaux",
+          "agree4": "Pas d’accord à d’accord, 4 niveaux",
+          "yesNo": "Oui, non",
+          "labels": {
+            "stronglyDisagree": "Pas du tout d’accord",
+            "disagree": "Plutôt pas d’accord",
+            "neutral": "Neutre",
+            "agree": "Plutôt d’accord",
+            "stronglyAgree": "Tout à fait d’accord",
+            "yes": "Oui",
+            "no": "Non"
+          },
+          "used": "La question a maintenant les {count} choix de la série.",
+          "replaceTitle": "Remplacer les {count} choix de cette question ?",
+          "replaceConfirm": "Remplacer les choix"
+        },
+        "other": {
+          "open": "D’une autre question…",
+          "title": "Utiliser les choix d’une autre question",
+          "search": "Rechercher des questions et des choix",
+          "noMatch": "Aucune question ni aucun choix ne correspond.",
+          "found": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "1 ensemble de choix",
+                "count=*": "{count} ensembles de choix"
+              }
+            }
+          ],
+          "named": "« {question} »",
+          "namedMore": "« {question} » et {count} de plus",
+          "values": "Valeurs {values}"
+        },
+        "shared": {
+          "count": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "{count} autre question a les mêmes choix.",
+                "count=*": "{count} autres questions ont les mêmes choix."
+              }
+            }
+          ],
+          "goesToAll": "Vos modifications s’appliquent aux {count} questions qui ont ces choix.",
+          "goesToThis": "Vos modifications s’appliquent à cette question seulement.",
+          "edit": "Modifier les choix",
+          "change": "Changer",
+          "title": "Modifier les choix de toutes les questions qui les ont ?",
+          "answered": "Déjà avec des réponses : {count}.",
+          "show": "Afficher les questions",
+          "changeAll": "Modifier les {count} questions",
+          "changeThis": "Seulement cette question"
+        }
       },
       "scope": {
         "categoryLimits": "La catégorie s’applique à : {scope}.",
         "categoryAll": "La catégorie s’applique partout.",
-        "hint": "S’applique au sein de sa catégorie. Ne cochez rien pour l’appliquer partout où la catégorie s’applique.",
-        "outside": "Une partie de ce qui est coché sort de la portée de la catégorie, donc la question n’y est pas affichée : {values}."
+        "hint": "Sans limite, elle s’applique partout où la catégorie s’applique.",
+        "outside": "Une partie de ce qui est choisi sort des limites de la catégorie, donc la question n’y est pas affichée : {values}.",
+        "narrows": "Une question ne peut que resserrer les limites de sa catégorie ; le reste n’est donc pas proposé."
       },
       "create": "Ajouter la question",
       "save": "Enregistrer la question",
@@ -431,7 +486,9 @@
             }
           }
         ],
-        "categoryCountsUnknown": "Le nombre de réponses à ses questions n’a pas pu être lu : elles ont peut-être des réponses."
+        "categoryCountsUnknown": "Le nombre de réponses à ses questions n’a pas pu être lu : elles ont peut-être des réponses.",
+        "sharedCounts": "La modification s’applique à {questions} questions. Réponses déjà données : {total}.",
+        "sharedCountsUnknown": "La modification s’applique à {questions} questions. Le nombre de réponses n’a pas pu être lu ; il est possible qu’elles en aient."
       },
       "changes": {
         "questionText": "Le texte de la question.",
@@ -462,7 +519,8 @@
         "answers": "La modification n’a pas été enregistrée : certaines réponses déjà données ne seraient plus valides. Conservez les choix qui ont des réponses, fixez des limites que les réponses respectent ou gardez le type, puis enregistrez à nouveau.",
         "invalid": "La modification n’a pas été enregistrée, car les choix, les limites ou la catégorie de la question ne sont pas valides. Vérifiez-les et enregistrez à nouveau.",
         "forbidden": "Vous n’avez plus l’autorisation de modifier les questions de ce projet. Demandez l’accès à un administrateur du projet, ou revenez à la liste des questions.",
-        "deleted": "Cette question a été supprimée, les modifications ne peuvent donc pas être enregistrées."
+        "deleted": "Cette question a été supprimée, les modifications ne peuvent donc pas être enregistrées.",
+        "sharedChanged": "Rien n’a été enregistré : une autre question qui a les mêmes choix a été modifiée ou supprimée depuis l’ouverture de cette page. Rechargez la page et refaites la modification."
       },
       "notReady": "Non enregistrée : une question publiée doit rester complète : {reasons}.",
       "errors": {
@@ -479,12 +537,152 @@
         "atLeast": "Utilisez {min} ou plus.",
         "atMost": "Utilisez {max} ou moins.",
         "minAboveMax": "La limite inférieure ne doit pas dépasser la limite supérieure.",
-        "unknownScope": "L’un des éléments cochés n’existe plus. Rechargez la page.",
+        "unknownScope": "L’un des éléments choisis n’existe plus. Rechargez la page.",
         "rangeEmpty": "Les valeurs minimale et maximale doivent être différentes.",
         "rankingIdsNotText": "Une question d’ordre de préférence ne peut pas garder ces choix : supprimez les choix {positions} et ajoutez-les de nouveau.",
-        "scaleFlat": "Donnez aux choix au moins deux valeurs différentes."
-      }
+        "scaleFlat": "Donnez aux choix au moins deux valeurs différentes.",
+        "scaleNotMonotonic": "Faites augmenter, ou diminuer, les valeurs d’un choix au suivant."
+      },
+      "savedShared": "Modifié aussi dans d’autres questions : {count}."
     },
-    "scopeFailed": "Les élections et les circonscriptions n’ont pas pu être chargées. Rechargez la page pour réessayer."
+    "scopeFailed": "Les élections et les circonscriptions n’ont pas pu être chargées. Rechargez la page pour réessayer.",
+    "duplicate": {
+      "name": "{name} (copie)",
+      "done": "Copiée comme brouillon sous l'original : {question}.",
+      "media": "Sa vidéo et son image n'ont pas été copiées."
+    },
+    "search": "Nom ou identifiant externe",
+    "scope": {
+      "all": "Sans limite",
+      "none": "Aucune : ses propres limites et celles de sa catégorie n'ont rien en commun"
+    },
+    "bulk": {
+      "label": "Actions sur les questions sélectionnées",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question sélectionnée",
+            "count=*": "{count} questions sélectionnées"
+          }
+        }
+      ],
+      "selectRow": "Sélectionner {name}",
+      "selectAll": "Sélectionner toutes les questions",
+      "allPublished": "Toutes les questions sélectionnées sont déjà publiées.",
+      "allDrafts": "Toutes les questions sélectionnées sont déjà des brouillons.",
+      "published": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question publiée.",
+            "count=*": "{count} questions publiées."
+          }
+        }
+      ],
+      "unpublished": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question dépubliée.",
+            "count=*": "{count} questions dépubliées."
+          }
+        }
+      ],
+      "notReady": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 reste un brouillon : il y manque quelque chose.",
+            "count=*": "{count} restent des brouillons : il y manque quelque chose."
+          }
+        }
+      ],
+      "failed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question n'a pas pu être modifiée. Rechargez la page et réessayez.",
+            "count=*": "{count} questions n'ont pas pu être modifiées. Rechargez la page et réessayez."
+          }
+        }
+      ],
+      "deleteTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Supprimer 1 question ?",
+            "count=*": "Supprimer {count} questions ?"
+          }
+        }
+      ],
+      "deleteConfirm": "Supprimer les questions",
+      "deleted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question supprimée.",
+            "count=*": "{count} questions supprimées."
+          }
+        }
+      ],
+      "deleteAnswers": "Les réponses à ces questions sont aussi supprimées, {total} au total. Cette action est irréversible."
+    },
+    "move": {
+      "title": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Déplacer la question vers",
+            "count=*": "Déplacer {count} questions vers"
+          }
+        }
+      ],
+      "newCategory": "Nouvelle catégorie",
+      "newName": "Nom de la nouvelle catégorie",
+      "newHint": "Elle est ajoutée comme brouillon : les électeurs ne voient pas ses questions tant que vous ne la publiez pas.",
+      "create": "Créer et déplacer",
+      "nameMissing": "Donnez d’abord un nom à la nouvelle catégorie.",
+      "done": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question déplacée vers {category}.",
+            "count=*": "{count} questions déplacées vers {category}."
+          }
+        }
+      ],
+      "noScope": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question ne s’applique plus à personne : ses propres limites et celles de la catégorie n’ont rien en commun.",
+            "count=*": "{count} questions ne s’appliquent plus à personne : leurs propres limites et celles de la catégorie n’ont rien en commun."
+          }
+        }
+      ],
+      "confirmTitle": "Déplacer des questions déjà répondues vers {category} ?",
+      "confirmBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "Les questions ont 1 réponse. Les questions d'opinion servent à la comparaison et les questions d'information non : le déplacement change donc ce sur quoi reposent les résultats des électeurs.",
+            "total=*": "Les questions ont {total} réponses. Les questions d'opinion servent à la comparaison et les questions d'information non : le déplacement change donc ce sur quoi reposent les résultats des électeurs."
+          }
+        }
+      ],
+      "confirm": "Déplacer"
+    }
   }
 }

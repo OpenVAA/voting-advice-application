@@ -1,0 +1,21 @@
+{
+  "preview": {
+    "button": "Mode aperçu",
+    "title": {
+      "maintenance": "En maintenance",
+      "voter": "Pas ouvert aux électeurs",
+      "contestant": "Pas ouvert aux candidats"
+    },
+    "others": {
+      "maintenance": "Toutes les autres personnes voient un avis indiquant que les applications sont en maintenance.",
+      "closed": "Toutes les autres personnes voient un avis indiquant que cette application est fermée."
+    },
+    "why": {
+      "grant": "Vous voyez l’application parce que vous gérez le projet.",
+      "link": "Vous voyez l’application parce que vous avez reçu un lien d’aperçu."
+    },
+    "leave": "Retour à l’application d’administration",
+    "moveSide": "Déplacer de l’autre côté",
+    "moveHint": "Vous pouvez faire glisser le bouton Mode aperçu ou le déplacer avec les touches fléchées."
+  }
+}

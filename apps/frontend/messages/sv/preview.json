@@ -1,0 +1,21 @@
+{
+  "preview": {
+    "button": "Förhandsgranskningsläge",
+    "title": {
+      "maintenance": "Underhåll pågår",
+      "voter": "Inte öppen för väljare",
+      "contestant": "Inte öppen för kandidater"
+    },
+    "others": {
+      "maintenance": "Alla andra ser ett meddelande om att apparna är under underhåll.",
+      "closed": "Alla andra ser ett meddelande om att den här appen är stängd."
+    },
+    "why": {
+      "grant": "Du ser appen eftersom du administrerar projektet.",
+      "link": "Du ser appen eftersom du har fått en förhandsgranskningslänk."
+    },
+    "leave": "Tillbaka till administrationsappen",
+    "moveSide": "Flytta till andra sidan",
+    "moveHint": "Du kan dra knappen Förhandsgranskningsläge eller flytta den med piltangenterna."
+  }
+}

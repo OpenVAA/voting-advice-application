@@ -1,0 +1,121 @@
+{
+  "adminApp.tryApps": {
+    "title": "Proovi rakendusi",
+    "ingress": "Vaata valijarakendust ja kandidaadirakendust nii, nagu kasutajad neid näevad, enne nende avamist. Testkandidaate ja -erakondi näidatakse valijarakenduses ainult siis, kui see ei ole kõigile avatud, ja neid ei loeta kandidaatideks.",
+    "voter": {
+      "title": "Valijarakendus",
+      "text": "Kui rakendus on suletud, näed seda administraatorina. Eelvaaterežiimi nupp annab sellest teada.",
+      "open": "Ava valijarakendus",
+      "noAddress": "Projektil ei ole veel aadressi."
+    },
+    "many": {
+      "title": "Lisa mitu testkandidaati ja -erakonda",
+      "text": "Iga erakond seatakse üles kõigil valimistel, kandidaatidega igas ringkonnas. Vastused on välja mõeldud.",
+      "parties": "Erakondi",
+      "listSize": "Kandidaate erakonna kohta ringkonnas",
+      "submit": "Lisa"
+    },
+    "contestant": {
+      "title": "Kandidaadirakendus",
+      "text": "Ava kandidaadirakendus testkandidaadi või -erakonnana, et näha sama, mida nemad, ja proovida vastamist."
+    },
+    "single": {
+      "title": "Lisa üks kandidaat või erakond",
+      "kind": "Mida lisada",
+      "kinds": {
+        "candidate": "Kandidaat",
+        "organization": "Erakond"
+      },
+      "level": "Kui palju on täidetud",
+      "levels": {
+        "name": "Mitte midagi",
+        "info": "Põhiandmed",
+        "nominations": "Põhiandmed ja kandidatuurid",
+        "most": "Enamik vastuseid",
+        "all": "Kõik vastused"
+      },
+      "submit": "Lisa"
+    },
+    "list": {
+      "title": "Testkandidaadid ja -erakonnad",
+      "empty": "Neid veel ei ole.",
+      "open": "Ava kandidaadirakenduses",
+      "candidate": "Kandidaat",
+      "organization": "Erakond"
+    },
+    "remove": {
+      "button": "Eemalda kõik testkandidaadid ja -erakonnad",
+      "title": "Kas eemaldada kõik testkandidaadid ja -erakonnad?",
+      "text": "Koos nendega eemaldatakse nende vastused ja kandidatuurid. Seda ei saa tagasi võtta.",
+      "confirm": "Eemalda kõik"
+    },
+    "outcome": {
+      "addedOrganizations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lisati 1 erakond.",
+            "count=*": "Lisati {count} erakonda."
+          }
+        }
+      ],
+      "addedCandidates": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lisati 1 kandidaat.",
+            "count=*": "Lisati {count} kandidaati."
+          }
+        }
+      ],
+      "testLimit": "Projektis võib olla kuni {max} testkandidaati ja -erakonda. Uute lisamiseks eemalda need.",
+      "noContests": "Lisa kõigepealt valimised ja nende ringkonnad.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Eemaldati 1 testkandidaat või -erakond.",
+            "count=*": "Eemaldati {count} testkandidaati ja -erakonda."
+          }
+        }
+      ],
+      "failed": "See ei õnnestunud. Proovi uuesti."
+    },
+    "generated": {
+      "partyName": "Testerakond {letter}",
+      "partyShortName": "T{letter}",
+      "lastNames": "Näide|Näidis|Testija|Katse|Demo|Piloot|Mustand|Mudel|Muster|Harjutus",
+      "info": "Testtekst",
+      "answer": "See on testvastus."
+    },
+    "links": {
+      "title": "Eelvaate lingid",
+      "text": "Anna link inimesele, kellel pole kontot, et ta näeks valijarakendust ka siis, kui see pole kõigile avatud. Ta näeb ka testkandidaate ja -erakondi. Link töötab seadmes, kus see avatakse, nii kaua, kui valid.",
+      "name": "Kellele link on",
+      "days": "Kui kaua see töötab",
+      "daysOptions": {
+        "1": "Üks päev",
+        "7": "Üks nädal",
+        "30": "30 päeva"
+      },
+      "submit": "Loo link",
+      "created": "Link on valmis. Kopeeri see kohe: seda näidatakse ainult see üks kord.",
+      "address": "Link",
+      "copy": "Kopeeri link",
+      "copied": "Link kopeeriti.",
+      "copyFailed": "Kopeerimine ei õnnestunud. Vali link ja kopeeri see.",
+      "listEmpty": "Linke ei ole.",
+      "opened": "Avamiste arv",
+      "withdraw": "Tühista",
+      "outcome": {
+        "withdrawn": "Link tühistati. See ei tööta enam.",
+        "limit": "Projektil võib olla kuni {max} linki. Uue loomiseks tühista üks.",
+        "notInPlan": "Sinu pakett ei sisalda seda.",
+        "noAddress": "Projektil pole veel aadressi."
+      }
+    }
+  }
+}

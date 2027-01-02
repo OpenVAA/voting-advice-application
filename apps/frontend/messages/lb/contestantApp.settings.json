@@ -1,25 +1,13 @@
 {
   "contestantApp.settings": {
     "deleteAccount": {
-      "confirm": "Jo, mäi Kont läschen",
-      "error": "Äre Kont konnt net geläscht ginn. Probéiert nach eng Kéier oder kontaktéiert de Support.",
       "info": "Dëst läscht Äre Login-Kont an alles, wat domat gespäichert ass. Ären ëffentleche Profil an Är Äntwerte bleiwen, bis den Editeur vun dëser Applikatioun se ewechhëlt: frot dat iwwer de Support. Dëst kann net réckgängeg gemaach ginn.",
-      "refused": "Dëse Kont administréiert och dëse Service, dofir kann en net hei geläscht ginn. Kontaktéiert de Support.",
-      "start": "Mäi Kont läschen",
-      "title": "Äre Kont läschen"
+      "refused": "Dëse Kont administréiert och dëse Service, dofir kann en net hei geläscht ginn. Kontaktéiert de Support."
     },
     "emailDescription": "Dës E-Mail gëtt benotzt, fir Iech ze kontaktéieren an Äert Passwuert zréckzesetzen. Se gëtt net an Ärem ëffentleche Profil gewisen.",
     "emailPendingInfo": "Dës Adress ass nach net bestätegt. Bis Dir de Link opgemaach hutt, deen mir dohi geschéckt hunn, mellt Iech mat engem Bank ID un.",
     "ingress": "Dës Astellungen beaflossen nëmmen, wéi Dir d’Applikatioun benotzt. D’Informatiounen, déi Dir hei agitt, ginn net ëffentlech gewisen.",
     "mailLanguage": "E-Mailen un Iech ginn an der Sprooch geschéckt, an där Dir dës Applikatioun fir d’lescht benotzt hutt.",
-    "password": {
-      "current": "Aktuellt Passwuert",
-      "currentInfo": "Net néideg, wann Dir Iech mat engem Link ageloggt hutt, dee mir Iech per E-Mail geschéckt hunn.",
-      "currentRequired": "Gitt Äert aktuellt Passwuert an, fir et z’änneren.",
-      "currentWrong": "Dat aktuellt Passwuert ass net richteg.",
-      "update": "Passwuert aktualiséieren",
-      "updated": "Passwuert gouf aktualiséiert!"
-    },
     "saveEmail": "E-Mail-Adress späicheren",
     "title": "Astellungen"
   }

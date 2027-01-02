@@ -1,29 +1,73 @@
 {
   "adminApp.setup": {
-    "title": "Skapa projektet",
-    "intro": "Svara på några frågor, så får projektet sina språk, val och valkretsgrupper. Inget sparas före det sista steget.",
-    "progress": "Steg {step} av {total}",
+    "title": "Kom igång",
+    "intro": "Ta stegen i ordning. Sidan följer vad projektet innehåller, så du kan lämna den och komma tillbaka när som helst.",
+    "count": "{done} av {total} steg klara",
+    "next": "Gör detta härnäst",
+    "stepDone": "klart",
+    "saveFirst": "Spara först ”{step}”.",
+    "save": "Spara",
+    "saveAndContinue": "Spara och fortsätt",
+    "saved": "Ändringarna sparades.",
+    "moved": "Projektet har redan innehåll, så detta ändras på sin egen sida.",
+    "noRight": "En administratör för projektet svarar på detta.",
+    "markCompleted": "Markera som klart",
+    "import": "Importera ett helt projekt",
+    "importHint": "En projektfil eller en ifylld Excel-arbetsbok ställer in allt detta på en gång.",
     "steps": {
-      "languages": "Språk",
-      "elections": "Val",
-      "types": "Vilka som nomineras",
-      "constituencies": "Valkretsar",
-      "registration": "Vilka som svarar på frågorna",
-      "privacy": "Dataskyddsuppgifter",
-      "summary": "Kontrollera svaren"
+      "languages": {
+        "title": "Välj språken"
+      },
+      "elections": {
+        "title": "Lägg till valen"
+      },
+      "constituencies": {
+        "title": "Ordna valkretsarna"
+      },
+      "registration": {
+        "title": "Vilka som svarar på frågorna"
+      },
+      "constituencyList": {
+        "title": "Lägg till valkretsarna",
+        "text": "Lägg till dem en i taget eller importera en fil. Välj för varje mindre valkrets den större som den ligger i."
+      },
+      "questions": {
+        "title": "Skriv frågorna",
+        "text": "Lägg till en kategori med åsiktsfrågor och publicera minst en fråga i den."
+      },
+      "contestants": {
+        "title": "Lägg till partierna och kandidaterna",
+        "text": "Lägg till dem en i taget eller importera en fil."
+      },
+      "answers": {
+        "title": "Samla in svaren",
+        "text": "Välj i steget ”Vilka som svarar på frågorna” vilka som använder kandidatappen och hur de loggar in, och kontrollera där att den är öppen. Bjud sedan in kandidaterna.",
+        "showRegistration": "Visa det steget"
+      },
+      "look": {
+        "title": "Kontrollera texterna och utseendet",
+        "text": "Ställ in färgerna och logotypen och läs igenom texterna. Integritetssidorna behöver veta vem som ansvarar för personuppgifterna: fyll i det i inställningarna."
+      },
+      "try": {
+        "title": "Prova apparna",
+        "text": "Lägg till testkandidater och testpartier och gå igenom valkompassen och kandidatappen som användarna ser dem."
+      },
+      "open": {
+        "title": "Öppna för väljarna",
+        "text": "Gör detta sist, i inställningarna."
+      }
     },
     "languages": {
-      "hint": "Välj dessa först: varje namn och text du skriver från och med nu har ett fält för varje språk."
+      "label": "Språk",
+      "info": "Varje namn och text du skriver har ett fält för vart och ett av dem."
     },
     "elections": {
       "hint": "Lägg till alla val som väljarna hittar i den här appen. Många projekt har bara ett.",
       "number": "Val {number}",
       "dateHint": "Lämna tomt om dagen inte är känd ännu.",
       "add": "Lägg till ett val till",
-      "remove": "Ta bort val {number}"
-    },
-    "types": {
-      "hint": "Det här avgör vilka du lägger till i projektet och om väljarna ser partier, kandidater eller båda."
+      "remove": "Ta bort val {number}",
+      "shape": "Vilka som nomineras"
     },
     "constituencies": {
       "legend": "Hur är valkretsarna indelade?",
@@ -40,7 +84,7 @@
         "smaller": "Vad de mindre valkretsarna kallas"
       },
       "singleHint": "Till exempel landets, kommunens eller organisationens namn.",
-      "namesHint": "Ett ord för alla, till exempel Kommuner. Själva valkretsarna lägger du till efteråt.",
+      "namesHint": "Ett ord för alla, till exempel Kommuner. Själva valkretsarna lägger du till i ett senare steg.",
       "level": "Valkretsar i {election}",
       "levels": {
         "larger": "De större",
@@ -49,41 +93,27 @@
     },
     "registration": {
       "hint": "De svarar själva i kandidatappen. Välj ingen om ni själva matar in svaren: då är kandidatappen stängd.",
-      "noBankId": "Inloggning med bank-id erbjuds inte, eftersom det inte har tagits i bruk i den här installationen."
-    },
-    "privacy": {
-      "hint": "Dataskyddssidorna skrivs utifrån dina inställningar. Bara de här två kan inte härledas. Du kan lämna dem tomma nu och fylla i dem senare i Inställningar, tillsammans med de övriga dataskyddsuppgifterna."
-    },
-    "summary": {
-      "defaultLanguage": "{language} (standard)",
-      "heldIn": "Hålls i",
-      "nobody": "Ingen: kandidatappen är stängd.",
-      "closedNote": "Appen förblir stängd för väljarna tills du öppnar den i inställningarna.",
-      "openNote": "Appen är redan öppen för väljarna, som kommer att se dessa val. Du kan stänga den i inställningarna tills den är klar.",
-      "replaceNote": "De tidigare svaren ersätts. Valkretsgrupper som inte längre används raderas. Valkretsarna du har lagt till behålls."
+      "noBankId": "Inloggning med bank-id erbjuds inte, eftersom det inte har tagits i bruk i den här installationen.",
+      "nobody": "Ingen: kandidatappen är stängd",
+      "appClosed": "Kandidatappen är stängd, och den öppnas inte när du sparar detta. Öppna den i inställningarna när du vill ha svaren.",
+      "check": "Kontrollera detta",
+      "notNominated": {
+        "candidate": "Kandidater använder kandidatappen, men inget val nominerar dem längre. Spara det här steget igen för att utelämna dem.",
+        "organization": "Partier använder kandidatappen, men inget val nominerar dem längre. Spara det här steget igen för att utelämna dem."
+      }
     },
     "errors": {
       "locales": "Välj minst ett språk.",
       "elections": "Lägg till minst ett val.",
       "arrangement": "Välj hur valkretsarna är indelade.",
+      "registration": "Välj vilka som svarar, eller ingen.",
       "modes": "Välj minst ett sätt att registrera sig.",
-      "failed": "Projektet kunde inte skapas helt. Försök igen: inget läggs till två gånger."
+      "failed": "Steget kunde inte sparas helt. Försök igen: inget läggs till två gånger."
     },
     "closed": "Projektet har redan innehåll och kan inte längre skapas här. Ändra det på sidorna för val, valkretsar och inställningar.",
-    "done": {
-      "message": "Projektet är skapat.",
-      "next": "Vad du gör härnäst",
-      "constituencies": "Lägg till valkretsarna och välj sedan vilka som hör till varje valkretsgrupp.",
-      "nested": "Välj för varje mindre valkrets den större som den hör till.",
-      "questions": "Skriv frågorna och publicera dem.",
-      "contestants": "Lägg till partierna och kandidaterna med deras nomineringar.",
-      "privacy": "Fyll i vem som ansvarar för personuppgifterna. Integritetssidorna i väljarens och kandidatens appar nämner dem.",
-      "change": "Ändra svaren",
-      "workbook": "Du kan också fylla i allt ovan i en enda Excel-arbetsbok. Den är gjord för det här projektet: exportera den, fyll i den och importera den."
-    },
-    "offer": {
-      "new": "Det här projektet är tomt. Svara på några frågor, så skapas dess språk, val och valkretsgrupper åt dig.",
-      "again": "Projektet är skapat. Tills det har frågor, kandidater eller partier kan du ännu ändra svaren det skapades med."
+    "home": {
+      "setUp": "Skapa projektet",
+      "pending": "De andra sidorna öppnas när språken, valen och valkretsarnas ordning har sparats."
     }
   }
 }
