@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  addressCarrying,
   addressWithoutSelection,
   carrySelection,
   decodeSelection,
@@ -44,6 +45,32 @@ describe('the selection in force', () => {
 });
 
 describe('an address', () => {
+  describe.each([
+    ['on the server names the given selection in place of its own', true],
+    ['in the browser names none, and the cookie keeps the given one', false]
+  ])('of a load %s', (_, onServer) => {
+    beforeEach(() => {
+      if (onServer) vi.stubGlobal('document', undefined);
+      return () => vi.unstubAllGlobals();
+    });
+
+    it.each([
+      ['', ''],
+      ['?testCondition=B', '?testCondition=B'],
+      ['?electionId=old&testCondition=B', '?testCondition=B']
+    ])('at the search %j', (search, rest) => {
+      const named = `${rest ? `${rest}&` : '?'}electionId[0]=e1`;
+      expect(addressCarrying({ pathname: '/results', search }, { electionId: ['e1'], constituencyId: [] })).toBe(
+        `/results${onServer ? named : rest}`
+      );
+      if (!onServer) expect(decodeSelection(readSelectionCookie()).electionId).toEqual(['e1']);
+    });
+  });
+
+  it('names nothing for an empty selection', () => {
+    expect(addressCarrying({ pathname: '/results', search: '?electionId=old' }, NO_SELECTION)).toBe('/results');
+  });
+
   it.each([
     ['/results?electionId=e1&constituencyId=c1', '/results'],
     ['/results?electionId[0]=e1&testCondition=B#top', '/results?testCondition=B#top']

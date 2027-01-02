@@ -85,8 +85,9 @@ const context = {
 
 const goto = vi.fn(async (_address: string) => undefined);
 
-vi.mock('$app/navigation', () => ({ goto: (address: string) => goto(address) }));
-vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/constituencies') } }));
+vi.mock('$app/navigation', () => ({ goto: (address: string) => goto(address), invalidate: async () => undefined }));
+const page = { route: { id: '/(voters)/constituencies' }, params: {}, url: new URL('http://localhost/constituencies') };
+vi.mock('$app/state', () => ({ page }));
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ locale: 'en', t: context.t, darkMode: false })
@@ -101,6 +102,9 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 }));
 
 stubMatchMedia();
+
+const { withFlow } = await import('#lib/voterFlow/voterFlow.testUtils.svelte.ts');
+withFlow(context);
 
 const Page = (await import('./ConstituenciesScreen.svelte')).default;
 
@@ -173,7 +177,7 @@ describe('while the elections are chosen first', () => {
     one(root, CONTINUE).click();
     await tick();
     expect(chooseSelection.mock.lastCall?.[0]).toEqual({ constituencyId: ['region-2'] });
-    expect(goto.mock.lastCall?.[0]).toBe('"Questions"');
+    expect(goto.mock.lastCall?.[0]).toBe('{"route":"Questions"}');
   });
 });
 
@@ -216,7 +220,7 @@ describe('while a constituency group is chosen first', () => {
     button.click();
     await tick();
     expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto.mock.calls[0][0]).toBe('"Elections"');
+    expect(goto.mock.calls[0][0]).toBe('{"route":"Elections"}');
     expect(chooseSelection).toHaveBeenCalledExactlyOnceWith({ constituencyId: ['region-1'], electionId: [] });
   });
 });

@@ -70,7 +70,7 @@ export type VoterContext = AppContext & {
   /**
    * Keep a selection for the visit. A member left out stays as it is; an empty list forgets it.
    */
-  chooseSelection: (selection: Partial<ChosenSelection>) => void;
+  chooseSelection: (selection: Partial<ChosenSelection>) => Promise<void>;
   /**
    * The elections and constituencies kept with the voter's answers and bookmarks, for when none is chosen on this visit. `undefined` when none are saved or the project no longer has them all.
    *

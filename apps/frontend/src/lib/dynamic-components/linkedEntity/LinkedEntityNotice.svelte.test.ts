@@ -16,7 +16,6 @@ const PLACE: NominationPlace = { nominationId: 'n1', electionId: 'e2', constitue
 const read = { places: [] as Array<NominationPlace>, name: 'Ada Lovelace' as string | undefined };
 const dismissed = new Set<string>();
 const chooseSelection = vi.fn();
-const onChosen = vi.fn();
 const onLeave = vi.fn();
 
 const voterContext = {
@@ -60,7 +59,7 @@ afterEach(() => {
 async function render(at: 'results' | 'step'): Promise<HTMLElement> {
   teardown.push(polyfillDialogs());
   const target = document.body.appendChild(document.createElement('div'));
-  const instance = mount(LinkedEntityNotice, { target, props: { entity: ENTITY, at, onChosen, onLeave } });
+  const instance = mount(LinkedEntityNotice, { target, props: { entity: ENTITY, at, onLeave } });
   teardown.push(() => {
     unmount(instance);
     target.remove();
@@ -94,10 +93,9 @@ describe('LinkedEntityNotice', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('keeps the chosen elections, adds the place and tells the page when the offer is taken', async () => {
+  it('keeps the chosen elections, and adds the place when the offer is taken', async () => {
     const target = await render('results');
     buttons(target, 'choose')[0].click();
-    await vi.waitFor(() => expect(onChosen).toHaveBeenCalledOnce());
     expect(chooseSelection).toHaveBeenCalledExactlyOnceWith({ electionId: ['e1', 'e2'], constituencyId: ['south'] });
     flushSync();
     expect(notice(target)).toBeNull();

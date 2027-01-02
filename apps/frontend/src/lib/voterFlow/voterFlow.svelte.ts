@@ -5,26 +5,26 @@
  */
 
 import { createDataProvider } from '#lib/api/dataProvider.ts';
-import { usesSingleConstituencyGroup, VOTER_LOCATED } from '#lib/routes/index.ts';
+import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
-import { goto } from '$app/navigation';
+import { goto, invalidate } from '$app/navigation';
 import { page } from '$app/state';
 import { intentOfRoute, routeOfIntent } from './address';
 import { availability, placeResults, resolve, steps, suggest } from './controller';
 import { QuestionState } from './questionState.svelte';
-import { settingsOf } from './readFacts';
-import { addressWithoutSelection, selectionOfAddress } from './selectionCookie';
-import { isSelectionView } from './views';
+import { selectionOf, settingsOf } from './readFacts';
+import { addressWithoutSelection, SELECTION_DEPENDENCY, selectionOfAddress } from './selectionCookie';
+import { isLocatedView, isSelectionView } from './views';
 import type { AnyQuestionVariant, EntityType } from '@openvaa/data';
 import type { NominationPlace } from '#lib/api/base/dataTypes.ts';
 import type { VoterContext } from '#lib/contexts/voter/index.ts';
 import type { FlowAvailability } from '#lib/flow/index.ts';
 import type { QuestionOrder } from '#lib/utils/questions/index.ts';
 import type { Resolution, ResultsPlace, Steps, Suggestion } from './controller';
-import type { QuestionFact, ResultsFact, SelectionFact, StepFact, VoterFacts } from './facts';
+import type { QuestionFact, ResultsFact, StepFact, VoterFacts } from './facts';
 import type { LinkedEntity } from './linkedEntity';
 import type { QuestionContext } from './questionState.svelte';
-import type { AskableView, ConditionId, Intent } from './views';
+import type { AskableView, ConditionId, Intent, SelectionView } from './views';
 
 /** What is read of a candidate or party that an address names. */
 export type LinkedRead = { places: Array<NominationPlace>; name?: string };
@@ -47,7 +47,6 @@ type FlowContext = Pick<
   | 'getRoute'
   | 'opinionQuestions'
   | 'resultsAvailable'
-  | 'selectedConstituencies'
   | 'selectedElections'
   | 'selectedQuestionBlocks'
   | 'selectedQuestionCategoryIds'
@@ -93,22 +92,12 @@ export class VoterFlow {
     const ctx = this.#ctx;
     if (!ctx.dataRoot.elections.length) return undefined;
     const { electionId, constituencyId } = ctx.chosenSelection;
-    // The load of a view that needs the selection has led to it, so at such an address nothing is left to choose. The context's lists of the selected may lag a navigation.
-    const settled = !!page.route.id?.startsWith(VOTER_LOCATED);
-    function fact(named: ReadonlyArray<string>, selected: Array<unknown>): SelectionFact {
-      if (named.length) return 'chosen';
-      return selected.length || settled ? 'implied' : 'needed';
-    }
-    return {
-      first: usesSingleConstituencyGroup({
-        appSettings: ctx.appSettings,
-        constituencyGroups: ctx.dataRoot.constituencyGroups
-      })
-        ? 'constituencies'
-        : 'elections',
-      elections: fact(electionId, ctx.selectedElections),
-      constituencies: fact(constituencyId, ctx.selectedConstituencies)
-    };
+    return selectionOf({
+      appSettings: ctx.appSettings,
+      dataRoot: ctx.dataRoot,
+      electionId: [...electionId],
+      constituencyId: [...constituencyId]
+    });
   });
 
   /**
@@ -179,6 +168,12 @@ export class VoterFlow {
   /** What the controller shows for a view that needs the selection, whichever it is: the conditions all of them share. */
   located = $derived.by((): Resolution => resolve(this.facts, { view: 'results' }));
 
+  /** The step of the selection shown in place of the asked view, if any. */
+  step = $derived.by((): SelectionView | undefined => {
+    const { view } = this.resolution;
+    return this.intent?.view !== view && isSelectionView(view as AskableView) ? (view as SelectionView) : undefined;
+  });
+
   /** Where the browser must go by itself: the first hop of a forward only the browser can decide, or the corrected address of the results. */
   forward = $derived.by(() => {
     const { unmet, via, view, pending } = this.resolution;
@@ -230,6 +225,19 @@ export class VoterFlow {
     if (!clean) return;
     this.#ctx.chooseSelection(selectionOfAddress(page.url));
     await goto(clean, { replace: true, reset: false });
+  }
+
+  /**
+   * Reads the data of the asked view for a selection that has changed while it is on the screen, or while a step of the selection is shown in its place. Called once the selection is kept. Anywhere else the next navigation reads it.
+   */
+  async readSelectionAnew(): Promise<void> {
+    if (!this.intent || !isLocatedView(this.intent.view)) return;
+    const wasStep = this.step;
+    await invalidate(SELECTION_DEPENDENCY);
+    // The address stays, so what a navigation does for the next view is done here.
+    if (!wasStep || this.step === wasStep) return;
+    window.scrollTo(0, 0);
+    focusNavigationTarget();
   }
 
   #linked = new Map<string, Promise<LinkedRead>>();

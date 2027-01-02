@@ -9,7 +9,7 @@
 import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
@@ -65,8 +65,9 @@ const context = {
 
 const goto = vi.fn(async (_address: string) => undefined);
 
-vi.mock('$app/navigation', () => ({ goto: (address: string) => goto(address) }));
-vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/elections') } }));
+vi.mock('$app/navigation', () => ({ goto: (address: string) => goto(address), invalidate: async () => undefined }));
+const page = { route: { id: '/(voters)/elections' }, params: {}, url: new URL('http://localhost/elections') };
+vi.mock('$app/state', () => ({ page }));
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ locale: 'en', t: context.t, darkMode: false })
@@ -81,6 +82,8 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 }));
 
 stubMatchMedia();
+
+const { withFlow } = await import('#lib/voterFlow/voterFlow.testUtils.svelte.ts');
 
 const Page = (await import('./ElectionsScreen.svelte')).default;
 
@@ -115,6 +118,8 @@ function render({
   box.dataRoot = dataRootOf(count);
   box.chosenIds = chosen;
   box.savedIds = saved;
+  // A flow of its own, which reads the address the test is at.
+  withFlow(context);
   const target = document.body.appendChild(document.createElement('div'));
   const component = mount(Page, {
     target,
@@ -138,8 +143,9 @@ function tickedIds(root: ParentNode): Array<string> {
 
 /** Press Continue and return the election ids kept for the visit. The address carries none. */
 async function continuedWith(root: ParentNode): Promise<unknown> {
+  goto.mockClear();
   root.querySelector<HTMLButtonElement>('[data-testid="voter-elections-continue"]')!.click();
-  await tick();
+  await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce());
   expect(goto.mock.lastCall![0]).not.toContain('electionId');
   return chooseSelection.mock.lastCall![0].electionId;
 }
@@ -158,6 +164,17 @@ describe('the sentence above the elections', () => {
 });
 
 describe('the selected elections', () => {
+  it('are kept without a navigation when the step is shown in place of another view', async () => {
+    page.route.id = '/(voters)/(located)/results';
+    onTestFinished(() => void (page.route.id = '/(voters)/elections'));
+    render({ count: 2, chosen: ['e1', 'e2'] })
+      .querySelector<HTMLButtonElement>('[data-testid="voter-elections-continue"]')!
+      .click();
+    await tick();
+    expect(chooseSelection).toHaveBeenCalledOnce();
+    expect(goto).not.toHaveBeenCalled();
+  });
+
   it('are every selectable one when none was chosen earlier', () => {
     expect(tickedIds(render({ count: 3, unavailable: ['e2'] }))).toEqual(['e1', 'e3']);
   });

@@ -1,10 +1,10 @@
 /**
- * The host of the Voter App's views, mounted for real against a fake voter context at the address of a located view: the view waits for the visit to be let in, and a project that takes no more visits shows its own page in place of the view, with one event and no missing-nominations modal.
+ * The host of the Voter App's views, mounted for real against a fake voter context at the address of a located view: the view waits for the visit to be let in, and a project that takes no more visits shows its own page in place of the view, with one event and no missing-nominations modal. A step of the selection that is left is drawn in place of the view.
  */
 
 import { DataRoot, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
-import { afterAll, afterEach, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 
 const mocks = vi.hoisted(() => ({
@@ -15,7 +15,11 @@ const mocks = vi.hoisted(() => ({
 
 /** A project with one election, so that nothing is left to choose. */
 const dataRoot = new DataRoot();
-dataRoot.provideElectionData([{ id: 'election', name: 'Election', constituencyGroupIds: [] }]);
+dataRoot.provideElectionData([{ id: 'election', name: 'Election', constituencyGroupIds: ['country'] }]);
+dataRoot.provideConstituencyData({
+  groups: [{ id: 'country', name: 'Country', constituencyIds: ['country'] }],
+  constituencies: [{ id: 'country', name: 'Country' }]
+});
 dataRoot.provideQuestionData({
   categories: [{ id: 'category', name: 'Opinions', type: 'opinion' }],
   questions: [{ id: 'question', type: QUESTION_TYPE.Text, name: 'Why?', categoryId: 'category' }]
@@ -47,17 +51,18 @@ const context = {
 
 vi.mock('$app/env', async (importOriginal) => ({ ...(await importOriginal<object>()), browser: true }));
 vi.mock('$app/navigation', () => ({ goto: mocks.goto, beforeNavigate: () => undefined }));
-vi.mock('$app/state', () => ({
+const { page } = vi.hoisted(() => ({
   page: {
     route: { id: '/(voters)/(located)/questions' },
     params: {},
     data: {
       questionData: Promise.resolve({ categories: [], questions: [] }),
       nominationData: Promise.resolve({ entities: [], nominations: [] })
-    },
+    } as Record<string, unknown>,
     url: new URL('http://localhost/questions')
   }
 }));
+vi.mock('$app/state', () => ({ page }));
 vi.mock('#lib/utils/voterSession.ts', () => ({ admitVoterSession: mocks.admitVoterSession }));
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
@@ -75,9 +80,16 @@ function Content(anchor: Node): void {
   content.dataset.testid = 'content';
   anchor.parentNode!.insertBefore(content, anchor);
 }
+/** The screen of the elections' step. */
+function Step(anchor: Node): void {
+  const step = document.createElement('p');
+  step.dataset.testid = 'step';
+  anchor.parentNode!.insertBefore(step, anchor);
+}
 vi.mock('./screens', async () => {
   const full = { screen: (await import('./screens/FullScreen.svelte')).default };
-  return { SCREENS: new Proxy({}, { get: (_, view) => (view === 'full' ? full : { screen: Content }) }) };
+  const shownScreens: Record<string, object> = { full, elections: { screen: Step } };
+  return { SCREENS: new Proxy({}, { get: (_, view) => shownScreens[String(view)] ?? { screen: Content } }) };
 });
 
 const Host = (await import('./VoterViewHost.svelte')).default;
@@ -142,4 +154,45 @@ it('goes where the controller leads on from the address, and shows no content me
   answer(true);
   await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledExactlyOnceWith(expect.any(String), { replace: true }));
   expect(shown('content')).toBeNull();
+});
+
+describe('a step of the selection that is left', () => {
+  const { data } = page;
+  /** Two elections to choose from. */
+  const choosing = new DataRoot();
+  choosing.provideElectionData(['a', 'b'].map((id) => ({ id, name: id, constituencyGroupIds: ['country'] })));
+  choosing.provideConstituencyData({
+    groups: [{ id: 'country', name: 'Country', constituencyIds: ['country'] }],
+    constituencies: [{ id: 'country', name: 'Country' }]
+  });
+
+  afterEach(() => {
+    page.data = data;
+    context.dataRoot = dataRoot;
+    withFlow(context);
+  });
+
+  /** Gives the context the two elections, and a flow that reads them. */
+  function choose(): void {
+    context.dataRoot = choosing;
+    withFlow(context);
+  }
+
+  it('is drawn in place of the asked view, without counting a visit or leaving the address', () => {
+    page.data = { step: 'elections' };
+    choose();
+    render();
+    expect(shown('step')).not.toBeNull();
+    expect(shown('step')!.closest('[inert]'), 'a view the browser has taken over can be used').toBeNull();
+    expect(shown('content')).toBeNull();
+    expect(mocks.admitVoterSession).not.toHaveBeenCalled();
+    expect(mocks.goto).not.toHaveBeenCalled();
+  });
+
+  it('waits until the load has read what it offers', () => {
+    choose();
+    render();
+    expect(shown('step')).toBeNull();
+    expect(shown('content')).toBeNull();
+  });
 });

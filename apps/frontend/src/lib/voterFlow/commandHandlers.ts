@@ -8,6 +8,7 @@ import { VOTER_APP_COMMANDS } from '#lib/commands/voter/index.ts';
 import { localTransport, refuse } from '#lib/flow/index.ts';
 import { resolve } from './controller';
 import { explain } from './notes';
+import { sameSelection } from './selectionCookie';
 import { bookmarkKey } from '../contexts/voter/bookmarkState.svelte';
 import type { Id } from '@openvaa/core';
 import type { Answer, AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
@@ -76,6 +77,13 @@ function nominationOf(
     AnyNominationVariant | undefined;
 }
 
+/** Does what may change the selection, and has the data of a changed one read for the view on the screen. */
+async function changeSelection(ctx: VoterCommandContext['ctx'], change: () => void): Promise<void> {
+  const before = ctx.chosenSelection;
+  change();
+  if (!sameSelection(before, ctx.chosenSelection)) await ctx.flow.readSelectionAnew();
+}
+
 const HANDLERS: LocalCommandHandlers<typeof VOTER_APP_COMMANDS, VoterCommandContext> = {
   goTo: (context, { replace, ...to }) => move(context, to, { replace }),
 
@@ -85,7 +93,7 @@ const HANDLERS: LocalCommandHandlers<typeof VOTER_APP_COMMANDS, VoterCommandCont
     return move(context, offered.intent, { reset: offered.intent.view !== 'question' });
   },
 
-  chooseSelection: ({ ctx, states }, selection) => {
+  chooseSelection: async ({ ctx, states }, selection) => {
     const { elections, constituencies } = ctx.dataRoot;
     // Before the project's elections are read, a selection is taken as it is, and the context forgets it if it turns out unknown.
     const isUnknown =
@@ -93,7 +101,7 @@ const HANDLERS: LocalCommandHandlers<typeof VOTER_APP_COMMANDS, VoterCommandCont
       (selection.electionId?.some((id) => !elections.some((e) => e.id === id)) ||
         selection.constituencyId?.some((id) => !constituencies.some((c) => c.id === id)));
     if (isUnknown) return refused('unknown');
-    states.keepSelection(selection);
+    await changeSelection(ctx, () => states.keepSelection(selection));
   },
 
   chooseCategories: ({ ctx, states }, { categoryIds }) => {
@@ -141,7 +149,7 @@ const HANDLERS: LocalCommandHandlers<typeof VOTER_APP_COMMANDS, VoterCommandCont
 
   chooseAnswerSaving: ({ states }, { keep, from }) => states.answerSaving.choose(keep, from),
 
-  clearAnswers: ({ states }, options) => states.clear(options),
+  clearAnswers: ({ ctx, states }, options) => changeSelection(ctx, () => states.clear(options)),
 
   saveEntity: (context, { saved, ...bookmark }) => {
     const { bookmarks } = context.states;

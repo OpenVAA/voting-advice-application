@@ -4,7 +4,11 @@
 
 Display constituency selection inputs. While Continue is disabled it stays in the Tab order: the sentence above it says why — a constituency is still to be selected, or the one selected is one in which no election is held — and is its description, and a press of it moves focus to the first selection.
 
-See `routes/(voters)/constituencies/+page.ts` for possible redirects.
+Drawn at the step's own address, and in place of a view that waits for the constituencies to be chosen. See `routes/(voters)/constituencies/+page.ts` for possible redirects.
+
+### Properties
+
+- `data`: What the load of either address read for the step (`readConstituenciesStep`).
 
 ### Settings
 
@@ -20,20 +24,15 @@ See `routes/(voters)/constituencies/+page.ts` for possible redirects.
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Warning } from '#lib/components/warning/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { LinkedEntityNotice } from '#lib/dynamic-components/linkedEntity/index.ts';
   import { overrideLang } from '#lib/i18n/overrides.ts';
   import { fewNominationTypesOf, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
-  import { linkedEntityOfAddress } from '#lib/voterFlow/linkedEntity.ts';
-  import { deferredTargetOf } from '#lib/voterFlow/selectionCookie.ts';
-  import { goto } from '$app/navigation';
-  import { page } from '$app/state';
   import type { FewNominationsEntityType } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { Constituency, Election } from '@openvaa/data';
+  import type { ConstituenciesStepData } from '#lib/voterFlow/readStep.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { PageData } from '../../../routes/(voters)/constituencies/$types';
 
-  let { data }: { data: PageData } = $props();
+  let { data }: { data: ConstituenciesStepData } = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -41,7 +40,7 @@ See `routes/(voters)/constituencies/+page.ts` for possible redirects.
 
   // Read selectedConstituencies + selectedElections via voterCtx.X (live $state) rather than as destructured snapshots: destructuring captures an empty `selectedElections` on a cold deeplink and never updates.
   const voterCtx = getVoterContext();
-  const { getRoute, t } = voterCtx;
+  const { flow, t } = voterCtx;
   // appSettings/dataRoot are reactive accessors — read via voterCtx.X, never destructure.
   const appSettings = $derived(voterCtx.appSettings);
   // dataRoot is identity-stable (#version-bridge): NEVER bind it to an intermediate $derived alias and read through the alias — the alias yields the same DataRoot ref on each #version bump, so Svelte 5 skips downstream notification and the cold/direct-URL snapshot stays empty. Read `voterCtx.dataRoot.<prop>` directly inside each consuming tracking scope. See CLAUDE.md "Context Destructuring Rule" and the stable-reference alias anti-pattern.
@@ -128,14 +127,11 @@ See `routes/(voters)/constituencies/+page.ts` for possible redirects.
   async function handleSubmit(): Promise<void> {
     if (!canSubmit) return;
     // The selection is kept for the visit, not written into the address. Picking the constituency first forgets elections chosen for another one.
-    voterCtx.chooseSelection(useSingleGroup ? { constituencyId, electionId: [] } : { constituencyId });
-    // Deferred-target handling: if a `?next=` target is set, decode it, re-validate it against the Voter App path allowlist and navigate to it. The `routes/(voters)/(located)/+layout.ts` entry point already filtered it, but a fresh load of `/constituencies?next=...` bypasses that gate, so this layer re-validates before calling goto() to prevent an open redirect.
-    await goto(deferredTarget ?? getRoute.current(useSingleGroup ? 'Elections' : 'Questions'));
+    await voterCtx.chooseSelection(useSingleGroup ? { constituencyId, electionId: [] } : { constituencyId });
+    // Shown in place of another view, the step gives way to it by itself.
+    if (flow.intent?.view === 'constituencies')
+      await flow.go({ view: useSingleGroup ? 'elections' : 'questionsIntro' });
   }
-
-  const deferredTarget = $derived(deferredTargetOf(page.url));
-  /** A candidate or party that the deferred target names: the voter came by a link to it. */
-  const linkedEntity = $derived(deferredTarget ? linkedEntityOfAddress(deferredTarget) : undefined);
 
   const ingress = $derived(
     useSingleGroup
@@ -203,7 +199,3 @@ See `routes/(voters)/constituencies/+page.ts` for possible redirects.
       data-testid="voter-constituencies-continue" />
   {/snippet}
 </MainContent>
-
-{#if linkedEntity && deferredTarget}
-  <LinkedEntityNotice entity={linkedEntity} at="step" onChosen={() => goto(deferredTarget)} />
-{/if}

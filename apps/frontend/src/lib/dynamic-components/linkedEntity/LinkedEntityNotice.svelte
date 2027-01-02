@@ -7,7 +7,6 @@ Nothing is shown until where the candidate or party is nominated has been read, 
 
 - `entity`: The candidate or party that the address names.
 - `at`: Where the voter is: at the `results`, where its details did not open, or at a selection `step` on the way to them.
-- `onChosen`: Called when the voter has taken an offered selection, which is then kept for the visit.
 - `onLeave`: Called when the voter closes the notice without taking one.
 -->
 
@@ -20,12 +19,7 @@ Nothing is shown until where the candidate or party is nominated has been read, 
   import type { LinkedEntity, LinkedNotice } from '#lib/voterFlow/linkedEntity.ts';
   import type { LinkedRead } from '#lib/voterFlow/voterFlow.svelte.ts';
 
-  let {
-    entity,
-    at,
-    onChosen,
-    onLeave
-  }: { entity: LinkedEntity; at: 'results' | 'step'; onChosen?: () => unknown; onLeave?: () => unknown } = $props();
+  let { entity, at, onLeave }: { entity: LinkedEntity; at: 'results' | 'step'; onLeave?: () => unknown } = $props();
 
   const voterCtx = getVoterContext();
   const { t } = voterCtx;
@@ -85,11 +79,11 @@ Nothing is shown until where the candidate or party is nominated has been read, 
     }
   }
 
-  async function choose(place: NominationPlace): Promise<void> {
+  /** Takes an offered selection, which is then kept for the visit. The details open by themselves once its data is read. */
+  function choose(place: NominationPlace): void {
     modalRef?.closeModal();
     dismiss();
     voterCtx.chooseSelection(selectionWithPlace(voterCtx.chosenSelection.electionId, place));
-    await onChosen?.();
   }
 
   function leave(): void {

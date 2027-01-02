@@ -138,14 +138,6 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
     expect(keptElectionIds()).toEqual(['e1']);
   });
 
-  it('forwards `next` when it skips the picker', async () => {
-    getNominationCounts.mockResolvedValue([candidates('e1', 'c1', 3)]);
-    const { redirect } = await outcomeOf(
-      runLoad({ elections: electionsOf('e1', 'e2'), search: `?next=${encodeURIComponent('/results')}` })
-    );
-    expect(new URL(redirect!.location, 'https://vaa.test').searchParams.get('next')).toBe('/results');
-  });
-
   it('names the only election with nominations when the constituency comes first', async () => {
     getNominationCounts.mockResolvedValue([candidates('e1', 'c1', 3)]);
     const { redirect } = await outcomeOf(

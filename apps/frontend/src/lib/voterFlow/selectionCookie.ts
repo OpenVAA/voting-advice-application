@@ -4,8 +4,12 @@
  * An address that still names them, as a link made earlier does, is honoured: what it names is the selection, whatever the cookie holds.
  */
 
-import { isVoterAppPath, parseParams } from '#lib/routes/index.ts';
+import qs from 'qs';
+import { parseParams } from '#lib/routes/index.ts';
 import type { Id } from '@openvaa/core';
+
+/** What the loads that read the selection depend on, so that a new selection reruns them. */
+export const SELECTION_DEPENDENCY = 'voter:selection';
 
 /** The cookie's name. Listed in the voter data registry as `chosenSelection`. */
 export const SELECTION_COOKIE = 'openvaa-voter-selection';
@@ -103,18 +107,6 @@ export function addressWithoutSelection(url: Pick<URL, 'pathname' | 'search' | '
 }
 
 /**
- * The address a selection step leads on to, as its `next` names it: a path of the Voter App, without a selection of its own, which would overrule the one the step keeps. `undefined` when the step names none or one outside the Voter App.
- */
-export function deferredTargetOf(url: Pick<URL, 'search' | 'origin'>): string | undefined {
-  const next = new URLSearchParams(url.search).get('next');
-  if (!next) return undefined;
-  const decoded = decodeURIComponent(next);
-  if (!isVoterAppPath(decoded)) return undefined;
-  const target = new URL(decoded, url.origin);
-  return addressWithoutSelection(target) ?? `${target.pathname}${target.search}`;
-}
-
-/**
  * For a load that leaves for another address with a selection: keeps the selection, and answers what the address must still carry. In the browser that is nothing. On the server a load cannot set a cookie, so the address names the selection once more and the browser keeps it on arrival.
  */
 export function carrySelection(selection: ChosenSelection): { electionId?: Array<Id>; constituencyId?: Array<Id> } {
@@ -127,4 +119,15 @@ export function carrySelection(selection: ChosenSelection): { electionId?: Array
     ...(electionId.length && { electionId: [...electionId] }),
     ...(constituencyId.length && { constituencyId: [...constituencyId] })
   };
+}
+
+/**
+ * The same address with a selection, for a load that settles a part of it: see {@link carrySelection}.
+ */
+export function addressCarrying(url: Pick<URL, 'pathname' | 'search'>, selection: ChosenSelection): string {
+  const { pathname, search } = url;
+  const clean = addressWithoutSelection({ pathname, search, hash: '' }) ?? `${pathname}${search}`;
+  const names = qs.stringify(carrySelection(selection), { encodeValuesOnly: true });
+  if (!names) return clean;
+  return `${clean}${clean.includes('?') ? '&' : '?'}${names}`;
 }

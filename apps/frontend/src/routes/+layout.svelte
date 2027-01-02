@@ -20,7 +20,7 @@
 <script lang="ts">
   import '../app.css';
   import { log, staticSettings } from '@openvaa/app-shared';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { MaintenancePage } from '#layouts/main/index.ts';
   import { isValidResult } from '#lib/api/utils/isValidResult.ts';
   import { settleLogoutDeadline } from '#lib/auth/logoutDeadline.ts';
@@ -40,7 +40,7 @@
   import { ProjectTheme } from '#lib/dynamic-components/projectTheme/index.ts';
   import { SupportModal } from '#lib/dynamic-components/support/index.ts';
   import { prefixedHref } from '#lib/i18n/routing.ts';
-  import { isAdminRoute, isContestantRoute, ROUTE } from '#lib/routes/index.ts';
+  import { isAdminRoute, isContestantRoute, isVoterRoute, ROUTE } from '#lib/routes/index.ts';
   import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import {
@@ -152,6 +152,30 @@
   // The separator is an en dash character, written literally and never as an HTML entity.
   const documentTitle = $derived(`${t('dynamic.appName')}${underMaintenance ? ` – ${t('maintenance.title')}` : ''}`);
 
+  // In the Voter App the first data is provided before the first render, on the server too, so that a view that depends on the elections is drawn at once and the browser's first render agrees with the server's. The other apps do not keep a view the server drew from being used before the browser has taken it over, as `VoterViewHost` does.
+  /** The election data provided before the first render, which the effect below does not provide again: that would replace the objects the views hold. */
+  let providedFirst: unknown;
+  untrack(() => {
+    if ('error' in validity || !isVoterRoute(page.route.id ?? '')) return;
+    provide(validity);
+    providedFirst = validity.electionData;
+  });
+
+  function provide({
+    electionData,
+    constituencyData
+  }: {
+    electionData: DPDataType['elections'];
+    constituencyData: DPDataType['constituencies'];
+  }): void {
+    setDataRoot((dr) => {
+      dr.update(() => {
+        dr.provideElectionData(electionData);
+        dr.provideConstituencyData(constituencyData);
+      });
+    });
+  }
+
   // Side effect — applies resolved data to `dataRoot`. Reads `$derived` validity; NEVER calls `.then()` or `await`. Runs after the first `$derived` evaluation on mount and re-runs on any `data` prop change (client-side navigation).
   // Valid data needs nothing else here: its consumers read it from `page.data`.
   //
@@ -163,12 +187,9 @@
       electionData: validity.electionData,
       constituencyData: validity.constituencyData
     };
-    setDataRoot((dr) => {
-      dr.update(() => {
-        dr.provideElectionData(snapshot.electionData);
-        dr.provideConstituencyData(snapshot.constituencyData);
-      });
-    });
+    if (snapshot.electionData === providedFirst) return;
+    providedFirst = undefined;
+    provide(snapshot);
   });
 
   // Error logging side-effect — fires once when `error` transitions from absent to present.

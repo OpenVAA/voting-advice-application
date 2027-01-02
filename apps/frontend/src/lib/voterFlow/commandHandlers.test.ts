@@ -87,6 +87,7 @@ function setup() {
     filterContext,
     opinionQuestionCategories: root.questionCategories!.filter((c) => c.type === 'opinion'),
     resultsPreview: undefined as unknown,
+    chosenSelection: { electionId: [] as ReadonlyArray<string>, constituencyId: [] as ReadonlyArray<string> },
     track: vi.fn()
   };
   const ctx = withFlow(context, states as never);
@@ -112,6 +113,21 @@ describe('the selection', () => {
       [{ electionId: ['e'], constituencyId: ['k'] }],
       [{ constituencyId: [] }]
     ]);
+  });
+
+  it('has the data of a selection that changed read for the view on the screen, and of no other', async () => {
+    const readAnew = vi.spyOn(t.ctx.flow, 'readSelectionAnew').mockResolvedValue();
+    await t.commands.chooseSelection({ electionId: [] });
+    await t.commands.clearAnswers({ keepBookmarks: false });
+    expect(readAnew).not.toHaveBeenCalled();
+    t.states.keepSelection.mockImplementation(
+      () => void (t.ctx.chosenSelection = { electionId: ['e'], constituencyId: [] })
+    );
+    await t.commands.chooseSelection({ electionId: ['e'] });
+    expect(readAnew).toHaveBeenCalledOnce();
+    t.states.clear.mockImplementation(() => void (t.ctx.chosenSelection = { electionId: [], constituencyId: [] }));
+    await t.commands.clearAnswers({ keepBookmarks: false });
+    expect(readAnew).toHaveBeenCalledTimes(2);
   });
 
   it('is refused when it names what does not exist', async () => {

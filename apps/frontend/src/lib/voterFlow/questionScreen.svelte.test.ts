@@ -17,7 +17,11 @@ import type { AnswerSavingPromptMode } from '@openvaa/app-shared';
 import type { AnswerSavingChoice } from '#lib/privacy/answerSavingState.svelte.ts';
 
 const dataRoot = new DataRoot();
-dataRoot.provideElectionData([{ id: 'election', name: 'Election', constituencyGroupIds: [] }]);
+dataRoot.provideElectionData([{ id: 'election', name: 'Election', constituencyGroupIds: ['country'] }]);
+dataRoot.provideConstituencyData({
+  groups: [{ id: 'country', name: 'Country', constituencyIds: ['country'] }],
+  constituencies: [{ id: 'country', name: 'Country' }]
+});
 dataRoot.provideQuestionData({
   categories: [{ id: 'category', name: 'Opinions', type: 'opinion' }],
   questions: [

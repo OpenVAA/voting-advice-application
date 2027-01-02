@@ -39,7 +39,6 @@ The view controller reads these into the place within the results (`flow.results
   import { LinkedEntityNotice } from '#lib/dynamic-components/linkedEntity/index.ts';
   import { getDrawerEntity } from '#lib/utils/entityDetails.ts';
   import { compareMaybeWrappedEntities } from '#lib/utils/sorting.ts';
-  import { invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
 
   ////////////////////////////////////////////////////////////////////
@@ -197,10 +196,5 @@ The view controller reads these into the place within the results (`flow.results
 {/if}
 
 {#if !drawerEntity && openType && openId}
-  <!-- The loads read the taken selection again, and the details then open by themselves. -->
-  <LinkedEntityNotice
-    entity={{ type: openType, id: openId }}
-    at="results"
-    onChosen={invalidateAll}
-    onLeave={handleDrawerClose} />
+  <LinkedEntityNotice entity={{ type: openType, id: openId }} at="results" onLeave={handleDrawerClose} />
 {/if}

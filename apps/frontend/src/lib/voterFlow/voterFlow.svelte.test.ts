@@ -7,18 +7,20 @@ import { DataRoot } from '@openvaa/data';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROUTE } from '#lib/routes/index.ts';
 
-const { page, goto } = vi.hoisted(() => ({
+const { page, goto, invalidate } = vi.hoisted(() => ({
   page: {
     route: { id: null as string | null },
     params: {} as Record<string, string>,
     url: new URL('http://localhost/')
   },
-  goto: vi.fn(async () => undefined)
+  goto: vi.fn(async () => undefined),
+  invalidate: vi.fn(async () => undefined)
 }));
 vi.mock('$app/state', () => ({ page }));
-vi.mock('$app/navigation', () => ({ goto }));
+vi.mock('$app/navigation', () => ({ goto, invalidate }));
 
 const { flowOf } = await import('./voterFlow.testUtils.svelte');
+const { SELECTION_DEPENDENCY } = await import('./selectionCookie');
 
 type Question = { id: string; category: { id: string } };
 
@@ -28,17 +30,28 @@ const QUESTIONS: Array<Question> = [
   { id: 'q3', category: { id: 'c2' } }
 ];
 
-/** A fake voter context with two elections to choose from and three questions in two categories. */
-function contextOf(overrides: Record<string, unknown> = {}) {
+/** The data of two elections held in one group of constituencies. */
+function dataRootWith(constituencyIds: Array<string>): DataRoot {
   const dataRoot = new DataRoot();
-  dataRoot.provideElectionData(['a', 'b'].map((id) => ({ id, name: id, constituencyGroupIds: [] })));
+  dataRoot.provideElectionData(['a', 'b'].map((id) => ({ id, name: id, constituencyGroupIds: ['regions'] })));
+  dataRoot.provideConstituencyData({
+    groups: [{ id: 'regions', name: 'Regions', constituencyIds }],
+    constituencies: constituencyIds.map((id) => ({ id, name: id }))
+  });
+  return dataRoot;
+}
+
+const CHOSEN = { electionId: ['a'], constituencyId: [] };
+
+/** A fake voter context with two elections to choose from, the one constituency both are held in, and three questions in two categories. */
+function contextOf(overrides: Record<string, unknown> = {}) {
+  const dataRoot = dataRootWith(['country']);
   return {
     dataRoot,
     getRoute: { current: (to: { route: string; questionId?: string }) => `/${to.route}/${to.questionId ?? ''}` },
     electionsSelectable: true,
     constituenciesSelectable: false,
     selectedElections: [] as Array<unknown>,
-    selectedConstituencies: [{}] as Array<unknown>,
     opinionQuestions: QUESTIONS,
     selectedQuestionBlocks: { blocks: [QUESTIONS.slice(0, 2), QUESTIONS.slice(2)] },
     selectedQuestionCategoryIds: ['c1', 'c2'],
@@ -59,7 +72,10 @@ function at(route: keyof typeof ROUTE | null, params: Record<string, string> = {
 
 /** A flow of a visit that was let in and whose data is read. */
 function locatedFlow(overrides?: Record<string, unknown>) {
-  return Object.assign(flowOf(contextOf(overrides)), { visit: 'admitted' as const, data: 'ready' as const });
+  return Object.assign(flowOf(contextOf({ chosenSelection: CHOSEN, ...overrides })), {
+    visit: 'admitted' as const,
+    data: 'ready' as const
+  });
 }
 
 beforeEach(() => {
@@ -81,20 +97,26 @@ describe('what the flow reads', () => {
     expect(flow.menuItem('results').open).toBe(false);
   });
 
-  it('reads a selection with a choice left as needed, and a named or selected one as settled', () => {
-    expect(flowOf(contextOf()).facts.selection).toEqual({
+  it('reads a selection with a choice left as needed, and a named or implied one as settled', () => {
+    expect(flowOf(contextOf()).facts.selection).toMatchObject({
       first: 'elections',
       elections: 'needed',
       constituencies: 'implied'
     });
-    expect(flowOf(contextOf({ selectedElections: [{}] })).facts.selection?.elections).toBe('implied');
-    const chosenSelection = { electionId: ['a'], constituencyId: [] };
-    expect(flowOf(contextOf({ chosenSelection })).facts.selection?.elections).toBe('chosen');
+    expect(flowOf(contextOf({ chosenSelection: CHOSEN })).facts.selection).toMatchObject({
+      elections: 'chosen',
+      constituencies: 'implied'
+    });
   });
 
-  it('reads the selection as settled at the address of a view that needs it', () => {
+  it('reads it the same at the address of a view that needs it, where the step left is shown in place', () => {
     at('Results');
-    expect(flowOf(contextOf()).facts.selection).toMatchObject({ elections: 'implied', constituencies: 'implied' });
+    const flow = flowOf(contextOf());
+    expect(flow.facts.selection?.elections).toBe('needed');
+    expect(flow.resolution).toMatchObject({ view: 'elections', unmet: 'electionsSettled' });
+    expect(flow.step).toBe('elections');
+    at('Elections');
+    expect(flowOf(contextOf()).step).toBeUndefined();
   });
 
   it('reads which questions are answered', () => {
@@ -122,7 +144,7 @@ describe('what the flow shows', () => {
 
   it('shows a located view once the visit is let in and the data is read', () => {
     at('Results');
-    const flow = flowOf(contextOf());
+    const flow = flowOf(contextOf({ chosenSelection: CHOSEN }));
     expect(flow.located.pending).toBeDefined();
     flow.visit = 'admitted';
     expect(flow.located.pending).toBeDefined();
@@ -133,7 +155,7 @@ describe('what the flow shows', () => {
 
   it('shows in place that the project is full, and that the data could not be read', () => {
     at('Results');
-    const flow = flowOf(contextOf());
+    const flow = flowOf(contextOf({ chosenSelection: CHOSEN }));
     flow.visit = 'full';
     expect(flow.located.view).toBe('full');
     flow.visit = 'admitted';
@@ -179,7 +201,7 @@ describe('where the flow leads', () => {
 
   it('offers no steps from a view shown in place of the asked one', () => {
     at('Results');
-    const flow = flowOf(contextOf());
+    const flow = flowOf(contextOf({ chosenSelection: CHOSEN }));
     flow.visit = 'full';
     at('Question', { questionId: 'q1' });
     expect(flow.steps).toEqual({});
@@ -193,6 +215,17 @@ describe('where the flow leads', () => {
   });
 });
 
+describe('a selection that changes while a view is on the screen', () => {
+  it('is read anew for a view that needs it, and by the next navigation elsewhere', async () => {
+    at('Elections');
+    await flowOf(contextOf()).readSelectionAnew();
+    expect(invalidate).not.toHaveBeenCalled();
+    at('Results');
+    await flowOf(contextOf()).readSelectionAnew();
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith(SELECTION_DEPENDENCY);
+  });
+});
+
 describe('the place within the results', () => {
   const ELECTIONS = [{ id: 'a' }, { id: 'b' }];
   /** A flow whose voter chose the given elections, each with candidates and parties. */
@@ -200,6 +233,8 @@ describe('the place within the results', () => {
     return locatedFlow({
       getRoute: { current: (to: object) => JSON.stringify(to) },
       chosenSelection: { electionId: chosen, constituencyId: [] },
+      // With none chosen, the selection is implied.
+      ...(!chosen.length && { appSettings: settingsWith({ elections: { disallowSelection: true } }) }),
       selectedElections: selected,
       electionsWithNominations: selected,
       nominationCounts: Object.fromEntries(selected.map((e) => [e.id, { candidate: 2, organization: 1 }]))
@@ -283,21 +318,16 @@ describe('what the menu lists', () => {
 
   it('closes the second step until the first is taken', () => {
     const settings = settingsWith({ elections: { startFromConstituencyGroup: 'regions' } });
-    const dataRoot = new DataRoot();
-    dataRoot.provideElectionData(['a', 'b'].map((id) => ({ id, name: id, constituencyGroupIds: ['regions'] })));
-    dataRoot.provideConstituencyData({
-      groups: [{ id: 'regions', name: 'Regions', constituencyIds: ['north', 'south'] }],
-      constituencies: ['north', 'south'].map((id) => ({ id, name: id }))
-    });
-    const context = { appSettings: settings, dataRoot, constituenciesSelectable: true, selectedConstituencies: [] };
+    const dataRoot = dataRootWith(['north', 'south']);
+    const context = { appSettings: settings, dataRoot, constituenciesSelectable: true };
     expect(flowOf(contextOf(context)).menuItem('elections')).toEqual({ offered: true, open: false });
     expect(flowOf(contextOf(context)).menuItem('constituencies')).toEqual({ offered: true, open: true });
-    const taken = flowOf(contextOf({ ...context, selectedConstituencies: [{}] }));
+    const taken = flowOf(contextOf({ ...context, chosenSelection: { electionId: [], constituencyId: ['north'] } }));
     expect(taken.menuItem('elections').open).toBe(true);
   });
 
   it('closes the views that need the selection while a choice is left', () => {
-    const open = flowOf(contextOf({ selectedElections: [{}] }));
+    const open = flowOf(contextOf({ chosenSelection: CHOSEN }));
     const closed = flowOf(contextOf());
     for (const view of ['questionsIntro', 'results', 'bookmarks'] as const) {
       expect(open.menuItem(view).open).toBe(true);

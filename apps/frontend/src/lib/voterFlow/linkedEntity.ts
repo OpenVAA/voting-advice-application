@@ -1,4 +1,3 @@
-import { ENTITY_TYPE } from '@openvaa/data';
 import type { Id } from '@openvaa/core';
 import type { EntityType } from '@openvaa/data';
 import type { NominationPlace } from '#lib/api/base/dataTypes.ts';
@@ -13,20 +12,6 @@ export type LinkedEntity = { type: EntityType; id: Id };
  * - `suggestsSelection`: nothing is chosen yet, and where it is nominated is known.
  */
 export type LinkedNotice = 'elsewhere' | 'missing' | 'suggestsSelection';
-
-const ENTITY_TYPES: ReadonlyArray<string> = Object.values(ENTITY_TYPE);
-
-/**
- * The candidate or party that the address of the results names: the last two segments after `results`, a type and an id.
- * @param address - A path, with or without a search.
- */
-export function linkedEntityOfAddress(address: string): LinkedEntity | undefined {
-  const segments = address.split(/[?#]/)[0].split('/').filter(Boolean);
-  const results = segments.indexOf('results');
-  if (results < 0 || segments.length - results < 3) return undefined;
-  const [type, id] = segments.slice(-2);
-  return ENTITY_TYPES.includes(type) ? { type: type as EntityType, id: decodeURIComponent(id) } : undefined;
-}
 
 /**
  * The notice for a named candidate or party that is not shown.

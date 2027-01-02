@@ -13,20 +13,19 @@
  * Not implied = Set or not set as long as not implied. `startFromConstituencyGroup` names a group when `usesSingleConstituencyGroup` finds it among the constituency groups.
  * If `startFromConstituencyGroup` is set and both ids can be implied, the Election selector route will redirect to Questions, but we leave the decision to that route.
  *
- * The rows are decided by `constituenciesStepOutcome` of `#lib/routes`, the shared module for the order of the selection. The view controller leads where the outcome says (`leadFromStep`), and this load writes what the address carries along.
+ * The step is read by `readConstituenciesStep`, as it is where a view shows it in its place, and its rows are decided by `constituenciesStepOutcome` of `#lib/routes`, the shared module for the order of the selection. The view controller leads where the outcome says (`leadFromStep`), and this load writes what the address carries along.
  *
  * When the selector is shown and the few-nominations warning is shown on the picker, the load returns the confirmed nomination counts, from which the page warns about an election with few nominations in the constituency chosen for it. The counts are not read otherwise, and a failed read returns none, so the page shows no warning.
  */
 
-import { fewNominationsWarningOn, log } from '@openvaa/app-shared';
 import { error } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
-import { buildRoute, constituenciesStepOutcome, researchParamsOf, selectionDataOf } from '#lib/routes/index.ts';
+import { buildRoute, researchParamsOf, selectionDataOf } from '#lib/routes/index.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import { leadFromStep } from '#lib/voterFlow/follow.ts';
+import { constituenciesStepOf, readConstituenciesStep } from '#lib/voterFlow/readStep.ts';
 import { carrySelection, keptSelectionOfLoad, selectionInForce } from '#lib/voterFlow/selectionCookie.ts';
-import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 
 export async function load({ fetch, parent, params, route, url }) {
   const { appSettingsData, constituencyData, electionData, projectId, supabaseClient, voterSelection } = await parent();
@@ -37,42 +36,18 @@ export async function load({ fetch, parent, params, route, url }) {
     constituencyData: await constituencyData
   });
   if (!selectionData) error(500, t('error.default'));
-  const { appSettings, dataRoot } = selectionData;
 
-  // Every election is on offer and `elections.disallowSelection` is honoured. A constituency is never implied while `startFromConstituencyGroup` is set: the constituency must then be selected, and the election selection comes after this page.
-  const inForce = selectionInForce(url, keptSelectionOfLoad(voterSelection));
-  const outcome = constituenciesStepOutcome({
-    dataRoot,
-    appSettings,
-    honourDisallowSelection: true,
-    implyWithinChosenConstituencies: false,
-    skipWhenFullyImplied: false,
-    electionIds: inForce.electionId.length ? [...inForce.electionId] : undefined
-  });
-
-  // Deferred-target handling: forward the `?next=` target past auto-redirects on this page.
-  const nextSearch = url.searchParams.get('next');
-  const nextForward: { next?: string } = nextSearch ? { next: nextSearch } : {};
-
-  leadFromStep('constituencies', outcome, (target) =>
+  const selection = selectionInForce(url, keptSelectionOfLoad(voterSelection));
+  leadFromStep('constituencies', constituenciesStepOf({ ...selectionData, selection }), (target) =>
     buildRoute(
       // The research parameters are read after the navigation ends, so every redirect carries them.
-      { route: target, ...researchParamsOf(url.searchParams), ...carrySelection(inForce), ...nextForward },
+      { route: target, ...researchParamsOf(url.searchParams), ...carrySelection(selection) },
       { params, route, url }
     )
   );
-  // Show constituency selector
-  let nominationCounts: Array<NominationCount> | undefined;
-  if (fewNominationsWarningOn({ setting: appSettings.elections.fewNominationsWarning, place: 'picker' })) {
-    try {
-      nominationCounts = await createDataProvider({
-        fetch,
-        client: supabaseClient,
-        projectId: projectOfLoad(projectId)
-      }).getNominationCounts();
-    } catch (e) {
-      log.error('Could not read the nomination counts; no few-nominations warning is shown.', { err: e });
-    }
-  }
-  return { nominationCounts };
+  return readConstituenciesStep({
+    appSettings: selectionData.appSettings,
+    readCounts: async () =>
+      createDataProvider({ fetch, client: supabaseClient, projectId: projectOfLoad(projectId) }).getNominationCounts()
+  });
 }

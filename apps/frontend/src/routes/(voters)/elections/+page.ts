@@ -18,28 +18,17 @@
  *
  * When the selector is shown, the load returns the ids of the elections left out of the offer, which the page lists as unavailable, and, when the few-nominations warning is shown on the picker, the entity types each election has few nominations of in the constituency the choice resolves it to.
  *
- * The rows are decided by `electionsStepOutcome` of `#lib/routes`, the shared module for the order of the selection. The view controller leads where the outcome says (`leadFromStep`), and this load writes what the address carries along.
+ * The step is read by `readElectionsStep`, as it is where a view shows it in its place, and its rows are decided by `electionsStepOutcome` of `#lib/routes`, the shared module for the order of the selection. The view controller leads where the outcome says (`leadFromStep`), and this load writes what the address carries along.
  */
 
-import { fewNominationsWarningOn, log } from '@openvaa/app-shared';
 import { error } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
-import {
-  buildRoute,
-  chosenConstituencies,
-  electionsOnOfferByNominations,
-  electionsStepOutcome,
-  fewNominationTypesOf,
-  researchParamsOf,
-  selectionDataOf
-} from '#lib/routes/index.ts';
+import { buildRoute, researchParamsOf, selectionDataOf } from '#lib/routes/index.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import { leadFromStep } from '#lib/voterFlow/follow.ts';
+import { readElectionsStep } from '#lib/voterFlow/readStep.ts';
 import { carrySelection, keptSelectionOfLoad, selectionInForce } from '#lib/voterFlow/selectionCookie.ts';
-import type { FewNominationsEntityType } from '@openvaa/app-shared';
-import type { Id } from '@openvaa/core';
-import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 
 export async function load({ fetch, parent, params, route, url }) {
   const { appSettingsData, constituencyData, electionData, projectId, supabaseClient, voterSelection } = await parent();
@@ -50,92 +39,19 @@ export async function load({ fetch, parent, params, route, url }) {
     constituencyData: await constituencyData
   });
   if (!selectionData) error(500, t('error.default'));
-  const { appSettings, dataRoot } = selectionData;
 
-  // `elections.disallowSelection` is honoured. A single election held in the selected constituencies is not treated as implied: the election selector is shown for it, so that the voter of a multi-election app learns that only that election is held there. A constituency is never implied here either: if `startFromConstituencyGroup` is set, the constituency must be selected.
-  const inForce = selectionInForce(url, keptSelectionOfLoad(voterSelection));
-  const constituencyIds = inForce.constituencyId.length ? [...inForce.constituencyId] : undefined;
-  const constituencies = chosenConstituencies({ dataRoot, constituencyIds });
-  const fewNominationsWarning = appSettings.elections.fewNominationsWarning;
-  const warnOnPicker = fewNominationsWarningOn({ setting: fewNominationsWarning, place: 'picker' });
-  const entityTypes = appSettings.results.sections;
-
-  // The counts are read only when they can change the outcome or the page.
-  let counts: Array<NominationCount> | undefined;
-  if (dataRoot.elections.length > 1 || warnOnPicker) {
-    try {
-      counts = await createDataProvider({
-        fetch,
-        client: supabaseClient,
-        projectId: projectOfLoad(projectId)
-      }).getNominationCounts();
-    } catch (e) {
-      log.error('Could not read the nomination counts; every election stays on offer.', { err: e });
-    }
-  }
-  const offered = electionsOnOfferByNominations({
-    counts,
-    constituencies,
-    entityTypes,
-    elections: dataRoot.elections
+  const { outcome, leaveWith, data } = await readElectionsStep({
+    ...selectionData,
+    selection: selectionInForce(url, keptSelectionOfLoad(voterSelection)),
+    readCounts: async () =>
+      createDataProvider({ fetch, client: supabaseClient, projectId: projectOfLoad(projectId) }).getNominationCounts()
   });
-
-  const outcome = electionsStepOutcome({
-    dataRoot,
-    elections: offered,
-    appSettings,
-    honourDisallowSelection: true,
-    implyWithinChosenConstituencies: false,
-    skipWhenFullyImplied: false,
-    constituencyIds
-  });
-
-  // Deferred-target handling: a `?next=` target from `(voters)/(located)/+layout.ts` is forwarded explicitly, so that an auto-implied election still chains the deferred target through to /constituencies.
-  const nextSearch = url.searchParams.get('next');
-  const nextForward: { next?: string } = nextSearch ? { next: nextSearch } : {};
-
-  // When the offer leaves elections out, the implied ones held in the chosen constituencies are named, because the Questions route would otherwise imply them from every election held there. An election on offer that is not held there is not named. At least one is held, because the offer is narrowed only when one is.
-  const narrowed = offered.length < dataRoot.elections.length;
-  // On the way to the constituencies, the implied elections are kept so that /constituencies and the voter context's `selectedElections` see them without implying them again.
-  const electionIds =
-    outcome.action === 'done'
-      ? narrowed
-        ? dataRoot.getElectionsHeldIn(constituencies, offered).map((e) => e.id)
-        : undefined
-      : outcome.action === 'goto'
-        ? outcome.electionIds
-        : undefined;
   leadFromStep('elections', outcome, (target) =>
     buildRoute(
-      {
-        route: target,
-        // The research parameters are read after the navigation ends, so every redirect carries them.
-        ...researchParamsOf(url.searchParams),
-        ...carrySelection({ electionId: electionIds ?? inForce.electionId, constituencyId: inForce.constituencyId }),
-        ...nextForward
-      },
+      // The research parameters are read after the navigation ends, so every redirect carries them.
+      { route: target, ...researchParamsOf(url.searchParams), ...carrySelection(leaveWith) },
       { params, route, url }
     )
   );
-  // Show election selector
-  const offeredIds = new Set(offered.map((e) => e.id));
-  const fewNominationTypesByElection: Record<Id, Array<FewNominationsEntityType>> = {};
-  if (counts && warnOnPicker) {
-    for (const election of offered) {
-      const constituency = election.resolveConstituency(constituencies);
-      if (!constituency) continue;
-      const types = fewNominationTypesOf({
-        counts,
-        election,
-        constituency,
-        setting: fewNominationsWarning,
-        entityTypes
-      });
-      if (types.length) fewNominationTypesByElection[election.id] = types;
-    }
-  }
-  return {
-    unavailableElectionIds: dataRoot.elections.filter((e) => !offeredIds.has(e.id)).map((e) => e.id),
-    fewNominationTypesByElection
-  };
+  return data;
 }

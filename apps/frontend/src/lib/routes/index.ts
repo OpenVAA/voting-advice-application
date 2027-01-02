@@ -14,4 +14,3 @@ export * from './resultsRoutes';
 export * from './route';
 export * from './selectionData';
 export * from './selectionOrder';
-export * from './voterAppPath';

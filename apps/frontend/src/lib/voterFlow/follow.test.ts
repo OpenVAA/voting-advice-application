@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leadFromStep, leadFromViewNotOffered, leadToNeededStep } from './follow';
+import { leadFromStep, leadFromViewNotOffered, leadToCorrectedResults, neededStep } from './follow';
 import { OPEN_SETTINGS } from './readFacts';
 
 /** Where a call leaves for, or `undefined` when it stays. */
@@ -19,12 +19,8 @@ function address(to: string): string {
 }
 
 describe('the load of the views that need the selection', () => {
-  it('stays when nothing is left to choose', () => {
-    expect(
-      destinationOf(() =>
-        leadToNeededStep({ first: 'elections', elections: 'chosen', constituencies: 'implied' }, address)
-      )
-    ).toBeUndefined();
+  it('needs no step when nothing is left to choose', () => {
+    expect(neededStep({ first: 'elections', elections: 'chosen', constituencies: 'implied' })).toBeUndefined();
   });
 
   it.each([
@@ -33,11 +29,32 @@ describe('the load of the views that need the selection', () => {
     ['constituencies', 'needed', 'needed', 'constituencies'],
     ['constituencies', 'needed', 'chosen', 'elections']
   ] as const)(
-    'with %s first, elections %s and constituencies %s, leaves for %s',
+    'with %s first, elections %s and constituencies %s, needs the %s',
     (first, elections, constituencies, step) => {
-      expect(destinationOf(() => leadToNeededStep({ first, elections, constituencies }, address))).toBe(`/to/${step}`);
+      expect(neededStep({ first, elections, constituencies })).toBe(step);
     }
   );
+
+  it.each([
+    ['leaves out the only chosen election', {}, ['a'], { electionId: 'a' }],
+    ["names an election that is not the voter's", { electionId: 'old' }, ['a', 'b'], {}],
+    ['names half of a candidate', { electionId: 'a', malformed: 'details' }, ['a', 'b'], { electionId: 'a' }]
+  ] as const)('leaves an address of the results that %s', (_, asked, chosen, to) => {
+    expect(
+      destinationOf(() =>
+        leadToCorrectedResults({ view: 'results', ...asked }, chosen, (intent) => JSON.stringify(intent))
+      )
+    ).toBe(JSON.stringify({ view: 'results', ...to }));
+  });
+
+  it.each([
+    [{ view: 'results', electionId: 'a' }, ['a']],
+    [{ view: 'results' }, ['a', 'b']],
+    [{ view: 'questionsIntro' }, ['a']],
+    [undefined, ['a']]
+  ] as const)('stays at %j with %j chosen', (intent, chosen) => {
+    expect(destinationOf(() => leadToCorrectedResults(intent, chosen, () => 'elsewhere'))).toBeUndefined();
+  });
 });
 
 describe('the load of a step of the selection', () => {

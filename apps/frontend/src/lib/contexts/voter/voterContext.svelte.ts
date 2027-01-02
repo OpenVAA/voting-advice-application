@@ -89,10 +89,6 @@ export class VoterContextProvider implements VoterContext {
   // Private $state backings + persisted/param handles
   ////////////////////////////////////////////////////////////
 
-  // `$state` mirrors written by `$effect` blocks in the constructor. A lookup that throws during navigation clears the mirror inside the effect instead of throwing from a derivation.
-  #selectedElections = $state<Array<Election>>([]);
-  #selectedConstituencies = $state<Array<Constituency>>([]);
-
   // `$state` mirrors written by one `$effect` in the constructor from the shared question rollup.
   #opinionQuestionCategories = $state<Array<QuestionCategory>>([]);
   #opinionQuestions = $state<Array<AnyQuestionVariant>>([]);
@@ -130,6 +126,38 @@ export class VoterContextProvider implements VoterContext {
     return this.#appContext.dataRoot;
   }
   #t = this.#appContext.t;
+
+  // The elections and constituencies chosen or implied. Derived rather than written by an effect, so that the server has them too.
+  #selectedElections = $derived.by(() => {
+    const dataRoot = this.#dataRoot;
+    const ids = this.#electionId.value();
+    return this.#keepElections(
+      lookUp('elections', dataRoot.elections.length > 0, () =>
+        (ids.length
+          ? ids
+          : (getImpliedElectionIds({
+              appSettings: this.#appSettings,
+              dataRoot,
+              selectedConstituencyIds: this.#constituencyId.value()
+            }) ?? [])
+        ).map((id) => dataRoot.getElection(id))
+      )
+    );
+  });
+  #selectedConstituencies = $derived.by(() => {
+    const dataRoot = this.#dataRoot;
+    const ids = this.#constituencyId.value();
+    return this.#keepConstituencies(
+      lookUp('constituencies', dataRoot.constituencies.length > 0, () =>
+        (ids.length
+          ? ids
+          : (getImpliedConstituencyIds({ dataRoot, selectedElectionIds: this.#electionId.value() }) ?? [])
+        ).map((id) => dataRoot.getConstituency(id))
+      )
+    );
+  });
+  #keepElections = keepingSame<Election>();
+  #keepConstituencies = keepingSame<Constituency>();
 
   // The metric's name as a primitive, so a settings change that keeps the same metric leaves `#algorithm` and every match cell as they are.
   #distanceMetricName = $derived(this.#appSettings.matching.distanceMetric);
@@ -449,67 +477,8 @@ export class VoterContextProvider implements VoterContext {
     inheritContextMembers(this, this.#appContext);
 
     ////////////////////////////////////////////////////////////
-    // Elections and Constituencies push-based $state mirrors
+    // Saving the selection with the answers
     ////////////////////////////////////////////////////////////
-
-    $effect(() => {
-      const dr = this.#dataRoot;
-      const settings = this.#appSettings;
-      const electionId = this.#electionId.value();
-      const constituencyId = this.#constituencyId.value();
-      if (!dr.elections.length) {
-        if (this.#selectedElections.length !== 0) this.#selectedElections = [];
-        return;
-      }
-      const ids = electionId?.length
-        ? electionId
-        : getImpliedElectionIds({
-            appSettings: settings,
-            dataRoot: dr,
-            selectedConstituencyIds: constituencyId
-          });
-      if (!ids?.length) {
-        if (this.#selectedElections.length !== 0) this.#selectedElections = [];
-        return;
-      }
-      try {
-        const next = ids.map((id) => dr.getElection(id));
-        // Every URL change yields fresh param arrays, so keep the current array when it holds the same elections: a new one would wake every reader and rebuild the filter groups, dropping their active rules.
-        if (!sameRefs(next, this.#selectedElections)) this.#selectedElections = next;
-      } catch (e) {
-        // The lookup throws transiently during navigation, when the new params arrive before the loader has provided their data. A `goto` from here would race the navigation, so clear the mirror and leave any redirect to the route's `+page.ts` / `+layout.ts`.
-        log.error(`[selectedElections] Error fetching election: ${e}`);
-        if (this.#selectedElections.length !== 0) this.#selectedElections = [];
-      }
-    });
-
-    $effect(() => {
-      const dr = this.#dataRoot;
-      const constituencyId = this.#constituencyId.value();
-      const electionId = this.#electionId.value();
-      if (!dr.constituencies.length) {
-        if (this.#selectedConstituencies.length !== 0) this.#selectedConstituencies = [];
-        return;
-      }
-      const ids = constituencyId?.length
-        ? constituencyId
-        : getImpliedConstituencyIds({
-            dataRoot: dr,
-            selectedElectionIds: electionId
-          });
-      if (!ids?.length) {
-        if (this.#selectedConstituencies.length !== 0) this.#selectedConstituencies = [];
-        return;
-      }
-      try {
-        const next = ids.map((id) => dr.getConstituency(id));
-        if (!sameRefs(next, this.#selectedConstituencies)) this.#selectedConstituencies = next;
-      } catch (e) {
-        // Transient during navigation, as for the elections: clear the mirror and leave any redirect to the route.
-        log.error(`[selectedConstituencies] Error fetching constituency: ${e}`);
-        if (this.#selectedConstituencies.length !== 0) this.#selectedConstituencies = [];
-      }
-    });
 
     // The choice is saved only with answers or bookmarks, so a voter who has neither leaves nothing behind. An address that names no choice, such as the front page's on a later visit, keeps what is saved.
     $effect(() => {
@@ -627,7 +596,7 @@ export class VoterContextProvider implements VoterContext {
   // Changing the voter's data, each by its Command (arrow fields, which survive detach as onclick)
   ////////////////////////////////////////////////////////////
 
-  chooseSelection = ({ electionId, constituencyId }: Partial<ChosenSelection>): void =>
+  chooseSelection = ({ electionId, constituencyId }: Partial<ChosenSelection>): Promise<void> =>
     run(
       'chooseSelection',
       this.commands.chooseSelection({
@@ -637,13 +606,13 @@ export class VoterContextProvider implements VoterContext {
     );
 
   startFromQuestion = (questionId: Id | null): void =>
-    run('startFromQuestion', this.commands.startFromQuestion({ questionId }));
+    void run('startFromQuestion', this.commands.startFromQuestion({ questionId }));
 
   setResultsPreviewOpen = (open: boolean): void =>
-    run('openResultsPreview', this.commands.openResultsPreview({ open }));
+    void run('openResultsPreview', this.commands.openResultsPreview({ open }));
 
   resetVoterData = ({ keepBookmarks = false }: { keepBookmarks?: boolean } = {}): void =>
-    run('clearAnswers', this.commands.clearAnswers({ keepBookmarks }));
+    void run('clearAnswers', this.commands.clearAnswers({ keepBookmarks }));
 
   ////////////////////////////////////////////////////////////
   // Single-cell match reads (arrow fields — stable when destructured)
@@ -753,9 +722,30 @@ export class VoterContextProvider implements VoterContext {
   }
 }
 
+/**
+ * Looks up the objects of a selection, once the data root holds any. A lookup fails while an address names an object whose data is not provided yet or that the project does not hold: nothing is then selected, and any redirect is the route's.
+ */
+function lookUp<TObject>(what: string, isProvided: boolean, read: () => Array<TObject>): Array<TObject> {
+  if (!isProvided) return [];
+  try {
+    return read();
+  } catch (e) {
+    log.error(`[selected ${what}] Error looking up: ${e}`);
+    return [];
+  }
+}
+
+/**
+ * Answers the array given last for as long as a new one holds the same objects: a new array would wake every reader and rebuild the filter groups, dropping their active rules.
+ */
+function keepingSame<TObject>(): (next: Array<TObject>) => Array<TObject> {
+  let kept: Array<TObject> = [];
+  return (next) => (sameRefs(next, kept) ? kept : (kept = next));
+}
+
 /** Reports a Command the app itself asked for that was not done, since the controls offer none that is refused. */
-function run(command: string, result: Promise<CommandResult<unknown, unknown>>): void {
-  void result.then((reply) => {
+function run(command: string, result: Promise<CommandResult<unknown, unknown>>): Promise<void> {
+  return result.then((reply) => {
     if (reply.type === 'failure') log.error('A Command of the app was refused.', { command, reply });
   });
 }

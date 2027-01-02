@@ -2,7 +2,7 @@
 
 # The data of the located views
 
-Provides the data of the views that need the elections and constituencies to be selected to the `dataRoot`. The data is loaded by `routes/(voters)/(located)/+layout.ts`. Draws no view: `VoterViewHost` mounts it beside the view for as long as the address asks for a located one.
+Provides the data of the views that need the elections and constituencies to be selected to the `dataRoot`. The data is loaded by `routes/(voters)/(located)/+layout.ts`. Draws no view: `VoterViewHost` mounts it beside the view for as long as the address asks for a located one and the selection is made.
 
 Asks the server to count the visit, which it does once for a browser. Whether the visit is let in and whether the data is read are facts of the view controller (`voterCtx.flow`), which says what is shown: the view, a page saying that the project has had all the visits it may have, a read error, or nothing yet.
 
@@ -23,7 +23,7 @@ Displays a warning if the selected constituency does not have nominations in all
 -->
 
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { isValidResult } from '#lib/api/utils/isValidResult.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
@@ -36,7 +36,10 @@ Displays a warning if the selected constituency does not have nominations in all
   import type { DPDataType } from '#lib/api/base/dataTypes.ts';
   import type { LayoutData } from '../../../routes/(voters)/(located)/$types';
 
-  let { data }: { data: LayoutData } = $props();
+  let {
+    data
+  }: { data: Required<Pick<Extract<LayoutData, { questionData: unknown }>, 'questionData' | 'nominationData'>> } =
+    $props();
 
   // Keep context ref for reactive getter access (destructuring captures static values)
   const voterCtx = getVoterContext();
@@ -52,6 +55,7 @@ Displays a warning if the selected constituency does not have nominations in all
   const flow = voterCtx.flow;
   let modalRef: Modal | undefined = $state();
   let hasNominations = $state<NominationStatus>('none');
+  let isGone = false;
   // Whether the project takes this visit is a fact of the view controller, which shows the located views, a notice that the project is full, a read error or nothing yet.
   const admission = browser
     ? admitVoterSession().then((admitted) => {
@@ -77,8 +81,14 @@ Displays a warning if the selected constituency does not have nominations in all
     flow.data = undefined;
     Promise.all([...loaded, admission]).then(async ([questions, nominations]) => {
       const updateError = await updateAsync([questions, nominations]);
+      if (isGone) return;
       flow.data = updateError ? 'error' : 'ready';
     });
+  });
+  // The data of a selection is not that of the next one, for which this component is mounted anew.
+  onDestroy(() => {
+    isGone = true;
+    flow.data = undefined;
   });
 
   /**
