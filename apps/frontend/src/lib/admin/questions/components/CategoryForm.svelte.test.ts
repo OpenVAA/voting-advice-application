@@ -1,9 +1,17 @@
 /**
- * `CategoryForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the two sections with a localized name, short name and description per project locale, the type with Opinion first and default, the scope groups, the read-only external id and the version when editing; the error summary and field errors after a refused save; the conflict banner with Reload category, the newer version and Save category again; the type-change confirmation before a save that changes an answered category's type, and when the server asks for it, posting `confirmed` once confirmed; a published category's not-ready refusal naming what is missing; the save row with Cancel, an idle Save category on an unchanged form and the messages above it; and no axe violation in each state.
+ * `CategoryForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the two sections with a localized name, short name and description per project locale, the type with Opinion first and default, the scope groups, the read-only external id and the version when editing; the error summary and field errors after a refused save; the conflict banner with Reload category, the newer version and Save category again; the type-change confirmation before a save that changes an answered category's type, and when the server asks for it, posting `confirmed` once confirmed; a published category's not-ready refusal naming what is missing; the save row with Cancel, shown from the first change, with the messages in it; and no axe violation in each state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { isActionsRowShown } from '#lib/admin/components/formActions/formActions.testUtils.ts';
+import {
+  offeredOptions,
+  pickerInput,
+  pickOption,
+  removeChosen
+} from '#lib/admin/components/picker/picker.testUtils.ts';
+import { mockLayout } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
@@ -33,18 +41,20 @@ const mocks = vi.hoisted(() => ({
   goto: vi.fn(async (_url: unknown) => undefined),
   /** The callbacks the form registered with `beforeNavigate`. */
   navigationGuards: [] as Array<(navigation: unknown) => void>,
-  runCommand: vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined)
+  runCommand: vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined),
+  track: vi.fn()
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({
-  getAdminContext: () => ({ ...context, commands: fakeAdminCommands(mocks.runCommand) })
+  getAdminContext: () => ({ ...context, track: mocks.track, commands: fakeAdminCommands(mocks.runCommand) })
 }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
 vi.mock('$app/navigation', () => ({
   beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
   goto: mocks.goto,
-  refreshAll: mocks.refreshAll
+  refreshAll: mocks.refreshAll,
+  replaceState: vi.fn()
 }));
 
 const LOCALES = ['en', 'fi', 'sv'];
@@ -97,6 +107,7 @@ let restoreRequestSubmit: () => void;
 const requestSubmit = vi.fn();
 
 beforeAll(() => {
+  mockLayout();
   restoreDialogs = polyfillDialogs();
   const original = HTMLFormElement.prototype.requestSubmit;
   HTMLFormElement.prototype.requestSubmit = requestSubmit;
@@ -111,12 +122,19 @@ afterAll(() => {
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  mocks.track.mockClear();
   mocks.runCommand.mockClear();
   mocks.navigationGuards.length = 0;
   mocks.refreshAll.mockClear();
   mocks.goto.mockClear();
   requestSubmit.mockClear();
 });
+
+/** Unfold the errors of a summary. */
+function openErrors(summary: HTMLElement): void {
+  byTestId(summary, 'admin-error-summary-toggle')!.click();
+  flushSync();
+}
 
 function render(props: Partial<CategoryFormProps> = {}): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
@@ -138,6 +156,10 @@ function byTestId(root: ParentNode, testId: string): HTMLElement | null {
 
 function input(root: ParentNode, testId: string): HTMLInputElement {
   return byTestId(root, testId) as HTMLInputElement;
+}
+
+function scopeFilter(root: ParentNode, filter: 'elections' | 'constituencies' | 'entity-types'): HTMLElement {
+  return byTestId(root, `admin-question-category-${filter}`)!;
 }
 
 function legends(root: ParentNode): Array<string> {
@@ -191,7 +213,7 @@ describe('CategoryForm', () => {
   it('for a new category: the names in every project locale, Opinion by default, the scope groups, no external id', async () => {
     const target = render();
     const form = target.querySelector('form')!;
-    expect([...form.querySelectorAll('h2')].map((heading) => heading.textContent?.trim())).toEqual([
+    expect([...form.querySelectorAll('[role="tab"]')].map((heading) => heading.textContent?.trim())).toEqual([
       `${Q}.category.sections.names`,
       `${Q}.category.sections.scope`
     ]);
@@ -205,17 +227,13 @@ describe('CategoryForm', () => {
     expect(radios.map((radio) => radio.value)).toEqual(['opinion', 'info']);
     expect(radios.map((radio) => radio.checked)).toEqual([true, false]);
     expect(target.textContent).toContain(`${Q}.categoryTypes.opinionHint`);
-    expect(legends(target)).toEqual(
-      expect.arrayContaining([
-        `${Q}.fields.categoryType`,
-        `${Q}.fields.elections`,
-        `${Q}.fields.constituencies`,
-        `${Q}.fields.entityTypes`
-      ])
-    );
-    expect([...target.querySelectorAll<HTMLInputElement>('input[name="entity_type"]')].map((box) => box.value)).toEqual(
-      ['candidate', 'organization']
-    );
+    expect(legends(target)).toContain(`${Q}.fields.categoryType`);
+    for (const filter of ['elections', 'constituencies', 'entity-types'])
+      expect(byTestId(target, `admin-question-category-${filter}`), filter).not.toBeNull();
+    expect(await offeredOptions(scopeFilter(target, 'entity-types'))).toEqual([
+      `${Q}.entityTypes.candidate`,
+      `${Q}.entityTypes.organization`
+    ]);
     expect(byTestId(target, 'admin-question-category-external-id')).toBeNull();
     const save = byTestId(target, 'admin-question-category-save')!;
     expect(save.textContent?.trim()).toBe(`${Q}.category.save`);
@@ -236,7 +254,7 @@ describe('CategoryForm', () => {
     expect(externalId.name).toBe('');
     function checked(name: string): Array<string> {
       return [...target.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)]
-        .filter((box) => box.checked)
+        .filter((box) => box.type === 'hidden' || box.checked)
         .map((box) => box.value);
     }
     expect(checked('election_ids')).toEqual([EL_2]);
@@ -270,6 +288,7 @@ describe('CategoryForm', () => {
     const summary = byTestId(target, 'admin-question-category-errors')!;
     expect(summary).not.toBeNull();
     expect(document.activeElement).toBe(summary);
+    openErrors(summary);
     const links = [...summary.querySelectorAll('a')];
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       `${Q}.category.errors.nameMissing{"language":"${lang('en')}"}`,
@@ -279,7 +298,6 @@ describe('CategoryForm', () => {
     const nameInput = input(target, 'admin-question-category-name-en');
     expect(links[0].getAttribute('href')).toBe(`#${nameInput.id}`);
     expect(row(target).contains(summary)).toBe(true);
-    expect(summary.querySelector('button')).toBeNull();
     expect(
       summary.compareDocumentPosition(byTestId(target, 'admin-question-category-save')!) &
         Node.DOCUMENT_POSITION_FOLLOWING
@@ -289,7 +307,11 @@ describe('CategoryForm', () => {
     expect(byTestId(target, 'admin-question-category-elections')?.textContent).toContain(
       `${Q}.category.errors.unknownScope`
     );
+    links[2].click();
+    await settle();
+    expect(document.activeElement).toBe(pickerInput(scopeFilter(target, 'elections')));
     links[0].click();
+    await settle();
     expect(document.activeElement).toBe(nameInput);
     await expectNoAxeViolations(target);
   });
@@ -334,6 +356,17 @@ describe('CategoryForm', () => {
     mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 400, data: { type: 'malformed' } });
     expect(await submit()).toMatchObject({ id: CATEGORY.id, expectedVersion: VERSION, confirmed: false });
     expect(name.value).toBe('Economy and work');
+    expect(mocks.track).not.toHaveBeenCalled();
+  });
+
+  it('reports a save that landed to the analytics', async () => {
+    const target = render({ mode: 'edit', category: CATEGORY, answerTotal: 4 });
+    await typeInto(input(target, 'admin-question-category-name-en'), 'Economy and work');
+    mocks.runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'saved' } });
+    await submit();
+    expect(mocks.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'category', action: 'save', count: 1 }]
+    ]);
   });
 
   it('asks before changing the type of an answered category, naming the total; Cancel sends nothing, Change type submits', async () => {
@@ -422,17 +455,12 @@ describe('CategoryForm', () => {
 });
 
 describe('CategoryForm — save row', () => {
-  const UNCHANGED = 'adminApp.components.formActions.unchanged';
-
   function save(root: ParentNode): HTMLElement {
     return byTestId(root, 'admin-question-category-save')!;
   }
 
-  function expectIdle(button: HTMLElement): void {
-    expect(button.getAttribute('aria-disabled')).toBe('true');
-    expect(button.hasAttribute('disabled')).toBe(false);
-    const reason = document.getElementById(button.getAttribute('aria-describedby')?.split(' ')[0] ?? '');
-    expect(reason?.textContent?.trim()).toBe(UNCHANGED);
+  function isShown(root: ParentNode): boolean {
+    return isActionsRowShown(row(root));
   }
 
   function renderEdit(props: Partial<CategoryFormProps> = {}): HTMLElement {
@@ -451,43 +479,33 @@ describe('CategoryForm — save row', () => {
     expect(row(target).contains(save(target))).toBe(true);
   });
 
-  it('keeps Save category idle with its reason while the stored category is unchanged, and a press submits nothing', async () => {
+  it('shows the row only while the stored category differs from the fields', async () => {
     const target = renderEdit();
     await settle();
-    expectIdle(save(target));
-    const submitted = vi.fn((event: Event) => event.preventDefault());
-    byTestId(target, 'admin-question-category-form')!.addEventListener('submit', submitted);
-    save(target).click();
-    await settle();
-    expect(submitted).not.toHaveBeenCalled();
-
+    expect(isShown(target)).toBe(false);
     const name = input(target, 'admin-question-category-name-en');
     await typeInto(name, 'Economy and work');
-    expect(save(target).getAttribute('aria-disabled')).toBeNull();
-    expect(target.textContent).not.toContain(UNCHANGED);
+    expect(isShown(target)).toBe(true);
     await typeInto(name, 'Economy');
-    expectIdle(save(target));
+    expect(isShown(target)).toBe(false);
     await expectNoAxeViolations(target);
   });
 
-  it('keeps Save category idle on a new category until a name is entered', async () => {
+  it('shows the row from the start on a new category', async () => {
     const target = render();
     await settle();
-    expectIdle(save(target));
-    await typeInto(input(target, 'admin-question-category-name-en'), 'Economy');
-    expect(save(target).getAttribute('aria-disabled')).toBeNull();
+    expect(isShown(target)).toBe(true);
   });
 
   it('sees a scope change once the form has rendered it, and an undone one as no change', async () => {
     const target = renderEdit();
     await settle();
-    const box = target.querySelector<HTMLInputElement>(`input[name="election_ids"][value="${EL_1}"]`)!;
-    box.click();
+    await pickOption(scopeFilter(target, 'elections'), 'Election one');
     await settle();
-    expect(save(target).getAttribute('aria-disabled')).toBeNull();
-    box.click();
+    expect(isShown(target)).toBe(true);
+    await removeChosen(scopeFilter(target, 'elections'), 'Election one');
     await settle();
-    expectIdle(save(target));
+    expect(isShown(target)).toBe(false);
   });
 
   it('enables Save category again after a save over a newer version, with the conflict banner in the row, not dismissible', async () => {
@@ -501,17 +519,15 @@ describe('CategoryForm — save row', () => {
     expect(byTestId(target, 'admin-question-category-conflict-dismiss')).toBeNull();
   });
 
-  it('shows the status above Save category as a dismissible copy that returns focus to Save category', async () => {
-    const target = renderEdit({ status: { message: 'Saved it', key: 1 } });
+  it('shows the status before Save category', () => {
+    const target = renderEdit({ status: { message: 'Saved it' } });
     const status = byTestId(target, 'admin-question-category-status')!;
     expect(row(target).contains(status)).toBe(true);
     expect(status.getAttribute('role')).toBeNull();
     expect(status.textContent?.trim()).toBe('Saved it');
-    expect(status.compareDocumentPosition(save(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    byTestId(target, 'admin-question-category-status-dismiss')!.click();
-    await settle();
-    expect(status.textContent?.trim()).toBe('');
-    expect(document.activeElement).toBe(save(target));
+    expect(
+      status.compareDocumentPosition(target.querySelector('[data-form-save]')!) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('shows a write failure in the row above Save category, dismissible', async () => {

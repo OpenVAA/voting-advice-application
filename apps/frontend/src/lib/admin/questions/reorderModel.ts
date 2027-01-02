@@ -1,10 +1,11 @@
 import { bySortOrderThenId } from '@openvaa/app-shared';
 import { moveItem } from '#lib/utils/moveItem.ts';
-import { groupQuestionsByCategory } from './listModel.ts';
+import { groupQuestionsByCategory } from './groupQuestions.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow, QuestionReorderPayload } from '@openvaa/app-shared';
+import type { QuestionMove } from '#lib/api/adminWriter.ts';
 
 /**
- * The order the admin's question list is rearranged in: categories, each with its questions. Every move is pure and stays within one zone, the categories or one category's questions; a move that is impossible or changes nothing returns `null`.
+ * The order the admin's question list is rearranged in: categories, each with its questions. Every move is pure; one that is impossible or changes nothing returns `null`.
  */
 
 /** One category of an arrangement with its questions' ids in order. */
@@ -53,75 +54,41 @@ export function moveCategory(a: Arrangement, id: string, toIndex: number): Arran
 }
 
 /**
- * Move a category by a number of positions among the categories.
+ * Move questions, next to each other and in the order they are in, to a place among the other questions of a category, their own or another.
  * @param a - The arrangement, not changed.
- * @param id - The category to move.
- * @param delta - Positions to move, negative towards the start.
- * @returns The new arrangement, or `null` as {@link moveCategory}.
+ * @param ids - The questions to move.
+ * @param categoryId - The category to move them to.
+ * @param index - Their place among the category's other questions. @default the end
+ * @returns The new arrangement, or `null` when the category or every question is absent or the move changes nothing.
  */
-export function moveCategoryBy(a: Arrangement, id: string, delta: number): Arrangement | null {
-  const from = a.categories.findIndex((c) => c.id === id);
-  return from < 0 ? null : moveCategory(a, id, from + delta);
-}
-
-/**
- * Move a question to an index within its own category.
- * @param a - The arrangement, not changed.
- * @param categoryId - The category holding the question.
- * @param questionId - The question to move.
- * @param toIndex - Its index within the category after the move.
- * @returns The new arrangement, or `null` when the category is absent, the question is not in it, the index is out of range or the move changes nothing.
- */
-export function moveQuestion(
+export function moveQuestions(
   a: Arrangement,
+  ids: ReadonlyArray<string>,
   categoryId: string,
-  questionId: string,
-  toIndex: number
+  index = Infinity
 ): Arrangement | null {
-  const at = a.categories.findIndex((c) => c.id === categoryId);
-  if (at < 0) return null;
-  const stored = a.categories[at].questionIds;
-  const questionIds = moveItem(stored, stored.indexOf(questionId), toIndex);
-  if (!questionIds) return null;
-  const categories = [...a.categories];
-  categories[at] = { id: categoryId, questionIds };
-  return { categories };
+  const moved = a.categories.flatMap(({ questionIds }) => questionIds.filter((id) => ids.includes(id)));
+  if (!moved.length || !a.categories.some(({ id }) => id === categoryId)) return null;
+  const categories = a.categories.map(({ id, questionIds }) => {
+    const others = questionIds.filter((questionId) => !moved.includes(questionId));
+    return { id, questionIds: id === categoryId ? others.toSpliced(index, 0, ...moved) : others };
+  });
+  const isChanged = categories.some(({ questionIds }, at) => `${questionIds}` !== `${a.categories[at].questionIds}`);
+  return isChanged ? { categories } : null;
 }
 
 /**
- * Move a question by a number of positions within its own category.
- * @param a - The arrangement, not changed.
- * @param categoryId - The category holding the question.
- * @param questionId - The question to move.
- * @param delta - Positions to move, negative towards the start.
- * @returns The new arrangement, or `null` as {@link moveQuestion}.
+ * The questions that an arrangement has in another category than the one they are stored in.
+ * @param a - The arrangement.
+ * @param questions - The project's questions as stored.
+ * @returns Each such question with the category it is stored in.
  */
-export function moveQuestionBy(
-  a: Arrangement,
-  categoryId: string,
-  questionId: string,
-  delta: number
-): Arrangement | null {
-  const from = a.categories.find((c) => c.id === categoryId)?.questionIds.indexOf(questionId) ?? -1;
-  return from < 0 ? null : moveQuestion(a, categoryId, questionId, from + delta);
-}
-
-/**
- * Whether an arrangement is the stored one, so there is no order to save.
- * @param a - The current arrangement.
- * @param stored - The stored arrangement.
- * @returns `true` when the categories and every category's questions are in the same order.
- */
-export function isUnchanged(a: Arrangement, stored: Arrangement): boolean {
-  return (
-    a.categories.length === stored.categories.length &&
-    a.categories.every((c, i) => {
-      const s = stored.categories[i];
-      return (
-        c.id === s.id &&
-        c.questionIds.length === s.questionIds.length &&
-        c.questionIds.every((id, j) => id === s.questionIds[j])
-      );
+export function questionMoves(a: Arrangement, questions: ReadonlyArray<AdminQuestionRow>): Array<QuestionMove> {
+  const stored = new Map(questions.map(({ id, category_id }) => [id, category_id]));
+  return a.categories.flatMap(({ id: categoryId, questionIds }) =>
+    questionIds.flatMap((id) => {
+      const from = stored.get(id);
+      return from && from !== categoryId ? [{ id, from }] : [];
     })
   );
 }

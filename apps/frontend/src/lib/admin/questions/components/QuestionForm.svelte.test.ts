@@ -1,9 +1,12 @@
 /**
- * `QuestionForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the new and the edit form with the summary band, the live note and the answered-type note; the missing-translation lines and the Before-publishing line as the admin types; the type switch keeping typed choices and seeding two for a new choice question; the category options, the scope line and the outside-scope warning; the browser validation with the error summary; a published question's not-ready refusal in the error summary, linked to the fields it names, and its Before-publishing line saying what a save needs; the semantic-change confirmation before a save that changes what stored answers mean, also on the server's `confirm` reply; the conflict banner with Reload question and Save question again; one banner per refusal; the leave guard and the browser's unload prompt while the form is dirty; the save row with Cancel, Save question idle until a change and the status, refusals, conflict banner and error summary above it; and no axe violation in each state.
+ * `QuestionForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the new and the edit form with the summary band, the live note and the answered-type note; the missing-translation lines and the Before-publishing line as the admin types; the type switch keeping typed choices and seeding two for a new choice question; the category options, the scope line and the outside-scope warning; the browser validation with the error summary; a published question's not-ready refusal in the error summary, linked to the fields it names, and its Before-publishing line saying what a save needs; the semantic-change confirmation before a save that changes what stored answers mean, also on the server's `confirm` reply; the conflict banner with Reload question and Save question again; one banner per refusal; the leave guard and the browser's unload prompt while the form is dirty; the save row with Cancel, shown from the first change, and the status, refusals, conflict banner and error summary above it; and no axe violation in each state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { isActionsRowShown } from '#lib/admin/components/formActions/formActions.testUtils.ts';
+import { offeredOptions, pickerInput, pickOption } from '#lib/admin/components/picker/picker.testUtils.ts';
+import { mockLayout, press } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { questionRefusalKey } from '#lib/admin/questions/questionRefusals.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
@@ -35,12 +38,13 @@ const mocks = vi.hoisted(() => ({
   refreshAll: vi.fn(async () => undefined),
   /** The callbacks the form registered with `beforeNavigate`. */
   navigationGuards: [] as Array<(navigation: unknown) => void>,
-  runCommand: vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined)
+  runCommand: vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined),
+  track: vi.fn()
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({
-  getAdminContext: () => ({ ...context, commands: fakeAdminCommands(mocks.runCommand) })
+  getAdminContext: () => ({ ...context, track: mocks.track, commands: fakeAdminCommands(mocks.runCommand) })
 }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
 vi.mock('$app/navigation', () => ({
@@ -146,6 +150,7 @@ const requestSubmit = vi.fn();
 const onreload = vi.fn();
 
 beforeAll(() => {
+  mockLayout();
   restoreDialogs = polyfillDialogs();
   const original = HTMLFormElement.prototype.requestSubmit;
   HTMLFormElement.prototype.requestSubmit = requestSubmit;
@@ -160,6 +165,7 @@ afterAll(() => {
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  mocks.track.mockClear();
   mocks.runCommand.mockClear();
   mocks.navigationGuards.length = 0;
   mocks.refreshAll.mockClear();
@@ -167,6 +173,12 @@ afterEach(() => {
   requestSubmit.mockClear();
   onreload.mockClear();
 });
+
+/** Unfold the errors of a summary. */
+function openErrors(summary: HTMLElement): void {
+  byTestId(summary, 'admin-error-summary-toggle')!.click();
+  flushSync();
+}
 
 function render(props: Partial<QuestionFormProps> = {}): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
@@ -177,6 +189,7 @@ function render(props: Partial<QuestionFormProps> = {}): HTMLElement {
       question: null,
       categories: CATEGORIES,
       counts: null,
+      scaleQuestions: [],
       initialCategoryId: null,
       elections: ELECTIONS,
       constituencies: CONSTITUENCIES,
@@ -237,11 +250,6 @@ async function choose(select: HTMLSelectElement, value: string): Promise<void> {
   await settle();
 }
 
-async function toggle(box: HTMLInputElement): Promise<void> {
-  box.click();
-  await settle();
-}
-
 /** Submit the form of the page's last editor; answers what its Command was given, or nothing when the form stopped the submit. */
 async function submit(): Promise<Record<string, unknown> | undefined> {
   mocks.runCommand.mockClear();
@@ -280,11 +288,18 @@ describe('QuestionForm — new and edit', () => {
     const target = render();
     const form = byTestId(target, 'admin-question-editor-form') as HTMLFormElement;
     expect(form.tagName).toBe('FORM');
-    expect([...form.querySelectorAll('h2')].map((heading) => heading.textContent?.trim())).toEqual([
+    expect([...form.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim())).toEqual([
       `${E}.sections.text`,
       `${E}.sections.answers`,
-      `${E}.sections.scope`
+      `${E}.sections.scope`,
+      `${E}.sections.settings`
     ]);
+    // One part is shown at a time; the others stay in the form, so their fields are sent.
+    expect(
+      ['text', 'answers', 'scope', 'settings'].map(
+        (part) => byTestId(form, `admin-question-editor-panel-${part}`)?.hidden
+      )
+    ).toEqual([false, true, true, true]);
     expect(byTestId(target, 'admin-question-editor-summary')).toBeNull();
     expect(byTestId(target, 'admin-question-editor-live-note')).toBeNull();
     for (const prefix of ['name', 'short-name', 'info'])
@@ -361,7 +376,7 @@ describe('QuestionForm — new and edit', () => {
   });
 
   it('focuses Save question when mounted after a save', async () => {
-    const target = renderEdit({ form: { type: 'saved', version: NEWER, movedTo: null } });
+    const target = renderEdit({ form: { type: 'saved', version: NEWER, movedTo: null, sharedCount: 0 } });
     await settle();
     expect(document.activeElement).toBe(saveButton(target));
   });
@@ -399,13 +414,12 @@ describe('QuestionForm — live lines', () => {
     expect(missingLineOf(en)).toBeNull();
   });
 
-  it('lists the missing languages of a choice label under it', async () => {
+  it('says in the field of a choice text that it is missing', async () => {
     const target = renderEdit();
     const card = choiceCard(target, 1);
-    await typeInto(field(card, 'admin-question-editor-choice-label-sv'), '');
-    expect(byTestId(card, 'admin-question-editor-missing')?.textContent?.trim()).toBe(
-      `${E}.translations.missing{"languages":"${lang('sv')}"}`
-    );
+    const swedish = field(card, 'admin-question-editor-choice-label-sv');
+    await typeInto(swedish, '');
+    expect(swedish.placeholder).toBe(`${E}.choices.missing`);
   });
 });
 
@@ -447,7 +461,7 @@ describe('QuestionForm — type and category', () => {
     expect(byTestId(target, 'admin-question-editor-setting-maxSelections')).not.toBeNull();
   });
 
-  it('names each category with its type, drafts marked, and follows the chosen category with the scope line and the outside-scope warning', async () => {
+  it('names each category with its type, drafts marked, and follows the chosen category with the scope line and the filters it leaves', async () => {
     const target = render();
     const category = field<HTMLSelectElement>(target, 'admin-question-editor-category');
     expect([...category.options].slice(1).map((option) => option.textContent?.trim())).toEqual([
@@ -459,16 +473,38 @@ describe('QuestionForm — type and category', () => {
     expect(byTestId(target, 'admin-question-editor-category-scope')?.textContent?.trim()).toBe(
       `${E}.scope.categoryLimits{"scope":"Election one"}`
     );
-    expect(byTestId(target, 'admin-question-editor-scope-warning')).toBeNull();
-    await toggle(target.querySelector<HTMLInputElement>(`input[name="election_ids"][value="${EL_2}"]`)!);
-    expect(byTestId(target, 'admin-question-editor-scope-warning')?.textContent).toContain(
-      `${E}.scope.outside{"values":"Election two"}`
-    );
+    // The category names one election, so the question's filter has nothing to choose.
+    const elections = byTestId(target, 'admin-question-editor-elections')!;
+    expect(pickerInput(elections).disabled).toBe(true);
+    expect(elections.textContent).toContain('Election one');
+    expect(elections.textContent).toContain(`${E}.scope.narrows`);
     await choose(category, CAT_INFO);
     expect(byTestId(target, 'admin-question-editor-category-scope')?.textContent?.trim()).toBe(
       `${E}.scope.categoryAll`
     );
+    expect(await offeredOptions(elections)).toEqual(['Election one', 'Election two']);
+  });
+
+  it('takes away what a newly chosen category does not allow, and warns of what is stored outside the category', async () => {
+    const target = render({ initialCategoryId: CAT_INFO });
+    const category = field<HTMLSelectElement>(target, 'admin-question-editor-category');
+    const elections = byTestId(target, 'admin-question-editor-elections')!;
+    function posted(): Array<string> {
+      return [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name="election_ids"]')].map(
+        ({ value }) => value
+      );
+    }
+    await pickOption(elections, 'Election two');
+    await settle();
+    expect(posted()).toEqual([EL_2]);
+    await choose(category, CAT_OPINION);
+    expect(posted()).toEqual([]);
     expect(byTestId(target, 'admin-question-editor-scope-warning')).toBeNull();
+
+    const stored = renderEdit({ question: { ...QUESTION, election_ids: [EL_2] } });
+    expect(byTestId(stored, 'admin-question-editor-scope-warning')?.textContent).toContain(
+      `${E}.scope.outside{"values":"Election two"}`
+    );
   });
 });
 
@@ -479,6 +515,12 @@ describe('QuestionForm — validation', () => {
     const summary = byTestId(target, 'admin-question-editor-errors')!;
     expect(summary).not.toBeNull();
     expect(document.activeElement).toBe(summary);
+    // The tab of each part with something to fix is marked.
+    const marked = [...target.querySelectorAll('[role="tab"]')].filter((tab) =>
+      tab.textContent?.includes('adminApp.components.partTabs.problem')
+    );
+    expect(marked.map((tab) => tab.textContent?.trim().split(/\s/)[0])).toContain(`${E}.sections.text`);
+    openErrors(summary);
     const links = [...summary.querySelectorAll('a')];
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       `${E}.errors.nameMissing{"language":"${lang('en')}"}`,
@@ -516,6 +558,7 @@ describe('QuestionForm — validation', () => {
     });
     await settle();
     const summary = byTestId(target, 'admin-question-editor-errors')!;
+    openErrors(summary);
     const links = [...summary.querySelectorAll('a')];
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       t(`${E}.notReady`, { reasons: t(`${Q}.readiness.nameMissing`, { languages: lang('sv') }) }),
@@ -625,7 +668,7 @@ describe('QuestionForm — semantic-change confirmation', () => {
     expect(openDialog()?.textContent).toContain(`${E}.confirm.countsUnknown`);
   });
 
-  it('does not ask for a question without answers, for a choice move, nor for a short name', async () => {
+  it('does not ask for a question without answers, nor for a short name', async () => {
     const unanswered = renderEdit({ counts: { candidates: 0, organizations: 0 } });
     await typeInto(field(choiceCard(unanswered, 1), 'admin-question-editor-choice-label-en'), 'Strongly disagree');
     expect(await submit()).toBeDefined();
@@ -634,11 +677,19 @@ describe('QuestionForm — semantic-change confirmation', () => {
     mocks.navigationGuards.length = 0;
 
     const answered = renderEdit();
-    byTestId(choiceCard(answered, 1), 'admin-question-editor-choice-down')!.click();
-    await settle();
     await typeInto(field(answered, 'admin-question-editor-short-name-en'), 'Tax');
     expect(await submit()).toBeDefined();
     expect(openDialog()).toBeUndefined();
+  });
+
+  it('asks for a moved choice of an answered scale, which takes the value of its new place', async () => {
+    const answered = renderEdit();
+    byTestId(choiceCard(answered, 1), 'admin-question-editor-choice-actions')!.focus();
+    await press('Enter');
+    byTestId(document, 'admin-question-editor-choice-down')!.click();
+    await settle();
+    expect(await submit()).toBeUndefined();
+    expect(openDialog()!.textContent).toContain('choiceValue');
   });
 
   it('asks for a new wording of an answered question', async () => {
@@ -683,6 +734,54 @@ describe('QuestionForm — semantic-change confirmation', () => {
     await settle();
     expect(requestSubmit).toHaveBeenCalledTimes(1);
     expect(await submit()).toMatchObject({ confirmed: true });
+  });
+});
+
+describe('QuestionForm — choices other questions have too', () => {
+  const PEER = {
+    id: '99999999-9999-4999-8999-999999999999',
+    name: { en: 'Peer' },
+    updated_at: '2026-02-02T00:00:00+00:00',
+    choices: QUESTION.choices!.map((choice) => ({ ...choice, id: `p${choice.id}` })),
+    answers: { candidates: 4, organizations: 1 }
+  };
+
+  async function editFor(answer: 'all' | 'this'): Promise<HTMLElement> {
+    const target = renderEdit({ scaleQuestions: [PEER] });
+    byTestId(target, 'admin-question-editor-choice-unlock')!.click();
+    await settle();
+    byTestId(document, `admin-question-editor-shared-${answer}`)!.click();
+    await settle();
+    await typeInto(field(choiceCard(target, 1), 'admin-question-editor-choice-label-en'), 'No');
+    return target;
+  }
+
+  it('sends an edit for all of them with the version read of each, after counting the answers of all', async () => {
+    await editFor('all');
+    expect(await submit()).toBeUndefined();
+    expect(openDialog()!.textContent).toContain(`${E}.confirm.sharedCounts{"questions":2,"total":8}`);
+    byTestId(openDialog()!, 'admin-question-editor-confirm')!.click();
+    await settle();
+    mocks.runCommand.mockResolvedValueOnce({
+      type: 'success',
+      status: 200,
+      data: { type: 'saved', version: NEWER, movedTo: null, sharedCount: 1 }
+    });
+    expect(await submit()).toMatchObject({
+      shareChoicesWith: [{ id: PEER.id, expectedVersion: PEER.updated_at }]
+    });
+    expect(mocks.track.mock.calls).toEqual([
+      ['adminQuestions_changed', { kind: 'question', action: 'save', count: 2 }]
+    ]);
+  });
+
+  it('sends an edit for this question alone, with its own counts', async () => {
+    await editFor('this');
+    expect(await submit()).toBeUndefined();
+    expect(openDialog()!.textContent).toContain(`${E}.confirm.counts{"candidates":3,"parties":0}`);
+    byTestId(openDialog()!, 'admin-question-editor-confirm')!.click();
+    await settle();
+    expect(await submit()).toMatchObject({ shareChoicesWith: [] });
   });
 });
 
@@ -813,8 +912,6 @@ describe('QuestionForm — leave guard', () => {
 });
 
 describe('QuestionForm — save row', () => {
-  const UNCHANGED = 'adminApp.components.formActions.unchanged';
-
   function row(root: ParentNode): HTMLElement {
     return root.querySelector<HTMLElement>('[role="group"][aria-label="adminApp.components.formActions.label"]')!;
   }
@@ -823,10 +920,8 @@ describe('QuestionForm — save row', () => {
     return byTestId(root, 'admin-question-editor-cancel')!;
   }
 
-  function expectIdle(save: HTMLElement): void {
-    expect(save.getAttribute('aria-disabled')).toBe('true');
-    const reason = document.getElementById(save.getAttribute('aria-describedby')?.split(' ')[0] ?? '');
-    expect(reason?.textContent?.trim()).toBe(UNCHANGED);
+  function isShown(root: ParentNode): boolean {
+    return isActionsRowShown(row(root));
   }
 
   it('is the last child of the form, with Cancel before Save question', () => {
@@ -840,22 +935,14 @@ describe('QuestionForm — save row', () => {
     expect(cancel.compareDocumentPosition(saveButton(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('keeps Save question idle with its reason while the stored question is unchanged, and a press submits nothing', async () => {
+  it('shows the row only while the stored question differs from the fields', async () => {
     const target = renderEdit();
-    const save = saveButton(target);
-    expectIdle(save);
-    const submitted = vi.fn((event: Event) => event.preventDefault());
-    byTestId(target, 'admin-question-editor-form')!.addEventListener('submit', submitted);
-    save.click();
-    await settle();
-    expect(submitted).not.toHaveBeenCalled();
-
+    expect(isShown(target)).toBe(false);
     const name = field<HTMLTextAreaElement>(target, 'admin-question-editor-name-en');
     await typeInto(name, 'Taxes must rise');
-    expect(save.getAttribute('aria-disabled')).toBeNull();
-    expect(target.textContent).not.toContain(UNCHANGED);
+    expect(isShown(target)).toBe(true);
     await typeInto(name, 'Taxes should rise');
-    expectIdle(save);
+    expect(isShown(target)).toBe(false);
     await expectNoAxeViolations(target);
   });
 
@@ -868,11 +955,8 @@ describe('QuestionForm — save row', () => {
     expect(save.getAttribute('aria-disabled')).toBeNull();
   });
 
-  it('keeps Add question idle on an empty new question until something is entered', async () => {
-    const target = render();
-    expectIdle(saveButton(target));
-    await typeInto(field(target, 'admin-question-editor-name-en'), 'A new question');
-    expect(saveButton(target).getAttribute('aria-disabled')).toBeNull();
+  it('shows the row from the start on a new question', () => {
+    expect(isShown(render())).toBe(true);
   });
 
   it('Cancel returns to the questions list without the leave dialog, even with unsaved changes', async () => {
@@ -893,17 +977,15 @@ describe('QuestionForm — save row', () => {
     expect(openDialog()).toBeUndefined();
   });
 
-  it('shows the status above Save question as a dismissible copy that returns focus to Save question', async () => {
-    const target = renderEdit({ status: { message: 'Saved it', key: 1 } });
+  it('shows the status before Save question', () => {
+    const target = renderEdit({ status: { message: 'Saved it' } });
     const status = byTestId(target, 'admin-question-editor-status')!;
     expect(row(target).contains(status)).toBe(true);
     expect(status.getAttribute('role')).toBeNull();
     expect(status.textContent?.trim()).toBe('Saved it');
-    expect(status.compareDocumentPosition(saveButton(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    byTestId(target, 'admin-question-editor-status-dismiss')!.click();
-    await settle();
-    expect(status.textContent?.trim()).toBe('');
-    expect(document.activeElement).toBe(saveButton(target));
+    expect(
+      status.compareDocumentPosition(target.querySelector('[data-form-save]')!) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('shows a refusal in the row above Save question, dismissible', async () => {
@@ -925,13 +1007,12 @@ describe('QuestionForm — save row', () => {
     expect(byTestId(target, 'admin-question-editor-conflict-dismiss')).toBeNull();
   });
 
-  it('shows the error summary in the row above Save question, not dismissible, and focuses it', async () => {
+  it('shows the error summary in the row, and focuses it', async () => {
     const target = render();
     await typeInto(field(target, 'admin-question-editor-name-en'), ' ');
     expect(await submit()).toBeUndefined();
     const summary = byTestId(target, 'admin-question-editor-errors')!;
     expect(row(target).contains(summary)).toBe(true);
     expect(document.activeElement).toBe(summary);
-    expect(summary.querySelector('button')).toBeNull();
   });
 });

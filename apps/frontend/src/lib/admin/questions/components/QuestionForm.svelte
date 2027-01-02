@@ -7,7 +7,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - **Summary band** (editing): the question's status, its candidate and party answer counts, or Not available when they could not be read, and its read-only external id. A note says when voters see the question.
 - **Question text:** the question, short name and description, one input per project locale, the default locale first; the question is required in the default locale. Under each field, a line names the languages it is missing in, as the admin types: always for the question, and for the short name and description once one locale has text. The Before-publishing line lists everything the question lacks before it may be published, by the same rule as the questions list.
 - **Type and answers:** the answer type with a hint that follows it; on an answered question a note says what a type change does. A choice type shows its choices, the several-choice and ranking types their limits too, and every other type its own settings. Choices typed in the form survive a switch to another type and back; a switch into a choice type with no choices seeds two empty ones. Allow an explanation and Answer required apply to every type.
-- **Category and scope:** the category, each named with its type and marked when a draft; a line says where the chosen category applies; the elections, shown only when the project has more than one, the constituencies, shown only when it has any, and who answers it. A warning names what is checked outside the category's scope.
+- **Shared choices:** a scale whose choices other questions have too asks whether an edit goes to all of them. Such a save changes them together, and the confirmation counts the answers to all.
+- **Category and scope:** the category, each named with its type and marked when a draft; a line says where the chosen category applies; the elections, shown only when the project has more than one, the constituencies, shown only when it has any, and who answers it. A warning names what is chosen outside the category's limits.
+- **Parts:** the form is four tabs, Question text, Type and answers, Category and scope, and Settings (whether an open answer is allowed and whether an answer is required); one is shown at a time, all are sent, and a tab whose part has something to fix is marked.
 - It is an `EditorForm`, which gives it the save row, the error summary, the conflict and the question asked before unsaved changes are left.
 - The form is checked in the browser before it is sent, and again on the server. Field errors are shown on the fields and in an error summary above Save question, which takes focus and links to each field.
 - A published question must stay ready to publish: the Before-publishing line then says what a save needs, and a save that would leave it lacking is refused, each reason listed in the error summary with a link to the field it names.
@@ -20,6 +22,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - `question`: the question as the page loaded it, or `null` for a new one.
 - `categories`: the project's question categories, in stored order.
 - `counts`: the question's candidate and party answer counts, or `null` when unknown.
+- `scaleQuestions`: the project's other scale questions, whose choices the question can take or share.
 - `initialCategoryId`: the category a new question starts in, or `null`.
 - `elections`: the project's elections.
 - `constituencies`: the project's constituencies.
@@ -32,7 +35,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
 ```tsx
 {#key data.question?.updated_at}
-  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} status={outcome ? { message: outcome, key: form } : undefined} />
+  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} scaleQuestions={data.scaleQuestions} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} status={outcome ? { message: outcome } : undefined} />
 {/key}
 ```
 -->
@@ -43,10 +46,19 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EditorForm } from '#lib/admin/components/editorForm/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { IconText } from '#lib/admin/components/iconText/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
+  import { PartTabs } from '#lib/admin/components/partTabs/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { newChoiceId } from '#lib/admin/questions/choiceId.ts';
-  import { CATEGORY_TYPE_KEYS, categoryTitle, QUESTION_TYPE_KEYS } from '#lib/admin/questions/labels.ts';
+  import { sameChoices } from '#lib/admin/questions/choiceScale.ts';
+  import {
+    CATEGORY_TYPE_KEYS,
+    categoryTitle,
+    QUESTION_TYPE_KEYS,
+    STATUS_ICONS,
+    STATUS_KEYS
+  } from '#lib/admin/questions/labels.ts';
   import { effectiveStatus } from '#lib/admin/questions/listModel.ts';
   import {
     CHOICE_TYPES,
@@ -60,7 +72,12 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { addedReasons, questionReadiness } from '#lib/admin/questions/readiness.ts';
   import { readinessMessage, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import { FORM_ENTITY_TYPES, scopeErrorGroup, scopeGroupIds } from '#lib/admin/questions/scopeFields.ts';
-  import { needsConfirmation, semanticDiff, wordingChanges } from '#lib/admin/questions/semanticDiff.ts';
+  import {
+    answersTogether,
+    needsConfirmation,
+    semanticDiff,
+    wordingChanges
+  } from '#lib/admin/questions/semanticDiff.ts';
   import { joinWords } from '#lib/admin/utils/joinWords.ts';
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { redirectOnSuccess } from '#lib/commands/index.ts';
@@ -69,7 +86,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { isBlankText } from '#lib/utils/localizedText.ts';
   import ChoiceEditor from './ChoiceEditor.svelte';
-  import QuestionStatus from './QuestionStatus.svelte';
   import ScopeFields from './ScopeFields.svelte';
   import SemanticChanges from './SemanticChanges.svelte';
   import TypeSettings from './TypeSettings.svelte';
@@ -85,16 +101,18 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     QuestionType
   } from '#lib/admin/questions/questionForm.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
-  import type { CategoryType } from '#lib/admin/questions/semanticDiff.ts';
+  import type { CategoryType, SemanticChangeCode } from '#lib/admin/questions/semanticDiff.ts';
   import type { AnswerTotal } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { QuestionFormActionResult, QuestionFormProps } from './QuestionForm.type';
+  import type { ChoiceSharing } from './SharedChoicesDialog.type';
 
   let {
     mode,
     question,
     categories,
     counts,
+    scaleQuestions,
     initialCategoryId,
     elections,
     constituencies,
@@ -104,9 +122,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     ...restProps
   }: QuestionFormProps = $props();
 
-  // `t`, `getRoute` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `getRoute`, `commands` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute, commands } = ctx;
+  const { t, getRoute, commands, track } = ctx;
 
   const uid = $props.id();
 
@@ -117,6 +135,14 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
   const QUESTION_TYPES = Object.keys(QUESTION_TYPE_KEYS) as Array<QuestionType>;
   const SINGLE_CHOICE_TYPES: ReadonlyArray<QuestionType> = Object.values(SINGLE_CHOICE_QUESTION_TYPE);
+
+  /** The changes that go to the questions sharing the choices too. */
+  const CHOICE_CHANGES: ReadonlyArray<SemanticChangeCode> = [
+    'choiceLabel',
+    'choiceValue',
+    'choiceRemoved',
+    'choiceAdded'
+  ];
 
   /** The ids every field's control and error are derived from. ChoiceEditor and TypeSettings take theirs as their `id`, so the error summary links into them. */
   const IDS = {
@@ -232,14 +258,15 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   const nameMissing = $derived(missingLine(model.name));
   const shortNameMissing = $derived(hasText(model.short_name) ? missingLine(model.short_name) : undefined);
   const infoMissing = $derived(hasText(model.info) ? missingLine(model.info) : undefined);
-  const choiceMissing = $derived(
-    Object.fromEntries(
-      model.choices.flatMap(({ key, label }) => {
-        const line = missingLine(label);
-        return line ? [[key, line]] : [];
-      })
-    )
+
+  /** The other questions with the same choices as this one has stored, and whether the edits of the choices go to them too. */
+  const peers = $derived(
+    question?.type === 'singleChoiceOrdinal' && model.type === question.type
+      ? scaleQuestions.filter(({ choices }) => sameChoices(question.choices, choices, DEFAULT_LOCALE))
+      : []
   );
+  let sharing = $state<ChoiceSharing | undefined>();
+  const sharedWith = $derived(sharing === 'all' ? peers : []);
 
   /** Whether the stored question is published, from which a save may not take what its publish required. */
   const published = $derived(mode === 'edit' && !!question && !question.draft);
@@ -303,12 +330,12 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       : t('adminApp.questions.editor.scope.categoryAll');
   });
 
-  /** What is checked outside the chosen category's non-empty scope lists. */
+  /** What is chosen outside the category's non-empty limits. */
   const outsideScope = $derived.by(() => {
     const category = selectedCategory;
     if (!category) return [];
-    function outside(checked: ReadonlyArray<string> | null, allowed: ReadonlyArray<string> | null): Array<string> {
-      return allowed && allowed.length > 0 ? (checked ?? []).filter((value) => !allowed.includes(value)) : [];
+    function outside(chosen: ReadonlyArray<string> | null, allowed: ReadonlyArray<string> | null): Array<string> {
+      return allowed && allowed.length > 0 ? (chosen ?? []).filter((value) => !allowed.includes(value)) : [];
     }
     return [
       ...outside(model.election_ids, category.election_ids).map(electionName),
@@ -316,6 +343,33 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       ...outside(model.entity_type, category.entity_type).map(entityTypeLabel)
     ].filter((value): value is string => !!value);
   });
+
+  /** A change of category takes away what the new category's limits do not allow. What is stored outside the stored category stays until then. */
+  let filteredFor = untrack(() => model.category_id);
+  $effect(() => {
+    const category = selectedCategory;
+    if (!category || category.id === filteredFor) return;
+    filteredFor = category.id;
+    function within(selected: Array<string>, allowed: ReadonlyArray<string> | null): Array<string> {
+      return allowed?.length ? selected.filter((value) => allowed.includes(value)) : selected;
+    }
+    untrack(() => {
+      selectedElections = within(selectedElections, category.election_ids);
+      selectedConstituencies = within(selectedConstituencies, category.constituency_ids);
+      selectedEntityTypes = within(selectedEntityTypes, category.entity_type);
+    });
+  });
+
+  /** The part of the form a field is in. */
+  function partOf(field: QuestionFormField): 'text' | 'answers' | 'scope' {
+    if (field === 'category_id' || field === 'scope') return 'scope';
+    return field === 'type' || field === 'choices' || field.includes(':') ? 'answers' : 'text';
+  }
+
+  /** The mark of a part's tab: something to fix in it. */
+  function markOf(part: ReturnType<typeof partOf>): 'problem' | undefined {
+    return errors.some(({ field }) => partOf(field) === part) ? 'problem' : undefined;
+  }
 
   function categoryLabel(category: (typeof categories)[number]): string {
     const params = {
@@ -368,11 +422,12 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       case 'category_id':
         return IDS.category;
       case 'scope':
-        return `${scopeGroupIds(uid)[scopeErrorGroup({ elections, constituencies })]}-first`;
+        return scopeGroupIds(uid)[scopeErrorGroup({ elections, constituencies })];
       default: {
         const first = model.choices[0];
         if (!first) return `${IDS.choices}-choice-add`;
-        return error.code === 'scaleFlat' && model.type === 'singleChoiceOrdinal'
+        return (error.code === 'scaleFlat' || error.code === 'scaleNotMonotonic') &&
+          model.type === 'singleChoiceOrdinal'
           ? choiceValueControl(first.key)
           : choiceLabelControl(first.key);
       }
@@ -502,7 +557,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     if (browserErrors) return 'invalid';
     const stored = newer?.row ?? question;
     if (mode !== 'edit' || !stored || confirmed) return undefined;
-    const activeCounts = newer ? newer.counts : counts;
     const storedCategoryType = categoryTypeOf(stored.category_id) ?? 'opinion';
     const changes = semanticDiff({
       stored,
@@ -512,8 +566,10 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       locales: LOCALE_CODES
     });
     const wording = wordingChanges(stored, model, LOCALE_CODES);
-    if (!needsConfirmation({ changes, wording }, totalOf(activeCounts))) return undefined;
-    openConfirmation({ changes, wording, counts: activeCounts });
+    const others = changes.some(({ code }) => CHOICE_CHANGES.includes(code)) ? sharedWith : [];
+    const together = answersTogether([newer ? newer.counts : counts, ...others.map(({ answers }) => answers)]);
+    if (!needsConfirmation({ changes, wording }, totalOf(together))) return undefined;
+    openConfirmation({ changes, wording, counts: together, questions: others.length + 1 });
     return 'ask';
   }
 
@@ -521,8 +577,18 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   async function save(fields: FormData, { confirmed, version }: Parameters<EditorSave>[1]): ReturnType<EditorSave> {
     const contents = readQuestionForm(fields, LOCALE_CODES);
     if (!contents) return { type: 'failure', status: 400, data: { type: 'malformed' } };
-    if (question)
-      return commands.saveQuestion({ id: question.id, expectedVersion: version, confirmed, question: contents });
+    if (question) {
+      const result = await commands.saveQuestion({
+        id: question.id,
+        expectedVersion: version,
+        confirmed,
+        question: contents,
+        shareChoicesWith: sharedWith.map(({ id, updated_at }) => ({ id, expectedVersion: updated_at }))
+      });
+      if (result.type === 'success')
+        track('adminQuestions_changed', { kind: 'question', action: 'save', count: result.data.sharedCount + 1 });
+      return result;
+    }
     return redirectOnSuccess(
       await commands.createQuestion({ question: contents }),
       ({ id }) => `${getRoute.current({ route: 'AdminAppQuestion', questionId: id })}?created=1`
@@ -563,12 +629,170 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   {/if}
 {/snippet}
 
+{#snippet textPart()}
+  <LocalizedField
+    id={IDS.name}
+    label={t('adminApp.questions.editor.fields.name')}
+    name="name"
+    {locales}
+    values={initial.name}
+    multiline
+    required
+    hint={t('adminApp.questions.editor.fields.nameHint')}
+    error={errorOn('name')}
+    aria-describedby={nameMissing ? `${IDS.name}-missing` : undefined}
+    testIdPrefix="admin-question-editor-name" />
+  {@render missingNote(`${IDS.name}-missing`, nameMissing)}
+  <LocalizedField
+    id={IDS.shortName}
+    label={t('adminApp.questions.fields.shortName')}
+    name="short_name"
+    {locales}
+    values={initial.short_name}
+    hint={t('adminApp.questions.editor.fields.shortNameHint')}
+    error={errorOn('short_name')}
+    aria-describedby={shortNameMissing ? `${IDS.shortName}-missing` : undefined}
+    testIdPrefix="admin-question-editor-short-name" />
+  {@render missingNote(`${IDS.shortName}-missing`, shortNameMissing)}
+  <LocalizedField
+    id={IDS.info}
+    label={t('adminApp.questions.fields.info')}
+    name="info"
+    {locales}
+    values={initial.info}
+    multiline
+    hint={t('adminApp.questions.editor.fields.infoHint')}
+    error={errorOn('info')}
+    aria-describedby={infoMissing ? `${IDS.info}-missing` : undefined}
+    testIdPrefix="admin-question-editor-info" />
+  {@render missingNote(`${IDS.info}-missing`, infoMissing)}
+{/snippet}
+
+{#snippet answersPart()}
+  <FormField
+    type="select"
+    id={IDS.type}
+    label={t('adminApp.questions.editor.fields.type')}
+    name="type"
+    required
+    value={initial.type}
+    hint={model.type ? t(`adminApp.questions.editor.typeHints.${model.type}`) : undefined}
+    error={errorOn('type')}
+    aria-describedby={answeredNote ? IDS.typeNote : undefined}
+    data-testid="admin-question-editor-type">
+    {#if !initial.type}
+      <option value="">{t('adminApp.questions.editor.fields.typePlaceholder')}</option>
+    {/if}
+    {#each QUESTION_TYPES as type (type)}
+      <option value={type}>{t(QUESTION_TYPE_KEYS[type])}</option>
+    {/each}
+  </FormField>
+  {#if answeredNote}
+    <p id={IDS.typeNote} class="small-info">{answeredNote}</p>
+  {/if}
+
+  {#if isChoiceType}
+    <ChoiceEditor
+      id={IDS.choices}
+      type={model.type as 'singleChoiceOrdinal'}
+      choices={choiceSnapshot}
+      locales={LOCALE_CODES}
+      {localeNames}
+      {errors}
+      {scaleQuestions}
+      {peers}
+      bind:sharing
+      onstructurechange={handleStructureChange} />
+  {/if}
+  {#if hasTypeSettings}
+    {#key model.type}
+      <TypeSettings
+        id={IDS.settings}
+        type={model.type as QuestionType}
+        settings={model.settings}
+        {errors}
+        choiceCount={model.choices.length}
+        {rankingNote} />
+    {/key}
+  {/if}
+{/snippet}
+
+{#snippet scopePart()}
+  <FormField
+    type="select"
+    id={IDS.category}
+    label={t('adminApp.questions.editor.fields.category')}
+    name="category_id"
+    required
+    value={initial.category_id}
+    hint={t('adminApp.questions.editor.fields.categoryHint')}
+    error={errorOn('category_id')}
+    data-testid="admin-question-editor-category">
+    {#if !initial.category_id}
+      <option value="">{t('adminApp.questions.editor.fields.categoryPlaceholder')}</option>
+    {/if}
+    {#each categories as category (category.id)}
+      <option value={category.id}>{categoryLabel(category)}</option>
+    {/each}
+  </FormField>
+  {#if categoryScope}
+    <p class="small-info" data-testid="admin-question-editor-category-scope">{categoryScope}</p>
+  {/if}
+
+  <ScopeFields
+    id={uid}
+    {elections}
+    {constituencies}
+    bind:selectedElections
+    bind:selectedConstituencies
+    bind:selectedEntityTypes
+    {initialElections}
+    allowed={{
+      elections: selectedCategory?.election_ids,
+      constituencies: selectedCategory?.constituency_ids,
+      entityTypes: selectedCategory?.entity_type
+    }}
+    note={t('adminApp.questions.editor.scope.narrows')}
+    hint={t('adminApp.questions.editor.scope.hint')}
+    scopeError={errorOn('scope')}
+    testIdPrefix="admin-question-editor"
+    {entityTypeLabel} />
+
+  {#if outsideScope.length > 0}
+    <p class="small-info gap-xs flex items-start" data-testid="admin-question-editor-scope-warning">
+      <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />{t(
+        'adminApp.questions.editor.scope.outside',
+        { values: joinWords(outsideScope, ctx.locale) }
+      )}
+    </p>
+  {/if}
+{/snippet}
+
+{#snippet settingsPart()}
+  <FormField
+    type="checkbox"
+    id={IDS.allowOpen}
+    label={t('adminApp.questions.editor.fields.allowOpen')}
+    name="allowOpen"
+    checked={initial.allowOpen}
+    hint={t('adminApp.questions.editor.fields.allowOpenHint')}
+    data-testid="admin-question-editor-allow-open" />
+  <FormField
+    type="checkbox"
+    id={IDS.required}
+    label={t('adminApp.questions.editor.fields.required')}
+    name="required"
+    checked={initial.required}
+    hint={t('adminApp.questions.editor.fields.requiredHint')}
+    data-testid="admin-question-editor-required" />
+{/snippet}
+
 <div class="gap-lg flex flex-col">
   {#if mode === 'edit' && question}
     <dl class="rounded-box bg-base-200 p-md gap-md grid" data-testid="admin-question-editor-summary">
       <div class="gap-xs flex flex-col">
         <dt class="font-bold">{t('adminApp.questions.editor.summary.status')}</dt>
-        <dd><QuestionStatus status={storedStatus} reasons={[]} id="{uid}-status-readiness" /></dd>
+        <dd><IconText icon={STATUS_ICONS[storedStatus]} text={t(STATUS_KEYS[storedStatus])} mode="full" /></dd>
       </div>
       <div class="gap-xs flex flex-col">
         <dt class="font-bold">{t('adminApp.questions.editor.summary.answers')}</dt>
@@ -626,156 +850,25 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     reply={form}
     {status}
     {check}>
-    <section class="gap-md flex flex-col" aria-labelledby="{uid}-text">
-      <h2 id="{uid}-text">{t('adminApp.questions.editor.sections.text')}</h2>
-      <LocalizedField
-        id={IDS.name}
-        label={t('adminApp.questions.editor.fields.name')}
-        name="name"
-        {locales}
-        values={initial.name}
-        multiline
-        required
-        hint={t('adminApp.questions.editor.fields.nameHint')}
-        error={errorOn('name')}
-        aria-describedby={nameMissing ? `${IDS.name}-missing` : undefined}
-        testIdPrefix="admin-question-editor-name" />
-      {@render missingNote(`${IDS.name}-missing`, nameMissing)}
-      <LocalizedField
-        id={IDS.shortName}
-        label={t('adminApp.questions.fields.shortName')}
-        name="short_name"
-        {locales}
-        values={initial.short_name}
-        hint={t('adminApp.questions.editor.fields.shortNameHint')}
-        error={errorOn('short_name')}
-        aria-describedby={shortNameMissing ? `${IDS.shortName}-missing` : undefined}
-        testIdPrefix="admin-question-editor-short-name" />
-      {@render missingNote(`${IDS.shortName}-missing`, shortNameMissing)}
-      <LocalizedField
-        id={IDS.info}
-        label={t('adminApp.questions.fields.info')}
-        name="info"
-        {locales}
-        values={initial.info}
-        multiline
-        hint={t('adminApp.questions.editor.fields.infoHint')}
-        error={errorOn('info')}
-        aria-describedby={infoMissing ? `${IDS.info}-missing` : undefined}
-        testIdPrefix="admin-question-editor-info" />
-      {@render missingNote(`${IDS.info}-missing`, infoMissing)}
-    </section>
-
-    <section class="gap-md flex flex-col" aria-labelledby="{uid}-answers">
-      <h2 id="{uid}-answers">{t('adminApp.questions.editor.sections.answers')}</h2>
-      <FormField
-        type="select"
-        id={IDS.type}
-        label={t('adminApp.questions.editor.fields.type')}
-        name="type"
-        required
-        value={initial.type}
-        hint={model.type ? t(`adminApp.questions.editor.typeHints.${model.type}`) : undefined}
-        error={errorOn('type')}
-        aria-describedby={answeredNote ? IDS.typeNote : undefined}
-        data-testid="admin-question-editor-type">
-        {#if !initial.type}
-          <option value="">{t('adminApp.questions.editor.fields.typePlaceholder')}</option>
-        {/if}
-        {#each QUESTION_TYPES as type (type)}
-          <option value={type}>{t(QUESTION_TYPE_KEYS[type])}</option>
-        {/each}
-      </FormField>
-      {#if answeredNote}
-        <p id={IDS.typeNote} class="small-info">{answeredNote}</p>
-      {/if}
-
-      {#if isChoiceType}
-        <ChoiceEditor
-          id={IDS.choices}
-          type={model.type as 'singleChoiceOrdinal'}
-          choices={choiceSnapshot}
-          locales={LOCALE_CODES}
-          {localeNames}
-          {errors}
-          missingLines={choiceMissing}
-          onstructurechange={handleStructureChange} />
-      {/if}
-      {#if hasTypeSettings}
-        {#key model.type}
-          <TypeSettings
-            id={IDS.settings}
-            type={model.type as QuestionType}
-            settings={model.settings}
-            {errors}
-            choiceCount={model.choices.length}
-            {rankingNote} />
-        {/key}
-      {/if}
-
-      <FormField
-        type="checkbox"
-        id={IDS.allowOpen}
-        label={t('adminApp.questions.editor.fields.allowOpen')}
-        name="allowOpen"
-        checked={initial.allowOpen}
-        hint={t('adminApp.questions.editor.fields.allowOpenHint')}
-        data-testid="admin-question-editor-allow-open" />
-      <FormField
-        type="checkbox"
-        id={IDS.required}
-        label={t('adminApp.questions.editor.fields.required')}
-        name="required"
-        checked={initial.required}
-        hint={t('adminApp.questions.editor.fields.requiredHint')}
-        data-testid="admin-question-editor-required" />
-    </section>
-
-    <section class="gap-md flex flex-col" aria-labelledby="{uid}-scope">
-      <h2 id="{uid}-scope">{t('adminApp.questions.editor.sections.scope')}</h2>
-      <FormField
-        type="select"
-        id={IDS.category}
-        label={t('adminApp.questions.editor.fields.category')}
-        name="category_id"
-        required
-        value={initial.category_id}
-        hint={t('adminApp.questions.editor.fields.categoryHint')}
-        error={errorOn('category_id')}
-        data-testid="admin-question-editor-category">
-        {#if !initial.category_id}
-          <option value="">{t('adminApp.questions.editor.fields.categoryPlaceholder')}</option>
-        {/if}
-        {#each categories as category (category.id)}
-          <option value={category.id}>{categoryLabel(category)}</option>
-        {/each}
-      </FormField>
-      {#if categoryScope}
-        <p class="small-info" data-testid="admin-question-editor-category-scope">{categoryScope}</p>
-      {/if}
-
-      <ScopeFields
-        id={uid}
-        {elections}
-        {constituencies}
-        bind:selectedElections
-        bind:selectedConstituencies
-        bind:selectedEntityTypes
-        {initialElections}
-        hint={t('adminApp.questions.editor.scope.hint')}
-        scopeError={errorOn('scope')}
-        testIdPrefix="admin-question-editor"
-        {entityTypeLabel} />
-
-      {#if outsideScope.length > 0}
-        <p class="small-info gap-xs flex items-start" data-testid="admin-question-editor-scope-warning">
-          <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />{t(
-            'adminApp.questions.editor.scope.outside',
-            { values: joinWords(outsideScope, ctx.locale) }
-          )}
-        </p>
-      {/if}
-    </section>
+    <PartTabs
+      label={t('adminApp.questions.editor.sections.label')}
+      testIdPrefix="admin-question-editor"
+      tabs={[
+        { id: 'text', label: t('adminApp.questions.editor.sections.text'), content: textPart, mark: markOf('text') },
+        {
+          id: 'answers',
+          label: t('adminApp.questions.editor.sections.answers'),
+          content: answersPart,
+          mark: markOf('answers')
+        },
+        {
+          id: 'scope',
+          label: t('adminApp.questions.editor.sections.scope'),
+          content: scopePart,
+          mark: markOf('scope')
+        },
+        { id: 'settings', label: t('adminApp.questions.editor.sections.settings'), content: settingsPart }
+      ]} />
   </EditorForm>
 </div>
 
@@ -792,6 +885,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     changes={confirmation.changes}
     wording={confirmation.wording}
     counts={confirmation.counts}
+    questions={confirmation.questions}
     intro={t('adminApp.questions.editor.confirm.listIntro')} />
   <p>{t('adminApp.questions.editor.confirm.consequence')}</p>
 </ConfirmDialog>

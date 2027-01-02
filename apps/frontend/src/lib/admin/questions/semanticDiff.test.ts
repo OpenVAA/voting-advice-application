@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { rowToFormModel } from './questionForm';
-import { needsConfirmation, SEMANTIC_CHANGE_ORDER, semanticDiff, wordingChanges } from './semanticDiff';
+import {
+  answersTogether,
+  needsConfirmation,
+  SEMANTIC_CHANGE_ORDER,
+  semanticDiff,
+  wordingChanges
+} from './semanticDiff';
 import type { AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type { QuestionFormModel } from './questionForm';
 import type { CategoryType, SemanticChange, SemanticDiffInput } from './semanticDiff';
@@ -326,5 +332,14 @@ describe('needsConfirmation', () => {
     expect(needsConfirmation({ changes: [change], wording: ['name'] }, 0)).toBe(false);
     expect(needsConfirmation({ changes: [change], wording: [] }, null)).toBe(true);
     expect(needsConfirmation({ changes: [], wording: ['info'] }, 3)).toBe(true);
+  });
+});
+
+describe('answersTogether', () => {
+  it('sums the answers, and is not known while those of one question are not', () => {
+    const own = { candidates: 2, organizations: 1 };
+    expect(answersTogether([])).toEqual({ candidates: 0, organizations: 0 });
+    expect(answersTogether([own, { candidates: 4, organizations: 0 }])).toEqual({ candidates: 6, organizations: 1 });
+    expect(answersTogether([own, null, own])).toBeNull();
   });
 });

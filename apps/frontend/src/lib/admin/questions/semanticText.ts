@@ -31,11 +31,19 @@ const SCOPE_KEYS: Readonly<Record<ScopePart, TranslationKey>> = {
 };
 
 /**
- * How many answers candidates and parties have given to a question.
+ * How many answers candidates and parties have given to a question, or to several that are changed together.
  * @param counts - The counts, or `null` when they could not be read.
  * @param t - The message function.
+ * @param questions - How many questions the counts are of. @default 1
  */
-export function answerCountsText(counts: AnswerTotal | null, t: typeof TranslateMessage): string {
+export function answerCountsText(counts: AnswerTotal | null, t: typeof TranslateMessage, questions = 1): string {
+  if (questions > 1)
+    return counts === null
+      ? t('adminApp.questions.editor.confirm.sharedCountsUnknown', { questions })
+      : t('adminApp.questions.editor.confirm.sharedCounts', {
+          questions,
+          total: counts.candidates + counts.organizations
+        });
   return counts === null
     ? t('adminApp.questions.editor.confirm.countsUnknown')
     : t('adminApp.questions.editor.confirm.counts', { candidates: counts.candidates, parties: counts.organizations });

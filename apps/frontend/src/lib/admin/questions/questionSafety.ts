@@ -6,6 +6,7 @@ import {
   selectionBoundsRulesFor
 } from '@openvaa/data';
 import type { AdminQuestionEditorRow } from '@openvaa/app-shared';
+import type { OrdinalScaleIssue } from '@openvaa/data';
 
 /**
  * The rules that keep a question constructible for voters, read from `@openvaa/data`'s checkers: a question that breaks one makes `@openvaa/data` throw when the voter app builds it, except a number question whose lowest value is above its highest, which loads and takes no answer. The question editor and the question import both apply them, so neither can save what the other would refuse. The only rules kept here are those the data package does not state: an item count whose lowest is above its highest, and a ranking choice id that is a number.
@@ -18,7 +19,13 @@ type QuestionType = AdminQuestionEditorRow['type'];
 
 /** What makes a question unsafe for voters. */
 export type QuestionSafetyCode =
-  'rangeEmpty' | 'scaleFlat' | 'choiceValueMissing' | 'minAboveMax' | 'rankingIdsNotText';
+  'rangeEmpty' | 'scaleFlat' | 'scaleNotMonotonic' | 'choiceValueMissing' | 'minAboveMax' | 'rankingIdsNotText';
+
+/** The code each scale issue of `@openvaa/data` is reported by. */
+const SCALE_CODES: Record<OrdinalScaleIssue['code'], 'scaleFlat' | 'scaleNotMonotonic'> = {
+  zeroRange: 'scaleFlat',
+  notMonotonic: 'scaleNotMonotonic'
+};
 
 /** One reason a question is unsafe, with the setting key it is shown on and the values its message needs. */
 export type QuestionSafetyIssue = {
@@ -81,7 +88,7 @@ export function boundRule(type: QuestionType, choiceCount: number): BoundRule | 
 /**
  * The reasons a question is unsafe for voters.
  *
- * - `choiceValueMissing` (`position`) for each choice of an ordinal question without a finite value, and `scaleFlat` when every choice has one and all are the same.
+ * - `choiceValueMissing` (`position`) for each choice of an ordinal question without a finite value, and, when every choice has one, `scaleFlat` when all are the same and `scaleNotMonotonic` when they do not all rise or all fall from each choice to the next.
  * - `rankingIdsNotText` (`positions`) when a ranking question has a choice with a numeric id.
  * - `minAboveMax` when a bound pair's lower value is above its upper one, and for a number question `rangeEmpty` when they are equal; both on the lower key. A pair is judged only when both values are finite numbers, and a selection pair only when each bound is within its limits.
  * @param question - The question's type, choices in order and settings.
@@ -97,8 +104,8 @@ export function questionSafetyIssues(question: QuestionSafetyInput): Array<Quest
       if (isFiniteNumber(choice.normalizableValue)) values.push(choice.normalizableValue);
       else issues.push({ code: 'choiceValueMissing', params: { position: index + 1 } });
     });
-    if (values.length >= 2 && values.length === choices.length && ordinalScaleIssues(values).length)
-      issues.push({ code: 'scaleFlat' });
+    if (values.length >= 2 && values.length === choices.length)
+      for (const { code } of ordinalScaleIssues(values)) issues.push({ code: SCALE_CODES[code] });
   }
 
   if (question.type === 'preferenceOrder') {
